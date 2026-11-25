@@ -30,6 +30,7 @@ return {
     menu_stats               = "Stats",
     menu_menu_preset         = "Menu",
     menu_config_manager      = "Settings",
+    menu_save                = "Save",
     menu_language            = "Language",
     menu_version             = "Version",
     menu_update              = "Update",
@@ -104,6 +105,7 @@ return {
     key_unset        = "unset",
     key_unset_all    = "unset all",
     key_load_current = "load current",
+    key_save_session = "save session",
     key_retry        = "retry",
     key_log          = "log",
     key_dismiss      = "dismiss",
@@ -272,6 +274,9 @@ return {
     settings_not_set          = "{key} isn't set in {name}, nothing to unset",
     settings_nothing_to_unset = "Nothing to unset, {name} sets no options",
     settings_nothing_to_save  = "Nothing to save, {name} has no changes",
+
+    settings_save_session            = "Save the session changes to {name}?",
+    settings_nothing_to_save_session = "Nothing to save, {name} already gives the current settings",
 
     preset_list = "{encoder}, most to least effort: {list}, recommended {recommended}",
 

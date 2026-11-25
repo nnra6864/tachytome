@@ -5,9 +5,9 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Items 1-3 come before the restructure (item 4): they settle how Settings
+Items 1-2 come before the restructure (item 3): they settle how Settings
 looks and behaves, so the restructure extracts helpers from finished
-screens instead of chasing moving ones. Items 5-7 come after it, because
+screens instead of chasing moving ones. Items 4-6 come after it, because
 they lean on the one job record and the probe split it brings.
 
 ## Before bumping the version
@@ -15,29 +15,14 @@ they lean on the one job record and the probe split it brings.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Easy saving of session changes
-Changes made in the menu (quality, encoder, effects...) only last the
-session. Saving them today means Settings, Enter on a config, `l`, `s`.
-- Menu rows whose value differs from what the configs give are marked,
-  e.g. a `*` after the value, like unsaved options in the Config Editor.
-- A Save action in the default and simple menus, near Settings, saves the
-  session changes to `user.conf` in one go. It reuses Load Current and
-  Save from `ui_settings.lua`: asks first, listing each change one per
-  line (`quality 35 -> 40`), and says so on screen when there's nothing
-  to save.
-- Settings offers the same for the selected
-  config, so saving to another config stays one key away.
-- README: Quickstart mentions that menu changes last the session until
-  saved.
-
-## 2. Descriptions while editing a value
+## 1. Descriptions while editing a value
 - Editing an option in the Config Editor (text input, list or picker)
   shows that option's description, the same lines shown under the list,
   under the input. Today it shows at most a range hint (`options.hint`).
 - Applies to the pickers it opens too (encoder, quality, preset,
   resolution, tracks, effects) where there's room.
 
-## 3. Proper limits on option values
+## 2. Proper limits on option values
 Setting `pad_color=a` gives no warning anywhere: config warnings only
 catch unknown keys and wrong types (number, yes/no). Strings aren't
 checked, so `pad_color=a` reaches ffmpeg and the render fails.
@@ -55,7 +40,7 @@ checked, so `pad_color=a` reaches ffmpeg and the render fails.
   (`notify.config("conf", ...)`, listed under the menu) and the option
   keeps its previous value, like a wrong type does now.
 
-## 4. Restructure
+## 3. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
 modules and state with no single owner, in rough order of payoff:
 - **One job record.** The same ~25 fields are copied by hand in
@@ -119,14 +104,14 @@ modules and state with no single owner, in rough order of payoff:
   - the ffprobes at render start, creation time and stream info, run in
     the background.
 
-## 5. Reorder renders in the Render Queue
+## 4. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
   e.g. Shift+Up/Down like the Config Manager. The running render stays
   first.
 - The new order is saved with the queue, so it survives a restart and
   recovery.
 
-## 6. Edit renders in the Render Queue
+## 5. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -135,9 +120,9 @@ modules and state with no single owner, in rough order of payoff:
 - The Render Queue also shows each render's progress and an ETA, from the
   `speed=` and `out_time_us` ffmpeg's `-progress` already writes, and a
   render's settings can be viewed.
-- Big step, not started. Much easier with the one job record from item 4.
+- Big step, not started. Much easier with the one job record from item 3.
 
-## 7. URL and ytdl sources [?]
+## 6. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

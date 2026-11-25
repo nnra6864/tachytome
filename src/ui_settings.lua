@@ -16,6 +16,7 @@ local ui_input    = require 'src.ui_input'
 local ui_list     = require 'src.ui_list'
 local ui_choice   = require 'src.ui_choice'
 local ui_confirm  = require 'src.ui_confirm'
+local session     = require 'src.session'
 
 local M = {}
 
@@ -54,28 +55,39 @@ local function restore(snap)
     state.tracks             = snap.tracks
 end
 
-local function effect_name(inst)
-    local p = effects.preset(inst.name)
-    if p and effects.preset(p.name) == p then return p.name end
-    return inst.name
-end
-
-local function current()
-    local vals = {}
-    for key, val in pairs(state.opts) do vals[key] = conf.format(val) end
-    local names = {}
-    for _, inst in ipairs(state.effects) do names[#names + 1] = effect_name(inst) end
-    vals.effects_enabled    = conf.format(state.effects_enabled)
-    vals.effects_presets    = table.concat(names, ",")
-    vals.resolution_enabled = conf.format(state.resolution_enabled)
-    vals.resolution         = state.resolution
-    vals.tracks             = state.tracks
-    return vals
-end
-
 local function shown(key, val)
     if val == "" then return "\"\"" end
     return options.value_name(key, val)
+end
+
+local function change_line(key, from, to)
+    return string.format("%s %s -> %s", options.name(key), from and shown(key, from) or lang.t("settings_unset"), to and shown(key, to) or lang.t("settings_unset"))
+end
+
+local function loads(value, inherited, live)
+    local pending = {}
+    local lines   = {}
+    for _, key in ipairs(conf.keys()) do
+        local val  = value(key)
+        local from = session.format(key, inherited[key])
+        local to   = nil
+        if live[key] ~= from and live[key] ~= val then
+            to = live[key]
+        elseif live[key] == from and val and val ~= live[key] then
+            to = false
+        end
+        if to ~= nil then
+            pending[#pending + 1] = { key = key, val = to }
+            lines[#lines + 1]     = change_line(key, val, to or nil)
+        end
+    end
+    return pending, lines
+end
+
+local function cleared_of(own)
+    local cleared = {}
+    for key in pairs(own) do cleared[key] = false end
+    return cleared
 end
 
 local function section_text(key)
@@ -91,12 +103,10 @@ function M.show(name, enabled, pickers, on_close)
     local values  = {}
     local touched = {}
     local start   = snapshot()
-    local live    = current()
-    local cleared = {}
+    local live    = session.values()
     local cursor  = 1
     for _, key in ipairs(keys) do known[key] = true end
-    for key in pairs(own) do cleared[key] = false end
-    local inherited = conf.resolve(name, cleared)
+    local inherited = conf.resolve(name, cleared_of(own))
     local effective = conf.resolve(name, values)
 
     local function value(key)
@@ -341,10 +351,10 @@ function M.show(name, enabled, pickers, on_close)
 
             teardown()
             if pickers[key] then
-                local before = current()
+                local before = session.values()
                 local snap   = snapshot()
                 return pickers[key](function()
-                    local after = current()
+                    local after = session.values()
                     restore(snap)
                     for k, v in pairs(after) do
                         if known[k] and v ~= before[k] then set(k, v) end
@@ -390,10 +400,6 @@ function M.show(name, enabled, pickers, on_close)
             draw()
         end
 
-        local function change_line(key, from, to)
-            return string.format("%s %s -> %s", options.name(key), from and shown(key, from) or lang.t("settings_unset"), to and shown(key, to) or lang.t("settings_unset"))
-        end
-
         local function unset_all()
             local lines = {}
             for _, key in ipairs(keys) do
@@ -411,21 +417,7 @@ function M.show(name, enabled, pickers, on_close)
         end
 
         local function load_current()
-            local pending = {}
-            local lines   = {}
-            for _, key in ipairs(keys) do
-                local val = value(key)
-                local to  = nil
-                if live[key] ~= conf.format(inherited[key]) and live[key] ~= val then
-                    to = live[key]
-                elseif live[key] == conf.format(inherited[key]) and val and val ~= live[key] then
-                    to = false
-                end
-                if to ~= nil then
-                    pending[#pending + 1] = { key = key, val = to }
-                    lines[#lines + 1]     = change_line(key, val, to or nil)
-                end
-            end
+            local pending, lines = loads(value, inherited, live)
             if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" }), true) end
             teardown()
             ui_confirm.show(lang.t("settings_load", { name = name .. ".conf" }), "", function()
@@ -495,6 +487,29 @@ function M.show(name, enabled, pickers, on_close)
     end
 
     open()
+end
+
+function M.save_session(name, enabled, after)
+    local own            = conf.file_options(name)
+    local pending, lines = loads(function(key) return own[key] end, conf.resolve(name, cleared_of(own)), session.values())
+    if #pending == 0 then
+        notify.show(lang.t("settings_nothing_to_save_session", { name = name .. ".conf" }), true)
+        return after(false)
+    end
+    ui_confirm.show(lang.t("settings_save_session", { name = name .. ".conf" }), "", function()
+        local values = {}
+        for _, p in ipairs(pending) do values[p.key] = p.val end
+        if not conf.save_options(name, values) then
+            notify.show(lang.t("settings_save_failed", { name = name }), true, "error")
+            return after(false)
+        end
+        notify.show(lang.t("settings_saved", { name = name }))
+        if enabled then return after(false) end
+        ui_choice.show(lang.t("settings_enable", { name = name }), common.display_path(conf.main_path()), {
+            { key = "1", alt = "ENTER", label = lang.t("choice_yes") },
+            { key = "2", label = lang.t("choice_no") }
+        }, 2, function(idx) after(idx == 1) end)
+    end, function() after(false) end, lines)
 end
 
 return M

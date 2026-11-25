@@ -16,7 +16,7 @@ local M = {}
 
 local UNDO_TIME = 5
 
-local bindings = { "cfg-up", "cfg-down", "cfg-j", "cfg-k", "cfg-move-up", "cfg-move-down", "cfg-K", "cfg-J", "cfg-tab", "cfg-enter", "cfg-new", "cfg-rename", "cfg-delete", "cfg-reset", "cfg-undo", "cfg-search", "cfg-esc" }
+local bindings = { "cfg-up", "cfg-down", "cfg-j", "cfg-k", "cfg-move-up", "cfg-move-down", "cfg-K", "cfg-J", "cfg-tab", "cfg-enter", "cfg-save", "cfg-new", "cfg-rename", "cfg-delete", "cfg-reset", "cfg-undo", "cfg-search", "cfg-esc" }
 
 local function trim(s)
     return (s:match("^%s*(.-)%s*$"))
@@ -37,7 +37,7 @@ local function copy_rows(rows)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_save)
     local rows    = { { name = "user", enabled = true, exists = true, pinned = true } }
     local changed = false
     local undo    = nil
@@ -150,7 +150,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             end)
             if #vis == 0 then body = search.empty() end
 
-            local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
+            local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "s", "save_session" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
             if undo then hints[#hints + 1] = { "u", "undo" } end
             hints[#hints + 1] = { "/", "search" }
             hints[#hints + 1] = { "Esc", "close" }
@@ -194,6 +194,13 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             if not row or #visible() == 0 or not on_edit then return end
             teardown()
             on_edit(changed and list() or nil, row)
+        end
+
+        local function save_session()
+            local row = rows[cursor]
+            if not row or #visible() == 0 or not on_save then return end
+            teardown()
+            on_save(changed and list() or nil, row)
         end
 
         local function create()
@@ -351,6 +358,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         mp.add_forced_key_binding("J", "cfg-J", function() move_row(1) end, {repeatable = true})
         mp.add_forced_key_binding("TAB", "cfg-tab", toggle)
         mp.add_forced_key_binding("ENTER", "cfg-enter", edit)
+        mp.add_forced_key_binding("s", "cfg-save", save_session)
         mp.add_forced_key_binding("n", "cfg-new", create)
         mp.add_forced_key_binding("r", "cfg-rename", rename)
         mp.add_forced_key_binding("d", "cfg-delete", delete)

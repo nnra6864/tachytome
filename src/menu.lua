@@ -12,6 +12,7 @@ local lang       = require 'src.lang'
 local ui         = require 'src.ui'
 local screenshot = require 'src.screenshot'
 local warnings   = require 'src.warnings'
+local session    = require 'src.session'
 
 local M             = {}
 local menu_active   = false
@@ -29,6 +30,7 @@ local flashes       = {}
 local flash_timer   = nil
 local pending_row   = nil
 local values        = {}
+local changed       = {}
 local load_menu
 local reload
 
@@ -114,6 +116,7 @@ local items = {
     },
     {
         name      = "encoder",
+        keys      = { "video_encoder" },
         label_key = "menu_encoder",
         get_val   = function() return v(state.opts.video_encoder) end,
         action    = function() actions.select_encoder(M.open) end,
@@ -121,6 +124,7 @@ local items = {
     },
     {
         name      = "quality",
+        keys      = { "quality" },
         label_key = "menu_quality",
         get_val   = function() return v(state.opts.quality) end,
         action    = function() actions.set_quality(M.open) end,
@@ -135,6 +139,7 @@ local items = {
     },
     {
         name      = "keyframes",
+        keys      = { "keyframe_interval" },
         label_key = "menu_keyframes",
         get_val   = function() return v(actions.get_keyframes_display()) end,
         action    = function() actions.set_keyframes(M.open) end,
@@ -142,6 +147,7 @@ local items = {
     },
     {
         name      = "preset",
+        keys      = { "preset" },
         label_key = "menu_preset",
         get_val   = function() return v(state.opts.preset) end,
         action    = function() actions.set_preset(M.open) end,
@@ -149,6 +155,7 @@ local items = {
     },
     {
         name      = "resolution",
+        keys      = { "resolution_enabled", "resolution" },
         label_key = "menu_resolution",
         get_val   = function()
             local text = actions.get_resolution_display()
@@ -160,6 +167,7 @@ local items = {
     },
     {
         name      = "lossless_cut",
+        keys      = { "lossless_cut" },
         label_key = "menu_lossless_cut",
         get_val   = function() return toggle(state.opts.lossless_cut) end,
         action    = actions.toggle_lossless,
@@ -167,6 +175,7 @@ local items = {
     },
     {
         name      = "accurate_cut",
+        keys      = { "accurate_cut" },
         label_key = "menu_accurate_cut",
         get_val   = function() return toggle(state.opts.accurate_cut) end,
         action    = actions.toggle_accurate,
@@ -174,6 +183,7 @@ local items = {
     },
     {
         name      = "audio_encoder",
+        keys      = { "audio_encoder" },
         label_key = "menu_audio_encoder",
         get_val   = function() return v(state.opts.audio_encoder) end,
         action    = function() actions.select_audio_encoder(M.open) end,
@@ -181,6 +191,7 @@ local items = {
     },
     {
         name      = "audio_bitrate",
+        keys      = { "audio_bitrate" },
         label_key = "menu_audio_bitrate",
         get_val   = function() return v(theme.escape(actions.get_audio_bitrate_display())) end,
         action    = function() actions.set_audio_bitrate(M.open) end,
@@ -188,6 +199,7 @@ local items = {
     },
     {
         name      = "combine_audio",
+        keys      = { "tracks" },
         label_key = "menu_combine_audio",
         get_val   = function() return toggle(tracks.combine_on()) end,
         action    = actions.toggle_combine_audio,
@@ -195,6 +207,7 @@ local items = {
     },
     {
         name      = "combined_audio_only",
+        keys      = { "tracks" },
         label_key = "menu_combined_audio_only",
         get_val   = function() return toggle(tracks.only_on()) end,
         action    = actions.toggle_combined_audio_only,
@@ -202,6 +215,7 @@ local items = {
     },
     {
         name      = "tracks",
+        keys      = { "tracks" },
         label_key = "menu_tracks",
         get_val   = function() return v(theme.escape(actions.get_tracks_display())) end,
         action    = function() actions.tracks_menu(M.open) end,
@@ -209,6 +223,7 @@ local items = {
     },
     {
         name      = "effects",
+        keys      = { "effects_enabled", "effects_presets" },
         label_key = "menu_effects",
         get_val   = function()
             local list = actions.get_effects_display()
@@ -220,6 +235,7 @@ local items = {
     },
     {
         name      = "space_replacement",
+        keys      = { "space_replacement" },
         label_key = "menu_space_replacement",
         get_val   = function() return v(theme.escape(actions.get_space_replacement_display())) end,
         action    = function() actions.set_space_replacement(M.open) end,
@@ -234,6 +250,7 @@ local items = {
     },
     {
         name      = "trash_source",
+        keys      = { "trash_source" },
         label_key = "menu_trash_source",
         get_val   = function() return toggle(state.opts.trash_source) end,
         action    = actions.toggle_trash_source,
@@ -279,6 +296,7 @@ local items = {
     },
     {
         name      = "menu_preset",
+        keys      = { "selected_menu" },
         label_key = "menu_menu_preset",
         get_val   = function() return v(theme.escape(state.opts.selected_menu)) end,
         action    = function() actions.select_menu(load_menu, M.open) end,
@@ -293,6 +311,7 @@ local items = {
     },
     {
         name      = "language",
+        keys      = { "language" },
         label_key = "menu_language",
         get_val   = function()
             local val = state.opts.language
@@ -304,9 +323,16 @@ local items = {
     },
     {
         name      = "version",
+        keys      = { "version" },
         label_key = "menu_version",
         get_val   = function() return v(theme.escape(state.opts.version)) end,
         action    = function() actions.select_version(M.open) end,
+        keep_open = false
+    },
+    {
+        name      = "save",
+        label_key = "menu_save",
+        action    = function() actions.save_session(M.open) end,
         keep_open = false
     },
     {
@@ -467,7 +493,10 @@ local function flash_progress(fl)
 end
 
 local function draw(cached)
-    if not cached then values = {} end
+    if not cached then
+        values  = {}
+        changed = session.changed()
+    end
     local title = " < " .. theme.escape(lang.t("menu_title"))
     for _, row in ipairs(path) do
         title = title .. " " .. theme.escape(state.opts.menu_path_separator) .. " " .. theme.escape(row_label(row))
@@ -514,6 +543,12 @@ local function draw(cached)
                 local val_pad = string.rep("\\h", max_label_len - common.text_len(label) + 1)
                 if values[row] == nil then values[row] = row.item.get_val() end
                 line = line .. val_pad .. "> " .. values[row]
+                for _, key in ipairs(row.item.keys or {}) do
+                    if changed[key] then
+                        line = line .. " " .. base .. "*"
+                        break
+                    end
+                end
             end
 
             if dim then line = line .. theme.a("00") end
@@ -711,6 +746,7 @@ function M.open()
     resume_row     = nil
     keep_path      = false
     sync_level()
+    session.refresh()
     ui.clear_osd()
     bind_level()
     if pending_row then
