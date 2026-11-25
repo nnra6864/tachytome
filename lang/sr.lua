@@ -29,7 +29,7 @@ return {
     menu_screenshot          = "Snimak ekrana",
     menu_stats               = "Statistike",
     menu_menu_preset         = "Meni",
-    menu_config_manager      = "Upravljanje konfiguracijama",
+    menu_config_manager      = "Podešavanja",
     menu_language            = "Jezik",
     menu_version             = "Verzija",
     menu_update              = "Ažuriraj",
@@ -476,14 +476,14 @@ return {
     opt_start_out_easing   = { "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
 
     opt_selected_menu       = { "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
-    opt_menu_path_separator = { "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Podešavanja >" },
+    opt_menu_path_separator = { "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Video >" },
     opt_layer_preview       = {
         "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
         "  yes  naslov prikazuje rezultat posle tog sloja",
         "  no   svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
     },
     opt_key_hints           = { "Prikazuje tastere na dnu lista, unosa i dijaloga" },
-    opt_tips                = { "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Upravljanju konfiguracijama" },
+    opt_tips                = { "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
 
     opt_language = {
         "Jezik interfejsa, auto prepoznaje jezik sistema pri svakom pokretanju",
@@ -628,7 +628,7 @@ return {
     migrate_dropped    = "Izbačene opcije, više ne postoje: {list}",
     migrate_menus      = "Keymap-ovi pretvoreni u menije: {list}",
     migrate_rebinds    = "Pretvorena keymap prevezivanja: {count}",
-    migrate_menu       = "Meni: novi podrazumevani meni, promenite ga sa Meni u Podešavanjima",
+    migrate_menu       = "Meni: novi podrazumevani meni, promenite ga sa selected_menu u Podešavanjima",
     migrate_effects    = "Efekti zadržani u custom.eff: {list}",
     migrate_backup     = "Stare datoteke su sačuvane sa .bak ekstenzijom: {list}",
     migrate_done       = "Konfiguracija je preneta, stare datoteke su sačuvane kao .bak",

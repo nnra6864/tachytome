@@ -193,10 +193,10 @@ Screenshot works any time, the menu or a list being open doesn't end up in it.
 
 #### Menu
 
-The `default` menu groups related items into the Video, Audio and Settings submenus.<br>
+The `default` menu groups related items into the Video and Audio submenus.<br>
 Keys like `s-i` are pressed one after another, `s` then `i`.<br>
 Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tachytome / Video >`.<br>
-The `simple` menu keeps every item on a single level, switch to it with `s-s` `m` or `selected_menu=simple`.
+The `simple` menu keeps every item on a single level, switch to it with `selected_menu=simple`, in [Settings](#settings) or your config.
 
 | Keybind | Action            | Description                                                                                  |
 |---------|-------------------|----------------------------------------------------------------------------------------------|
@@ -221,7 +221,9 @@ The `simple` menu keeps every item on a single level, switch to it with `s-s` `m
 | r-p     | Pause Render      | Pause the current render and render queue.<br>Can only pause the render queue on Windows.    |
 | d       | Trash Source Now  | Trash the source and move on, or once its queued renders finish.                            |
 | <hr>    | <hr>              | <hr>                                                                                         |
-| s-s     | Settings          | Open the [Settings](#settings) submenu.                                                      |
+| s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
+| U       | Update            | Update Tachytome to the `version` option using git, falls back to the GitHub archive.<br>Restart mpv after updating, learn more about [Update](#update). |
+| S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 
 ##### Video
@@ -259,16 +261,7 @@ Dropping every video track in the [Tracks](#tracks-list) list switches the defau
 A single kept track uses its own format, e.g. `.opus` for Opus, `.m4a` for AAC or `.flac` for FLAC, several tracks use `.mka`, Matroska for audio.<br>
 Pick which audio tracks are exported in the [Tracks](#tracks-list) list.
 
-##### Settings
-
-| Keybind | Action           | Description                                                                                                                                    |
-|---------|------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| s       | Stats            | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render. |
-| m       | Menu             | Switch the menu, saved to `user.conf`.<br>Learn more about [Custom Menus](#custom-menus).                                                      |
-| c       | Config Manager   | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Configs](#configs).                                             |
-| l       | Language         | Switch the UI language, saved to `user.conf`.<br>Learn more about [Translations](#translations).                                               |
-| v       | Version          | Pick the version Update installs, saved to `user.conf` as `version`.                                                                           |
-| U       | Update           | Update Tachytome to the picked version using git, falls back to the GitHub archive.<br>Restart mpv after updating.                             |
+##### Update
 
 The `version` option takes:
 - `latest`, the default, the release marked Latest, or the highest version tag when there's no release.
@@ -338,7 +331,7 @@ Pasting needs mpv 0.40 or newer.
 
 Shift+Enter only works in inputs that take several lines, the description when [saving a preset](#saving-presets) for now, the rest stay on one line.<br>
 Inputs show the current value and a hint on the accepted format below the prompt.<br>
-Once you know your way around, `tips=no` hides the hints under inputs, the descriptions under lists and the configs dir in the Config Manager, and `key_hints=no` hides the Keys at the bottom of lists, inputs and dialogs.<br>
+Once you know your way around, `tips=no` hides the hints under inputs, the descriptions under lists and the configs dir in Settings, and `key_hints=no` hides the Keys at the bottom of lists, inputs and dialogs.<br>
 Submitting an empty input resets to the default where there is one, e.g. the source FPS for FPS or the default path for Path, otherwise it keeps the current value.<br>
 Esc closes any prompt or dialog without changing anything.<br>
 A dialog whose choice changes things you can't see from it lists them dim under its choices, one per line, Up/Down or j/k scroll a long list.
@@ -547,7 +540,7 @@ vertical = 1080x1920 cover
 - An effect's name works the same way, a `label [code]` line next to its `label`, e.g. `label [sr] Pretapanje`, and so do the names its values are prompted with, `param_label [sr] curve Kriva`.
 - The presets and effects that come with Tachytome carry these for every language Tachytome has.
 
-#### Config Manager
+#### Settings
 
 Lists `user` pinned on top, then every config in `configs=` order, then the `.conf` files that aren't listed, disabled.<br>
 Creating, renaming and deleting change the file right away, the list itself is saved when it closes.<br>
@@ -600,7 +593,7 @@ Color options show their value outlined in that color, with its alpha, in white 
 | l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
 | /       | Search       | Filter the options by name.                                                                 |
-| Esc     | Close        | Back to the Config Manager, asks first with unsaved changes.                                |
+| Esc     | Close        | Back to Settings, asks first with unsaved changes.                                          |
 
 ### Config
 
@@ -608,7 +601,7 @@ You can configure Tachytome with the `mpv/script-opts/tachytome/user.conf` file,
 Put only what you want to change in it, everything else comes from the defaults in the [builtin config](./tachytome.conf), loaded first.<br>
 Mistakes in it or in any other config, menu or preset file, like an unknown option, an invalid value or a line Tachytome can't read, are listed under the menu every time it opens until they're fixed, with the file and line.
 
-The easiest way to change settings is the [Config Editor](#config-editor), `c` in Settings, then Enter on a config.<br>
+The easiest way to change settings is the [Config Editor](#config-editor): open [Settings](#settings) with `s-s` in the menu, then Enter on a config.<br>
 It describes every option in your language and shows the change right away, the builtin config only lists the options and their defaults, grouped under `## ` headers like Video, Audio and Colors.<br>
 The chains for `resolution` and `tracks` are only summed up in their description, their full syntax is in [Resolution](#resolution) and [Tracks](#tracks).
 
@@ -637,14 +630,14 @@ configs=work,stream,!old
 - Configs can set options and define [menus](#custom-menus), `configs` itself only works in `user.conf`.
 - `user.conf` is always loaded and can't be listed, `default` is reserved too.
 - `.conf` files in the dir that aren't listed show up as disabled.
-- Manage them from the menu with the [Config Manager](#config-manager), `c` in Settings, which writes the `configs=` line, at the top of `user.conf` when there's none yet, and reloads options and menus.<br>
+- Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes the `configs=` line, at the top of `user.conf` when there's none yet, and reloads options and menus.<br>
   Options changed from the menu during the session are reset to the config values on reload.
-- Switching the menu, language or version from the menu saves it to `user.conf`, below the `configs=` line so it wins over every config.
+- The `menu_preset`, `language` and `version` actions, for your own menus, save what they switch to `user.conf`, below the `configs=` line so it wins over every config.
 
 #### Custom Menus
 
 The Tachytome menu is fully configurable through menus in your configs, e.g. `user.conf`.<br>
-Pick the active one with `selected_menu`, or switch it from the menu with `m`.
+Pick the active one with `selected_menu`, or bind the `menu_preset` action to switch it from the menu.
 
 ```
 menu mine {
@@ -737,13 +730,13 @@ menu nested {
 - If a key is bound on its own, any nested binds starting with it are unreachable and will be ignored with a warning.
 
 Actions are named after menu items in snake_case, e.g. `mark_in`, `goto`, `render_queue`, `trash_source_now`.<br>
-See the `default` menu in the [builtin config](./tachytome.conf) for the full list.
+See the `default` menu in the [builtin config](./tachytome.conf) for the full list, plus `menu_preset`, `language` and `version`, which switch the menu, language and version and save it to `user.conf`.
 
 #### Translations
 
 Every UI string comes from a language file in the [`lang`](./lang) dir, e.g. `lang/en.lua`.<br>
 Ships with English (`en`) and Serbian (`sr`, Latin script).<br>
-Pick one with the `language` option, or switch it from the menu with `l`, which saves it to your config.<br>
+Pick one with the `language` option, in [Settings](#settings) or your config.<br>
 `auto`, the default, detects the system language on every start, any other value forces that language.
 
 - Linux/BSD read the `LC_ALL`, `LC_MESSAGES` and `LANG` env vars, in that order.

@@ -29,7 +29,7 @@ return {
     menu_screenshot          = "Screenshot",
     menu_stats               = "Stats",
     menu_menu_preset         = "Menu",
-    menu_config_manager      = "Config Manager",
+    menu_config_manager      = "Settings",
     menu_language            = "Language",
     menu_version             = "Version",
     menu_update              = "Update",
@@ -476,14 +476,14 @@ return {
     opt_start_out_easing   = { "Easing of the fade back when the menu opens, empty uses the fade back's" },
 
     opt_selected_menu       = { "Menu to use, default, simple or one defined in a config" },
-    opt_menu_path_separator = { "Separator between submenus in the menu title, e.g. < Tachytome / Settings >" },
+    opt_menu_path_separator = { "Separator between submenus in the menu title, e.g. < Tachytome / Video >" },
     opt_layer_preview       = {
         "Previews the hovered layer in the Resolution and Tracks lists",
         "  yes  the title shows the result after the hovered layer",
         "  no   every layer shows its own result, e.g. 1920x1080 -> 960x540"
     },
     opt_key_hints           = { "Shows the keys at the bottom of lists, inputs and dialogs" },
-    opt_tips                = { "Shows descriptions under lists, hints under inputs and the configs dir in the Config Manager" },
+    opt_tips                = { "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
 
     opt_language = {
         "UI language, auto detects the system language on every start",
@@ -628,7 +628,7 @@ return {
     migrate_dropped    = "Options dropped, no longer exist: {list}",
     migrate_menus      = "Keymaps converted to menus: {list}",
     migrate_rebinds    = "Keymap rebinds converted: {count}",
-    migrate_menu       = "Menu: the new default menu, switch it with Menu in Settings",
+    migrate_menu       = "Menu: the new default menu, switch it with selected_menu in Settings",
     migrate_effects    = "Effects kept in custom.eff: {list}",
     migrate_backup     = "Old files are kept with a .bak extension: {list}",
     migrate_done       = "Config migrated, the old files are kept as .bak",
