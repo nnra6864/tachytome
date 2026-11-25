@@ -254,7 +254,10 @@ function M.show(name, enabled, pickers, on_close)
             local last
             for _, i in ipairs(vis) do
                 local id = conf.section(keys[i])
-                if id and id ~= last then out[#out + 1] = { heading = options.section(keys[i]) } end
+                if id and id ~= last then
+                    if #out > 0 then out[#out + 1] = { gap = true } end
+                    out[#out + 1] = { heading = options.section(keys[i]) }
+                end
                 last          = id
                 out[#out + 1] = { index = i }
                 if i == cursor then at = #out end
@@ -296,6 +299,7 @@ function M.show(name, enabled, pickers, on_close)
             local list, at = rows(vis)
             local body     = ui.list(#list, at, function(k)
                 local row = list[k]
+                if row.gap then return "" end
                 if row.heading then return heading_text(row.heading) end
                 return row_text(keys[row.index], row.index == cursor)
             end, ui.tip_lines(tips))
