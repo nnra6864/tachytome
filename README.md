@@ -588,14 +588,14 @@ Color options show their value outlined in that color, with its alpha, in white 
   Unsetting an option removes its line.
 - Saving a config that isn't enabled asks to enable it in `user.conf`, No saves the file and puts the session back.
 - Closing with unsaved changes asks to Save, Discard or Cancel, Discard also puts the session back.<br>
-  It lists each change, e.g. `quality 35 -> 40`, or `quality 40 -> unset` for an unset one, and so do saving and Unset All, which ask first too.
+  It lists each change, e.g. `quality 35 -> 40`, or `quality 40 -> unset` for an unset one, and so do saving, Unset All and Load Current, which ask first too.
 
 | Keybind | Action       | Description                                                                                 |
 |---------|--------------|---------------------------------------------------------------------------------------------|
 | Enter   | Edit         | Toggle, pick or type the option's value.                                                    |
 | u       | Unset        | Remove the option from the file, it inherits again.                                         |
 | U       | Unset All    | Remove every option from the file, asks first.                                              |
-| l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes. |
+| l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
 | /       | Search       | Filter the options by name.                                                                 |
 | Esc     | Close        | Back to the Config Manager, asks first with unsaved changes.                                |

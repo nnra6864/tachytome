@@ -342,20 +342,29 @@ function M.show(name, enabled, pickers, on_close)
         end
 
         local function load_current()
-            local count = 0
+            local pending = {}
+            local lines   = {}
             for _, key in ipairs(keys) do
                 local val = value(key)
+                local to  = nil
                 if live[key] ~= conf.format(inherited[key]) and live[key] ~= val then
-                    set(key, live[key])
-                    count = count + 1
+                    to = live[key]
                 elseif live[key] == conf.format(inherited[key]) and val and val ~= live[key] then
-                    set(key, false)
-                    count = count + 1
+                    to = false
+                end
+                if to ~= nil then
+                    pending[#pending + 1] = { key = key, val = to }
+                    lines[#lines + 1]     = change_line(key, val, to or nil)
                 end
             end
-            apply_live()
-            notify.show(lang.t("settings_loaded", { count = count }))
-            draw()
+            if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" })) end
+            teardown()
+            ui_confirm.show(lang.t("settings_load", { name = name .. ".conf" }), "", function()
+                for _, p in ipairs(pending) do set(p.key, p.val) end
+                apply_live()
+                notify.show(lang.t("settings_loaded", { count = #pending }))
+                open()
+            end, open, lines)
         end
 
         local function changes()
