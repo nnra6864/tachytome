@@ -568,7 +568,8 @@ The defaults apply right away, and so does undoing the reset.
 #### Config Editor
 
 Lists every option of one config file in the builtin config's order, the hovered one's description shows under the list and its group in the title.<br>
-Descriptions follow the UI language, Quality and Preset show the range, values and recommended one of the current encoder.<br>
+Option names, descriptions and fixed values like yes/no follow the UI language, the config file keeps the English key and value, and the description starts with the key, e.g. `font_size`.<br>
+Quality and Preset show the range, values and recommended one of the current encoder.<br>
 An option set in the file shows its name bright, marked `*` until saved, one it doesn't set shows its name dim, highlighted like the rest when hovered, with the value it gets from the defaults and the other configs.<br>
 A set option that a later config or `user.conf` overrides says what it's overridden to.<br>
 Color options show their value outlined in that color, with its alpha, in white on a dark color and black on a light one, `pad_color` too for any ffmpeg color, e.g. `black` or `red@0.5`.
@@ -584,7 +585,7 @@ Color options show their value outlined in that color, with its alpha, in white 
   Unsetting an option removes its line.
 - Saving a config that isn't enabled asks to enable it in `user.conf`, No saves the file and puts the session back.
 - Closing with unsaved changes asks to Save, Discard or Cancel, Discard also puts the session back.<br>
-  It lists each change, e.g. `quality 35 -> 40`, or `quality 40 -> unset` for an unset one, and so do saving, Unset All and Load Current, which ask first too.
+  It lists each change, e.g. `Quality 35 -> 40`, or `Quality 40 -> unset` for an unset one, and so do saving, Unset All and Load Current, which ask first too.
 - Unset, Unset All, Load Current and Save say so when there's nothing for them to do, e.g. an option that isn't set or no changes to save.
 
 | Keybind | Action       | Description                                                                                 |
@@ -594,7 +595,7 @@ Color options show their value outlined in that color, with its alpha, in white 
 | U       | Unset All    | Remove every option from the file, asks first.                                              |
 | l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
-| /       | Search       | Filter the options by name.                                                                 |
+| /       | Search       | Filter the options by name, translated or the key.                                          |
 | Esc     | Close        | Back to Settings, asks first with unsaved changes.                                          |
 
 ### Config
@@ -763,7 +764,9 @@ return {
 - Submenus are labeled by `submenu_<id>`, e.g. `submenu_video`, or their capitalized id when there's no such key, e.g. `my_stuff` shows as `My stuff`.
 - Menu item labels, `menu_<action>`, are reused as the titles of the screens they open and in their notifications, e.g. `Quality: 30`.
 - Key tooltips are built from `key_hint`, e.g. `{keys} to {action}`, and one `key_<action>` per action, e.g. `key_navigate`.
-- Option descriptions in the Config Editor are `opt_<option>`, a list of lines, e.g. `opt_font_size = { "Font size" }`, and their groups `section_<group>`, e.g. `section_input_cursor`.
+- Each option in the Config Editor is one `opt_<option>` entry, its `name` and the lines of its description, e.g. `opt_font_size = { name = "Font Size", "Font size" }`, and their groups are `section_<group>`, e.g. `section_input_cursor`.
+- Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`, and `value_yes`/`value_no` translate yes/no. Only what's shown changes, configs keep the English value.
+- A missing name, description or value falls back to English, then to the option's key or value as written in the config.
 - Presets and effects you share can carry their own translations, see [Preset Descriptions](#preset-descriptions).
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.
 - To add a language, copy `lang/en.lua` to `lang/<code>.lua` and translate the text.

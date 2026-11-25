@@ -73,9 +73,13 @@ local function current()
     return vals
 end
 
-local function shown(val)
+local function shown(key, val)
     if val == "" then return "\"\"" end
-    return val
+    return options.value_name(key, val)
+end
+
+local function search_label(key)
+    return options.name(key) .. " " .. key
 end
 
 function M.show(name, enabled, pickers, on_close)
@@ -211,24 +215,24 @@ function M.show(name, enabled, pickers, on_close)
         end
 
         local function visible()
-            return ui.visible(#keys, function(i) return search.keep(keys[i]) end)
+            return ui.visible(#keys, function(i) return search.keep(search_label(keys[i])) end)
         end
 
         local function value_text(key, val)
             local swatch = key:find("_color$") and theme.swatch(val, options.ffmpeg_colors[key] and ffmpeg.color_hex(val) or nil)
             if swatch then return swatch end
-            return string.format("%s%s", theme.c("value_color"), theme.escape(shown(val)))
+            return string.format("%s%s", theme.c("value_color"), theme.escape(shown(key, val)))
         end
 
         local function row_text(key, hovered)
             local val = value(key)
             local eff = conf.format(effective[key])
             if not val then
-                return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(key), value_text(key, eff))
+                return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(options.name(key)), value_text(key, eff))
             end
             local mark = values[key] ~= nil and "*" or ""
-            local over = eff ~= val and string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("settings_overridden", { value = shown(eff) }))) or ""
-            return string.format("%s%s %s%s", theme.escape(key), mark, value_text(key, val), over)
+            local over = eff ~= val and string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("settings_overridden", { value = shown(key, eff) }))) or ""
+            return string.format("%s%s %s%s", theme.escape(options.name(key)), mark, value_text(key, val), over)
         end
 
         local function draw()
@@ -236,7 +240,10 @@ function M.show(name, enabled, pickers, on_close)
             local vis = visible()
             if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
             local tips = {}
-            for i, key in ipairs(keys) do tips[i] = options.describe(key, effective.video_encoder) end
+            for i, key in ipairs(keys) do
+                tips[i] = { key }
+                for _, line in ipairs(options.describe(key, effective.video_encoder)) do tips[i][#tips[i] + 1] = line end
+            end
             local body = ui.list(#vis, ui.position(vis, cursor), function(k) return row_text(keys[vis[k]], vis[k] == cursor) end, ui.tip_lines(tips))
             if #vis == 0 then
                 body = search.empty()
@@ -265,8 +272,9 @@ function M.show(name, enabled, pickers, on_close)
 
         local function edit()
             if #visible() == 0 then return end
-            local key = keys[cursor]
-            local cur = value(key) or conf.format(effective[key])
+            local key   = keys[cursor]
+            local label = options.name(key)
+            local cur   = value(key) or conf.format(effective[key])
             if type(conf.default(key)) == "boolean" then
                 changed(key, conf.format(cur ~= "yes"))
                 return draw()
@@ -288,7 +296,7 @@ function M.show(name, enabled, pickers, on_close)
             end
             local function type_value()
                 ui_input.show({
-                    title       = key,
+                    title       = label,
                     current     = cur,
                     hint        = options.hint(key),
                     allow_space = true,
@@ -296,7 +304,7 @@ function M.show(name, enabled, pickers, on_close)
                     on_submit   = function(input)
                         local conv = conf.parse_value(key, input)
                         if conv == nil or not options.valid(key, input) then
-                            notify.show(lang.t("value_invalid", { label = key, value = input }), true, "warn")
+                            notify.show(lang.t("value_invalid", { label = label, value = input }), true, "warn")
                         else
                             changed(key, conf.format(conv))
                         end
@@ -307,23 +315,24 @@ function M.show(name, enabled, pickers, on_close)
 
             local list = options.choices(key)
             if not list then return type_value() end
-            ui_list.show(key, list, cur, function(val)
+            ui_list.show(label, list, cur, function(val)
                 changed(key, val)
                 open()
             end, open, {
-                keys = options.typed(key) and { { "e", "edit", type_value, any = true } } or nil
+                keys  = options.typed(key) and { { "e", "edit", type_value, any = true } } or nil,
+                label = function(val) return options.value_name(key, val) end
             })
         end
 
         local function unset()
             if #visible() == 0 then return end
-            if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = keys[cursor], name = name .. ".conf" }), true) end
+            if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = options.name(keys[cursor]), name = name .. ".conf" }), true) end
             changed(keys[cursor], false)
             draw()
         end
 
         local function change_line(key, from, to)
-            return string.format("%s %s -> %s", key, from and shown(from) or lang.t("settings_unset"), to and shown(to) or lang.t("settings_unset"))
+            return string.format("%s %s -> %s", options.name(key), from and shown(key, from) or lang.t("settings_unset"), to and shown(key, to) or lang.t("settings_unset"))
         end
 
         local function unset_all()
@@ -399,7 +408,11 @@ function M.show(name, enabled, pickers, on_close)
 
         search = list_search.new({
             prefix = "set",
-            labels = function() return keys end,
+            labels = function()
+                local out = {}
+                for i, key in ipairs(keys) do out[i] = search_label(key) end
+                return out
+            end,
             redraw = draw,
             move   = move_cursor,
             pick   = function(i)

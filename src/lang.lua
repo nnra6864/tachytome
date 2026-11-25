@@ -114,10 +114,28 @@ function M.has(key)
 end
 
 function M.lines(key)
-    local val = strings[key] or fallback[key]
-    if type(val) == "table" then return val end
-    if type(val) == "string" then return { val } end
+    for _, tbl in ipairs({ strings, fallback }) do
+        local val = tbl[key]
+        if type(val) == "string" then return { val } end
+        if type(val) == "table" and #val > 0 then return val end
+    end
     return {}
+end
+
+local function field(tbl, key, path)
+    local val = tbl[key]
+    for _, k in ipairs(path) do
+        if type(val) ~= "table" then return nil end
+        val = val[k]
+    end
+    return val
+end
+
+function M.field(key, ...)
+    local path = { ... }
+    local val  = field(strings, key, path)
+    if val == nil then val = field(fallback, key, path) end
+    return val
 end
 
 local function current(tag)

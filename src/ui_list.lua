@@ -26,11 +26,17 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     local cursor = 1
     local keys   = opts.keys or {}
     local width  = 0
+    local labels = items
     local search
     local pick
 
+    if opts.label then
+        labels = {}
+        for i, item in ipairs(items) do labels[i] = opts.label(item) end
+    end
+
     if opts.detail then
-        for _, item in ipairs(items) do width = math.max(width, common.text_len(item)) end
+        for _, label in ipairs(labels) do width = math.max(width, common.text_len(label)) end
     end
 
     for i, item in ipairs(items) do
@@ -57,7 +63,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     end
 
     local function visible()
-        return ui.visible(#items, function(i) return search.keep(items[i]) end)
+        return ui.visible(#items, function(i) return search.keep(labels[i]) end)
     end
 
     local function draw()
@@ -72,10 +78,10 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
             local marker = items[i] == current_val and string.format(" %s%s", theme.c("on_color"), state.opts.on_text) or ""
             local detail = ""
             if opts.detail then
-                local pad = string.rep("\\h", width - common.text_len(items[i]))
+                local pad = string.rep("\\h", width - common.text_len(labels[i]))
                 detail    = string.format("%s\\h\\h%s%s%s", pad, theme.c("dim_text_color"), opts.detail(i), theme.c("text_color"))
             end
-            return ui.number_prefix(k) .. theme.escape(items[i]) .. detail .. marker
+            return ui.number_prefix(k) .. theme.escape(labels[i]) .. detail .. marker
         end, opts.describe and ui.tip_lines(tips) or nil)
         if #vis == 0 then body = #items == 0 and opts.empty and ui.dim(opts.empty) or search.empty() end
         local hints = { { "Up/Down", "navigate" }, { "0-9/Enter", opts.action or "select" } }
@@ -102,7 +108,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
 
     search = list_search.new({
         prefix = "list",
-        labels = function() return items end,
+        labels = function() return labels end,
         redraw = draw,
         move   = move,
         pick   = pick

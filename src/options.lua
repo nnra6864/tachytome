@@ -135,6 +135,16 @@ function M.describe(key, encoder)
     return out
 end
 
+function M.name(key)
+    return lang.field("opt_" .. key, "name") or key
+end
+
+function M.value_name(key, val)
+    if not val then return val end
+    if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return lang.t("value_" .. val) end
+    return lang.field("opt_" .. key, "values", val) or val
+end
+
 function M.section(key)
     local id = conf.section(key)
     return id and lang.t("section_" .. id)
