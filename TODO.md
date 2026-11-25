@@ -52,7 +52,10 @@ other profiles, e.g. `stream.conf` pulling in `colors.conf`.
   for the loop.
 - `configs` is an option at the bottom of General in the Config Editor.
   Pressing it opens a list of all the available configs, Tab selects
-  them, like the other lists. `n` in Settings already creates a config.
+  them, like the other lists. Selected configs are listed first in the
+  order they load, which Shift+Up/Down changes like in the Config
+  Manager, and the unselected ones follow alphabetically. `n` in Settings
+  already creates a config.
 
 ## 4. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
