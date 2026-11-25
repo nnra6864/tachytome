@@ -702,7 +702,7 @@ end
 
 function M.open()
     if state.ui_owner and state.ui_owner ~= "menu" then
-        return notify.show(lang.t("menu_busy"))
+        return notify.show(lang.t("menu_busy"), true)
     end
     if menu_active then M.close() return end
     menu_active    = true
@@ -732,7 +732,7 @@ end
 
 function M.run(fn)
     if state.ui_owner and state.ui_owner ~= "menu" then
-        return notify.show(lang.t("menu_busy"))
+        return notify.show(lang.t("menu_busy"), true)
     end
     if not menu_active then return fn() end
     M.close()

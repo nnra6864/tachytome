@@ -166,9 +166,15 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             draw()
         end
 
+        local function pinned_warn(row)
+            if not row.pinned then return false end
+            notify.show(lang.t("configs_pinned", { name = row.name }), true, "warn")
+            return true
+        end
+
         local function move_row(delta)
             local target = cursor + delta
-            if search.filtering() or rows[cursor].pinned or target < 2 or target > #rows then return end
+            if search.filtering() or pinned_warn(rows[cursor]) or target < 2 or target > #rows then return end
             rows[cursor], rows[target] = rows[target], rows[cursor]
             cursor  = target
             changed = true
@@ -177,7 +183,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
 
         local function toggle()
             local row = rows[cursor]
-            if not row or #visible() == 0 or row.pinned then return end
+            if not row or #visible() == 0 or pinned_warn(row) then return end
             row.enabled = not row.enabled
             changed     = true
             draw()
@@ -188,12 +194,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             if not row or #visible() == 0 or not on_edit then return end
             teardown()
             on_edit(changed and list() or nil, row)
-        end
-
-        local function pinned_warn(row)
-            if not row.pinned then return false end
-            notify.show(lang.t("configs_pinned", { name = row.name }), true, "warn")
-            return true
         end
 
         local function create()

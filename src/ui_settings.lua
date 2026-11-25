@@ -317,6 +317,7 @@ function M.show(name, enabled, pickers, on_close)
 
         local function unset()
             if #visible() == 0 then return end
+            if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = keys[cursor], name = name .. ".conf" }), true) end
             changed(keys[cursor], false)
             draw()
         end
@@ -330,7 +331,7 @@ function M.show(name, enabled, pickers, on_close)
             for _, key in ipairs(keys) do
                 if value(key) then lines[#lines + 1] = change_line(key, value(key), nil) end
             end
-            if #lines == 0 then return end
+            if #lines == 0 then return notify.show(lang.t("settings_nothing_to_unset", { name = name .. ".conf" }), true) end
             teardown()
             ui_confirm.show(lang.t("settings_unset_all", { name = name .. ".conf" }), "", function()
                 for _, key in ipairs(keys) do
@@ -357,7 +358,7 @@ function M.show(name, enabled, pickers, on_close)
                     lines[#lines + 1]     = change_line(key, val, to or nil)
                 end
             end
-            if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" })) end
+            if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" }), true) end
             teardown()
             ui_confirm.show(lang.t("settings_load", { name = name .. ".conf" }), "", function()
                 for _, p in ipairs(pending) do set(p.key, p.val) end
@@ -416,7 +417,7 @@ function M.show(name, enabled, pickers, on_close)
         mp.add_forced_key_binding("U", "set-unset-all", unset_all)
         mp.add_forced_key_binding("l", "set-load", load_current)
         mp.add_forced_key_binding("s", "set-save", function()
-            if not dirty() then return end
+            if not dirty() then return notify.show(lang.t("settings_nothing_to_save", { name = name .. ".conf" }), true) end
             teardown()
             ui_confirm.show(lang.t("settings_save", { name = name .. ".conf" }), "", function() save(open) end, open, changes())
         end)

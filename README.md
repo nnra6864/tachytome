@@ -550,7 +550,8 @@ vertical = 1080x1920 cover
 #### Config Manager
 
 Lists `user` pinned on top, then every config in `configs=` order, then the `.conf` files that aren't listed, disabled.<br>
-Creating, renaming and deleting change the file right away, the list itself is saved when it closes.
+Creating, renaming and deleting change the file right away, the list itself is saved when it closes.<br>
+Toggling, moving, renaming or deleting `user` says it's always loaded instead.
 
 | Keybind      | Action    | Description                                                                     |
 |--------------|-----------|---------------------------------------------------------------------------------|
@@ -589,6 +590,7 @@ Color options show their value outlined in that color, with its alpha, in white 
 - Saving a config that isn't enabled asks to enable it in `user.conf`, No saves the file and puts the session back.
 - Closing with unsaved changes asks to Save, Discard or Cancel, Discard also puts the session back.<br>
   It lists each change, e.g. `quality 35 -> 40`, or `quality 40 -> unset` for an unset one, and so do saving, Unset All and Load Current, which ask first too.
+- Unset, Unset All, Load Current and Save say so when there's nothing for them to do, e.g. an option that isn't set or no changes to save.
 
 | Keybind | Action       | Description                                                                                 |
 |---------|--------------|---------------------------------------------------------------------------------------------|
