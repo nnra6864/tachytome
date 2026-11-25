@@ -68,13 +68,14 @@ function M.set_mark(place, on_complete)
     ui_goto.show(on_complete, nil, place)
 end
 
-function M.set_quality(on_complete)
+function M.set_quality(on_complete, tips)
     local enc = options.encoder(state.opts.video_encoder)
 
     ui_input.show({
         title     = lang.t("menu_quality"),
         current   = state.opts.quality,
         hint      = lang.t("hint_quality", { label = options.quality_label(enc), min = enc.min, max = enc.max, range = options.range_hint(enc), recommended = enc.quality }),
+        tips      = tips,
         on_cancel = on_complete,
         on_submit = function(input)
             local num = tonumber(input)
@@ -89,7 +90,7 @@ function M.set_quality(on_complete)
     })
 end
 
-function M.set_preset(on_complete)
+function M.set_preset(on_complete, tips)
     local enc = options.encoder(state.opts.video_encoder)
 
     ui_list.show(string.format("%s (%s)", lang.t("menu_preset"), enc.name), enc.presets, tostring(state.opts.preset), function(val)
@@ -97,7 +98,8 @@ function M.set_preset(on_complete)
         notify_set("preset", val)
         if on_complete then on_complete() end
     end, on_complete, {
-        detail = function(i) return enc.presets[i] == enc.preset and lang.t("value_recommended") or "" end
+        detail = function(i) return enc.presets[i] == enc.preset and lang.t("value_recommended") or "" end,
+        tips   = tips
     })
 end
 
@@ -189,13 +191,14 @@ function M.get_keyframes_display()
     return lang.t("value_default")
 end
 
-function M.set_keyframes(on_complete)
+function M.set_keyframes(on_complete, tips)
     local current = M.get_keyframe_interval()
     if current == "" then current = lang.t("value_default") end
     ui_input.show({
         title     = lang.t("menu_keyframes"),
         current   = current,
         hint      = lang.t("hint_keyframes"),
+        tips      = tips,
         on_cancel = on_complete,
         on_submit = function(input)
             input = input:lower()
@@ -213,7 +216,7 @@ function M.set_keyframes(on_complete)
     })
 end
 
-function M.select_encoder(on_complete)
+function M.select_encoder(on_complete, tips)
     ui_list.show(lang.t("menu_encoder"), options.encoder_names(), state.opts.video_encoder, function(new_enc)
         if new_enc ~= state.opts.video_encoder then
             local enc = options.encoder(new_enc)
@@ -226,18 +229,19 @@ function M.select_encoder(on_complete)
         end
         if on_complete then on_complete() end
     end, on_complete, {
-        detail = function(i) return options.encoder_detail(options.encoders[i]) end
+        detail = function(i) return options.encoder_detail(options.encoders[i]) end,
+        tips   = tips
     })
 end
 
-function M.select_audio_encoder(on_complete)
+function M.select_audio_encoder(on_complete, tips)
     local encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
 
     ui_list.show(lang.t("menu_audio_encoder"), encoders, state.opts.audio_encoder, function(new_enc)
         state.opts.audio_encoder = new_enc
         notify_set("audio_encoder", new_enc)
         if on_complete then on_complete() end
-    end, on_complete)
+    end, on_complete, { tips = tips })
 end
 
 local function source_bitrate()
@@ -260,11 +264,12 @@ function M.get_audio_bitrate_display()
     return src or lang.t("value_source")
 end
 
-function M.set_audio_bitrate(on_complete)
+function M.set_audio_bitrate(on_complete, tips)
     ui_input.show({
         title     = lang.t("menu_audio_bitrate"),
         current   = M.get_audio_bitrate_display(),
         hint      = lang.t("hint_audio_bitrate"),
+        tips      = tips,
         on_cancel = on_complete,
         on_submit = function(input)
             input = input:lower()
@@ -382,8 +387,8 @@ function M.get_effects_display()
     return table.concat(parts, ", ")
 end
 
-function M.effects_menu(on_complete)
-    ui_effects.show(on_complete)
+function M.effects_menu(on_complete, tips)
+    ui_effects.show(on_complete, tips)
 end
 
 function M.get_resolution_display()
@@ -393,16 +398,16 @@ function M.get_resolution_display()
     return string.format("%s -> %s", state.resolution, out)
 end
 
-function M.resolution_menu(on_complete)
-    ui_resolution.show(on_complete)
+function M.resolution_menu(on_complete, tips)
+    ui_resolution.show(on_complete, tips)
 end
 
 function M.get_tracks_display()
     return lang.t("tracks_summary", { audio = tracks.display("audio"), video = tracks.display("video") })
 end
 
-function M.tracks_menu(on_complete)
-    ui_tracks.show(on_complete)
+function M.tracks_menu(on_complete, tips)
+    ui_tracks.show(on_complete, tips)
 end
 
 function M.toggle_combine_audio()
@@ -422,11 +427,12 @@ function M.toggle_trash_source()
     notify_set("trash_source", on_off(state.opts.trash_source))
 end
 
-function M.set_space_replacement(on_complete)
+function M.set_space_replacement(on_complete, tips)
     ui_input.show({
         title       = lang.t("menu_space_replacement"),
         current     = M.get_space_replacement_display(),
         hint        = lang.t("hint_space"),
+        tips        = tips,
         allow_space = true,
         on_cancel   = on_complete,
         on_submit   = function(input)

@@ -12,7 +12,7 @@ local ui           = require 'src.ui'
 
 local M = {}
 
-function M.show(on_close)
+function M.show(on_close, tips)
     local ov     = mp.create_osd_overlay("ass-events")
     local active = false
     local cursor = 1
@@ -68,6 +68,7 @@ function M.show(on_close)
     local function rebuild_rows()
         rows  = { { kind = "toggle" } }
         descs = preset_files.descriptions(effects.list(), "eff", true)
+        for p, lines in pairs(descs) do descs[p] = ui.join_tips(lines, tips) end
         local file = nil
         for _, p in ipairs(effects.list()) do
             if p.file ~= file then
@@ -137,7 +138,11 @@ function M.show(on_close)
         hints[#hints + 1] = { "Enter", "apply" }
         hints[#hints + 1] = { "Esc", "cancel" }
         hints             = search.hints(hints)
-        if row and row.kind == "preset" then body = body .. ui.tips(descs[row.preset]) end
+        if row and row.kind == "preset" then
+            body = body .. ui.tips(descs[row.preset] or tips)
+        elseif #vis > 0 then
+            body = body .. ui.tips(tips)
+        end
         ov.data = search.title(lang.t("menu_effects")) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
         ov:update()
     end

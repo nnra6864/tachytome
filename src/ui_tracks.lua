@@ -90,7 +90,7 @@ local function summary(text)
     return lang.t("tracks_in_out", { input = #tracks.list("audio"), output = #result.audio })
 end
 
-function M.show(on_close)
+function M.show(on_close, tips)
     local ov     = mp.create_osd_overlay("ass-events")
     local active = false
     local kind   = state.opts.tracks_type == "video" and "video" or "audio"
@@ -333,6 +333,7 @@ function M.show(on_close)
             title       = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, title),
             current     = current,
             hint        = hint,
+            tips        = history == tracks.history and tips or nil,
             history     = history,
             allow_space = true,
             on_cancel   = back,

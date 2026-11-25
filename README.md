@@ -581,7 +581,8 @@ Color options show their value outlined in that color, with its alpha, in white 
 - Every change applies to the session right away, so you see a color, font or encoder change as you make it.<br>
   A config that isn't enabled is previewed as if it were.
 - Yes/no options toggle, options with a picker in the menu, like the encoder, quality, preset, resolution, tracks and effects, open it, the rest take text.<br>
-  A picker that changes other options too, like the encoder resetting the preset, sets those as well.
+  A picker that changes other options too, like the encoder resetting the preset, sets those as well.<br>
+  The option's description shows while you edit it too, under the input, the list or the picker, and for resolution and tracks under the typed chain.
 - Options with a fixed set of values, like the container, modes, scalers, cursor style and easings, open a list.<br>
   `e` in the list types a value instead where other values work too, like another container, an empty one or a `bezier(...)` easing.
 - Typed numbers are checked against their range, e.g. 0 to 1 for the glow blur, the hint shows it.

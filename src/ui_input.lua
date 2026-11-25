@@ -18,6 +18,7 @@ local current_callback        = nil
 local current_cancel_callback = nil
 local current_preview         = nil
 local current_hint            = nil
+local current_tips            = nil
 local current_multiline       = false
 
 local history      = {}
@@ -32,7 +33,7 @@ local function render()
     local preview     = current_preview and current_preview(buffer) or ""
     local preview_str = preview ~= "" and string.format("\\N%s%s-> %s%s", theme.f(true), theme.c("value_color"), theme.escape(preview), theme.reset()) or ""
     local current_str = current_value ~= "" and ui.dim(lang.t("value_current", { value = current_value })):gsub("\n", "\\N") or ""
-    local hint_str    = ui.tip(current_hint)
+    local hint_str    = ui.tip(current_hint) .. ui.tips(current_tips)
 
     local line = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), current_title .. " > ", buffer, cursor)
     overlay.data = string.format("%s%s%s%s%s%s", line, theme.reset(), preview_str, current_str, hint_str, ui.tooltip(hints))
@@ -129,6 +130,7 @@ function M.show(opts)
     current_cancel_callback = opts.on_cancel
     current_preview         = opts.preview
     current_hint            = opts.hint
+    current_tips            = opts.tips
     current_multiline       = opts.multiline or false
     buffer                  = opts.text or ""
     cursor                  = #buffer

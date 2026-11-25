@@ -44,7 +44,7 @@ local function pad(text, width)
     return theme.escape(text) .. string.rep("\\h", width - common.text_len(text))
 end
 
-function M.show(on_close)
+function M.show(on_close, tips)
     local ov     = mp.create_osd_overlay("ass-events")
     local active = false
     local cursor = 1
@@ -189,6 +189,7 @@ function M.show(on_close)
             title       = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, title),
             current     = current,
             hint        = lang.t("hint_resolution"),
+            tips        = tips,
             history     = resolution.history,
             allow_space = true,
             on_cancel   = function()

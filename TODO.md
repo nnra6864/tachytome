@@ -5,10 +5,10 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Items 1-3 come before the restructure (item 4): they settle how Settings
+Items 1-2 come before the restructure (item 3): they settle how Settings
 looks and behaves, so the restructure extracts helpers from finished
-screens instead of chasing moving ones. Item 5 comes right after it, on
-the view helper and preset store factory it brings, items 6-8 lean on the
+screens instead of chasing moving ones. Item 4 comes right after it, on
+the view helper and preset store factory it brings, items 5-7 lean on the
 one job record and the probe split.
 
 ## Before bumping the version
@@ -16,14 +16,7 @@ one job record and the probe split.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Descriptions while editing a value
-- Editing an option in the Config Editor (text input, list or picker)
-  shows that option's description, the same lines shown under the list,
-  under the input. Today it shows at most a range hint (`options.hint`).
-- Applies to the pickers it opens too (encoder, quality, preset,
-  resolution, tracks, effects) where there's room.
-
-## 2. Proper limits on option values
+## 1. Proper limits on option values
 Setting `pad_color=a` gives no warning anywhere: config warnings only
 catch unknown keys and wrong types (number, yes/no). Strings aren't
 checked, so `pad_color=a` reaches ffmpeg and the render fails.
@@ -41,7 +34,7 @@ checked, so `pad_color=a` reaches ffmpeg and the render fails.
   (`notify.config("conf", ...)`, listed under the menu) and the option
   keeps its previous value, like a wrong type does now.
 
-## 3. Configs sourcing other configs
+## 2. Configs sourcing other configs
 Only `user.conf` can load configs today (`configs=`, warned as
 `warn_configs_not_main` anywhere else), so a profile can't be built from
 other profiles, e.g. `stream.conf` pulling in `colors.conf`.
@@ -57,7 +50,7 @@ other profiles, e.g. `stream.conf` pulling in `colors.conf`.
   Manager, and the unselected ones follow alphabetically. `n` in Settings
   already creates a config.
 
-## 4. Restructure
+## 3. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
 modules and state with no single owner, in rough order of payoff:
 - **One job record.** The same ~25 fields are copied by hand in
@@ -121,7 +114,7 @@ modules and state with no single owner, in rough order of payoff:
   - the ffprobes at render start, creation time and stream info, run in
     the background.
 
-## 5. Preset editors [?]
+## 4. Preset editors [?]
 Effects, resolution and track presets can be picked, toggled, tuned for
 the session and saved, but writing a new one or changing what an existing
 one does means editing its `.eff`, `.res` or `.trk` file by hand.
@@ -134,14 +127,14 @@ one does means editing its `.eff`, `.res` or `.trk` file by hand.
   - whether resolution and track presets need more than the save-as they
     have now, since their lists already build the chain layer by layer.
 
-## 6. Reorder renders in the Render Queue
+## 5. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
   e.g. Shift+Up/Down like the Config Manager. The running render stays
   first.
 - The new order is saved with the queue, so it survives a restart and
   recovery.
 
-## 7. Edit renders in the Render Queue
+## 6. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -150,9 +143,9 @@ one does means editing its `.eff`, `.res` or `.trk` file by hand.
 - The Render Queue also shows each render's progress and an ETA, from the
   `speed=` and `out_time_us` ffmpeg's `-progress` already writes, and a
   render's settings can be viewed.
-- Big step, not started. Much easier with the one job record from item 4.
+- Big step, not started. Much easier with the one job record from item 3.
 
-## 8. URL and ytdl sources [?]
+## 7. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

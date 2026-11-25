@@ -52,6 +52,14 @@ function M.tips(lines)
     return M.dim_lines(lines, true)
 end
 
+function M.join_tips(first, second)
+    local out = {}
+    for _, line in ipairs(first or {}) do out[#out + 1] = line end
+    if #out > 0 and second and #second > 0 then out[#out + 1] = "" end
+    for _, line in ipairs(second or {}) do out[#out + 1] = line end
+    return out
+end
+
 function M.tip(text)
     if not state.opts.tips or not text then return "" end
     return M.dim(text)

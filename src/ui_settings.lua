@@ -344,6 +344,7 @@ function M.show(name, enabled, pickers, on_close)
             local key   = keys[cursor]
             local label = options.name(key)
             local cur   = value(key) or conf.format(effective[key])
+            local tips  = lang.lines("opt_" .. key)
             if type(conf.default(key)) == "boolean" then
                 changed(key, conf.format(cur ~= "yes"))
                 return draw()
@@ -361,13 +362,14 @@ function M.show(name, enabled, pickers, on_close)
                     end
                     apply_live()
                     open()
-                end)
+                end, tips)
             end
             local function type_value()
                 ui_input.show({
                     title       = label,
                     current     = cur,
                     hint        = options.hint(key),
+                    tips        = tips,
                     allow_space = true,
                     on_cancel   = open,
                     on_submit   = function(input)
@@ -389,7 +391,8 @@ function M.show(name, enabled, pickers, on_close)
                 open()
             end, open, {
                 keys  = options.typed(key) and { { "e", "edit", type_value, any = true } } or nil,
-                label = function(val) return options.value_name(key, val) end
+                label = function(val) return options.value_name(key, val) end,
+                tips  = tips
             })
         end
 
