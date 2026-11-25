@@ -33,8 +33,9 @@ submenu nests too much.
 - Check the README's Menu and Settings tables and every key it names, e.g.
   "switch to it with `s-s` `m`" in the Menu section, and the example menu
   comments in `tachytome.conf`.
-- [?] Should the Config Manager screen's own title say Settings too, or
-  only the menu row?
+- The Config Manager is renamed Settings everywhere: the menu row, its
+  screen title, `menu_config_manager` in every language file and the
+  README, which now calls the section Settings.
 
 ## 2. Translatable option names
 The Config Editor shows raw keys like `screenshot_jxl_effort`, only the
