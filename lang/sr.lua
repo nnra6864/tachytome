@@ -644,6 +644,10 @@ return {
     migrate_actions_done    = "Akcije menija su preimenovane",
     migrate_actions_skipped = "Akcije menija su ostavljene kakve jesu, stara imena ne rade ništa",
 
+    migrate_settings         = "Podešavanja više nisu podmeni, ovi meniji ih menjaju i zadržavaju onaj iz 2.0.0: {list}",
+    migrate_settings_done    = "Meniji zadržavaju podmeni Podešavanja iz 2.0.0",
+    migrate_settings_skipped = "Meniji su ostavljeni kakvi jesu, njihove izmene Podešavanja ih zamenjuju podmenijem sa samo tim stavkama",
+
     migrate_presets_intro   = "Preseti i efekti koji dolaze uz Tachytome se sada čitaju iz njega, brišu se {list}",
     migrate_presets_moved   = "Vaši ili izmenjeni, premešteni: {list}",
     migrate_presets_states  = "Uključeni ili isključeni kao kod vas: {list}",

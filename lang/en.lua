@@ -644,6 +644,10 @@ return {
     migrate_actions_done    = "Menu actions renamed",
     migrate_actions_skipped = "Menu actions left as they are, the old names do nothing",
 
+    migrate_settings         = "Settings is no longer a submenu, these menus change it and keep the 2.0.0 one: {list}",
+    migrate_settings_done    = "Menus keep the 2.0.0 Settings submenu",
+    migrate_settings_skipped = "Menus left as they are, their Settings changes replace Settings with a submenu of only those items",
+
     migrate_presets_intro   = "Presets and effects that come with Tachytome are read from it now, removing {list}",
     migrate_presets_moved   = "Your own or changed ones, moved: {list}",
     migrate_presets_states  = "Turned on or off as you had them: {list}",

@@ -8,11 +8,15 @@ local M = {
     version = "3.0.0"
 }
 
-local old_keys    = { combine_audio = true, combined_audio_only = true, combined_audio_name = true, audio_tracks = true, video_tracks = true }
-local old_actions = { configs = "config_manager" }
-local stock_eff   = utils.join_path(mp.get_script_directory() or "", "src/migrations/2.0.0/tachytome-effects.conf")
-local old_main    = utils.join_path(common.get_conf_dir(), "tachytome.conf")
-local preset_exts = { "res", "trk", "eff" }
+local old_keys     = { combine_audio = true, combined_audio_only = true, combined_audio_name = true, audio_tracks = true, video_tracks = true }
+local old_actions  = { configs = "config_manager" }
+local old_settings = {
+    default = { "s stats", "m menu_preset", "c config_manager", "l language", "v version", "U update" },
+    simple  = { "m menu_preset", "c config_manager", "l language", "v version" }
+}
+local stock_eff    = utils.join_path(mp.get_script_directory() or "", "src/migrations/2.0.0/tachytome-effects.conf")
+local old_main     = utils.join_path(common.get_conf_dir(), "tachytome.conf")
+local preset_exts  = { "res", "trk", "eff" }
 
 local function read_lines(path)
     local lines = {}
@@ -108,9 +112,36 @@ local function rename_action(line, inside)
     return line:sub(1, action.from - 1) .. old_actions[action.word] .. line:sub(action.to), action.word
 end
 
+local function settings_base(menus, name)
+    local seen = {}
+    while name and not seen[name] do
+        seen[name] = true
+        local menu = menus[name]
+        if not menu then return old_settings[name] and name or nil end
+        if menu.settings then return nil end
+        name = menu.base
+    end
+    return nil
+end
+
+local function port_settings(found, menus)
+    for _, f in ipairs(found) do
+        for _, block in ipairs(f.blocks) do
+            local base = settings_base(menus, block.base)
+            if base then
+                local lines = {}
+                for k, item in ipairs(old_settings[base]) do lines[k] = block.indent .. "    " .. item end
+                f.settings[block.line] = lines
+                f.ported[#f.ported + 1] = string.format("%s: %s, %s", f.name, block.menu, block.seq)
+            end
+        end
+    end
+end
+
 local function scan()
     local dir, files = conf_files()
     local found      = {}
+    local menus      = {}
     for _, name in ipairs(files) do
         local path    = utils.join_path(dir, name)
         local lines   = read_lines(path)
@@ -118,6 +149,8 @@ local function scan()
         local rows    = {}
         local actions = {}
         local renamed = {}
+        local blocks  = {}
+        local menu    = nil
         local depth   = 0
         for i, line in ipairs(lines) do
             local text = line:match("^%s*(.-)%s*$")
@@ -127,8 +160,21 @@ local function scan()
                 opts[key]       = line:sub(eq + 1)
                 rows[#rows + 1] = i
             elseif depth == 0 and text:find("^menu%s+[^%s{]+%s*{$") then
-                depth = 1
+                local id  = text:match("^menu%s+([^%s{]+)")
+                menu      = menus[id] or { blocks = {} }
+                menu.id   = id
+                menus[id] = menu
+                depth     = 1
+            elseif depth == 1 and text:find("^base%s+%S+$") then
+                menu.base = text:match("^base%s+(%S+)$")
             elseif depth > 0 and text:sub(1, 1) ~= "#" and text:find("{$") then
+                local seq, id = text:gsub("^hide%s+", ""):match("^(%S+)%s+(%S+)")
+                if depth == 1 and id == "settings" then
+                    local block                   = { line = i, menu = menu.id, seq = seq, indent = line:match("^%s*") }
+                    menu.settings                 = true
+                    menu.blocks[#menu.blocks + 1] = block
+                    blocks[#blocks + 1]           = block
+                end
                 depth = depth + 1
             elseif depth > 0 and text == "}" then
                 depth = depth - 1
@@ -140,9 +186,18 @@ local function scan()
                 end
             end
         end
-        if #rows > 0 or #renamed > 0 then found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed } end
+        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, blocks = blocks, settings = {}, ported = {} }
     end
-    return found
+    for _, menu in pairs(menus) do
+        for _, block in ipairs(menu.blocks) do block.base = menu.base end
+        if not menu.base then menu.settings = true end
+    end
+    port_settings(found, menus)
+    local out = {}
+    for _, f in ipairs(found) do
+        if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 then out[#out + 1] = f end
+    end
+    return out
 end
 
 local function fix_queue(path)
@@ -386,15 +441,18 @@ function M.plan()
     local plan    = { files = found, user = user, presets = presets, lines = {} }
     local tracks  = {}
     local renamed = {}
+    local ported  = {}
     for _, f in ipairs(found) do
         if #f.rows > 0 then tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, f.chain) end
         for _, entry in ipairs(f.renamed) do renamed[#renamed + 1] = entry end
+        for _, entry in ipairs(f.ported) do ported[#ported + 1] = entry end
     end
     if #tracks > 0 then
         plan.lines[#plan.lines + 1] = { key = "migrate_tracks_intro" }
         plan.lines[#plan.lines + 1] = { key = "migrate_tracks", list = tracks }
     end
     if #renamed > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_actions", list = renamed } end
+    if #ported > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_settings", list = ported } end
     if user then user_lines(plan) end
     if #presets > 0 then preset_lines(plan) end
     if user then
@@ -406,6 +464,9 @@ function M.plan()
     elseif #presets > 0 then
         plan.done    = "migrate_presets_done"
         plan.skipped = "migrate_skipped"
+    elseif #ported > 0 then
+        plan.done    = "migrate_settings_done"
+        plan.skipped = "migrate_settings_skipped"
     else
         plan.done    = "migrate_actions_done"
         plan.skipped = "migrate_actions_skipped"
@@ -416,12 +477,18 @@ end
 function M.apply(plan)
     for _, f in ipairs(plan.files) do
         local lines = read_lines(f.path)
+        local edits = {}
         for i, line in pairs(f.actions) do lines[i] = line end
-        for k = #f.rows, 1, -1 do
-            if k == 1 and f.chain ~= "" then
-                lines[f.rows[k]] = "tracks=" .. f.chain
+        for k, row in ipairs(f.rows) do edits[#edits + 1] = { at = row, line = k == 1 and f.chain ~= "" and "tracks=" .. f.chain or nil } end
+        for i, insert in pairs(f.settings) do edits[#edits + 1] = { at = i, insert = insert } end
+        table.sort(edits, function(a, b) return a.at > b.at end)
+        for _, edit in ipairs(edits) do
+            if edit.insert then
+                for k, line in ipairs(edit.insert) do table.insert(lines, edit.at + k, line) end
+            elseif edit.line then
+                lines[edit.at] = edit.line
             else
-                table.remove(lines, f.rows[k])
+                table.remove(lines, edit.at)
             end
         end
         write_lines(f.path, lines)

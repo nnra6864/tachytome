@@ -151,6 +151,8 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `combined_audio_name` moves into the mix, `Combined` when it wasn't set, so the track keeps its old title, e.g. `mix "Voice"`, and Combined Only becomes `keep @mixes`.
 - Interrupted render queues are converted too, Skip leaves the old options in place, where they're ignored with a warning.
 - The `configs` menu action is renamed to `config_manager` in your menus.
+- Settings is no longer a submenu, `s-s` in `default` and `S` in `simple` open it directly.<br>
+  A menu built on either that changes their Settings submenu, e.g. `s-s settings { m none }`, gets the 2.0.0 Settings items back at the top of that block, so it stays as it was.
 - `default.eff` is deleted, the effects that come with Tachytome are read from it instead, see [Preset Manager](#preset-manager).<br>
   Effects you added or changed move to `user.eff`, ones you turned on or off become `default/name = on` or `off` lines there.<br>
   Skip keeps `default.eff` as `.bak`.
