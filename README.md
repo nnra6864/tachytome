@@ -227,7 +227,7 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 | <hr>    | <hr>              | <hr>                                                                                         |
 | s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
 | U       | Update            | Update Tachytome to the `version` option using git, falls back to the GitHub archive.<br>Restart mpv after updating, learn more about [Update](#update). |
-| S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>Set `show_stats_with_menu=yes` to show it while the menu is open, Stats hides it for the session. |
+| S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>`show_stats_with_menu=yes` shows it with the menu. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 
 ##### Video
@@ -581,7 +581,7 @@ Color options show their value outlined in that color, with its alpha, in white 
   A config that isn't enabled is previewed as if it were.
 - Yes/no options toggle, options with a picker in the menu, like the encoder, quality, preset, resolution, tracks and effects, open it, the rest take text.<br>
   A picker that changes other options too, like the encoder resetting the preset, sets those as well.<br>
-  The option's description shows while you edit it too, under the input, the list or the picker, and for resolution and tracks under the typed chain.
+  The option's description shows while you edit it too.
 - Options with a fixed set of values, like the container, modes, scalers, cursor style and easings, open a list.<br>
   `e` in the list types a value instead where other values work too, like another container, an empty one or a `bezier(...)` easing.
 - Typed numbers are checked against their range, e.g. 0 to 1 for the glow blur, the hint shows it.
