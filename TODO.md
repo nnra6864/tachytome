@@ -34,21 +34,23 @@ checked, so `pad_color=a` reaches ffmpeg and the render fails.
   (`notify.config("conf", ...)`, listed under the menu) and the option
   keeps its previous value, like a wrong type does now.
 
-## 2. Configs sourcing other configs
-Only `user.conf` can load configs today (`configs=`, warned as
-`warn_configs_not_main` anywhere else), so a profile can't be built from
-other profiles, e.g. `stream.conf` pulling in `colors.conf`.
-- Any config can source others with the same `configs=` line, read in
-  place like in `user.conf`: lines above it apply first, lines below
-  override. The syntax can change later if needed.
-- A config sourced twice or in a loop loads once, with a config warning
-  for the loop.
-- `configs` is an option at the bottom of General in the Config Editor.
-  Pressing it opens a list of all the available configs, Tab selects
-  them, like the other lists. Selected configs are listed first in the
-  order they load, which Shift+Up/Down changes like in the Config
-  Manager, and the unselected ones follow alphabetically. `n` in Settings
-  already creates a config.
+## 2. Load order in tachytome.conf
+The `configs=` line lives in `user.conf` today and `user` is pinned on
+top of Settings, so a config can't load after `user.conf`, and the order
+is mixed in with option values. Configs stay flat, none loads another.
+- `script-opts/tachytome.conf` holds the setup, just the load order for
+  now, in the same `key=value` format, e.g.
+  `configs=work,user,!old,stream`. No options go in it.
+- Settings owns it: Shift+Up/Down moves any config, `user` included,
+  Tab enables, `n` creates. `user` stays always enabled, the menu's
+  language, version and selected_menu actions still save to it.
+- `configs=` in any config, `user.conf` included, is a config warning.
+- The 2.0.0 migration treats `tachytome.conf` as a 1.0.0 config only when
+  it has options other than `configs`.
+- The 3.0.0 migration moves `user.conf`'s `configs=` line into
+  `tachytome.conf`, with `user` where the line sat. When `user.conf` has
+  options both above and below the line, it lists them and asks where
+  `user` goes.
 
 ## 3. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
