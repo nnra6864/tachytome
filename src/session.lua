@@ -4,8 +4,6 @@ local state   = require 'src.state'
 
 local M = {}
 
-local base = {}
-
 local function effect_name(inst)
     local p = effects.preset(inst.name)
     if p and effects.preset(p.name) == p then return p.name end
@@ -41,19 +39,6 @@ end
 function M.format(key, val)
     if key == "effects_presets" then return presets_text(tostring(val)) end
     return conf.format(val)
-end
-
-function M.refresh()
-    base = {}
-    for key, val in pairs(conf.resolve("user", {})) do base[key] = M.format(key, val) end
-end
-
-function M.changed()
-    local out = {}
-    for key, val in pairs(M.values()) do
-        if base[key] ~= nil and base[key] ~= val then out[key] = true end
-    end
-    return out
 end
 
 return M
