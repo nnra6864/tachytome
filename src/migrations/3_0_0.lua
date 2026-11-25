@@ -5,7 +5,7 @@ local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
 
 local M = {
-    version = "2.1.0"
+    version = "3.0.0"
 }
 
 local old_keys    = { combine_audio = true, combined_audio_only = true, combined_audio_name = true, audio_tracks = true, video_tracks = true }

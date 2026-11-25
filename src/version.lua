@@ -1,5 +1,5 @@
 local M = {
-    current = "2.1.0"
+    current = "3.0.0"
 }
 
 function M.parse(name)

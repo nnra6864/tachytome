@@ -145,7 +145,7 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - Path history, stats and render queues move from `~/.local/share/tachytome` to `~/.local/state/tachytome` on Linux.
 - A git install that 1.0.0's updater left on `master` switches to the latest release when that's the same commit.
 
-#### 2.0.0 -> 2.1.0
+#### 2.0.0 -> 3.0.0
 
 - `combine_audio`, `combined_audio_only`, `combined_audio_name`, `audio_tracks` and `video_tracks` become one [`tracks`](#tracks) chain in the same config file, e.g. `audio_tracks=1,3` with `combine_audio=yes` becomes `tracks=keep 1,3 mix "Combined" at 1`, first like the old combined track.
 - `combined_audio_name` moves into the mix, `Combined` when it wasn't set, so the track keeps its old title, e.g. `mix "Voice"`, and Combined Only becomes `keep @mixes`.
@@ -269,7 +269,7 @@ The `version` option takes:
 - A full or partial version, pinning the highest version tag it matches, e.g. `3` for the newest 3.x.x, `2.1` for the newest 2.1.x, or `1.2.5` for exactly 1.2.5.
 
 Version tags look like `v1.2.5` or `1.2.5`, others like `v2.0-rc1` are skipped.<br>
-Version lists `latest`, the branches and every release with its partial versions, each partial one noting the release it installs now, e.g. `2  newest 2.x.x, now 2.1.0`.<br>
+Version lists `latest`, the branches and every release with its partial versions, each partial one noting the release it installs now, e.g. `2  newest 2.x.x, now 2.0.0`.<br>
 A git clone reads them from the remote of the current branch, or `origin` when it's detached at a release, and asks that remote's host which release is Latest.<br>
 GitHub and Forgejo/Gitea hosts are supported, other hosts fall back to the highest version tag.<br>
 Without git, everything comes from the GitHub repo.<br>
@@ -934,7 +934,7 @@ Change it on the fly in the [Tracks List](#tracks-list) and with Combine Audio a
 - In lists a name needs quotes when it holds spaces or reads like something else, `all`, `none`, a number, an op word or a preset, e.g. `drop "Mix"` or `keep "Mix 2",1`.
 - `all` in a later layer includes earlier mixes, so `mix mix all` mixes the source tracks again together with the first mix, making them louder in it.
 - The first mix is the default track, mixes use the Audio Encoder, or the codec of their first track with `copy`, the rest is copied unless something needs re-encoding.
-- Combine Audio and Combined Only add or remove a trailing `mix "Combined" at 1` and `keep @mixes`, so the mix comes first and is named Combined like before 2.1.0.<br>
+- Combine Audio and Combined Only add or remove a trailing `mix "Combined" at 1` and `keep @mixes`, so the mix comes first and is named Combined like before 3.0.0.<br>
   Any trailing mix without a track list counts as Combine Audio, whatever its name.<br>
   They see the tail inside a trailing preset too, so they show ON for `combined_only`, changing one there writes the preset's layers out in its place.
 

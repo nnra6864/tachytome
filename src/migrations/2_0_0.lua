@@ -2,7 +2,7 @@ local mp          = require 'mp'
 local utils       = require 'mp.utils'
 local common      = require 'src.common'
 local conf        = require 'src.conf'
-local tracks_step = require 'src.migrations.2_1_0'
+local tracks_step = require 'src.migrations.3_0_0'
 
 local M = {
     version       = "2.0.0",
