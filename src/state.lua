@@ -47,6 +47,7 @@ local M = {
         screenshot_sw                 = false,
         show_stats_screen             = true,
         show_stats_terminal           = true,
+        show_stats_with_menu          = false,
         stats_osd_time                = 8,
         stats_scope                   = "trashed",
         font                          = "",

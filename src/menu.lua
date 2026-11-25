@@ -698,6 +698,7 @@ function M.close()
     stop_flash()
     menu_overlay:remove()
     unbind_all()
+    actions.menu_stats(false)
 end
 
 function M.open()
@@ -712,6 +713,7 @@ function M.open()
     keep_path      = false
     sync_level()
     ui.clear_osd()
+    actions.menu_stats(true)
     bind_level()
     if pending_row then
         start_flash(pending_row, nil, flash_spec)

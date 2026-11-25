@@ -227,7 +227,7 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 | <hr>    | <hr>              | <hr>                                                                                         |
 | s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
 | U       | Update            | Update Tachytome to the `version` option using git, falls back to the GitHub archive.<br>Restart mpv after updating, learn more about [Update](#update). |
-| S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render. |
+| S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>Set `show_stats_with_menu=yes` to show it while the menu is open, Stats hides it for the session. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 
 ##### Video

@@ -442,10 +442,11 @@ return {
     },
     opt_screenshot_sw                 = { name = "Softverski snimci ekrana", "Renderuje snimke ekrana softverski umesto na GPU-u" },
 
-    opt_show_stats_screen   = { name = "Prikaži ekran statistika", "Prikazuje ekran sa statistikama posle renderovanja" },
-    opt_show_stats_terminal = { name = "Prikaži statistike u terminalu", "Ispisuje statistike u terminal posle renderovanja" },
-    opt_stats_osd_time      = { name = "Trajanje ekrana statistika", "Koliko sekundi ekran sa statistikama ostaje" },
-    opt_stats_scope         = {
+    opt_show_stats_screen    = { name = "Prikaži ekran statistika", "Prikazuje ekran sa statistikama posle renderovanja" },
+    opt_show_stats_terminal  = { name = "Prikaži statistike u terminalu", "Ispisuje statistike u terminal posle renderovanja" },
+    opt_show_stats_with_menu = { name = "Prikaži statistike uz meni", "Prikazuje statistike dok je meni otvoren, Statistike u meniju ih sklanjaju do kraja sesije" },
+    opt_stats_osd_time       = { name = "Trajanje ekrana statistika", "Koliko sekundi ekran sa statistikama ostaje" },
+    opt_stats_scope          = {
         name   = "Obuhvat statistika",
         values = { trashed = "u smeću", all = "sve" },
         "Koja renderovanja statistike broje, vreme renderovanja uvek broji sva",

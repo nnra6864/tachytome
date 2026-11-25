@@ -286,7 +286,10 @@ function M.set_audio_bitrate(on_complete, tips)
 end
 
 M.stats_visible = false
-local stats_ov = mp.create_osd_overlay("ass-events")
+
+local stats_ov        = mp.create_osd_overlay("ass-events")
+local stats_auto      = false
+local stats_dismissed = false
 
 function M.refresh_stats()
     if not M.stats_visible then return end
@@ -300,12 +303,14 @@ function M.refresh_stats()
         theme.c("text_color"), theme.align(3), theme.f(false), theme.b(true),
         theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
 
-    notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
+    if not stats_auto then notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false) end
     stats_ov.data = full_osd
     stats_ov:update()
 end
 
 function M.toggle_stats()
+    if stats_auto then stats_dismissed = true end
+    stats_auto      = false
     M.stats_visible = not M.stats_visible
 
     if not M.stats_visible then
@@ -314,6 +319,19 @@ function M.toggle_stats()
     end
 
     M.refresh_stats()
+end
+
+function M.menu_stats(open)
+    if open then
+        if M.stats_visible or stats_dismissed or not state.opts.show_stats_with_menu then return end
+        stats_auto      = true
+        M.stats_visible = true
+        return M.refresh_stats()
+    end
+    if not stats_auto then return end
+    stats_auto      = false
+    M.stats_visible = false
+    stats_ov:remove()
 end
 
 stats.on_update = M.refresh_stats

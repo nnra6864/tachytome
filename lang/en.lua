@@ -442,10 +442,11 @@ return {
     },
     opt_screenshot_sw                 = { name = "Software Screenshots", "Renders screenshots in software instead of on the GPU" },
 
-    opt_show_stats_screen   = { name = "Show Stats Screen", "Shows the stats screen after a render" },
-    opt_show_stats_terminal = { name = "Show Stats Terminal", "Prints the stats to the terminal after a render" },
-    opt_stats_osd_time      = { name = "Stats OSD Time", "Seconds the stats screen stays up" },
-    opt_stats_scope         = {
+    opt_show_stats_screen    = { name = "Show Stats Screen", "Shows the stats screen after a render" },
+    opt_show_stats_terminal  = { name = "Show Stats Terminal", "Prints the stats to the terminal after a render" },
+    opt_show_stats_with_menu = { name = "Show Stats With Menu", "Shows the stats overlay while the menu is open, Stats in the menu hides it for the session" },
+    opt_stats_osd_time       = { name = "Stats OSD Time", "Seconds the stats screen stays up" },
+    opt_stats_scope          = {
         name   = "Stats Scope",
         values = { trashed = "trashed", all = "all" },
         "Which renders the stats overlay counts, Render Time always counts every render",
