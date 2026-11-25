@@ -567,7 +567,8 @@ The defaults apply right away, and so does undoing the reset.
 
 #### Config Editor
 
-Lists every option of one config file in the builtin config's order, the hovered one's description shows under the list and its group in the title.<br>
+Lists every option of one config file in the builtin config's order, under headings for its groups like Video and Colors, the hovered one's description shows under the list and its group in the title.<br>
+The cursor skips the headings.<br>
 Option names, descriptions and fixed values like yes/no follow the UI language, the config file keeps the English key and value, and the description starts with the key, e.g. `font_size`.<br>
 Quality and Preset show the range, values and recommended one of the current encoder.<br>
 An option set in the file shows its name bright, marked `*` until saved, one it doesn't set shows its name dim, highlighted like the rest when hovered, with the value it gets from the defaults and the other configs.<br>
@@ -595,8 +596,15 @@ Color options show their value outlined in that color, with its alpha, in white 
 | U       | Unset All    | Remove every option from the file, asks first.                                              |
 | l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
-| /       | Search       | Filter the options by name, translated or the key.                                          |
+| /       | Search       | Filter the options by name, group or current value, see below.                              |
 | Esc     | Close        | Back to Settings, asks first with unsaved changes.                                          |
+
+Search lists the best matches first, the cursor starting on the top one:
+1. options whose name matches, translated or the key, e.g. `/quality` or `/screenshot_format`,
+2. every option of a group whose name matches, e.g. `/video` keeps the Video heading and the options under it,
+3. options whose current value matches, e.g. `/jxl` finds Screenshot Format when it's set to `jxl`.
+
+Each match keeps its group's heading above it, so you can tell where it is, and Enter on one match or one exact name edits it.
 
 ### Config
 

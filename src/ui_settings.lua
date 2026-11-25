@@ -78,8 +78,10 @@ local function shown(key, val)
     return options.value_name(key, val)
 end
 
-local function search_label(key)
-    return options.name(key) .. " " .. key
+local function section_text(key)
+    local id = conf.section(key)
+    if not id then return "" end
+    return options.section(key) .. " " .. id:gsub("_", " ")
 end
 
 function M.show(name, enabled, pickers, on_close)
@@ -197,6 +199,7 @@ function M.show(name, enabled, pickers, on_close)
     open = function()
         local ov     = mp.create_osd_overlay("ass-events")
         local active = true
+        local query  = ""
         local search
 
         ui.clear_osd()
@@ -214,8 +217,53 @@ function M.show(name, enabled, pickers, on_close)
             if on_close then on_close() end
         end
 
+        local function rank(key, query)
+            if list_search.found(options.name(key), query) or list_search.found(key, query) then return 1 end
+            if list_search.found(section_text(key), query) then return 2 end
+            local val = value(key) or conf.format(effective[key])
+            if val ~= "" and (list_search.found(val, query) or list_search.found(shown(key, val), query)) then return 3 end
+        end
+
         local function visible()
-            return ui.visible(#keys, function(i) return search.keep(search_label(keys[i])) end)
+            local query = search.query()
+            if query == "" then return ui.visible(#keys, function() return true end) end
+            local tiers = { {}, {}, {} }
+            for i, key in ipairs(keys) do
+                local tier = rank(key, query)
+                if tier then tiers[tier][#tiers[tier] + 1] = i end
+            end
+            local out = {}
+            for _, tier in ipairs(tiers) do
+                for _, i in ipairs(tier) do out[#out + 1] = i end
+            end
+            return out
+        end
+
+        local function matches(query)
+            local found = visible()
+            local exact = nil
+            for _, i in ipairs(found) do
+                if options.name(keys[i]):lower() == query or keys[i] == query then exact = i end
+            end
+            return found, exact
+        end
+
+        local function rows(vis)
+            local out = {}
+            local at  = 0
+            local last
+            for _, i in ipairs(vis) do
+                local id = conf.section(keys[i])
+                if id and id ~= last then out[#out + 1] = { heading = options.section(keys[i]) } end
+                last          = id
+                out[#out + 1] = { index = i }
+                if i == cursor then at = #out end
+            end
+            return out, at
+        end
+
+        local function heading_text(label)
+            return string.format("%s%s%s%s", theme.b(true), theme.c("text_color"), theme.escape(label), theme.b(false))
         end
 
         local function value_text(key, val)
@@ -238,13 +286,19 @@ function M.show(name, enabled, pickers, on_close)
         local function draw()
             if not active then return end
             local vis = visible()
-            if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
+            if #vis > 0 and (ui.position(vis, cursor) == 0 or search.query() ~= query and search.query() ~= "") then cursor = vis[1] end
+            query = search.query()
             local tips = {}
             for i, key in ipairs(keys) do
                 tips[i] = { key }
                 for _, line in ipairs(options.describe(key, effective.video_encoder)) do tips[i][#tips[i] + 1] = line end
             end
-            local body = ui.list(#vis, ui.position(vis, cursor), function(k) return row_text(keys[vis[k]], vis[k] == cursor) end, ui.tip_lines(tips))
+            local list, at = rows(vis)
+            local body     = ui.list(#list, at, function(k)
+                local row = list[k]
+                if row.heading then return heading_text(row.heading) end
+                return row_text(keys[row.index], row.index == cursor)
+            end, ui.tip_lines(tips))
             if #vis == 0 then
                 body = search.empty()
             else
@@ -407,15 +461,11 @@ function M.show(name, enabled, pickers, on_close)
         end
 
         search = list_search.new({
-            prefix = "set",
-            labels = function()
-                local out = {}
-                for i, key in ipairs(keys) do out[i] = search_label(key) end
-                return out
-            end,
-            redraw = draw,
-            move   = move_cursor,
-            pick   = function(i)
+            prefix  = "set",
+            matches = matches,
+            redraw  = draw,
+            move    = move_cursor,
+            pick    = function(i)
                 cursor = i
                 edit()
             end

@@ -12,6 +12,8 @@ local function found_in(label, query)
     return label:lower():find(query, 1, true) ~= nil
 end
 
+M.found = found_in
+
 function M.matches(labels, text)
     local query  = text:lower()
     local found  = {}
@@ -61,7 +63,12 @@ function M.new(opts)
 
     local function submit()
         if query == "" then return s.clear() end
-        local found, exact = M.matches(opts.labels(), query)
+        local found, exact
+        if opts.matches then
+            found, exact = opts.matches(query:lower())
+        else
+            found, exact = M.matches(opts.labels(), query)
+        end
         if #found == 0 then return end
         local pick = exact or (#found == 1 and found[1]) or nil
         stop()
@@ -97,6 +104,10 @@ function M.new(opts)
 
     function s.filtering()
         return query ~= ""
+    end
+
+    function s.query()
+        return query:lower()
     end
 
     function s.keep(label)
