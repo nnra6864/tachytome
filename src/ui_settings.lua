@@ -272,6 +272,7 @@ function M.show(name, enabled, pickers, on_close)
         local function value_text(key, val)
             local swatch = key:find("_color$") and theme.swatch(val, options.ffmpeg_colors[key] and ffmpeg.color_hex(val) or nil)
             if swatch then return swatch end
+            if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return string.format("%s%s", theme.c(val == "yes" and "on_color" or "off_color"), theme.escape(shown(key, val))) end
             return string.format("%s%s", theme.c("value_color"), theme.escape(shown(key, val)))
         end
 

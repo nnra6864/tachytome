@@ -53,8 +53,6 @@ return {
     value_current     = "Current: {value}",
     value_set         = "{label}: {value}",
     value_invalid     = "Invalid {label}: {value}",
-    value_yes         = "yes",
-    value_no          = "no",
 
     encoder_recommended = "Encoder: {encoder}, Quality {quality} and Preset {preset} as recommended",
     encoder_av1         = "smallest files and best quality, widely supported",
@@ -290,7 +288,7 @@ return {
     section_input_cursor         = "Input Cursor",
     section_animations           = "Animations",
     section_menu                 = "Menu",
-    section_language_and_version = "Language and Version",
+    section_general              = "General",
 
     opt_output_dir        = {
         name = "Output Dir",
@@ -341,12 +339,12 @@ return {
     },
 
     opt_resolution_enabled = {
-        name = "Resolution On",
+        name = "Resolution Enabled",
         "Applies the resolution chain to renders, stays on across files",
         "Turns off Lossless Cut, and Lossless Cut turns it off"
     },
     opt_resolution         = {
-        name = "Resolution Chain",
+        name = "Resolution",
         "Resolution chain, layers applied in order before the effects, empty keeps the source",
         "  0.5x, 50%  multiplier    1920x1080  box, filled by the mode",
         "  1280w      width         720h       height",
@@ -365,8 +363,8 @@ return {
         "  stretch  scales to the exact size, ignoring the aspect",
         "  crop     cuts the center out without scaling"
     },
-    opt_scaler_down        = { name = "Downscaler", "Scaler for layers that shrink the frame and don't set one", "lanczos is the sharpest, area is softer" },
-    opt_scaler_up          = { name = "Upscaler", "Scaler for layers that grow the frame and don't set one", "neighbor keeps hard pixel edges, e.g. for pixel art" },
+    opt_scaler_down        = { name = "Scaler Down", "Scaler for layers that shrink the frame and don't set one", "lanczos is the sharpest, area is softer" },
+    opt_scaler_up          = { name = "Scaler Up", "Scaler for layers that grow the frame and don't set one", "neighbor keeps hard pixel edges, e.g. for pixel art" },
     opt_pad_color          = { name = "Pad Color", "Color of the bars fit adds, any ffmpeg color, e.g. black or 0x202020" },
 
     opt_audio_encoder = {
@@ -385,7 +383,7 @@ return {
     },
 
     opt_tracks      = {
-        name = "Tracks Chain",
+        name = "Tracks",
         "Tracks chain every file starts with, layers applied in order, empty keeps every track",
         "  keep <list>                 keeps only these",
         "  drop <list>                 drops these",
@@ -401,15 +399,15 @@ return {
     },
     opt_tracks_type = { name = "Tracks Type", "Track type the Tracks list opens on" },
 
-    opt_effects_enabled = { name = "Effects On", "Applies the selected effects to renders, turns off Lossless Cut" },
+    opt_effects_enabled = { name = "Effects Enabled", "Applies the selected effects to renders, turns off Lossless Cut" },
     opt_effects_presets = {
-        name = "Selected Effects",
+        name = "Effects Presets",
         "Effects selected on start from the .eff files, comma separated, e.g. fade,blur_fade",
         "file/name picks one from a specific file, e.g. default/fade"
     },
 
     opt_screenshot_save               = {
-        name = "Save Screenshots",
+        name = "Screenshot Save",
         "Also saves screenshots to disk, they're always copied to the clipboard",
         "Named after the source and the time, e.g. My_Video_00-01-23.456.png, spaces replaced like Space Replacement, or with _ when that's a space"
     },
@@ -430,7 +428,7 @@ return {
     opt_screenshot_jpeg_source_chroma = { name = "JPEG Source Chroma", "JPEG keeps the video's chroma subsampling, off uses libjpeg's default" },
     opt_screenshot_png_compression    = { name = "PNG Compression", "PNG compression, 0 to 9, higher is smaller and slower, always lossless" },
     opt_screenshot_png_filter         = { name = "PNG Filter", "PNG filter, 0 none, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, mixed compresses best for most images" },
-    opt_screenshot_webp_lossless      = { name = "Lossless WebP", "Lossless WebP, ignores the quality" },
+    opt_screenshot_webp_lossless      = { name = "WebP Lossless", "Lossless WebP, ignores the quality" },
     opt_screenshot_webp_quality       = { name = "WebP Quality", "WebP quality, 0 to 100, higher is better" },
     opt_screenshot_webp_compression   = { name = "WebP Compression", "WebP compression, 0 to 6, higher is smaller and slower, also affects lossy quality" },
     opt_screenshot_jxl_distance       = { name = "JPEG XL Distance", "JPEG XL distance, 0 to 15, lower is better, 0 is lossless, 0.1 visually lossless, 1 about JPEG quality 90" },
@@ -444,9 +442,9 @@ return {
     },
     opt_screenshot_sw                 = { name = "Software Screenshots", "Renders screenshots in software instead of on the GPU" },
 
-    opt_show_stats_screen   = { name = "Stats Screen", "Shows the stats screen after a render" },
-    opt_show_stats_terminal = { name = "Stats in Terminal", "Prints the stats to the terminal after a render" },
-    opt_stats_osd_time      = { name = "Stats Screen Time", "Seconds the stats screen stays up" },
+    opt_show_stats_screen   = { name = "Show Stats Screen", "Shows the stats screen after a render" },
+    opt_show_stats_terminal = { name = "Show Stats Terminal", "Prints the stats to the terminal after a render" },
+    opt_stats_osd_time      = { name = "Stats OSD Time", "Seconds the stats screen stays up" },
     opt_stats_scope         = {
         name   = "Stats Scope",
         values = { trashed = "trashed", all = "all" },
@@ -491,23 +489,23 @@ return {
     opt_cursor_glow_color = { name = "Cursor Glow Color", "Color of the cursor glow" },
     opt_cursor_text_color = { name = "Cursor Text Color", "Color of the character under the block cursor, empty inverts the cursor color" },
 
-    opt_flash_in_duration  = { name = "Flash Duration", "Seconds a triggered item takes to flash" },
-    opt_flash_in_easing    = { name = "Flash Easing", "Easing of the flash, a name from easings.net", "or a cubic bezier, e.g. bezier(0.22, 1, 0.36, 1)" },
-    opt_flash_out_duration = { name = "Fade Back Duration", "Seconds a triggered item takes to fade back" },
-    opt_flash_out_easing   = { name = "Fade Back Easing", "Easing of the fade back, like the flash's" },
+    opt_flash_in_duration  = { name = "Flash In Duration", "Seconds a triggered item takes to flash" },
+    opt_flash_in_easing    = { name = "Flash In Easing", "Easing of the flash, a name from easings.net", "or a cubic bezier, e.g. bezier(0.22, 1, 0.36, 1)" },
+    opt_flash_out_duration = { name = "Flash Out Duration", "Seconds a triggered item takes to fade back" },
+    opt_flash_out_easing   = { name = "Flash Out Easing", "Easing of the fade back, like the flash's" },
     opt_start_stagger      = { name = "Start Stagger", "Seconds between items starting to flash when the menu opens" },
-    opt_start_in_duration  = { name = "Start Flash Duration", "Seconds of the flash when the menu opens, -1 uses the flash's" },
-    opt_start_in_easing    = { name = "Start Flash Easing", "Easing of the flash when the menu opens, empty uses the flash's" },
-    opt_start_out_duration = { name = "Start Fade Back Duration", "Seconds of the fade back when the menu opens, -1 uses the fade back's" },
-    opt_start_out_easing   = { name = "Start Fade Back Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
+    opt_start_in_duration  = { name = "Start In Duration", "Seconds of the flash when the menu opens, -1 uses the flash's" },
+    opt_start_in_easing    = { name = "Start In Easing", "Easing of the flash when the menu opens, empty uses the flash's" },
+    opt_start_out_duration = { name = "Start Out Duration", "Seconds of the fade back when the menu opens, -1 uses the fade back's" },
+    opt_start_out_easing   = { name = "Start Out Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
 
-    opt_selected_menu       = { name = "Menu", "Menu to use, default, simple or one defined in a config" },
+    opt_selected_menu       = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
     opt_menu_path_separator = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tachytome / Video >" },
     opt_layer_preview       = {
         name = "Layer Preview",
         "Previews the hovered layer in the Resolution and Tracks lists",
-        "  yes  the title shows the result after the hovered layer",
-        "  no   every layer shows its own result, e.g. 1920x1080 -> 960x540"
+        "  on   the title shows the result after the hovered layer",
+        "  off  every layer shows its own result, e.g. 1920x1080 -> 960x540"
     },
     opt_key_hints           = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
     opt_tips                = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },

@@ -53,8 +53,6 @@ return {
     value_current     = "Trenutno: {value}",
     value_set         = "{label}: {value}",
     value_invalid     = "Neispravno, {label}: {value}",
-    value_yes         = "da",
-    value_no          = "ne",
 
     encoder_recommended = "Enkoder: {encoder}, Kvalitet {quality} i Preset {preset} po preporuci",
     encoder_av1         = "najmanje datoteke i najbolji kvalitet, svuda podržan",
@@ -290,7 +288,7 @@ return {
     section_input_cursor         = "Kursor unosa",
     section_animations           = "Animacije",
     section_menu                 = "Meni",
-    section_language_and_version = "Jezik i verzija",
+    section_general              = "Opšte",
 
     opt_output_dir        = {
         name = "Direktorijum izlaza",
@@ -346,7 +344,7 @@ return {
         "Isključuje Rez bez gubitaka, i Rez bez gubitaka isključuje nju"
     },
     opt_resolution         = {
-        name = "Lanac rezolucije",
+        name = "Rezolucija",
         "Lanac rezolucije, slojevi se primenjuju redom pre efekata, prazno zadržava izvor",
         "  0.5x, 50%  množilac       1920x1080  okvir, popunjen po režimu",
         "  1280w      širina         720h       visina",
@@ -385,7 +383,7 @@ return {
     },
 
     opt_tracks      = {
-        name = "Lanac traka",
+        name = "Trake",
         "Lanac traka za svaku datoteku, slojevi se primenjuju redom, prazno zadržava sve trake",
         "  keep <lista>                 zadržava samo ove",
         "  drop <lista>                 izbacuje ove",
@@ -403,13 +401,13 @@ return {
 
     opt_effects_enabled = { name = "Efekti uključeni", "Primenjuje izabrane efekte na rendere, isključuje Rez bez gubitaka" },
     opt_effects_presets = {
-        name = "Izabrani efekti",
+        name = "Preseti efekata",
         "Efekti izabrani pri pokretanju iz .eff datoteka, odvojeni zarezom, npr. fade,blur_fade",
         "datoteka/ime bira jedan iz određene datoteke, npr. default/fade"
     },
 
     opt_screenshot_save               = {
-        name = "Čuvaj snimke ekrana",
+        name = "Čuvanje snimaka ekrana",
         "Snimke ekrana čuva i na disk, uvek se kopiraju u klipbord",
         "Nazvani po izvoru i vremenu, npr. My_Video_00-01-23.456.png, razmaci zamenjeni kao u Zameni razmaka, ili sa _ kad je ona razmak"
     },
@@ -444,8 +442,8 @@ return {
     },
     opt_screenshot_sw                 = { name = "Softverski snimci ekrana", "Renderuje snimke ekrana softverski umesto na GPU-u" },
 
-    opt_show_stats_screen   = { name = "Ekran statistika", "Prikazuje ekran sa statistikama posle renderovanja" },
-    opt_show_stats_terminal = { name = "Statistike u terminalu", "Ispisuje statistike u terminal posle renderovanja" },
+    opt_show_stats_screen   = { name = "Prikaži ekran statistika", "Prikazuje ekran sa statistikama posle renderovanja" },
+    opt_show_stats_terminal = { name = "Prikaži statistike u terminalu", "Ispisuje statistike u terminal posle renderovanja" },
     opt_stats_osd_time      = { name = "Trajanje ekrana statistika", "Koliko sekundi ekran sa statistikama ostaje" },
     opt_stats_scope         = {
         name   = "Obuhvat statistika",
@@ -501,13 +499,13 @@ return {
     opt_start_out_duration = { name = "Trajanje vraćanja pri otvaranju", "Sekunde vraćanja kada se meni otvori, -1 koristi trajanje vraćanja" },
     opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
 
-    opt_selected_menu       = { name = "Meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
+    opt_selected_menu       = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
     opt_menu_path_separator = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Video >" },
     opt_layer_preview       = {
         name = "Pregled sloja",
         "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
-        "  da  naslov prikazuje rezultat posle tog sloja",
-        "  ne  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
+        "  uključeno   naslov prikazuje rezultat posle tog sloja",
+        "  isključeno  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
     },
     opt_key_hints           = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
     opt_tips                = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },

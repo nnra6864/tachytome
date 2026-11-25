@@ -569,7 +569,7 @@ The defaults apply right away, and so does undoing the reset.
 
 Lists every option of one config file in the builtin config's order, under headings for its groups like Video and Colors, the hovered one's description shows under the list and its group in the title.<br>
 The cursor skips the headings.<br>
-Option names, descriptions and fixed values like yes/no follow the UI language, the config file keeps the English key and value, and the description starts with the key, e.g. `font_size`.<br>
+Option names, descriptions and fixed values like the resolution mode follow the UI language, yes/no options show the menu's on and off texts, the config file keeps the English key and value, and the description starts with the key, e.g. `font_size`.<br>
 Quality and Preset show the range, values and recommended one of the current encoder.<br>
 An option set in the file shows its name bright, marked `*` until saved, one it doesn't set shows its name dim, highlighted like the rest when hovered, with the value it gets from the defaults and the other configs.<br>
 A set option that a later config or `user.conf` overrides says what it's overridden to.<br>
@@ -773,7 +773,7 @@ return {
 - Menu item labels, `menu_<action>`, are reused as the titles of the screens they open and in their notifications, e.g. `Quality: 30`.
 - Key tooltips are built from `key_hint`, e.g. `{keys} to {action}`, and one `key_<action>` per action, e.g. `key_navigate`.
 - Each option in the Config Editor is one `opt_<option>` entry, its `name` and the lines of its description, e.g. `opt_font_size = { name = "Font Size", "Font size" }`, and their groups are `section_<group>`, e.g. `section_input_cursor`.
-- Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`, and `value_yes`/`value_no` translate yes/no. Only what's shown changes, configs keep the English value.
+- Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`. Only what's shown changes, configs keep the English value.
 - A missing name, description or value falls back to English, then to the option's key or value as written in the config.
 - Presets and effects you share can carry their own translations, see [Preset Descriptions](#preset-descriptions).
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.

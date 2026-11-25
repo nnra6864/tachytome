@@ -6,6 +6,7 @@ local text_edit  = require 'src.text_edit'
 local menus      = require 'src.menus'
 local lang       = require 'src.lang'
 local screenshot = require 'src.screenshot'
+local state      = require 'src.state'
 
 local M = {}
 
@@ -141,7 +142,7 @@ end
 
 function M.value_name(key, val)
     if not val then return val end
-    if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return lang.t("value_" .. val) end
+    if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return val == "yes" and state.opts.on_text or state.opts.off_text end
     return lang.field("opt_" .. key, "values", val) or val
 end
 
