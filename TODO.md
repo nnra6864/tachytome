@@ -41,22 +41,18 @@ checked, so `pad_color=a` reaches ffmpeg and the render fails.
   (`notify.config("conf", ...)`, listed under the menu) and the option
   keeps its previous value, like a wrong type does now.
 
-## 3. Configs sourcing other configs [?]
+## 3. Configs sourcing other configs
 Only `user.conf` can load configs today (`configs=`, warned as
 `warn_configs_not_main` anywhere else), so a profile can't be built from
 other profiles, e.g. `stream.conf` pulling in `colors.conf`.
-- Any config can source others, read in place like `user.conf`'s
-  `configs=` line: lines above it apply first, lines below override.
+- Any config can source others with the same `configs=` line, read in
+  place like in `user.conf`: lines above it apply first, lines below
+  override. The syntax can change later if needed.
 - A config sourced twice or in a loop loads once, with a config warning
   for the loop.
-- Settings and the Config Editor can add, remove, enable and reorder a
-  config's sources, so it's all doable from the UI. `n` in Settings
-  already creates a config.
-- Open questions:
-  - the syntax: reuse `configs=` in every config, or a separate line like
-    `source=`,
-  - where the UI lives: a key in Settings opening the selected config's
-    sources in the same list Settings uses, or a row in its Config Editor.
+- `configs` is an option at the bottom of General in the Config Editor.
+  Pressing it opens a list of all the available configs, Tab selects
+  them, like the other lists. `n` in Settings already creates a config.
 
 ## 4. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
