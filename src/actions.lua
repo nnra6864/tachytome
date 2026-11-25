@@ -626,24 +626,7 @@ function M.select_configs(on_reload, on_complete)
             if on_reload then on_reload() end
             M.select_configs(on_reload, on_complete)
         end)
-    end, function(list) apply_configs(list, on_reload) end, function(list, row)
-        ui_settings.save_session(row.name, row.pinned or row.enabled, function(enable)
-            if enable then
-                list = list or conf.configs
-                for _, c in ipairs(list) do
-                    if c.name == row.name then c.enabled = true end
-                end
-            end
-            if list then apply_configs(list, on_reload) end
-            M.select_configs(on_reload, on_complete)
-        end)
-    end)
-end
-
-function M.save_session(on_complete)
-    ui_settings.save_session("user", true, function()
-        if on_complete then on_complete() end
-    end)
+    end, function(list) apply_configs(list, on_reload) end)
 end
 
 function M.select_language(on_complete)

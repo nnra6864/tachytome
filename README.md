@@ -180,7 +180,7 @@ This is done to avoid global bind conflicts.
 - `Enter` to start the render.
 - `r` then `q` to access the render queue.
 
-Changes made in the menu, like the quality or the encoder, last the session, `ctrl+s` saves them to `user.conf`.
+Changes made in the menu, like the quality or the encoder, last the session, Load Current in the [Config Editor](#config-editor) saves them.
 
 ### Keymap
 
@@ -227,7 +227,6 @@ A value that differs from what your configs give, e.g. a quality changed for thi
 | d       | Trash Source Now  | Trash the source and move on, or once its queued renders finish.                            |
 | <hr>    | <hr>              | <hr>                                                                                         |
 | s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
-| ctrl+s  | Save              | Save the session changes to `user.conf`, listing each one, e.g. `Quality 35 -> 40`, asks first.<br>To save them to another config use `s` in [Settings](#settings). |
 | U       | Update            | Update Tachytome to the `version` option using git, falls back to the GitHub archive.<br>Restart mpv after updating, learn more about [Update](#update). |
 | S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render. |
 | Esc     | Close             | Close the currently active menu.                                                             |
@@ -552,19 +551,18 @@ Lists `user` pinned on top, then every config in `configs=` order, then the `.co
 Creating, renaming and deleting change the file right away, the list itself is saved when it closes.<br>
 Toggling, moving, renaming or deleting `user` says it's always loaded instead.
 
-| Keybind      | Action       | Description                                                                 |
-|--------------|--------------|-----------------------------------------------------------------------------|
-| Tab          | Toggle       | Enable or disable the config, `user` is always loaded.                      |
-| Enter        | Edit         | Save the list, then open the config in the [Config Editor](#config-editor). |
-| s            | Save Session | Save the session changes to the config, like [Save](#menu) does for `user.conf`, asks first.<br>A config that isn't enabled asks to enable it too. |
-| Shift+Up/K   | Move Up      | Move the config up, before the one above.                                   |
-| Shift+Down/J | Move Down    | Move the config down, after the one below.                                  |
-| n            | New          | Create an empty config, enabled at the end of the list.                     |
-| r            | Rename       | Rename the config's file and its entry.                                     |
-| d            | Delete       | Delete the config's file, asks first.                                       |
-| R            | Reset        | Go back to the defaults, asks first.                                        |
-| u            | Undo         | Undo the reset, for 5 seconds.                                              |
-| Esc          | Close        | Save the list to `user.conf` and reload when it changed.                    |
+| Keybind      | Action    | Description                                                                     |
+|--------------|-----------|---------------------------------------------------------------------------------|
+| Tab          | Toggle    | Enable or disable the config, `user` is always loaded.                          |
+| Enter        | Edit      | Save the list, then open the config in the [Config Editor](#config-editor).     |
+| Shift+Up/K   | Move Up   | Move the config up, before the one above.                                       |
+| Shift+Down/J | Move Down | Move the config down, after the one below.                                      |
+| n            | New       | Create an empty config, enabled at the end of the list.                         |
+| r            | Rename    | Rename the config's file and its entry.                                         |
+| d            | Delete    | Delete the config's file, asks first.                                           |
+| R            | Reset     | Go back to the defaults, asks first.                                            |
+| u            | Undo      | Undo the reset, for 5 seconds.                                                  |
+| Esc          | Close     | Save the list to `user.conf` and reload when it changed.                        |
 
 Reset offers to empty `user.conf`, keeping the `configs=` line so your other configs stay, or to delete every config and empty `user.conf` too.<br>
 It lists the options set in `user.conf` and the configs there are, Enter empties `user.conf`, deleting one lists the options it sets.<br>
@@ -647,7 +645,7 @@ configs=work,stream,!old
 - `user.conf` is always loaded and can't be listed, `default` is reserved too.
 - `.conf` files in the dir that aren't listed show up as disabled.
 - Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes the `configs=` line, at the top of `user.conf` when there's none yet, and reloads options and menus.<br>
-  Options changed from the menu during the session are reset to the config values on reload, save them first with `ctrl+s` in the menu or `s` in Settings.
+  Options changed from the menu during the session are reset to the config values on reload, save them first with Load Current in the [Config Editor](#config-editor).
 - The `menu_preset`, `language` and `version` actions, for your own menus, save what they switch to `user.conf`, below the `configs=` line so it wins over every config.
 
 #### Custom Menus

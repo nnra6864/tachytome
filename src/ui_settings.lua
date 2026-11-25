@@ -489,27 +489,4 @@ function M.show(name, enabled, pickers, on_close)
     open()
 end
 
-function M.save_session(name, enabled, after)
-    local own            = conf.file_options(name)
-    local pending, lines = loads(function(key) return own[key] end, conf.resolve(name, cleared_of(own)), session.values())
-    if #pending == 0 then
-        notify.show(lang.t("settings_nothing_to_save_session", { name = name .. ".conf" }), true)
-        return after(false)
-    end
-    ui_confirm.show(lang.t("settings_save_session", { name = name .. ".conf" }), "", function()
-        local values = {}
-        for _, p in ipairs(pending) do values[p.key] = p.val end
-        if not conf.save_options(name, values) then
-            notify.show(lang.t("settings_save_failed", { name = name }), true, "error")
-            return after(false)
-        end
-        notify.show(lang.t("settings_saved", { name = name }))
-        if enabled then return after(false) end
-        ui_choice.show(lang.t("settings_enable", { name = name }), common.display_path(conf.main_path()), {
-            { key = "1", alt = "ENTER", label = lang.t("choice_yes") },
-            { key = "2", label = lang.t("choice_no") }
-        }, 2, function(idx) after(idx == 1) end)
-    end, function() after(false) end, lines)
-end
-
 return M

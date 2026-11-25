@@ -330,12 +330,6 @@ local items = {
         keep_open = false
     },
     {
-        name      = "save",
-        label_key = "menu_save",
-        action    = function() actions.save_session(M.open) end,
-        keep_open = false
-    },
-    {
         name      = "update",
         label_key = "menu_update",
         action    = function() actions.update(M.open) end,

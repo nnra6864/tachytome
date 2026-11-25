@@ -30,7 +30,6 @@ return {
     menu_stats               = "Statistike",
     menu_menu_preset         = "Meni",
     menu_config_manager      = "Podešavanja",
-    menu_save                = "Sačuvaj",
     menu_language            = "Jezik",
     menu_version             = "Verzija",
     menu_update              = "Ažuriraj",
@@ -105,7 +104,6 @@ return {
     key_unset        = "ukloni",
     key_unset_all    = "ukloni sve",
     key_load_current = "učitaj trenutno",
-    key_save_session = "sačuvaj sesiju",
     key_retry        = "ponovi",
     key_log          = "zapis",
     key_dismiss      = "odbaci",
@@ -274,9 +272,6 @@ return {
     settings_not_set          = "{key} nije postavljeno u {name}, nema šta da se ukloni",
     settings_nothing_to_unset = "Nema šta da se ukloni, {name} ne postavlja nijednu opciju",
     settings_nothing_to_save  = "Nema šta da se sačuva, {name} nema izmena",
-
-    settings_save_session            = "Sačuvati izmene iz sesije u {name}?",
-    settings_nothing_to_save_session = "Nema šta da se sačuva, {name} već daje trenutna podešavanja",
 
     preset_list = "{encoder}, od najvećeg do najmanjeg truda: {list}, preporučeno {recommended}",
 
