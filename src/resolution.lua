@@ -6,6 +6,7 @@ local notify       = require 'src.notify'
 local autocrop     = require 'src.autocrop'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
+local warnings     = require 'src.warnings'
 
 local M = {}
 
@@ -121,7 +122,7 @@ local function upsert(preset)
     preset.id = preset.file .. "/" .. preset.name
     for i, p in ipairs(presets) do
         if p.id == preset.id then
-            notify.show(lang.t("warn_redefined", { name = preset.name, where = preset.where }), false, "warn")
+            notify.config("res", "warn_redefined", { name = preset.name, where = preset.where })
             presets[i] = preset
             return
         end
@@ -148,7 +149,7 @@ local function parse_presets_file(path, file, states)
             local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
             local word        = name and name:lower()
             if not word or size(word) or modes[word] or scalers[word] then
-                notify.show(lang.t("warn_invalid_line", { where = where, line = content }), false, "warn")
+                notify.config("res", "warn_invalid_line", { where = where, line = content })
             else
                 upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
             end
@@ -158,10 +159,11 @@ local function parse_presets_file(path, file, states)
 end
 
 function M.reload()
+    warnings.clear("res")
     presets      = {}
     local states = {}
     for _, src in ipairs(preset_files.sources("res")) do parse_presets_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states)
+    preset_files.apply_states(presets, states, "res")
 end
 
 function M.all()

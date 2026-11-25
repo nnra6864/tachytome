@@ -52,7 +52,7 @@ function M.state(content, file)
     return name:lower(), val == "on"
 end
 
-function M.apply_states(presets, states)
+function M.apply_states(presets, states, ext)
     local builtin = {}
     for _, p in ipairs(presets) do
         if p.file == M.builtin then
@@ -67,7 +67,7 @@ function M.apply_states(presets, states)
             p.disabled              = not s.on
             p.states[#p.states + 1] = s
         else
-            notify.show(lang.t("warn_not_builtin", { name = M.builtin .. "/" .. s.name, where = s.where }), false, "warn")
+            notify.config(ext, "warn_not_builtin", { name = M.builtin .. "/" .. s.name, where = s.where })
         end
     end
 end

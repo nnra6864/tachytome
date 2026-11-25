@@ -3,6 +3,7 @@ local state        = require 'src.state'
 local easing       = require 'src.easing'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
+local warnings     = require 'src.warnings'
 
 local M = {}
 
@@ -34,7 +35,7 @@ local function upsert(preset)
         if p.id == preset.id then idx = i end
     end
     if idx then
-        notify.show(lang.t("warn_redefined", { name = preset.name, where = preset.where }), false, "warn")
+        notify.config("eff", "warn_redefined", { name = preset.name, where = preset.where })
         presets[idx] = preset
     else
         presets[#presets + 1] = preset
@@ -332,7 +333,7 @@ end
 
 local function finish_effect(current)
     if #current.atoms == 0 then
-        notify.show(lang.t("warn_empty", { name = current.name, where = current.where }), false, "warn")
+        notify.config("eff", "warn_empty", { name = current.name, where = current.where })
         return
     end
     local by_key = {}
@@ -344,7 +345,7 @@ local function finish_effect(current)
         if by_key[pl.key] then
             by_key[pl.key].labels[pl.tag] = pl.text
         else
-            notify.show(lang.t("warn_unknown_param", { name = current.name, key = pl.key, where = pl.where }), false, "warn")
+            notify.config("eff", "warn_unknown_param", { name = current.name, key = pl.key, where = pl.where })
         end
     end
     for _, atom in ipairs(current.atoms) do
@@ -389,7 +390,7 @@ local function parse_effects_file(path, file, states)
                     if key then
                         current.param_labels[#current.param_labels + 1] = { key = key, tag = tag or "", text = text, where = where }
                     else
-                        notify.show(lang.t("warn_invalid_line", { where = where, line = content }), false, "warn")
+                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
                     end
                 elseif head == "anchor" and (words[2] == "start" or words[2] == "end") then
                     current.anchor = words[2]
@@ -415,7 +416,7 @@ local function parse_effects_file(path, file, states)
                 elseif (head == "video" or head == "audio") and #words > 1 then
                     add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.+)$") })
                 else
-                    notify.show(lang.t("warn_invalid_line", { where = where, line = content }), false, "warn")
+                    notify.config("eff", "warn_invalid_line", { where = where, line = content })
                 end
             elseif (head == "effect" and #words == 2) or (head == "disabled" and words[2] == "effect" and #words == 3) then
                 local name = words[#words]
@@ -432,13 +433,13 @@ local function parse_effects_file(path, file, states)
                     disabled     = head == "disabled"
                 }
             else
-                notify.show(lang.t("warn_invalid_line", { where = where, line = content }), false, "warn")
+                notify.config("eff", "warn_invalid_line", { where = where, line = content })
             end
         end
     end
     f:close()
 
-    if current then notify.show(lang.t("warn_unclosed", { name = current.name, where = current.where }), false, "warn") end
+    if current then notify.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
 end
 
 local function seed_from_opts()
@@ -472,9 +473,10 @@ function M.seed()
 end
 
 local function load_presets()
+    warnings.clear("eff")
     local states = {}
     for _, src in ipairs(preset_files.sources("eff")) do parse_effects_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states)
+    preset_files.apply_states(presets, states, "eff")
 end
 
 load_presets()

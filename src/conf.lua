@@ -1,6 +1,7 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local common   = require 'src.common'
+local warnings = require 'src.warnings'
 
 local M = {
     builtin_path = utils.join_path(mp.get_script_directory() or "", "tachytome.conf"),
@@ -25,15 +26,19 @@ local function typeconv(default, val)
     return val
 end
 
+local function warn(msg, key, vars)
+    if override then return end
+    mp.msg.warn(msg)
+    warnings.add("conf", key, vars)
+end
+
 local function set_opt(opts, key, val, where)
     if opts[key] == nil then
-        if not override then mp.msg.warn(where .. " unknown key '" .. key .. "', ignoring") end
-        return
+        return warn(where .. " unknown key '" .. key .. "', ignoring", "warn_unknown_key", { where = where, key = key })
     end
     local conv = typeconv(opts[key], val)
     if conv == nil then
-        if not override then mp.msg.error(where .. " error converting value '" .. val .. "' for key '" .. key .. "'") end
-        return
+        return warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', ignoring", "warn_bad_value", { where = where, key = key, value = val })
     end
     opts[key] = conv
 end
@@ -90,8 +95,8 @@ local function load_configs(val, where, opts, chunks)
         local target = override and override.name == c.name
         if (c.enabled or target) and (c.exists or target) then
             parse_file(M.config_path(c.name), c.name .. ".conf", opts, chunks, "config")
-        elseif c.enabled and not override then
-            mp.msg.warn(where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name))
+        elseif c.enabled then
+            warn(where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = where, name = c.name, path = M.config_path(c.name) })
         end
     end
     if override and not override.loaded and override.name ~= "user" then
@@ -125,9 +130,9 @@ parse_file = function(path, name, opts, chunks, mode)
             if key ~= "configs" then
                 if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where) end
             elseif mode == "config" then
-                mp.msg.warn(where .. " configs only works in " .. M.user_path .. ", ignoring")
+                warn(where .. " configs only works in " .. M.user_path .. ", ignoring", "warn_configs_not_main", { where = where, path = M.user_path })
             elseif mode == "main" and configs_seen then
-                mp.msg.warn(where .. " configs already set, ignoring")
+                warn(where .. " configs already set, ignoring", "warn_configs_twice", { where = where })
             elseif mode == "main" then
                 configs_seen = true
                 load_configs(line:sub(eq + 1), where, opts, chunks)
@@ -231,6 +236,7 @@ function M.read_options(opts)
         defaults = {}
         for key, val in pairs(opts) do defaults[key] = val end
     end
+    if not override then warnings.clear("conf") end
     M.menu_lines = {}
     M.configs    = {}
     M.user_path  = ensure_main_conf()

@@ -21,23 +21,17 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   can be reordered, and a render's settings can be viewed.
 - Big step, not started.
 
-## 2. Config warnings show when the menu opens
-- Invalid lines, unknown actions or keys, shadowed sequences and redefined
-  presets only go to the terminal now.
-- Opening the Tachytome menu lists them all on the OSD, one per line,
-  instead of popping up at startup.
-
-## 3. Loading current values in the Config Editor lists them
+## 2. Loading current values in the Config Editor lists them
 - `l` asks first with the changes it would load, `quality 35 -> 40` one
   per line like saving does, instead of only counting them.
 
-## 4. Smaller performance fixes
+## 3. Smaller performance fixes
 - Autocrop runs at most 2-3 ffmpeg decoders at once, waits for marks to
   settle and forgets old results per file.
 - The ffprobes at render start, creation time and stream info, run in the
   background.
 
-## 5. URL and ytdl sources [?]
+## 4. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.
@@ -49,7 +43,7 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   their headers, or hand the cut to `yt-dlp --download-sections` and render
   from that.
 
-## 6. Restructure, once the features above are in
+## 5. Restructure, once the features above are in
 - Audit section 4: one job record, data-driven encoders, a view helper for
   every OSD screen, a preset store factory, one file module with atomic
   writes, `common.lua` split up, one owner for state, tests for the pure

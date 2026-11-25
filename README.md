@@ -603,7 +603,8 @@ Color options show their value outlined in that color, with its alpha, in white 
 ### Config
 
 You can configure Tachytome with the `mpv/script-opts/tachytome/user.conf` file, generated empty on the first launch.<br>
-Put only what you want to change in it, everything else comes from the defaults in the [builtin config](./tachytome.conf), loaded first.
+Put only what you want to change in it, everything else comes from the defaults in the [builtin config](./tachytome.conf), loaded first.<br>
+Mistakes in it or in any other config, menu or preset file, like an unknown option, an invalid value or a line Tachytome can't read, are listed under the menu every time it opens until they're fixed, with the file and line.
 
 The easiest way to change settings is the [Config Editor](#config-editor), `c` in Settings, then Enter on a config.<br>
 It describes every option in your language and shows the change right away, the builtin config only lists the options and their defaults, grouped under `## ` headers like Video, Audio and Colors.<br>

@@ -11,6 +11,7 @@ local easing     = require 'src.easing'
 local lang       = require 'src.lang'
 local ui         = require 'src.ui'
 local screenshot = require 'src.screenshot'
+local warnings   = require 'src.warnings'
 
 local M             = {}
 local menu_active   = false
@@ -35,7 +36,7 @@ local function resolve_easing(val, name)
     local fn = easing.parse(val)
     if not fn then
         fn = easing.parse("linear")
-        notify.show(lang.t("warn_unknown_easing", { where = name, value = tostring(val) }), false, "warn")
+        notify.config("specs", "warn_unknown_easing", { where = name, value = tostring(val) })
     end
     return fn
 end
@@ -50,6 +51,7 @@ local flash_spec = {}
 local start_spec = {}
 
 local function load_specs()
+    warnings.clear("specs")
     flash_spec = {
         in_d  = state.opts.flash_in_duration,
         in_e  = resolve_easing(state.opts.flash_in_easing, "flash_in_easing"),
@@ -347,7 +349,7 @@ local function prune_shadowed(map)
         end
     end
     for _, seq in ipairs(shadowed) do
-        notify.show(lang.t("warn_unreachable_seq", { seq = seq, prefix = seq:match("^(.*)-[^-]*$") }), false, "warn")
+        notify.config("menu", "warn_unreachable_seq", { seq = seq, prefix = seq:match("^(.*)-[^-]*$") })
         local row = map[seq]
         for i = #row.keys, 1, -1 do
             if row.keys[i] == seq then table.remove(row.keys, i) end
@@ -371,7 +373,7 @@ local function build_level(tree)
                 row.item = items_by_name[row.action]
             else
                 known = false
-                notify.show(lang.t("warn_unknown_action", { action = row.action, keys = table.concat(row.keys, ",") }), false, "warn")
+                notify.config("menu", "warn_unknown_action", { action = row.action, keys = table.concat(row.keys, ",") })
             end
             if known then
                 rows[#rows + 1] = row
@@ -420,6 +422,7 @@ local function sync_level()
 end
 
 load_menu = function()
+    warnings.clear("menu")
     root_level = build_level(menus.active())
     path       = {}
     if resume_row then
@@ -517,6 +520,15 @@ local function draw(cached)
 
             text = text .. line .. "\\N"
         end
+    end
+
+    local list = warnings.list()
+    if #list > 0 then
+        text = text .. ui.gap() .. "\\N" .. theme.f() .. theme.c("warning_color") .. theme.escape(lang.t("config_warnings_title"))
+        for _, w in ipairs(list) do
+            text = text .. "\\N" .. theme.escape(lang.t(w.key, w.vars))
+        end
+        text = text .. theme.reset() .. "\\N"
     end
 
     if esc_back then

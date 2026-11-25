@@ -5,6 +5,7 @@ local state        = require 'src.state'
 local notify       = require 'src.notify'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
+local warnings     = require 'src.warnings'
 
 local M = {}
 
@@ -222,7 +223,7 @@ local function upsert(preset)
     preset.id = preset.file .. "/" .. preset.name
     for i, p in ipairs(presets) do
         if p.id == preset.id then
-            notify.show(lang.t("warn_redefined", { name = preset.name, where = preset.where }), false, "warn")
+            notify.config("trk", "warn_redefined", { name = preset.name, where = preset.where })
             presets[i] = preset
             return
         end
@@ -249,7 +250,7 @@ local function parse_presets_file(path, file, states)
             local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
             local word        = name and name:lower()
             if not word or not plain_word(word) then
-                notify.show(lang.t("warn_invalid_line", { where = where, line = content }), false, "warn")
+                notify.config("trk", "warn_invalid_line", { where = where, line = content })
             else
                 upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
             end
@@ -263,10 +264,11 @@ function M.valid_name(name)
 end
 
 function M.reload()
+    warnings.clear("trk")
     presets      = {}
     local states = {}
     for _, src in ipairs(preset_files.sources("trk")) do parse_presets_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states)
+    preset_files.apply_states(presets, states, "trk")
 end
 
 function M.all()
