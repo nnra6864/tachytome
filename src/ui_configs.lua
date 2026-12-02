@@ -2,6 +2,7 @@ local mp          = require 'mp'
 local common      = require 'src.common'
 local conf        = require 'src.conf'
 local file_lines  = require 'src.file_lines'
+local options     = require 'src.options'
 local list_search = require 'src.list_search'
 local state       = require 'src.state'
 local theme       = require 'src.theme'
@@ -27,6 +28,25 @@ local function options_of(name)
     local out  = {}
     for _, key in ipairs(conf.keys()) do
         if vals[key] then out[#out + 1] = string.format("%s %s", key, vals[key] == "" and "\"\"" or vals[key]) end
+    end
+    return out
+end
+
+local SET_LINES = 10
+
+local function sets_of(row)
+    if not row.exists then return {} end
+    local vals = conf.file_options(row.name)
+    local out  = {}
+    for _, key in ipairs(conf.keys()) do
+        local val = vals[key]
+        if val then out[#out + 1] = string.format("%s %s", options.name(key), val == "" and "\"\"" or options.value_name(key, val)) end
+    end
+    if #out == 0 then return { lang.t("configs_sets_none") } end
+    if #out > SET_LINES then
+        local more = #out - SET_LINES + 1
+        for i = #out, SET_LINES, -1 do out[i] = nil end
+        out[SET_LINES] = lang.t("configs_sets_more", { count = more })
     end
     return out
 end
@@ -135,9 +155,18 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             changed = false
         end
 
+        local sets = {}
+
+        local function set_lines(row)
+            if not sets[row] then sets[row] = sets_of(row) end
+            return sets[row]
+        end
+
         local function draw()
             local vis = visible()
             if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
+            local all = {}
+            for i, row in ipairs(rows) do all[i] = set_lines(row) end
             local body = ui.list(#vis, ui.position(vis, cursor), function(k)
                 local row     = rows[vis[k]]
                 local val     = row.pinned and string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("configs_always")))
@@ -145,8 +174,12 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
                     or string.format("%s%s", theme.c("off_color"), state.opts.off_text)
                 local missing = row.exists and "" or string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("configs_missing")))
                 return string.format("%s %s%s", theme.escape(row.name), val, missing)
-            end)
-            if #vis == 0 then body = search.empty() end
+            end, ui.tip_lines(all))
+            if #vis == 0 then
+                body = search.empty()
+            elseif rows[cursor] then
+                body = body .. ui.tips(all[cursor])
+            end
 
             local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
             if undo then hints[#hints + 1] = { "u", "undo" } end

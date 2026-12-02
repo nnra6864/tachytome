@@ -262,6 +262,7 @@ return {
     configs_reset_none   = "Nothing to reset, everything is at its default",
     configs_reset_list   = "Configs:",
     configs_sets_none    = "Sets no options",
+    configs_sets_more    = "+{count} more",
 
     config_editor             = "Config Editor: {name}",
     settings_overridden       = "overridden to {value}",

@@ -262,6 +262,7 @@ return {
     configs_reset_none   = "Nema šta da se resetuje, sve je podrazumevano",
     configs_reset_list   = "Konfiguracije:",
     configs_sets_none    = "Ne postavlja nijednu opciju",
+    configs_sets_more    = "+ još {count}",
 
     config_editor             = "Uređivanje konfiguracije: {name}",
     settings_overridden       = "pregaženo na {value}",
