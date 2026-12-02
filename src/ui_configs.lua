@@ -201,10 +201,11 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
                     notify.show(lang.t("configs_write_failed", { name = name }), true, "error")
                     return open(cursor)
                 end
-                rows[#rows + 1] = { name = name, enabled = true, exists = true }
-                changed         = true
+                local at = math.min(cursor, #rows) + 1
+                table.insert(rows, at, { name = name, enabled = true, exists = true })
+                changed = true
                 notify.show(lang.t("configs_created", { name = name }))
-                open(#rows)
+                open(at)
             end, function() open(cursor) end)
         end
 

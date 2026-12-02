@@ -558,7 +558,7 @@ Creating, renaming and deleting change the file right away, the list itself is s
 | Enter        | Edit      | Save the list, then open the config in the [Config Editor](#config-editor).     |
 | Shift+Up/K   | Move Up   | Move the config up, before the one above.                                       |
 | Shift+Down/J | Move Down | Move the config down, after the one below.                                      |
-| n            | New       | Create an empty config, enabled at the end of the list.                         |
+| n            | New       | Create an empty config, enabled right after the selected one.                   |
 | r            | Rename    | Rename the config's file and its entry.                                         |
 | d            | Delete    | Delete the config's file, asks first.                                           |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
@@ -597,8 +597,8 @@ Color options show their value outlined in that color, with its alpha, in white 
 | Keybind | Action       | Description                                                                                 |
 |---------|--------------|---------------------------------------------------------------------------------------------|
 | Enter   | Edit         | Toggle, pick or type the option's value.                                                    |
-| u       | Reset        | Remove the option from the file, it inherits again.                                         |
-| U       | Reset All    | Remove every option from the file, asks first.                                              |
+| r       | Reset        | Remove the option from the file, it inherits again.                                         |
+| R       | Reset All    | Remove every option from the file, asks first.                                              |
 | l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
 | /       | Search       | Filter the options by name, group or current value, see below.                              |
