@@ -373,9 +373,12 @@ function M.show(name, enabled, pickers, on_close)
                     allow_space = true,
                     on_cancel   = open,
                     on_submit   = function(input)
-                        local conv = conf.parse_value(key, input)
-                        if conv == nil or not options.valid(key, input) then
+                        local conv       = conf.parse_value(key, input)
+                        local ok, reason = options.valid(key, input, effective.video_encoder)
+                        if conv == nil then
                             notify.show(lang.t("value_invalid", { label = label, value = input }), true, "warn")
+                        elseif not ok then
+                            notify.show(lang.t("value_invalid_reason", { label = label, value = input, reason = reason }), true, "warn")
                         else
                             changed(key, conf.format(conv))
                         end

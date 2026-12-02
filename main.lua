@@ -4,6 +4,8 @@ local utils = require 'mp.utils'
 local script_dir = mp.get_script_directory()
 if script_dir then package.path = package.path .. ";" .. script_dir .. "/src/?.lua" end
 
+local warnings   = require 'src.warnings'
+warnings.muted   = true
 local common     = require 'src.common'
 require 'src.migrate'
 local state      = require 'src.state'
@@ -77,6 +79,8 @@ lang.on_change(menu.refresh)
 autocrop.listen("menu", menu.refresh)
 common.listen_keyframes("menu", menu.refresh)
 
+warnings.muted = false
+reload()
 ui_migrate.run(reload, check_dependencies)
 
 local function check_orphans()

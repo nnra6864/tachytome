@@ -235,9 +235,7 @@ function M.select_encoder(on_complete, tips)
 end
 
 function M.select_audio_encoder(on_complete, tips)
-    local encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
-
-    ui_list.show(lang.t("menu_audio_encoder"), encoders, state.opts.audio_encoder, function(new_enc)
+    ui_list.show(lang.t("menu_audio_encoder"), options.audio_encoders, state.opts.audio_encoder, function(new_enc)
         state.opts.audio_encoder = new_enc
         notify_set("audio_encoder", new_enc)
         if on_complete then on_complete() end

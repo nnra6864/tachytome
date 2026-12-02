@@ -8,13 +8,17 @@ local M = {
     user_path    = nil,
     menu_lines   = {},
     configs      = {},
-    hold         = false
+    hold         = false,
+    validate     = nil,
+    fallback     = nil
 }
 
 local identifier = "tachytome"
 local reserved   = { ["default.conf"] = true, ["user.conf"] = true }
 local defaults   = nil
 local override   = nil
+local origins    = {}
+local dependent  = { "quality", "preset" }
 
 local function typeconv(default, val)
     if type(default) == "boolean" then
@@ -28,11 +32,15 @@ end
 
 local function warn(msg, key, vars)
     if override then return end
-    mp.msg.warn(msg)
+    if not warnings.muted then mp.msg.warn(msg) end
     warnings.add("conf", key, vars)
 end
 
-local function set_opt(opts, key, val, where)
+local function warn_reason(where, key, val, reason)
+    warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', " .. reason .. ", ignoring", "warn_bad_value_reason", { where = where, key = key, value = val, reason = reason })
+end
+
+local function set_opt(opts, key, val, where, builtin)
     if opts[key] == nil then
         return warn(where .. " unknown key '" .. key .. "', ignoring", "warn_unknown_key", { where = where, key = key })
     end
@@ -40,7 +48,24 @@ local function set_opt(opts, key, val, where)
     if conv == nil then
         return warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', ignoring", "warn_bad_value", { where = where, key = key, value = val })
     end
-    opts[key] = conv
+    if M.validate then
+        local ok, reason = M.validate(key, val)
+        if not ok then return warn_reason(where, key, val, reason) end
+    end
+    opts[key]    = conv
+    origins[key] = not builtin and where or nil
+end
+
+local function check_dependent(opts)
+    if not M.validate then return end
+    for _, key in ipairs(dependent) do
+        local val        = M.format(opts[key])
+        local ok, reason = M.validate(key, val, opts.video_encoder)
+        if not ok then
+            if origins[key] then warn_reason(origins[key], key, val, reason) end
+            opts[key] = M.fallback(key, opts.video_encoder)
+        end
+    end
 end
 
 local function overridden(path, key)
@@ -128,7 +153,7 @@ parse_file = function(path, name, opts, chunks, mode)
         if depth == 0 and eq and line:sub(1, 1) ~= "#" and not content:find("^menu%s") then
             local key = line:sub(1, eq - 1)
             if key ~= "configs" then
-                if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where) end
+                if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where, mode == "builtin") end
             elseif mode == "config" then
                 warn(where .. " configs only works in " .. M.user_path .. ", ignoring", "warn_configs_not_main", { where = where, path = M.user_path })
             elseif mode == "main" and configs_seen then
@@ -237,6 +262,7 @@ function M.read_options(opts)
         for key, val in pairs(opts) do defaults[key] = val end
     end
     if not override then warnings.clear("conf") end
+    origins      = {}
     M.menu_lines = {}
     M.configs    = {}
     M.user_path  = ensure_main_conf()
@@ -246,6 +272,7 @@ function M.read_options(opts)
     end
     parse_file(M.user_path, M.user_path, opts, M.menu_lines, "main")
     apply_script_opts(opts)
+    check_dependent(opts)
 end
 
 function M.resolve(name, values)

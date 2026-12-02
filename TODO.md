@@ -5,10 +5,10 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Items 1-3 come before the restructure (item 4): they settle how Settings
+Items 1-2 come before the restructure (item 3): they settle how Settings
 looks and behaves, so the restructure extracts helpers from finished
-screens instead of chasing moving ones. Items 5-6 come right after it, on
-the view helper and preset store factory it brings, items 7-9 lean on the
+screens instead of chasing moving ones. Items 4-5 come right after it, on
+the view helper and preset store factory it brings, items 6-8 lean on the
 one job record and the probe split.
 
 ## Before bumping the version
@@ -16,31 +16,13 @@ one job record and the probe split.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Proper limits on option values
-Setting `pad_color=a` gives no warning anywhere: config warnings only
-catch unknown keys and wrong types (number, yes/no). Strings aren't
-checked, so `pad_color=a` reaches ffmpeg and the render fails.
-- `options.valid` covers every option, not just the ranges in
-  `options.ranges` and easings:
-  - colors: theme colors as hex (`theme` channels), `pad_color` through
-    `ffmpeg.color_hex`,
-  - fixed sets: `container`, `screenshot_format`, `resolution_mode`,
-    scalers, `cursor_style`, `stats_scope`, `selected_menu`, `language`,
-  - encoders, quality and preset against the encoder's table,
-  - numbers that have a sensible range but no entry yet.
-- The Config Editor refuses invalid values with the reason, like typed
-  numbers already do.
-- Loading a config checks values too: an invalid one is a config warning
-  (`notify.config("conf", ...)`, listed under the menu) and the option
-  keeps its previous value, like a wrong type does now.
-
-## 2. Reset instead of unset
+## 1. Reset instead of unset
 - Setting a value equal to the one it would inherit drops its line from
   the config, instead of writing it.
 - `u`/`U` in the Config Editor become Reset/Reset All, and the "unset"
   wording goes.
 
-## 3. Load order in tachytome.conf
+## 2. Load order in tachytome.conf
 The `configs=` line lives in `user.conf` today and `user` is pinned on
 top of Settings, so a config can't load after `user.conf`, and the order
 is mixed in with option values. Configs stay flat, none loads another.
@@ -58,7 +40,7 @@ is mixed in with option values. Configs stay flat, none loads another.
   options both above and below the line, it lists them and asks where
   `user` goes.
 
-## 4. Restructure
+## 3. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
 modules and state with no single owner, in rough order of payoff:
 - **One job record.** The same ~25 fields are copied by hand in
@@ -122,7 +104,7 @@ modules and state with no single owner, in rough order of payoff:
   - the ffprobes at render start, creation time and stream info, run in
     the background.
 
-## 5. Preset editors [?]
+## 4. Preset editors [?]
 Effects, resolution and track presets can be picked, toggled, tuned for
 the session and saved, but writing a new one or changing what an existing
 one does means editing its `.eff`, `.res` or `.trk` file by hand.
@@ -135,20 +117,20 @@ one does means editing its `.eff`, `.res` or `.trk` file by hand.
   - whether resolution and track presets need more than the save-as they
     have now, since their lists already build the chain layer by layer.
 
-## 6. Menu editor [?]
+## 5. Menu editor [?]
 Menus are written by hand in the config today.
 - An editor in the UI for menus: binds, submenus, labels, hiding, and the
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 7. Reorder renders in the Render Queue
+## 6. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
   e.g. Shift+Up/Down like the Config Manager. The running render stays
   first.
 - The new order is saved with the queue, so it survives a restart and
   recovery.
 
-## 8. Edit renders in the Render Queue
+## 7. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -157,9 +139,9 @@ Menus are written by hand in the config today.
 - The Render Queue also shows each render's progress and an ETA, from the
   `speed=` and `out_time_us` ffmpeg's `-progress` already writes, and a
   render's settings can be viewed.
-- Big step, not started. Much easier with the one job record from item 4.
+- Big step, not started. Much easier with the one job record from item 3.
 
-## 9. URL and ytdl sources [?]
+## 8. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

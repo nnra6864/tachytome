@@ -1,6 +1,7 @@
 local common     = require 'src.common'
 local conf       = require 'src.conf'
 local easing     = require 'src.easing'
+local ffmpeg     = require 'src.ffmpeg'
 local resolution = require 'src.resolution'
 local text_edit  = require 'src.text_edit'
 local menus      = require 'src.menus'
@@ -38,6 +39,8 @@ for _, e in ipairs(M.encoders) do by_name[e.name] = e end
 function M.encoder(name)
     return by_name[tostring(name):lower()] or by_name.av1
 end
+
+M.audio_encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
 
 function M.encoder_names()
     local names = {}
@@ -120,6 +123,40 @@ M.ranges = {
 
 M.ffmpeg_colors = { pad_color = true }
 
+local colors = {
+    text_color        = {},
+    dim_text_color    = {},
+    value_color       = {},
+    on_color          = {},
+    off_color         = {},
+    flash_color       = {},
+    warning_color     = {},
+    error_color       = {},
+    glow_color        = { alpha = true },
+    cursor_color      = { empty = true },
+    cursor_glow_color = { alpha = true },
+    cursor_text_color = { empty = true }
+}
+
+local function hex_ok(val, alpha)
+    local h = val:gsub("^#", "")
+    return h:find("^%x+$") ~= nil and (#h == 6 or (alpha and #h == 8))
+end
+
+local function list_of(key)
+    if key == "video_encoder" then return M.encoder_names() end
+    if key == "audio_encoder" then return M.audio_encoders end
+    if key == "selected_menu" or is_easing(key) then return nil end
+    return M.choices(key)
+end
+
+local function contains(list, val)
+    for _, item in ipairs(list) do
+        if item == val then return true end
+    end
+    return false
+end
+
 local families = { "av1", "h265", "h264" }
 
 function M.describe(key, encoder)
@@ -162,14 +199,49 @@ function M.hint(key)
     return nil
 end
 
-function M.valid(key, val)
+function M.valid(key, val, encoder)
+    val         = tostring(val)
     local range = M.ranges[key]
     if range then
         local n = tonumber(val)
-        return n ~= nil and n >= range.min and (not range.max or n <= range.max)
+        if n and n >= range.min and (not range.max or n <= range.max) then return true end
+        return false, M.range_hint(range)
     end
-    if is_easing(key) then return (inherit[key] and val == "") or easing.parse(val) ~= nil end
-    return true
+    if is_easing(key) then
+        if (inherit[key] and val == "") or easing.parse(val) then return true end
+        return false, lang.t("hint_easing")
+    end
+    local color = colors[key]
+    if color then
+        if (color.empty and val == "") or hex_ok(val, color.alpha) then return true end
+        return false, lang.t(color.alpha and "reason_hex_alpha" or "reason_hex")
+    end
+    if M.ffmpeg_colors[key] then
+        if ffmpeg.color_hex(val) then return true end
+        return false, lang.t("reason_ffmpeg_color")
+    end
+    local e = encoder and by_name[tostring(encoder):lower()]
+    if key == "quality" and e then
+        local n = tonumber(val)
+        if n and n == math.floor(n) and n >= e.min and n <= e.max then return true end
+        return false, lang.t("reason_encoder", { encoder = e.name, list = M.range_hint(e) })
+    end
+    if key == "preset" and e then
+        if contains(e.presets, val) then return true end
+        return false, lang.t("reason_encoder", { encoder = e.name, list = table.concat(e.presets, ", ") })
+    end
+    if key == "video_encoder" and by_name[val:lower()] then return true end
+    local list = list_of(key)
+    if not list or contains(list, val) then return true end
+    if (key == "container" or key == "language") and val == "" then return true end
+    return false, lang.t("reason_choices", { list = table.concat(list, ", ") })
 end
+
+function M.fallback(key, encoder)
+    return M.encoder(encoder)[key]
+end
+
+conf.validate = M.valid
+conf.fallback = M.fallback
 
 return M

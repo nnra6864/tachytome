@@ -36,7 +36,7 @@ end
 
 function M.config(source, key, vars)
     warnings.add(source, key, vars)
-    mp.msg.warn(lang.t(key, vars))
+    if not warnings.muted then mp.msg.warn(lang.t(key, vars)) end
 end
 
 return M
