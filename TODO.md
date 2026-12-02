@@ -5,23 +5,18 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 1 is urgent. Items 2-4 come before the restructure (item 5): they
-settle how Settings looks and behaves, so the restructure extracts
-helpers from finished screens instead of chasing moving ones. Item 6
-comes right after it, on the view helper and preset store factory it
-brings, items 7-9 lean on the one job record and the probe split.
+Items 1-3 come before the restructure (item 4): they settle how Settings
+looks and behaves, so the restructure extracts helpers from finished
+screens instead of chasing moving ones. Items 5-6 come right after it, on
+the view helper and preset store factory it brings, items 7-9 lean on the
+one job record and the probe split.
 
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Info next to menu items
-- Show useful info next to menu items, e.g. the output quality, fps and
-  resolution next to Video, and the same kind of thing next to Audio.
-- Maybe make what's shown customizable.
-
-## 2. Proper limits on option values
+## 1. Proper limits on option values
 Setting `pad_color=a` gives no warning anywhere: config warnings only
 catch unknown keys and wrong types (number, yes/no). Strings aren't
 checked, so `pad_color=a` reaches ffmpeg and the render fails.
@@ -39,13 +34,13 @@ checked, so `pad_color=a` reaches ffmpeg and the render fails.
   (`notify.config("conf", ...)`, listed under the menu) and the option
   keeps its previous value, like a wrong type does now.
 
-## 3. Reset instead of unset
+## 2. Reset instead of unset
 - Setting a value equal to the one it would inherit drops its line from
   the config, instead of writing it.
 - `u`/`U` in the Config Editor become Reset/Reset All, and the "unset"
   wording goes.
 
-## 4. Load order in tachytome.conf
+## 3. Load order in tachytome.conf
 The `configs=` line lives in `user.conf` today and `user` is pinned on
 top of Settings, so a config can't load after `user.conf`, and the order
 is mixed in with option values. Configs stay flat, none loads another.
@@ -63,7 +58,7 @@ is mixed in with option values. Configs stay flat, none loads another.
   options both above and below the line, it lists them and asks where
   `user` goes.
 
-## 5. Restructure
+## 4. Restructure
 From the 2026-11-23 audit. The problems are duplication across parallel
 modules and state with no single owner, in rough order of payoff:
 - **One job record.** The same ~25 fields are copied by hand in
@@ -127,7 +122,7 @@ modules and state with no single owner, in rough order of payoff:
   - the ffprobes at render start, creation time and stream info, run in
     the background.
 
-## 6. Preset editors [?]
+## 5. Preset editors [?]
 Effects, resolution and track presets can be picked, toggled, tuned for
 the session and saved, but writing a new one or changing what an existing
 one does means editing its `.eff`, `.res` or `.trk` file by hand.
@@ -139,6 +134,12 @@ one does means editing its `.eff`, `.res` or `.trk` file by hand.
     or edit its text with live validation,
   - whether resolution and track presets need more than the save-as they
     have now, since their lists already build the chain layer by layer.
+
+## 6. Menu editor [?]
+Menus are written by hand in the config today.
+- An editor in the UI for menus: binds, submenus, labels, hiding, and the
+  `show` line that picks the values next to a submenu's row.
+- Open question: what else it covers and where it lives in Settings.
 
 ## 7. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
@@ -156,7 +157,7 @@ one does means editing its `.eff`, `.res` or `.trk` file by hand.
 - The Render Queue also shows each render's progress and an ETA, from the
   `speed=` and `out_time_us` ffmpeg's `-progress` already writes, and a
   render's settings can be viewed.
-- Big step, not started. Much easier with the one job record from item 5.
+- Big step, not started. Much easier with the one job record from item 4.
 
 ## 9. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the

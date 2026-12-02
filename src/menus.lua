@@ -104,6 +104,13 @@ local function parse_lines(lines)
                 if #stack == 0 then finish(current, defined) end
             elseif text == "" then
                 current.entries[#current.entries + 1] = { separator = true }
+            elseif text == "show" or text:find("^show%s") then
+                if #stack > 1 then
+                    current.show = {}
+                    for name in text:sub(5):gmatch("%S+") do current.show[#current.show + 1] = name end
+                else
+                    warn("warn_invalid_line", { where = ln.where, line = text })
+                end
             elseif text:find("^base%s") then
                 local base = text:match("^base%s+(%S+)$")
                 if base and #stack == 1 then
@@ -204,10 +211,11 @@ local function apply(rows, entries, patch, name)
                 end
                 if entry.label then row.label = entry.label end
                 if entry.hide then row.hidden = true end
+                if entry.show then row.show = entry.show end
                 if entry.entries then apply(row.rows, entry.entries, true, name) end
             elseif entry.action then
                 if pending_sep and #rows > 0 then rows[#rows + 1] = { separator = true } end
-                local new = { keys = { entry.seq }, action = entry.action, label = entry.label, hidden = entry.hide }
+                local new = { keys = { entry.seq }, action = entry.action, label = entry.label, hidden = entry.hide, show = entry.show }
                 if entry.entries then
                     new.rows = {}
                     apply(new.rows, entry.entries, false, name)

@@ -5,6 +5,8 @@ local actions    = require 'src.actions'
 local menus      = require 'src.menus'
 local notify     = require 'src.notify'
 local render     = require 'src.render'
+local resolution = require 'src.resolution'
+local conf       = require 'src.conf'
 local tracks     = require 'src.tracks'
 local theme      = require 'src.theme'
 local easing     = require 'src.easing'
@@ -130,6 +132,11 @@ local items = {
         name      = "fps",
         label_key = "menu_fps",
         get_val   = function() return v(actions.get_fps_display()) end,
+        info      = function()
+            local fps = actions.get_fps_display()
+            if tonumber(fps) then return v(lang.t("value_fps", { fps = fps })) end
+            return v(fps)
+        end,
         action    = function() actions.set_fps(M.open) end,
         keep_open = false
     },
@@ -154,6 +161,12 @@ local items = {
             local text = actions.get_resolution_display()
             if text == "" then return toggle(state.resolution_enabled) end
             return toggle(state.resolution_enabled) .. " " .. v(theme.escape(text))
+        end,
+        info      = function()
+            local out = state.resolution_enabled and state.resolution ~= "" and resolution.output(state.resolution)
+            if out then return v(out) end
+            local src = resolution.source()
+            return src and v(resolution.dims(src)) or v(lang.t("value_source"))
         end,
         action    = function() actions.resolution_menu(M.open) end,
         keep_open = false
@@ -358,6 +371,41 @@ local function prune_shadowed(map)
     end
 end
 
+local function show_value(name)
+    local item = items_by_name[name]
+    if item and item.info then return item.info() end
+    if item and item.get_val then return item.get_val() end
+    local val = state.opts[name]
+    if type(val) == "boolean" then return toggle(val) end
+    return v(theme.escape(conf.format(val)))
+end
+
+local function check_show(row)
+    local names = {}
+    for _, name in ipairs(row.show) do
+        local item = items_by_name[name]
+        if (item and item.get_val) or state.opts[name] ~= nil then
+            names[#names + 1] = name
+        else
+            notify.config("menu", "warn_unknown_show", { name = name, submenu = row.action })
+        end
+    end
+    row.show = names
+end
+
+local function row_value(row)
+    if row.item then return row.item.get_val and row.item.get_val() end
+    if not row.show or #row.show == 0 then return nil end
+    local parts = {}
+    for i, name in ipairs(row.show) do parts[i] = show_value(name) end
+    return table.concat(parts, theme.c("text_color") .. " · ")
+end
+
+local function has_value(row)
+    if row.item then return row.item.get_val ~= nil end
+    return row.show ~= nil and #row.show > 0
+end
+
 local function build_level(tree)
     local rows = {}
     local map  = {}
@@ -367,6 +415,7 @@ local function build_level(tree)
         else
             local known = true
             if row.rows then
+                if row.show then check_show(row) end
                 row.level = build_level(row.rows)
                 known     = #row.level.rows > 0
             elseif items_by_name[row.action] then
@@ -481,7 +530,7 @@ local function draw(cached)
             local key_str = table.concat(row.keys, ",")
             local label   = row_label(row)
             if #key_str > max_key_len then max_key_len = #key_str end
-            if row.item and row.item.get_val and common.text_len(label) > max_label_len then max_label_len = common.text_len(label) end
+            if has_value(row) and common.text_len(label) > max_label_len then max_label_len = common.text_len(label) end
         end
     end
 
@@ -510,9 +559,9 @@ local function draw(cached)
 
             if dim then line = theme.a("66") .. line end
 
-            if row.item and row.item.get_val then
+            if has_value(row) then
                 local val_pad = string.rep("\\h", max_label_len - common.text_len(label) + 1)
-                if values[row] == nil then values[row] = row.item.get_val() end
+                if values[row] == nil then values[row] = row_value(row) end
                 line = line .. val_pad .. "> " .. values[row]
             end
 

@@ -670,6 +670,7 @@ menu mine {
 | `<keys> <action> <label>` | Same, with a custom label.                                                      |
 | `hide <keys> <action>`    | Bind a key to an action without showing it in the menu list.                    |
 | `<keys> <id> {`           | Starts a [submenu](#submenus), closed with `}`.                                 |
+| `show <items>`            | Inside a submenu, shows those items' or options' values on the submenu's row.   |
 | empty line                | Separator.                                                                      |
 
 Hidden items keep working from their keys.<br>
@@ -704,6 +705,7 @@ menu mine {
 - An optional label after the id, e.g. `Options`, replaces the translation, use `@key Fallback` to keep it translatable.
 - Submenus nest, the menu title shows the path, e.g. `< Tachytome / Options / Extras >`, joined with `menu_path_separator`.
 - Submenus without any bound items are dropped from the list.
+- `show quality fps resolution` inside a submenu shows those values on its row, e.g. `Video > 35 · 60 fps · 1920x1080`, menu items or any option work, a lone `show` clears it.
 
 ##### Base
 
