@@ -86,26 +86,31 @@ function M.take(path)
     end
 end
 
-function M.settle(path)
+function M.settle(path, on_done)
     for p, req in pairs(pending) do
         if common.same_path(p, path) and not M.in_use(p) then
             pending[p] = nil
-            if utils.file_info(p) then M.now(p, req.trash_path, req.how) end
+            if utils.file_info(p) then return M.now(p, req.trash_path, req.how, on_done) end
         end
     end
+    if on_done then on_done() end
 end
 
-function M.request(path, trash_path, how)
-    if not path or not trash_path then return end
+function M.request(path, trash_path, how, on_done)
+    if not path or not trash_path then
+        if on_done then on_done() end
+        return
+    end
     local prev = pending[path]
     if prev and prev.how == "trash_now" then how = prev.how end
     pending[path] = { trash_path = trash_path, how = how }
     if M.in_use(path) then
         local _, name = utils.split_path(path)
         notify.show(lang.t("trash_waiting", { name = name }), true)
+        if on_done then on_done() end
         return
     end
-    M.settle(path)
+    M.settle(path, on_done)
 end
 
 return M

@@ -262,7 +262,7 @@ function M.process_queue()
         os.remove(progress_file)
         os.remove(pid_file)
 
-        local function reset_and_advance()
+        local function reset_and_advance(before_next)
             queue.is_rendering  = false
             queue.render_paused = false
             queue.active        = nil
@@ -272,6 +272,7 @@ function M.process_queue()
                 queue.current_job_num = 0
             end
             queue.save()
+            if before_next then return before_next(M.process_queue) end
             M.process_queue()
         end
 
@@ -283,7 +284,7 @@ function M.process_queue()
             return
         end
 
-        local function finish_job()
+        local function finish_job(before_next)
             local output_info = utils.file_info(active_job.output_file)
             local output_size = output_info and output_info.size or 0
 
@@ -313,7 +314,7 @@ function M.process_queue()
                 stats_timer = mp.add_timeout(active_job.stats_osd_time, function() stats_ov:remove() end)
             end
 
-            reset_and_advance()
+            reset_and_advance(before_next)
         end
 
         local over_source = common.same_path(active_job.input_file, active_job.output_file)
@@ -329,14 +330,16 @@ function M.process_queue()
             local renamed, rename_err = common.replace_file(active_job.temp_file, active_job.output_file)
             if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
 
-            finish_job()
-            if trashed then
-                local how = trash.take(active_job.output_file)
-                if how or over_source then stats.record_trash(active_job.output_file, how or "after_render") end
-            end
-            if active_job.trash_source and not over_source then
-                trash.request(active_job.input_file, active_job.trash_path, "after_render")
-            end
+            finish_job(function(advance)
+                if trashed then
+                    local how = trash.take(active_job.output_file)
+                    if how or over_source then stats.record_trash(active_job.output_file, how or "after_render") end
+                end
+                if active_job.trash_source and not over_source then
+                    return trash.request(active_job.input_file, active_job.trash_path, "after_render", advance)
+                end
+                advance()
+            end)
         end
 
         if result and result.status == 0 then
