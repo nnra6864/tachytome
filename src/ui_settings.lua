@@ -20,7 +20,7 @@ local session     = require 'src.session'
 
 local M = {}
 
-local bindings = { "set-up", "set-down", "set-j", "set-k", "set-enter", "set-unset", "set-unset-all", "set-load", "set-save", "set-search", "set-esc" }
+local bindings = { "set-up", "set-down", "set-j", "set-k", "set-enter", "set-reset", "set-reset-all", "set-load", "set-save", "set-search", "set-esc" }
 local groups   = {
     effects_enabled    = "effects",
     effects_presets    = "effects",
@@ -60,8 +60,8 @@ local function shown(key, val)
     return options.value_name(key, val)
 end
 
-local function change_line(key, from, to)
-    return string.format("%s %s -> %s", options.name(key), from and shown(key, from) or lang.t("settings_unset"), to and shown(key, to) or lang.t("settings_unset"))
+local function change_line(key, from, to, base)
+    return string.format("%s %s -> %s", options.name(key), shown(key, from or base), shown(key, to or base))
 end
 
 local function loads(value, inherited, live)
@@ -78,7 +78,7 @@ local function loads(value, inherited, live)
         end
         if to ~= nil then
             pending[#pending + 1] = { key = key, val = to }
-            lines[#lines + 1]     = change_line(key, val, to or nil)
+            lines[#lines + 1]     = change_line(key, val, to or nil, from)
         end
     end
     return pending, lines
@@ -118,7 +118,12 @@ function M.show(name, enabled, pickers, on_close)
         return next(values) ~= nil
     end
 
+    local function base(key)
+        return session.format(key, inherited[key])
+    end
+
     local function set(key, val)
+        if val == base(key) then val = false end
         if val == (own[key] or false) then
             values[key] = nil
         else
@@ -324,7 +329,7 @@ function M.show(name, enabled, pickers, on_close)
             local section = #vis > 0 and options.section(keys[cursor])
             if section then title = string.format("%s %s %s", title, state.opts.menu_path_separator, section) end
             title = title .. (dirty() and " *" or "")
-            local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "u", "unset" }, { "U", "unset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
+            local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "u", "reset" }, { "U", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
             ov.data = search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
             ov:update()
         end
@@ -399,21 +404,21 @@ function M.show(name, enabled, pickers, on_close)
             })
         end
 
-        local function unset()
+        local function reset()
             if #visible() == 0 then return end
             if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = options.name(keys[cursor]), name = name .. ".conf" }), true) end
             changed(keys[cursor], false)
             draw()
         end
 
-        local function unset_all()
+        local function reset_all()
             local lines = {}
             for _, key in ipairs(keys) do
-                if value(key) then lines[#lines + 1] = change_line(key, value(key), nil) end
+                if value(key) then lines[#lines + 1] = change_line(key, value(key), nil, base(key)) end
             end
-            if #lines == 0 then return notify.show(lang.t("settings_nothing_to_unset", { name = name .. ".conf" }), true) end
+            if #lines == 0 then return notify.show(lang.t("settings_nothing_to_reset", { name = name .. ".conf" }), true) end
             teardown()
-            ui_confirm.show(lang.t("settings_unset_all", { name = name .. ".conf" }), "", function()
+            ui_confirm.show(lang.t("settings_reset_all", { name = name .. ".conf" }), "", function()
                 for _, key in ipairs(keys) do
                     if value(key) then set(key, false) end
                 end
@@ -437,7 +442,7 @@ function M.show(name, enabled, pickers, on_close)
         local function changes()
             local out = {}
             for _, key in ipairs(keys) do
-                if values[key] ~= nil then out[#out + 1] = change_line(key, own[key], values[key] or nil) end
+                if values[key] ~= nil then out[#out + 1] = change_line(key, own[key], values[key] or nil, base(key)) end
             end
             return out
         end
@@ -479,8 +484,8 @@ function M.show(name, enabled, pickers, on_close)
         mp.add_forced_key_binding("j", "set-j", function() move_cursor(1) end, {repeatable = true})
         mp.add_forced_key_binding("k", "set-k", function() move_cursor(-1) end, {repeatable = true})
         mp.add_forced_key_binding("ENTER", "set-enter", edit)
-        mp.add_forced_key_binding("u", "set-unset", unset)
-        mp.add_forced_key_binding("U", "set-unset-all", unset_all)
+        mp.add_forced_key_binding("u", "set-reset", reset)
+        mp.add_forced_key_binding("U", "set-reset-all", reset_all)
         mp.add_forced_key_binding("l", "set-load", load_current)
         mp.add_forced_key_binding("s", "set-save", function()
             if not dirty() then return notify.show(lang.t("settings_nothing_to_save", { name = name .. ".conf" }), true) end

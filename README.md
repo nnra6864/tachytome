@@ -586,17 +586,17 @@ Color options show their value outlined in that color, with its alpha, in white 
   `e` in the list types a value instead where other values work too, like another container, an empty one or a `bezier(...)` easing.
 - Typed numbers are checked against their range, e.g. 0 to 1 for the glow blur, the hint shows it.
 - Saving writes only the options you changed and keeps the file's other lines and comments, a new option goes at the end.<br>
-  Unsetting an option removes its line.
+  An option set back to the value it inherits, or reset, loses its line.
 - Saving a config that isn't enabled asks to enable it in `user.conf`, No saves the file and puts the session back.
 - Closing with unsaved changes asks to Save, Discard or Cancel, Discard also puts the session back.<br>
-  It lists each change, e.g. `Quality 35 -> 40`, or `Quality 40 -> unset` for an unset one, and so do saving, Unset All and Load Current, which ask first too.
-- Unset, Unset All, Load Current and Save say so when there's nothing for them to do, e.g. an option that isn't set or no changes to save.
+  It lists each change, e.g. `Quality 35 -> 40`, and so do saving, Reset All and Load Current, which ask first too.
+- Reset, Reset All, Load Current and Save say so when there's nothing for them to do, e.g. an option that isn't set or no changes to save.
 
 | Keybind | Action       | Description                                                                                 |
 |---------|--------------|---------------------------------------------------------------------------------------------|
 | Enter   | Edit         | Toggle, pick or type the option's value.                                                    |
-| u       | Unset        | Remove the option from the file, it inherits again.                                         |
-| U       | Unset All    | Remove every option from the file, asks first.                                              |
+| u       | Reset        | Remove the option from the file, it inherits again.                                         |
+| U       | Reset All    | Remove every option from the file, asks first.                                              |
 | l       | Load Current | Set every option whose current value differs from what the file inherits, e.g. menu changes, asks first. |
 | s       | Save         | Write the changes to the file, asks first.                                                  |
 | /       | Search       | Filter the options by name, group or current value, see below.                              |
