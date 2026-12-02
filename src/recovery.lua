@@ -1,12 +1,13 @@
-local mp        = require 'mp'
-local utils     = require 'mp.utils'
-local common    = require 'src.common'
-local process   = require 'src.process'
-local queue     = require 'src.queue'
-local state     = require 'src.state'
-local notify    = require 'src.notify'
-local ui_choice = require 'src.ui_choice'
-local lang      = require 'src.lang'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local common     = require 'src.common'
+local process    = require 'src.process'
+local queue      = require 'src.queue'
+local state      = require 'src.state'
+local notify     = require 'src.notify'
+local ui_choice  = require 'src.ui_choice'
+local ui_confirm = require 'src.ui_confirm'
+local lang       = require 'src.lang'
 
 local M = {}
 
@@ -259,15 +260,22 @@ prompt_orphan_queues = function(orphans, idx)
     mp.msg.info(string.format("Found interrupted render queue%s: %d item(s)",
         file.owner_pid and (" from mpv pid " .. tostring(file.owner_pid)) or "", #file.items))
 
-    show_recover_dialog(file, function()
-        adopt_orphan_queue(file)
-        prompt_orphan_queues(orphans, idx + 1)
-    end, function()
-        discard_orphan_queue(file)
-        prompt_orphan_queues(orphans, idx + 1)
-    end, function()
-        prompt_orphan_queues(orphans, idx + 1)
-    end)
+    local function ask()
+        show_recover_dialog(file, function()
+            adopt_orphan_queue(file)
+            prompt_orphan_queues(orphans, idx + 1)
+        end, function()
+            local lines = {}
+            for i, it in ipairs(file.items) do lines[i] = string.format("%s [%s]", it.final_name, tostring(it.status)) end
+            ui_confirm.show(lang.t("recovery_discard_confirm"), lang.t("recovery_discard_body"), function()
+                discard_orphan_queue(file)
+                prompt_orphan_queues(orphans, idx + 1)
+            end, ask, lines)
+        end, function()
+            prompt_orphan_queues(orphans, idx + 1)
+        end)
+    end
+    ask()
 end
 
 mp.add_timeout(0.5, startup_recovery)

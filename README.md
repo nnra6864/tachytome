@@ -788,7 +788,7 @@ Tachytome gracefully handles crashes and accidental closes.<br>
 Render queues are stored as files tied to the mpv PID, in the state dir: `$XDG_STATE_HOME/tachytome` or `~/.local/state/tachytome` on Linux, `~/Library/Application Support/tachytome` on Mac and `%LOCALAPPDATA%/tachytome` on Windows.<br>
 The path history and the installed version live there too.<br>
 Every time you start a new mpv instance, the script checks if any of these are present without an active mpv instance.<br>
-It then asks you whether you want to recover, discard or ignore the queue.<br>
+It then asks you whether you want to recover, discard or ignore the queue, Discard asks again first.<br>
 Failed renders aren't recovered, their logs stay in the `logs` folder.
 
 ### Go To
