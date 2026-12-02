@@ -31,17 +31,19 @@ function M.run(on_reload, on_done)
             follow_latest()
             return on_done()
         end
-        ui_choice.show(lang.t("migrate_title", { version = entry.step.version }), describe(entry.plan), {
-            { key = "1", alt = "ENTER", label = lang.t("choice_migrate") },
-            { key = "2", label = lang.t("choice_skip") },
-            { key = "3", label = lang.t("choice_later") }
-        }, 3, function(idx)
-            if idx == 3 then
+        local labels  = entry.plan.migrate_choices or { "choice_migrate" }
+        local choices = {}
+        for k, label in ipairs(labels) do choices[k] = { key = tostring(k), label = lang.t(label) } end
+        choices[1].alt       = "ENTER"
+        choices[#labels + 1] = { key = tostring(#labels + 1), label = lang.t("choice_skip") }
+        choices[#labels + 2] = { key = tostring(#labels + 2), label = lang.t("choice_later") }
+        ui_choice.show(lang.t("migrate_title", { version = entry.step.version }), describe(entry.plan), choices, #choices, function(idx)
+            if idx == #choices then
                 notify.show(lang.t("migrate_later"), true, "warn")
                 return on_done()
             end
-            if idx == 1 then
-                entry.step.apply(entry.plan)
+            if idx <= #labels then
+                entry.step.apply(entry.plan, idx)
                 notify.show(lang.t(entry.plan.done or entry.step.done or "migrate_done"), true)
             else
                 entry.step.skip(entry.plan)

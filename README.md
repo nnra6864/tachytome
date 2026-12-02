@@ -158,8 +158,10 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
   Skip keeps `default.eff` as `.bak`.
 - `user.conf` replaces `tachytome.conf` and `default.conf`, the defaults come from Tachytome itself, see [Config](#config).
 - The lines of `tachytome.conf` and every line you uncommented in `default.conf` move to `user.conf`, then both files are deleted.
-- `default` is dropped from `configs=`, the lines from `default.conf` go above that line when `default` was the first enabled config, below it otherwise.<br>
+- `default` is dropped from `configs=`, the lines from `default.conf` load before the configs when `default` was the first enabled config, after them otherwise.<br>
   When `default` wasn't enabled, they're moved commented out.
+- The `configs=` line moves to `mpv/script-opts/tachytome.conf`, with `user` where the line was, e.g. `configs=work,user` when your options were below it.<br>
+  When there were options both above and below it, the migration lists them and asks whether `user.conf` loads first or last.
 - Skip also keeps `tachytome.conf` and `default.conf` as `.bak` and starts with an empty `user.conf`.
 
 ## Usage
@@ -546,9 +548,9 @@ vertical = 1080x1920 cover
 
 #### Settings
 
-Lists `user` pinned on top, then every config in `configs=` order, then the `.conf` files that aren't listed, disabled.<br>
-Creating, renaming and deleting change the file right away, the list itself is saved when it closes.<br>
-Toggling, moving, renaming or deleting `user` says it's always loaded instead.
+Lists every config in load order, `user` included, then the `.conf` files that aren't listed, disabled.<br>
+Creating, renaming and deleting change the file right away, the list itself is saved to `script-opts/tachytome.conf` when it closes.<br>
+`user` moves like any config, toggling, renaming or deleting it says it's always loaded instead.
 
 | Keybind      | Action    | Description                                                                     |
 |--------------|-----------|---------------------------------------------------------------------------------|
@@ -561,9 +563,9 @@ Toggling, moving, renaming or deleting `user` says it's always loaded instead.
 | d            | Delete    | Delete the config's file, asks first.                                           |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
 | u            | Undo      | Undo the reset, for 5 seconds.                                                  |
-| Esc          | Close     | Save the list to `user.conf` and reload when it changed.                        |
+| Esc          | Close     | Save the list to `tachytome.conf` and reload when it changed.                   |
 
-Reset offers to empty `user.conf`, keeping the `configs=` line so your other configs stay, or to delete every config and empty `user.conf` too.<br>
+Reset offers to empty `user.conf`, keeping your other configs, or to delete every config and empty `user.conf` too.<br>
 It lists the options set in `user.conf` and the configs there are, Enter empties `user.conf`, deleting one lists the options it sets.<br>
 The defaults apply right away, and so does undoing the reset.
 
@@ -634,20 +636,19 @@ Replace `t`, `g`, `d` and `s` with keys of your choice, `s` here replaces mpv's 
 
 #### Configs
 
-`mpv/script-opts/tachytome/` can hold more `.conf` files next to `user.conf`, e.g. `work.conf` and `stream.conf`, picked with an optional `configs` line in `user.conf`:
+`mpv/script-opts/tachytome/` can hold more `.conf` files next to `user.conf`, e.g. `work.conf` and `stream.conf`, loaded in the order of the `configs` line in `mpv/script-opts/tachytome.conf`:
 ```
-configs=work,stream,!old
+configs=work,user,!old,stream
 ```
 
 - Configs are named without `.conf`, later ones override earlier ones.
 - `!name` disables a config while keeping its place in the list.
-- Lines in `user.conf` above the `configs=` line apply before the configs, lines below it override them.
-- Configs can set options and define [menus](#custom-menus), `configs` itself only works in `user.conf`.
-- `user.conf` is always loaded and can't be listed, `default` is reserved too.
+- `user` is always loaded, last when it isn't listed, `default` is reserved.
+- `tachytome.conf` only holds the order, options go in the configs, a `configs` line in a config is ignored with a warning.
 - `.conf` files in the dir that aren't listed show up as disabled.
-- Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes the `configs=` line, at the top of `user.conf` when there's none yet, and reloads options and menus.<br>
+- Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes `tachytome.conf` and reloads options and menus.<br>
   Options changed from the menu during the session are reset to the config values on reload, save them first with Load Current in the [Config Editor](#config-editor).
-- The `menu_preset`, `language` and `version` actions, for your own menus, save what they switch to `user.conf`, below the `configs=` line so it wins over every config.
+- The `menu_preset`, `language` and `version` actions, for your own menus, save what they switch to `user.conf`.
 
 #### Custom Menus
 

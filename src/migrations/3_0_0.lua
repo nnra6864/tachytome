@@ -365,13 +365,13 @@ local function build_user()
         end
     end
 
-    local configs  = #kept > 0 and { "configs=" .. table.concat(kept, ",") } or {}
-    local sections = { before, own, configs, after }
-    if place == "after" then sections = { before, configs, own, after } end
-    sections[#sections + 1] = read_lines(conf.main_path())
+    local pre  = { before, own }
+    local post = { after }
+    if place == "after" then pre, post = { before }, { own, after } end
+    post[#post + 1] = read_lines(conf.main_path())
 
     local lines = {}
-    for _, section in ipairs(sections) do
+    local function add(section)
         local first = 1
         local last  = #section
         while first <= last and not section[first]:find("%S") do first = first + 1 end
@@ -379,21 +379,39 @@ local function build_user()
         if first <= last and #lines > 0 then lines[#lines + 1] = "" end
         for i = first, last do lines[#lines + 1] = section[i] end
     end
-    return lines, kept, commented
+    for _, section in ipairs(pre) do add(section) end
+    local split = #lines
+    for _, section in ipairs(post) do add(section) end
+    return lines, kept, commented, split
 end
 
-local function user_lines(plan)
-    local lines, kept, commented = build_user()
+local function moved_of(lines, first, last)
     local moved = {}
-    for _, line in ipairs(lines) do
-        local key  = line:match("^([%w_]+)=")
-        local menu = line:match("^menu%s+(%S+)")
+    for i = first, last do
+        local key  = lines[i]:match("^([%w_]+)=")
+        local menu = lines[i]:match("^menu%s+(%S+)")
         if key and key ~= "configs" and not old_keys[key] then
             moved[#moved + 1] = key
         elseif menu then
             moved[#moved + 1] = "menu " .. menu
         end
     end
+    return moved
+end
+
+local function order_of(kept, user_first)
+    local names = {}
+    if user_first then names[1] = "user" end
+    for _, name in ipairs(kept) do names[#names + 1] = name end
+    if not user_first then names[#names + 1] = "user" end
+    return names
+end
+
+local function user_lines(plan)
+    local lines, kept, commented, split = build_user()
+    local moved  = moved_of(lines, 1, #lines)
+    local before = moved_of(lines, 1, split)
+    local after  = moved_of(lines, split + 1, #lines)
 
     plan.lines[#plan.lines + 1] = { key = "migrate_user_intro" }
     if #moved > 0 then
@@ -402,7 +420,15 @@ local function user_lines(plan)
         plan.lines[#plan.lines + 1] = { key = "migrate_user_nothing" }
     end
     if commented then plan.lines[#plan.lines + 1] = { key = "migrate_user_commented" } end
-    if #kept > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_user_configs", list = kept } end
+    if #kept > 0 and #before > 0 and #after > 0 then
+        plan.lines[#plan.lines + 1] = { key = "migrate_user_order_ask", list = kept }
+        plan.lines[#plan.lines + 1] = { key = "migrate_user_before", list = before }
+        plan.lines[#plan.lines + 1] = { key = "migrate_user_after", list = after }
+        plan.migrate_choices        = { "migrate_user_first", "migrate_user_last" }
+    elseif #kept > 0 then
+        plan.user_first             = #before > 0
+        plan.lines[#plan.lines + 1] = { key = "migrate_user_order", list = order_of(kept, plan.user_first) }
+    end
     plan.lines[#plan.lines + 1] = { key = "migrate_user_removed" }
 end
 
@@ -474,7 +500,7 @@ function M.plan()
     return plan
 end
 
-function M.apply(plan)
+function M.apply(plan, choice)
     for _, f in ipairs(plan.files) do
         local lines = read_lines(f.path)
         local edits = {}
@@ -498,7 +524,10 @@ function M.apply(plan)
 
     if not plan.user or not common.file_exists(old_main) then return end
     common.ensure_dir(common.get_conf_dir())
-    if write_lines(conf.main_path(), (build_user())) then
+    local lines, kept = build_user()
+    if plan.migrate_choices then plan.user_first = choice == 1 end
+    if #kept > 0 and not write_lines(conf.order_path(), { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") }) then return end
+    if write_lines(conf.main_path(), lines) then
         os.remove(old_main)
         os.remove(conf.default_path())
     end

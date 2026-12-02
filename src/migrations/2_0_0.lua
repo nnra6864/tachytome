@@ -155,8 +155,16 @@ local function backup(path)
     return bak
 end
 
+local function old_options()
+    for _, line in ipairs(read_lines(old_conf)) do
+        local text = strip(line)
+        if text ~= "" and text:sub(1, 8) ~= "configs=" then return true end
+    end
+    return false
+end
+
 local function asks()
-    return (common.file_exists(old_conf) and not common.file_exists(conf.main_path())) or common.file_exists(old_eff)
+    return (old_options() and not common.file_exists(conf.main_path())) or common.file_exists(old_eff)
 end
 
 function M.detect()
@@ -191,7 +199,7 @@ function M.plan()
     local plan = { options = {}, dropped = {}, menus = {}, menu_lines = {}, effects = {}, effect_lines = {}, backups = {} }
     local known, builtin_menus = builtin_names()
 
-    if common.file_exists(old_conf) and not common.file_exists(conf.main_path()) then
+    if old_options() and not common.file_exists(conf.main_path()) then
         local stock  = parse_conf(utils.join_path(stock_dir, "tachytome.conf"))
         local user   = parse_conf(old_conf)
         local stocks = by_name(stock.blocks)
@@ -286,7 +294,7 @@ function M.plan()
 end
 
 function M.apply(plan)
-    backup(old_conf)
+    if old_options() then backup(old_conf) end
     backup(old_eff)
 
     local dir   = common.get_conf_dir()
@@ -302,7 +310,7 @@ function M.apply(plan)
 end
 
 function M.skip()
-    backup(old_conf)
+    if old_options() then backup(old_conf) end
     backup(old_eff)
 end
 

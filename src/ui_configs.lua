@@ -38,12 +38,12 @@ local function copy_rows(rows)
 end
 
 function M.show(configs, on_apply, on_close, on_edit, on_reset)
-    local rows    = { { name = "user", enabled = true, exists = true, pinned = true } }
+    local rows    = {}
     local changed = false
     local undo    = nil
     local timer   = nil
     local refresh = nil
-    for _, c in ipairs(configs) do rows[#rows + 1] = { name = c.name, enabled = c.enabled, exists = c.exists } end
+    for _, c in ipairs(configs) do rows[#rows + 1] = { name = c.name, enabled = c.enabled, exists = c.exists, pinned = c.name == "user" } end
 
     local function forget_undo()
         if timer then timer:kill() end
@@ -105,9 +105,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         end
 
         local function list()
-            local out = {}
-            for i = 2, #rows do out[#out + 1] = rows[i] end
-            return out
+            return rows
         end
 
         local function close()
@@ -174,7 +172,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
 
         local function move_row(delta)
             local target = cursor + delta
-            if search.filtering() or pinned_warn(rows[cursor]) or target < 2 or target > #rows then return end
+            if search.filtering() or target < 1 or target > #rows then return end
             rows[cursor], rows[target] = rows[target], rows[cursor]
             cursor  = target
             changed = true
@@ -248,24 +246,20 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             local files = {}
             local main  = conf.main_path()
             local lines = file_lines.read(main) or {}
-            local kept  = {}
-            for _, line in ipairs(lines) do
-                if keep_list and line:match("^configs=") then kept[#kept + 1] = line end
-            end
             files[1] = { path = main, before = lines }
-            if not file_lines.write(main, kept) then
+            if not file_lines.write(main, {}) then
                 notify.show(lang.t("configs_write_failed", { name = "user" }), true, "error")
                 return open(cursor)
             end
             local before_rows = copy_rows(rows)
             if not keep_list then
-                for i = #rows, 2, -1 do
+                for i = #rows, 1, -1 do
                     local path = conf.config_path(rows[i].name)
-                    if rows[i].exists then
+                    if rows[i].exists and not rows[i].pinned then
                         files[#files + 1] = { path = path, before = file_lines.read(path) or {} }
                         os.remove(path)
                     end
-                    table.remove(rows, i)
+                    if not rows[i].pinned then table.remove(rows, i) end
                 end
             end
             forget_undo()
@@ -305,7 +299,9 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             if #set > 0 then lines[1] = "user.conf:" end
             for _, line in ipairs(set) do lines[#lines + 1] = "  " .. line end
             if #rows > 1 then lines[#lines + 1] = lang.t("configs_reset_list") end
-            for i = 2, #rows do lines[#lines + 1] = "  " .. rows[i].name .. ".conf" end
+            for _, row in ipairs(rows) do
+                if not row.pinned then lines[#lines + 1] = "  " .. row.name .. ".conf" end
+            end
             teardown()
             ui_choice.show(lang.t("presets_reset"), "", choices, #choices, function(idx)
                 if actions[idx] then return actions[idx]() end

@@ -83,7 +83,11 @@ function M.config_path(name)
     return utils.join_path(common.get_conf_dir(), name .. ".conf")
 end
 
-local function parse_configs(val)
+function M.order_path()
+    return utils.join_path(mp.command_native({"expand-path", "~~/script-opts"}), "tachytome.conf")
+end
+
+local function parse_configs(val, where)
     local list = {}
     local seen = {}
     for entry in val:gmatch("[^,]+") do
@@ -91,9 +95,12 @@ local function parse_configs(val)
         local enabled = name:sub(1, 1) ~= "!"
         if not enabled then name = name:sub(2):match("^%s*(.-)$") end
         name = name:gsub("%.conf$", "")
-        if name ~= "" and not seen[name] and not reserved[name .. ".conf"] then
+        if name == "user" then
             seen[name]      = true
-            list[#list + 1] = { name = name, enabled = enabled, exists = common.file_exists(M.config_path(name)) }
+            list[#list + 1] = { name = name, enabled = true, exists = true }
+        elseif name ~= "" and not seen[name] and not reserved[name .. ".conf"] then
+            seen[name]      = true
+            list[#list + 1] = { name = name, enabled = enabled, exists = common.file_exists(M.config_path(name)), where = where }
         end
     end
     return list, seen
@@ -112,34 +119,15 @@ local function discover_configs(list, seen)
     return list
 end
 
-local parse_file
-
-local function load_configs(val, where, opts, chunks)
-    local list, seen = parse_configs(val)
-    for _, c in ipairs(list) do
-        local target = override and override.name == c.name
-        if (c.enabled or target) and (c.exists or target) then
-            parse_file(M.config_path(c.name), c.name .. ".conf", opts, chunks, "config")
-        elseif c.enabled then
-            warn(where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = where, name = c.name, path = M.config_path(c.name) })
-        end
-    end
-    if override and not override.loaded and override.name ~= "user" then
-        parse_file(override.path, override.name .. ".conf", opts, chunks, "config")
-    end
-    M.configs = discover_configs(list, seen)
-end
-
-parse_file = function(path, name, opts, chunks, mode)
+local function parse_file(path, name, opts, chunks, mode)
     local menu_lines = {}
     chunks[#chunks + 1] = menu_lines
     if override and path == override.path then override.loaded = true end
     local f = io.open(path, "r")
     if not f then return apply_override(path, opts, name) end
 
-    local depth        = 0
-    local n            = 0
-    local configs_seen = false
+    local depth = 0
+    local n     = 0
     for raw in f:lines() do
         n = n + 1
         local line    = raw:gsub("\r$", "")
@@ -154,15 +142,9 @@ parse_file = function(path, name, opts, chunks, mode)
             local key = line:sub(1, eq - 1)
             if key ~= "configs" then
                 if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where, mode == "builtin") end
-            elseif mode == "config" then
-                warn(where .. " configs only works in " .. M.user_path .. ", ignoring", "warn_configs_not_main", { where = where, path = M.user_path })
-            elseif mode == "main" and configs_seen then
-                warn(where .. " configs already set, ignoring", "warn_configs_twice", { where = where })
-            elseif mode == "main" then
-                configs_seen = true
-                load_configs(line:sub(eq + 1), where, opts, chunks)
-                menu_lines          = {}
-                chunks[#chunks + 1] = menu_lines
+            else
+                local order = common.display_path(M.order_path())
+                warn(where .. " configs moved to " .. order .. ", ignoring", "warn_configs_moved", { where = where, path = order })
             end
         elseif content ~= "" or not line:find("%S") then
             menu_lines[#menu_lines + 1] = { text = content, where = where }
@@ -175,8 +157,6 @@ parse_file = function(path, name, opts, chunks, mode)
     end
     f:close()
     apply_override(path, opts, name)
-
-    if mode == "main" and not configs_seen then M.configs = discover_configs({}, {}) end
 end
 
 local function apply_script_opts(opts)
@@ -195,6 +175,30 @@ local function read_lines(path)
     for line in f:lines() do lines[#lines + 1] = line:gsub("\r$", "") end
     f:close()
     return lines
+end
+
+local function read_order()
+    local list  = {}
+    local seen  = {}
+    local found = false
+    for i, raw in ipairs(read_lines(M.order_path())) do
+        local hash    = raw:find("#", 1, true)
+        local content = (hash and raw:sub(1, hash - 1) or raw):match("^%s*(.-)%s*$")
+        local where   = "tachytome.conf:" .. i
+        if content:sub(1, 8) == "configs=" and found then
+            warn(where .. " configs already set, ignoring", "warn_configs_twice", { where = where })
+        elseif content:sub(1, 8) == "configs=" then
+            found      = true
+            list, seen = parse_configs(content:sub(9), where)
+        elseif content ~= "" and not M.hold then
+            warn(where .. " only configs goes in tachytome.conf, ignoring", "warn_order_line", { where = where, line = content })
+        end
+    end
+    if not seen.user then
+        list[#list + 1] = { name = "user", enabled = true, exists = true }
+        seen.user       = true
+    end
+    return list, seen
 end
 
 local function configs_line(lines)
@@ -267,10 +271,21 @@ function M.read_options(opts)
     M.configs    = {}
     M.user_path  = ensure_main_conf()
     parse_file(M.builtin_path, "tachytome.conf (builtin)", opts, M.menu_lines, "builtin")
-    if override and override.name ~= "user" and not configs_line(read_lines(M.user_path)) then
+    local list, seen = read_order()
+    for _, c in ipairs(list) do
+        local target = override and override.name == c.name
+        if c.name == "user" then
+            parse_file(M.user_path, M.user_path, opts, M.menu_lines, "main")
+        elseif (c.enabled or target) and (c.exists or target) then
+            parse_file(M.config_path(c.name), c.name .. ".conf", opts, M.menu_lines, "config")
+        elseif c.enabled then
+            warn(c.where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = c.where, name = c.name, path = M.config_path(c.name) })
+        end
+    end
+    if override and not override.loaded then
         parse_file(override.path, override.name .. ".conf", opts, M.menu_lines, "config")
     end
-    parse_file(M.user_path, M.user_path, opts, M.menu_lines, "main")
+    M.configs = discover_configs(list, seen)
     apply_script_opts(opts)
     check_dependent(opts)
 end
@@ -295,7 +310,7 @@ end
 local function put_option(lines, key, val)
     local entry  = key .. "=" .. M.format(val)
     local prefix = key .. "="
-    for i = #lines, (configs_line(lines) or 0) + 1, -1 do
+    for i = #lines, 1, -1 do
         if lines[i]:sub(1, #prefix) == prefix then
             lines[i] = entry
             return
@@ -417,27 +432,26 @@ function M.delete_config(name)
 end
 
 function M.write_configs(list)
-    if not M.user_path or M.hold then return false end
+    if M.hold then return false end
+    local path  = M.order_path()
     local names = {}
-    for _, c in ipairs(list) do names[#names + 1] = (c.enabled and "" or "!") .. c.name end
-    local entry = "configs=" .. table.concat(names, ",")
-    local lines = read_lines(M.user_path)
-
+    for _, c in ipairs(list) do names[#names + 1] = (c.enabled or c.name == "user") and c.name or "!" .. c.name end
+    local lines = read_lines(path)
     local idx   = configs_line(lines)
-    if idx and #names == 0 then
-        table.remove(lines, idx)
-        if lines[idx] == "" and (idx == 1 or lines[idx - 1] == "") then table.remove(lines, idx) end
-        return write_lines(M.user_path, lines, "configs")
-    elseif idx then
-        lines[idx] = entry
-        return write_lines(M.user_path, lines, "configs")
-    elseif #names == 0 then
-        return true
+    if not idx and #names == 1 and names[1] == "user" then return true end
+    if idx then
+        lines[idx] = "configs=" .. table.concat(names, ",")
+    else
+        table.insert(lines, 1, "configs=" .. table.concat(names, ","))
     end
-
-    if #lines > 0 then table.insert(lines, 1, "") end
-    table.insert(lines, 1, entry)
-    return write_lines(M.user_path, lines, "configs")
+    local f = io.open(path, "w")
+    if not f then
+        mp.msg.warn("Failed to write configs to " .. path)
+        return false
+    end
+    f:write(table.concat(lines, "\n") .. "\n")
+    f:close()
+    return true
 end
 
 return M
