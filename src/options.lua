@@ -8,6 +8,7 @@ local menus      = require 'src.menus'
 local lang       = require 'src.lang'
 local screenshot = require 'src.screenshot'
 local state      = require 'src.state'
+local theme      = require 'src.theme'
 
 local M = {}
 
@@ -181,6 +182,18 @@ function M.value_name(key, val)
     if not val then return val end
     if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return val == "yes" and state.opts.on_text or state.opts.off_text end
     return lang.field("opt_" .. key, "values", val) or val
+end
+
+function M.shown(key, val)
+    if val == "" then return "\"\"" end
+    return M.value_name(key, val)
+end
+
+function M.value_text(key, val)
+    local swatch = key:find("_color$") and theme.swatch(val, M.ffmpeg_colors[key] and ffmpeg.color_hex(val) or nil)
+    if swatch then return swatch end
+    if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return string.format("%s%s", theme.c(val == "yes" and "on_color" or "off_color"), theme.escape(M.shown(key, val))) end
+    return string.format("%s%s", theme.c("value_color"), theme.escape(M.shown(key, val)))
 end
 
 function M.section(key)

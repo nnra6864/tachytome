@@ -40,15 +40,26 @@ local function sets_of(row)
     local out  = {}
     for _, key in ipairs(conf.keys()) do
         local val = vals[key]
-        if val then out[#out + 1] = string.format("%s %s", options.name(key), val == "" and "\"\"" or options.value_name(key, val)) end
+        if val then out[#out + 1] = { name = options.name(key), value = options.value_text(key, val) } end
     end
-    if #out == 0 then return { lang.t("configs_sets_none") } end
+    if #out == 0 then return { { name = lang.t("configs_sets_none") } } end
     if #out > SET_LINES then
         local more = #out - SET_LINES + 1
         for i = #out, SET_LINES, -1 do out[i] = nil end
-        out[SET_LINES] = lang.t("configs_sets_more", { count = more })
+        out[SET_LINES] = { name = lang.t("configs_sets_more", { count = more }) }
     end
     return out
+end
+
+local function sets_text(lines)
+    if not state.opts.tips or #lines == 0 then return "" end
+    local text = ui.gap()
+    for _, line in ipairs(lines) do
+        text = text .. string.format("\\N%s%s%s", theme.f(true), theme.c("dim_text_color"), theme.escape(line.name))
+        if line.value then text = text .. " " .. line.value end
+        text = text .. theme.reset()
+    end
+    return text
 end
 
 local function copy_rows(rows)
@@ -178,7 +189,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             if #vis == 0 then
                 body = search.empty()
             elseif rows[cursor] then
-                body = body .. ui.tips(all[cursor])
+                body = body .. sets_text(all[cursor])
             end
 
             local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }

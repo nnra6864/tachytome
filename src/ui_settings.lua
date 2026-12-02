@@ -4,7 +4,6 @@ local conf        = require 'src.conf'
 local effects     = require 'src.effects'
 local resolution  = require 'src.resolution'
 local tracks      = require 'src.tracks'
-local ffmpeg      = require 'src.ffmpeg'
 local options     = require 'src.options'
 local list_search = require 'src.list_search'
 local state       = require 'src.state'
@@ -55,10 +54,7 @@ local function restore(snap)
     state.tracks             = snap.tracks
 end
 
-local function shown(key, val)
-    if val == "" then return "\"\"" end
-    return options.value_name(key, val)
-end
+local shown = options.shown
 
 local function change_line(key, from, to, base)
     return string.format("%s %s -> %s", options.name(key), shown(key, from or base), shown(key, to or base))
@@ -284,22 +280,15 @@ function M.show(name, enabled, pickers, on_close)
             return string.format("%s%s%s%s", theme.b(true), theme.c("text_color"), theme.escape(label), theme.b(false))
         end
 
-        local function value_text(key, val)
-            local swatch = key:find("_color$") and theme.swatch(val, options.ffmpeg_colors[key] and ffmpeg.color_hex(val) or nil)
-            if swatch then return swatch end
-            if type(conf.default(key)) == "boolean" and (val == "yes" or val == "no") then return string.format("%s%s", theme.c(val == "yes" and "on_color" or "off_color"), theme.escape(shown(key, val))) end
-            return string.format("%s%s", theme.c("value_color"), theme.escape(shown(key, val)))
-        end
-
         local function row_text(key, hovered)
             local val = value(key)
             local eff = conf.format(effective[key])
             if not val then
-                return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(options.name(key)), value_text(key, eff))
+                return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(options.name(key)), options.value_text(key, eff))
             end
             local mark = values[key] ~= nil and "*" or ""
             local over = eff ~= val and string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("settings_overridden", { value = shown(key, eff) }))) or ""
-            return string.format("%s%s %s%s", theme.escape(options.name(key)), mark, value_text(key, val), over)
+            return string.format("%s%s %s%s", theme.escape(options.name(key)), mark, options.value_text(key, val), over)
         end
 
         local function draw()
