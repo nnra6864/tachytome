@@ -9,6 +9,8 @@ local M = {
     ran     = {}
 }
 
+conf.hold = true
+
 local steps = {
     require 'src.migrations.2_0_0',
     require 'src.migrations.3_0_0'
