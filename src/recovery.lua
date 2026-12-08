@@ -19,12 +19,9 @@ local pending_temp_prompts  = {}
 local temp_prompt_scheduled = false
 
 local function is_live_temp_name(name)
-    if queue.active and queue.active.temp_file and name == queue.temp_base_name(queue.active.temp_file) then return true end
+    if queue.active and queue.active.runtime.temp_file and name == queue.temp_base_name(queue.active.runtime.temp_file) then return true end
     for _, q_job in ipairs(queue.jobs) do
-        if q_job.temp_file and name == queue.temp_base_name(q_job.temp_file) then return true end
-    end
-    for _, rec in ipairs(queue.failed) do
-        if rec.temp_file and name == queue.temp_base_name(rec.temp_file) then return true end
+        if q_job.runtime.temp_file and name == queue.temp_base_name(q_job.runtime.temp_file) then return true end
     end
     return false
 end
@@ -34,9 +31,10 @@ local function all_queue_referenced_temps()
     for _, path in ipairs(queue.scan_files()) do
         local parsed = queue.read_file(path)
         if type(parsed) == "table" and type(parsed.items) == "table" then
-            for _, it in ipairs(parsed.items) do
-                if type(it) == "table" and type(it.temp_file) == "string" then
-                    set[queue.temp_base_name(it.temp_file)] = true
+            for _, raw in ipairs(parsed.items) do
+                local it = queue.read_item(raw)
+                if it and type(it.runtime.temp_file) == "string" then
+                    set[queue.temp_base_name(it.runtime.temp_file)] = true
                 end
             end
         end
@@ -123,26 +121,27 @@ function M.check_orphan_temp_files(dir)
 end
 
 local function kill_orphan_ffmpeg(item)
-    if not can_suspend or type(item.pid_file) ~= "string" then return end
+    local runtime = item.runtime
+    if not can_suspend or type(runtime.pid_file) ~= "string" then return end
 
-    local f = io.open(item.pid_file, "r")
+    local f = io.open(runtime.pid_file, "r")
     if not f then return end
     local pid = tonumber(f:read("*l"))
     f:close()
-    os.remove(item.pid_file)
+    os.remove(runtime.pid_file)
 
     if not pid then return end
     local comm = process.process_comm(pid)
     if not (comm and comm:find("ffmpeg", 1, true)) then return end
 
     local args = process.process_args(pid)
-    if not (args and item.temp_file and args:find(item.temp_file, 1, true)) then
+    if not (args and runtime.temp_file and args:find(runtime.temp_file, 1, true)) then
         mp.msg.warn("Not killing pid " .. tostring(pid) .. ": it is ffmpeg but not this render's process.")
         return
     end
 
     process.signal_pid(pid, "KILL")
-    mp.msg.warn("Killed orphaned ffmpeg from crashed render: " .. tostring(item.final_name))
+    mp.msg.warn("Killed orphaned ffmpeg from crashed render: " .. tostring(item.settings.final_name))
 end
 
 local function collect_orphan_queues()
@@ -155,8 +154,9 @@ local function collect_orphan_queues()
         else
             local items = {}
             if type(parsed.items) == "table" then
-                for _, it in ipairs(parsed.items) do
-                    if type(it) == "table" and it.status ~= "done" and it.status ~= "failed" and type(it.input_file) == "string" and type(it.output_file) == "string" then
+                for _, raw in ipairs(parsed.items) do
+                    local it = queue.read_item(raw)
+                    if it and it.status ~= "done" and it.status ~= "failed" and type(it.settings.input_file) == "string" and type(it.settings.output_file) == "string" then
                         table.insert(items, it)
                     end
                 end
@@ -186,7 +186,7 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
             lines[#lines + 1] = lang.t("recovery_more", { count = #file.items - 3 })
             break
         end
-        lines[#lines + 1] = string.format("%s [%s]", it.final_name, tostring(it.status))
+        lines[#lines + 1] = string.format("%s [%s]", it.settings.final_name, tostring(it.status))
     end
 
     ui_choice.show(lang.t("recovery_title"), table.concat(lines, "\n"), {
@@ -210,19 +210,20 @@ local function adopt_orphan_queue(file)
         if it.status == "active" or it.status == "paused" then
             kill_orphan_ffmpeg(it)
         end
-        queue.delete_temp_file(it.temp_file)
+        local settings = it.settings
+        queue.delete_temp_file(it.runtime.temp_file)
 
-        if not utils.file_info(it.input_file) then
-            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = it.final_name }), true, "warn")
-        elseif (tonumber(it.mark_out) or 0) <= (tonumber(it.mark_in) or 0) then
-            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = it.final_name }), true, "warn")
+        if not utils.file_info(settings.input_file) then
+            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
+        elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
+            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = settings.final_name }), true, "warn")
         else
-            local job, err = queue.job_from_item(it)
+            local job, err = queue.build_job(settings)
             if job then
                 table.insert(queue.jobs, job)
                 adopted = adopted + 1
             else
-                notify.show(lang.t("recovery_skipped", { reason = err, name = it.final_name }), true, "warn")
+                notify.show(lang.t("recovery_skipped", { reason = err, name = settings.final_name }), true, "warn")
             end
         end
     end
@@ -241,7 +242,7 @@ local function discard_orphan_queue(file)
         if it.status == "active" or it.status == "paused" then
             kill_orphan_ffmpeg(it)
         end
-        queue.delete_temp_file(it.temp_file)
+        queue.delete_temp_file(it.runtime.temp_file)
     end
     os.remove(file.path)
 end
@@ -266,7 +267,7 @@ prompt_orphan_queues = function(orphans, idx)
             prompt_orphan_queues(orphans, idx + 1)
         end, function()
             local lines = {}
-            for i, it in ipairs(file.items) do lines[i] = string.format("%s [%s]", it.final_name, tostring(it.status)) end
+            for i, it in ipairs(file.items) do lines[i] = string.format("%s [%s]", it.settings.final_name, tostring(it.status)) end
             ui_confirm.show(lang.t("recovery_discard_confirm"), lang.t("recovery_discard_body"), function()
                 discard_orphan_queue(file)
                 prompt_orphan_queues(orphans, idx + 1)

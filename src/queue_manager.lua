@@ -20,15 +20,15 @@ function M.show(on_close)
     local function rebuild_jobs()
         local new_jobs = {}
         if queue.is_rendering and queue.active then
-            local active_title = queue.active.final_name
+            local active_title = queue.active.settings.final_name
             if queue.render_paused then active_title = lang.t("queue_paused_job", { name = active_title }) end
             table.insert(new_jobs, {title = active_title, is_active = true, original_index = 0})
         end
         for i, q_job in ipairs(queue.jobs) do
-            table.insert(new_jobs, {title = q_job.final_name, is_active = false, original_index = i})
+            table.insert(new_jobs, {title = q_job.settings.final_name, is_active = false, original_index = i})
         end
         for _, rec in ipairs(queue.failed) do
-            table.insert(new_jobs, {title = rec.final_name, is_active = false, is_failed = true, rec = rec})
+            table.insert(new_jobs, {title = rec.settings.final_name, is_active = false, is_failed = true, rec = rec})
         end
         return new_jobs
     end
@@ -162,23 +162,16 @@ function M.show(on_close)
         if not sel then return end
 
         local q_job = job_of(sel)
-        if not q_job or not q_job.output_file then return end
+        if not q_job or not q_job.settings.output_file then return end
 
-        local current_output = q_job.output_file
+        local current_output = q_job.settings.output_file
 
         teardown()
 
         local function apply_change_path(input, new_output)
             local target_dir, fname = utils.split_path(new_output)
             common.ensure_dir(target_dir)
-
-            q_job.output_file = new_output
-            q_job.final_name  = fname
-
-            if queue.active ~= q_job and q_job.args then
-                q_job.args[q_job.output_arg_index] = new_output
-                q_job.temp_file                    = queue.temp_path_for(new_output, q_job.temp_id)
-            end
+            queue.set_output(q_job, new_output)
             notify.show(lang.t("value_set", { label = lang.t("menu_path"), value = fname }), true)
 
             common.add_to_history(state.path_history, input)
@@ -192,13 +185,13 @@ function M.show(on_close)
 
         local function resolve(input)
             local ext = ext_of(current_output)
-            return common.resolve_absolute_path_for(input, state.opts, q_job.input_file, ext ~= "" and ext or nil)
+            return common.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil)
         end
 
         local function read_later(path)
             local after = q_job == queue.active
             for _, j in ipairs(queue.jobs) do
-                if after and common.same_path(j.input_file, path) then return true end
+                if after and common.same_path(j.settings.input_file, path) then return true end
                 if j == q_job then after = true end
             end
             return false
@@ -218,14 +211,11 @@ function M.show(on_close)
                 notify.show(lang.t("queue_active_container"), true, "warn")
                 return open_ui()
             end
-            local item = sel.is_failed and {} or queue.item_from_job(q_job)
-            if sel.is_failed then
-                for k, v in pairs(q_job) do item[k] = v end
-            end
-            local _, fname   = utils.split_path(new_output)
-            item.output_file = new_output
-            item.final_name  = fname
-            local job, err   = queue.job_from_item(item)
+            local _, fname       = utils.split_path(new_output)
+            local settings       = queue.copy_settings(q_job.settings)
+            settings.output_file = new_output
+            settings.final_name  = fname
+            local job, err       = queue.build_job(settings)
             if not job then
                 notify.show(err, true, "error")
                 return open_ui()
@@ -245,7 +235,7 @@ function M.show(on_close)
         local function prompt_change_path()
             ui_input.show({
                 title       = lang.t("menu_path"),
-                text        = common.display_path(current_output, q_job.input_file),
+                text        = common.display_path(current_output, q_job.settings.input_file),
                 history     = state.path_history,
                 allow_space = true,
                 preview     = resolve,
@@ -257,7 +247,7 @@ function M.show(on_close)
                     if not queue.is_path_in_use(new_output) then return change_to(input, new_output) end
 
                     local _, new_name = utils.split_path(new_output)
-                    render.show_exists(q_job.input_file, new_output, prompt_change_path, function()
+                    render.show_exists(q_job.settings.input_file, new_output, prompt_change_path, function()
                         change_to(input, new_output)
                     end, open_ui)
                 end
@@ -302,7 +292,7 @@ function M.show(on_close)
             if not job then return end
             local q_job = job_of(job)
             if not q_job then return end
-            local input = q_job.input_file
+            local input = q_job.settings.input_file
 
             local function remove()
                 if job.is_active then

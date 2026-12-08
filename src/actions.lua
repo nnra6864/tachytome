@@ -519,8 +519,9 @@ function M.start_render(on_complete)
         if on_complete then on_complete() end
         return
     end
-    local job = {
-        final_output_path   = M.get_final_path(),
+    local settings = {
+        input_file          = mp.get_property("path"),
+        output_file         = M.get_final_path(),
         mark_in             = state.mark_in,
         mark_out            = state.mark_out,
         input_duration      = mp.get_property_number("duration", 0),
@@ -541,18 +542,16 @@ function M.start_render(on_complete)
         space_replacement   = state.opts.space_replacement,
         show_stats_screen   = state.opts.show_stats_screen,
         show_stats_terminal = state.opts.show_stats_terminal,
-        stats_osd_time      = state.opts.stats_osd_time,
-        rename_callback     = M.set_path,
-        on_complete         = on_complete
+        stats_osd_time      = state.opts.stats_osd_time
     }
-    local path    = mp.get_property("path")
+    local path    = settings.input_file
     local waiting = resolution.prepare(res, function(ready)
         if mp.get_property("path") ~= path then
             if on_complete then on_complete() end
             return
         end
-        job.resolution = ready
-        render.start(job)
+        settings.resolution = ready
+        render.start(settings, { rename = M.set_path, on_complete = on_complete })
     end)
     if waiting then notify.show(lang.t("resolution_detecting")) end
 end

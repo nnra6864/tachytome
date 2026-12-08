@@ -12,12 +12,12 @@ local pending = {}
 
 function M.users(path)
     local count = 0
-    if queue.active and common.same_path(queue.active.input_file, path) then count = count + 1 end
+    if queue.active and common.same_path(queue.active.settings.input_file, path) then count = count + 1 end
     for _, job in ipairs(queue.jobs) do
-        if common.same_path(job.input_file, path) then count = count + 1 end
+        if common.same_path(job.settings.input_file, path) then count = count + 1 end
     end
     for _, rec in ipairs(queue.failed) do
-        if common.same_path(rec.input_file, path) then count = count + 1 end
+        if common.same_path(rec.settings.input_file, path) then count = count + 1 end
     end
     return count
 end
