@@ -1,0 +1,103 @@
+local t          = ...
+local stub       = t.stub
+local ffmpeg     = require 'src.ffmpeg'
+local options    = require 'src.options'
+local resolution = require 'src.resolution'
+local effects    = require 'src.effects'
+local json       = require 'tests.json'
+
+local input = stub.tmp .. "/in.mkv"
+local f     = assert(io.open(input, "w"))
+f:write("x")
+f:close()
+
+local streams = {
+    { codec_type = "video", codec_name = "h264", width = 1920, height = 1080, sample_aspect_ratio = "1:1", avg_frame_rate = "30000/1001", color_range = "tv" },
+    { codec_type = "audio", codec_name = "aac", sample_rate = "48000", bit_rate = "192000", channels = 2, tags = { title = "Game" } },
+    { codec_type = "audio", codec_name = "opus", sample_rate = "48000", channels = 1, tags = { title = "Mic" } },
+    { codec_type = "subtitle", codec_name = "subrip" },
+    { codec_type = "attachment", codec_name = "ttf" }
+}
+
+local function keyframes(with_dts)
+    local lines = {}
+    for k = 0, 120, 2 do
+        local pts = string.format("%.6f", k)
+        lines[#lines + 1] = with_dts and string.format("%s,%.6f,K__", pts, k - 0.033) or pts .. ",K__"
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+stub.subprocess = function(args)
+    if args[1] ~= "ffprobe" then return nil end
+    local all = table.concat(args, " ")
+    if all:find("-show_streams", 1, true) then return { status = 0, stdout = json.encode({ streams = streams }) } end
+    if all:find("creation_time", 1, true) then return { status = 0, stdout = "2024-05-01T12:00:00.000000Z\n" } end
+    if all:find("dts_time", 1, true) then return { status = 0, stdout = keyframes(true) } end
+    if all:find("packet=", 1, true) then return { status = 0, stdout = keyframes(false) } end
+end
+
+local base = {
+    mark_in           = 11,
+    mark_out          = 21,
+    video_encoder     = "av1",
+    quality           = 35,
+    preset            = "4",
+    accurate_cut      = true,
+    lossless_cut      = false,
+    audio_encoder     = "copy",
+    audio_bitrate     = "",
+    tracks            = "",
+    keyframe_interval = ""
+}
+
+local function render(name, changes, ext)
+    local opts = {}
+    for k, v in pairs(base) do opts[k] = v end
+    for k, v in pairs(changes or {}) do opts[k] = v end
+    local output = stub.tmp .. "/out." .. (ext or "mkv")
+    local args, fps, report = ffmpeg.build_args(opts, input, output, "2024-05-01T12:00:00.000000Z")
+    local lines = {}
+    if not args then
+        lines[1] = "error: " .. tostring(fps)
+    else
+        lines[1] = table.concat(args, "\n")
+        lines[2] = "fps: " .. tostring(fps)
+        local losses = {}
+        for i, loss in ipairs(report.losses) do losses[i] = loss.key .. (#loss.details > 0 and "(" .. table.concat(loss.details, ",") .. ")" or "") end
+        lines[3] = "losses: " .. table.concat(losses, " ")
+        lines[4] = "supported: " .. table.concat(report.supported, " ")
+    end
+    local text = (table.concat(lines, "\n") .. "\n"):gsub(stub.tmp:gsub("%p", "%%%0"), "<tmp>")
+    t.test(name, function() t.snapshot("ffmpeg_" .. name, text) end)
+end
+
+for _, e in ipairs(options.encoders) do
+    render("encoder_" .. e.name, { video_encoder = e.name, quality = e.quality, preset = e.preset })
+end
+
+render("quality_clamped", { quality = 99 })
+render("fast_seek", { accurate_cut = false })
+render("lossless", { lossless_cut = true })
+render("lossless_mp4", { lossless_cut = true }, "mp4")
+render("lossless_webm", { lossless_cut = true }, "webm")
+render("lossless_avi", { lossless_cut = true }, "avi")
+render("webm", {}, "webm")
+render("mov", { video_encoder = "h265", quality = 20, preset = "slower" }, "mov")
+render("audio_opus_bitrate", { audio_encoder = "opus", audio_bitrate = "160k" })
+render("audio_mp3_container", {}, "mp3")
+render("audio_m4a_keep1", { tracks = "keep 1" }, "m4a")
+render("tracks_mix", { tracks = "mix 1,2 \"Both\" at 1" })
+render("tracks_rename_move", { tracks = "rename 2 \"Voice\" move 2 at 1" })
+render("tracks_no_video", { tracks = "keep 1 video none" }, "mka")
+render("fps_keyframes", { fps_override = 60, keyframe_interval = "2s" })
+render("keyframes_frames", { keyframe_interval = "240" })
+render("resolution", { resolution = resolution.build("720p") })
+render("resolution_odd", { resolution = resolution.build("1001x1001 fit"), video_encoder = "h265", quality = 20, preset = "slower" })
+render("effects", { effects = { { name = "fade", params = {} } } })
+render("effects_lossless", { effects = { { name = "fade", params = {} } }, lossless_cut = true })
+render("effects_mix", { effects = { { name = "fade", params = {} } }, tracks = "mix 1,2 \"Both\" at 1" })
+render("mark_zero", { mark_in = 0, mark_out = 5 })
+render("bad_tracks", { tracks = "bogus" })
+
+t.test("effects preset loaded", function() t.ok(effects.preset("fade")) end)

@@ -112,7 +112,7 @@ local function parse_duration(str)
     return parse_compound(str)
 end
 
-local function parse_input(str)
+function M.parse_input(str)
     local base  = nil
     local first = str:sub(1, 1)
     if first == "[" then
@@ -205,7 +205,7 @@ end
 local function parse_and_apply()
     local str = input:lower():gsub("%s+", "")
     if str ~= "" then
-        local t, err = parse_input(str)
+        local t, err = M.parse_input(str)
         if t then err = apply_input(t) end
         if err or not t then
             current_error = lang.t(err or "goto_invalid")

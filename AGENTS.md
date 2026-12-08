@@ -31,5 +31,9 @@ managing multiple pending/active renders.
   identifiers; double-quoted strings; `require 'x'` without parentheses;
   comments are essentially absent from the code — don't add any unless
   asked.
+- **Tests:** `luajit tests/run.lua` runs every `tests/test_*.lua` against a
+  stubbed `mp` in a temp dir, `luajit tests/run.lua <name>` runs the files
+  matching it, `UPDATE=1` rewrites the `tests/snapshots/` it compares.
+  Add tests for pure logic you touch and run them before committing.
 - **Environment:** Assume the current working directory is already the
   project root. Do not prepend `cd` to shell commands.

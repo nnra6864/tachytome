@@ -1,0 +1,172 @@
+local json = require 'tests.json'
+
+local M = {
+    root       = nil,
+    props      = {},
+    logs       = {},
+    subprocess = nil
+}
+
+local function noop() end
+
+local function timer()
+    return { kill = noop, stop = noop, resume = noop, is_enabled = function() return false end }
+end
+
+local function shell_quote(s)
+    return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
+
+local function run(args)
+    if M.subprocess then
+        local res = M.subprocess(args)
+        if res then return res end
+    end
+    local cmd = args[1]
+    if cmd == "uname" then return { status = 0, stdout = "Linux\n", stderr = "" } end
+    if cmd == "ffmpeg" and args[3] == "-colors" then
+        return { status = 0, stdout = "name   #RRGGBB\nBlack  #000000\nWhite  #ffffff\nRed    #ff0000\n", stderr = "" }
+    end
+    if cmd == "mkdir" then
+        os.execute("mkdir -p " .. shell_quote(args[#args]))
+        return { status = 0, stdout = "", stderr = "" }
+    end
+    return { status = 1, stdout = "", stderr = "", error_string = "stubbed" }
+end
+
+local function log(level)
+    return function(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[i] = tostring(select(i, ...)) end
+        M.logs[#M.logs + 1] = { level = level, text = table.concat(parts, " ") }
+    end
+end
+
+local mp = {
+    msg = { fatal = log("fatal"), error = log("error"), warn = log("warn"), info = log("info"), verbose = log("verbose"), debug = log("debug"), trace = log("trace") }
+}
+
+function mp.get_property(name, def)
+    local v = M.props[name]
+    if v == nil then return def end
+    return tostring(v)
+end
+
+function mp.get_property_number(name, def)
+    return tonumber(M.props[name]) or def
+end
+
+function mp.get_property_bool(name, def)
+    local v = M.props[name]
+    if v == nil then return def end
+    return v == true or v == "yes"
+end
+
+function mp.get_property_native(name, def)
+    local v = M.props[name]
+    if v == nil then return def end
+    return v
+end
+
+function mp.set_property(name, v) M.props[name] = v end
+function mp.get_script_directory() return M.root end
+function mp.get_time() return os.clock() end
+
+function mp.command_native(cmd)
+    if cmd[1] == "expand-path" then return (cmd[2]:gsub("^~~", M.config_home)) end
+    if cmd.name == "subprocess" then return run(cmd.args) end
+end
+
+function mp.command_native_async(cmd, cb)
+    local res = mp.command_native(cmd)
+    if cb then cb(res ~= nil and res.status == 0, res, nil) end
+    return {}
+end
+
+function mp.create_osd_overlay()
+    return { data = "", update = noop, remove = noop }
+end
+
+mp.abort_async_command     = noop
+mp.add_forced_key_binding  = noop
+mp.add_key_binding         = noop
+mp.remove_key_binding      = noop
+mp.register_event          = noop
+mp.unregister_event        = noop
+mp.register_script_message = noop
+mp.observe_property        = noop
+mp.unobserve_property      = noop
+mp.osd_message             = noop
+mp.commandv                = noop
+mp.add_timeout             = timer
+mp.add_periodic_timer      = timer
+
+local utils = {}
+
+function utils.join_path(a, b)
+    if b:match("^/") then return b end
+    if a == "" then return b end
+    if a:sub(-1) == "/" then return a .. b end
+    return a .. "/" .. b
+end
+
+function utils.split_path(p)
+    local dir, name = p:match("^(.*/)([^/]*)$")
+    if not dir then return ".", p end
+    return dir, name
+end
+
+function utils.file_info(p)
+    local f = io.open(p, "rb")
+    if not f then return nil end
+    local _, err = f:read(1)
+    if err then
+        f:close()
+        return { is_dir = true, is_file = false, size = 0, mtime = 0 }
+    end
+    local size = f:seek("end")
+    f:close()
+    return { is_dir = false, is_file = true, size = size, mtime = 0 }
+end
+
+function utils.readdir(p, filter)
+    local flag = filter == "dirs" and " -type d" or (filter == "files" and " -type f" or "")
+    local pipe = io.popen("find " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " -printf '%f\\n' 2>/dev/null")
+    if not pipe then return nil end
+    local out = {}
+    for line in pipe:lines() do out[#out + 1] = line end
+    pipe:close()
+    if not utils.file_info(p) then return nil end
+    return out
+end
+
+function utils.getcwd() return M.root end
+function utils.getpid() return 4242 end
+function utils.subprocess(t) return run(t.args) end
+function utils.parse_json(s) return json.decode(s) end
+function utils.format_json(v) return json.encode(v) end
+
+mp.utils = utils
+
+function M.install(root)
+    M.root = root
+    local base = os.tmpname()
+    os.remove(base)
+    os.execute("mkdir -p " .. shell_quote(base .. "/config") .. " " .. shell_quote(base .. "/state"))
+    M.tmp         = base
+    M.config_home = base .. "/config"
+    local getenv  = os.getenv
+    os.getenv     = function(name)
+        if name == "XDG_STATE_HOME" then return base .. "/state" end
+        return getenv(name)
+    end
+    package.loaded["mp"]       = mp
+    package.loaded["mp.utils"] = utils
+    package.loaded["mp.msg"]   = mp.msg
+end
+
+function M.cleanup()
+    if M.tmp then os.execute("rm -rf " .. shell_quote(M.tmp)) end
+end
+
+return M

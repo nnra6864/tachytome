@@ -1,0 +1,37 @@
+ffmpeg
+-y
+-hide_banner
+-fflags
++genpts
+-itsoffset
+8
+-ss
+8
+-i
+<tmp>/in.mkv
+-ss
+9.967
+-to
+21
+-avoid_negative_ts
+make_zero
+-metadata
+creation_time=2024-05-01T12:00:00.000000Z
+-c
+copy
+-map_metadata
+0
+-metadata
+ENCODED_BY=tachytome
+-metadata
+TACHYTOME_MODE=Lossless
+-map
+0
+-map
+-0:t
+-c:s:0
+mov_text
+<tmp>/out.mp4
+fps: 29.97002997003
+losses: loss_attachments
+supported: mkv
