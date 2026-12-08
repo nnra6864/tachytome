@@ -1,5 +1,6 @@
 local utils      = require 'mp.utils'
 local common     = require 'src.common'
+local encoders   = require 'src.encoders'
 local effects    = require 'src.effects'
 local resolution = require 'src.resolution'
 local tracks     = require 'src.tracks'
@@ -101,12 +102,6 @@ local video_formats = {
     flv  = { encoder = "aac", codecs = with_pcm({ "aac", "opus", "mp3", "flac", "ac3" }) },
     wmv  = { video = codec_set({ "h264", "av1", "vp9" }), encoder = "aac", codecs = with_pcm({ "aac", "mp3", "flac", "ac3", "vorbis" }) }
 }
-
-local function encoder_codec(enc)
-    if enc:match("h265$") then return "hevc" end
-    if enc:match("h264$") then return "h264" end
-    return "av1"
-end
 
 local function sub_codec(fmt, codec)
     if not fmt or not fmt.subs then return nil end
@@ -536,10 +531,10 @@ function M.build_args(opts, input_file, output_file, creation_time)
         vf_resolution = filters
     end
     local lossless = opts.lossless_cut and #vf_effects == 0 and #af_effects == 0 and #vf_resolution == 0
-    local enc      = opts.video_encoder:lower()
+    local enc      = encoders.get(opts.video_encoder)
 
     local fits_video, video_err = check_video(media_info, function(v)
-        return lossless and v.codec or encoder_codec(enc)
+        return lossless and v.codec or enc.codec
     end)
     if not fits_video then return nil, video_err end
 
@@ -608,14 +603,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
             append_audio_effects(args, media_info, af_effects)
         end
     else
-        local safe_quality = tonumber(opts.quality) or 30
-        if enc == "av1" then safe_quality = math.min(63, math.max(0, safe_quality))
-        elseif enc == "nv_av1" then safe_quality = math.min(63, math.max(0, safe_quality))
-        elseif enc:match("^intel_") then safe_quality = math.min(51, math.max(1, safe_quality))
-        else safe_quality = math.min(51, math.max(0, safe_quality)) end
-        local quality_str = tostring(safe_quality)
-        local has_video   = #media_info.video_pick > 0
-        local fps_value   = has_video and (opts.fps_override or media_info.v_fps) or nil
+        local video_args, quality_str = encoders.args(enc, opts.quality, opts.preset)
+        local has_video               = #media_info.video_pick > 0
+        local fps_value               = has_video and (opts.fps_override or media_info.v_fps) or nil
 
         local v_filters = {}
         if fps_value then
@@ -633,43 +623,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         table.insert(args, "-metadata") table.insert(args, "ENCODED_BY=tachytome")
         table.insert(args, "-metadata") table.insert(args, "TACHYTOME_QUALITY=" .. quality_str)
 
-        if enc == "nv_av1" then
-            local hw_args = { "-c:v", "av1_nvenc", "-preset", tostring(opts.preset), "-tune", "hq", "-rc", "vbr", "-cq", quality_str, "-b:v", "0", "-spatial-aq", "1", "-temporal-aq", "1", "-b_ref_mode", "middle", "-rc-lookahead", "32", "-multipass", "fullres", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "amd_av1" then
-            local hw_args = { "-c:v", "av1_amf", "-usage", "transcoding", "-quality", tostring(opts.preset), "-rc", "cqp", "-qp_i", quality_str, "-qp_p", quality_str, "-preanalysis", "1", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "intel_av1" then
-            local hw_args = { "-c:v", "av1_qsv", "-preset", tostring(opts.preset), "-global_quality", quality_str, "-extbrc", "1", "-look_ahead_depth", "32", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "h265" then
-            local hw_args = { "-c:v", "libx265", "-preset", tostring(opts.preset), "-crf", quality_str, "-pix_fmt", "yuv420p10le", "-x265-params", "aq-mode=3", "-metadata", "TACHYTOME_PRESET=" .. tostring(opts.preset) }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "nv_h265" then
-            local hw_args = { "-c:v", "hevc_nvenc", "-preset", tostring(opts.preset), "-profile:v", "main10", "-tune", "uhq", "-rc", "vbr", "-cq", quality_str, "-b:v", "0", "-spatial-aq", "1", "-temporal-aq", "1", "-b_ref_mode", "middle", "-rc-lookahead", "32", "-multipass", "fullres", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "amd_h265" then
-            local hw_args = { "-c:v", "hevc_amf", "-usage", "transcoding", "-quality", tostring(opts.preset), "-profile:v", "main10", "-rc", "cqp", "-qp_i", quality_str, "-qp_p", quality_str, "-preanalysis", "1", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "intel_h265" then
-            local hw_args = { "-c:v", "hevc_qsv", "-preset", tostring(opts.preset), "-profile:v", "main10", "-global_quality", quality_str, "-extbrc", "1", "-look_ahead_depth", "32", "-pix_fmt", "p010le" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "h264" then
-            local hw_args = { "-c:v", "libx264", "-preset", tostring(opts.preset), "-crf", quality_str, "-pix_fmt", "yuv420p", "-x264-params", "aq-mode=3", "-metadata", "TACHYTOME_PRESET=" .. tostring(opts.preset) }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "nv_h264" then
-            local hw_args = { "-c:v", "h264_nvenc", "-preset", tostring(opts.preset), "-profile:v", "high", "-tune", "hq", "-rc", "vbr", "-cq", quality_str, "-b:v", "0", "-spatial-aq", "1", "-temporal-aq", "1", "-b_ref_mode", "middle", "-rc-lookahead", "32", "-multipass", "fullres", "-pix_fmt", "yuv420p" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "amd_h264" then
-            local hw_args = { "-c:v", "h264_amf", "-usage", "transcoding", "-quality", tostring(opts.preset), "-profile:v", "high", "-rc", "cqp", "-qp_i", quality_str, "-qp_p", quality_str, "-preanalysis", "1", "-pix_fmt", "yuv420p" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        elseif enc == "intel_h264" then
-            local hw_args = { "-c:v", "h264_qsv", "-preset", tostring(opts.preset), "-profile:v", "high", "-global_quality", quality_str, "-extbrc", "1", "-look_ahead_depth", "32", "-pix_fmt", "nv12" }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        else
-            local hw_args = { "-c:v", "libsvtav1", "-preset", tostring(opts.preset), "-crf", quality_str, "-pix_fmt", "yuv420p10le", "-svtav1-params", "tune=0:scd=1", "-metadata", "TACHYTOME_PRESET=" .. tostring(opts.preset) }
-            for _, v in ipairs(hw_args) do table.insert(args, v) end
-        end
+        for _, v in ipairs(video_args) do table.insert(args, v) end
 
         local gop = keyframe_frames(opts.keyframe_interval, out_fps)
         if gop then

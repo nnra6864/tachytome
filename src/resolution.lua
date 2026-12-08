@@ -7,6 +7,7 @@ local autocrop     = require 'src.autocrop'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
 local warnings     = require 'src.warnings'
+local encoders     = require 'src.encoders'
 
 local M = {}
 
@@ -14,7 +15,6 @@ M.modes   = { "fit", "cover", "stretch", "crop" }
 M.scalers = { "lanczos", "spline", "bicubic", "area", "bilinear", "neighbor", "fast_bilinear", "bicublin", "gauss", "sinc" }
 
 local history_path = utils.join_path(common.get_state_dir(), "resolution_history.json")
-local odd_sizes    = { av1 = true, nv_h264 = true }
 
 local function set_of(list)
     local set = {}
@@ -201,7 +201,8 @@ function M.keeps_aspect(layer)
 end
 
 function M.step(encoder)
-    return odd_sizes[tostring(encoder):lower()] and 1 or 2
+    local e = encoders.find(encoder)
+    return e and e.odd_sizes and 1 or 2
 end
 
 function M.seed()

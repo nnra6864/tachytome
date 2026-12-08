@@ -1,6 +1,7 @@
 local common     = require 'src.common'
 local conf       = require 'src.conf'
 local easing     = require 'src.easing'
+local encoders   = require 'src.encoders'
 local ffmpeg     = require 'src.ffmpeg'
 local resolution = require 'src.resolution'
 local text_edit  = require 'src.text_edit'
@@ -12,47 +13,21 @@ local theme      = require 'src.theme'
 
 local M = {}
 
-local svt   = {}
-local x26x  = { "placebo", "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast", "superfast", "ultrafast" }
-local nv    = { "p7", "p6", "p5", "p4", "p3", "p2", "p1" }
-local amd   = { "quality", "balanced", "speed" }
-local intel = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" }
-for i = 0, 13 do svt[#svt + 1] = tostring(i) end
-
-M.encoders = {
-    { name = "av1",        family = "av1",  quality = 35, min = 0, max = 63, preset = "4",        presets = svt },
-    { name = "nv_av1",     family = "av1",  quality = 25, min = 0, max = 63, preset = "p7",       presets = nv },
-    { name = "amd_av1",    family = "av1",  quality = 25, min = 0, max = 51, preset = "quality",  presets = amd },
-    { name = "intel_av1",  family = "av1",  quality = 25, min = 1, max = 51, preset = "veryslow", presets = intel },
-    { name = "h265",       family = "h265", quality = 20, min = 0, max = 51, preset = "slower",   presets = x26x },
-    { name = "nv_h265",    family = "h265", quality = 20, min = 0, max = 51, preset = "p7",       presets = nv },
-    { name = "amd_h265",   family = "h265", quality = 20, min = 0, max = 51, preset = "quality",  presets = amd },
-    { name = "intel_h265", family = "h265", quality = 20, min = 1, max = 51, preset = "veryslow", presets = intel },
-    { name = "h264",       family = "h264", quality = 20, min = 0, max = 51, preset = "slower",   presets = x26x },
-    { name = "nv_h264",    family = "h264", quality = 20, min = 0, max = 51, preset = "p7",       presets = nv },
-    { name = "amd_h264",   family = "h264", quality = 20, min = 0, max = 51, preset = "quality",  presets = amd },
-    { name = "intel_h264", family = "h264", quality = 20, min = 1, max = 51, preset = "veryslow", presets = intel }
-}
-
-local by_name = {}
-for _, e in ipairs(M.encoders) do by_name[e.name] = e end
+M.encoders = encoders.list
 
 function M.encoder(name)
-    return by_name[tostring(name):lower()] or by_name.av1
+    return encoders.get(name)
 end
 
 M.audio_encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
 
 function M.encoder_names()
-    local names = {}
-    for i, e in ipairs(M.encoders) do names[i] = e.name end
-    return names
+    return encoders.names()
 end
 
 function M.quality_label(e)
-    if e.name:match("^intel_") then return lang.t("quality_global") end
-    if e.name:match("^nv_") or e.name:match("^amd_") then return "CQ" end
-    return "CRF"
+    if e.rate == "global" then return lang.t("quality_global") end
+    return e.rate:upper()
 end
 
 function M.encoder_detail(e)
@@ -233,7 +208,7 @@ function M.valid(key, val, encoder)
         if ffmpeg.color_hex(val) then return true end
         return false, lang.t("reason_ffmpeg_color")
     end
-    local e = encoder and by_name[tostring(encoder):lower()]
+    local e = encoder and encoders.find(encoder)
     if key == "quality" and e then
         local n = tonumber(val)
         if n and n == math.floor(n) and n >= e.min and n <= e.max then return true end
@@ -243,7 +218,7 @@ function M.valid(key, val, encoder)
         if contains(e.presets, val) then return true end
         return false, lang.t("reason_encoder", { encoder = e.name, list = table.concat(e.presets, ", ") })
     end
-    if key == "video_encoder" and by_name[val:lower()] then return true end
+    if key == "video_encoder" and encoders.find(val) then return true end
     local list = list_of(key)
     if not list or contains(list, val) then return true end
     if (key == "container" or key == "language") and val == "" then return true end
