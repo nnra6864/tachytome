@@ -9,18 +9,15 @@ local theme        = require 'src.theme'
 local lang         = require 'src.lang'
 local ui           = require 'src.ui'
 local ui_choice    = require 'src.ui_choice'
+local view         = require 'src.view'
 
 local M = {}
 
 local UNDO_TIME = 5
 
-local bindings = { "up", "down", "j", "k", "tab", "d", "u", "reset", "search", "esc" }
-for i = 1, 10 do bindings[#bindings + 1] = tostring(i) end
-
 function M.show(opts)
     local kind   = opts.kind
-    local ov     = mp.create_osd_overlay("ass-events")
-    local active = false
+    local v      = view.new("presets", opts.on_close)
     local cursor = 1
     local rows   = {}
     local descs  = {}
@@ -123,8 +120,7 @@ function M.show(opts)
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "back" }
         if row and row.kind == "preset" then body = body .. ui.tips(descs[row.preset]) end
-        ov.data = search.title(opts.title) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints))
-        ov:update()
+        v:render(search.title(opts.title) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function reload()
@@ -190,7 +186,7 @@ function M.show(opts)
         timer = mp.add_timeout(UNDO_TIME, function()
             timer = nil
             undo  = nil
-            if active then draw() end
+            if v.active then draw() end
         end)
     end
 
@@ -240,24 +236,15 @@ function M.show(opts)
     local bind
 
     local function teardown()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        forget_undo()
-        search.close()
-        ov:remove()
-        for _, name in ipairs(bindings) do mp.remove_key_binding("presets-" .. name) end
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        if opts.on_close then opts.on_close() end
+        v:close()
     end
 
     local function resume()
-        active         = true
-        state.ui_owner = "presets"
+        v:open()
         bind()
         reload()
     end
@@ -352,44 +339,46 @@ function M.show(opts)
             toggle_preset(rows[i].preset)
         end
     })
+    v:on_hide(function()
+        forget_undo()
+        search.close()
+    end)
 
     bind = function()
         local function move_up() move(-1) end
         local function move_down() move(1) end
 
-        mp.add_forced_key_binding("UP", "presets-up", move_up, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "presets-down", move_down, {repeatable = true})
-        mp.add_forced_key_binding("j", "presets-j", move_down, {repeatable = true})
-        mp.add_forced_key_binding("k", "presets-k", move_up, {repeatable = true})
-        mp.add_forced_key_binding("TAB", "presets-tab", function()
+        v:bind("UP", "presets-up", move_up, {repeatable = true})
+        v:bind("DOWN", "presets-down", move_down, {repeatable = true})
+        v:bind("j", "presets-j", move_down, {repeatable = true})
+        v:bind("k", "presets-k", move_up, {repeatable = true})
+        v:bind("TAB", "presets-tab", function()
             local p = selected()
             if p then toggle_preset(p) end
         end)
         for n = 1, 10 do
-            mp.add_forced_key_binding(ui.number_key(n), "presets-" .. n, function()
+            v:bind(ui.number_key(n), "presets-" .. n, function()
                 local i = navigable(visible())[n]
                 if not i then return end
                 cursor = i
                 toggle_preset(rows[i].preset)
             end)
         end
-        mp.add_forced_key_binding("d", "presets-d", function()
+        v:bind("d", "presets-d", function()
             local p = selected()
             if p then delete_preset(p) end
         end)
-        mp.add_forced_key_binding("u", "presets-u", undo_delete)
-        mp.add_forced_key_binding("R", "presets-reset", reset)
-        mp.add_forced_key_binding("/", "presets-search", search.start)
-        mp.add_forced_key_binding("ESC", "presets-esc", function()
+        v:bind("u", "presets-u", undo_delete)
+        v:bind("R", "presets-reset", reset)
+        v:bind("/", "presets-search", search.start)
+        v:bind("ESC", "presets-esc", function()
             if search.filtering() then return search.clear() end
             cleanup()
         end)
     end
 
-    ui.clear_osd()
     rebuild()
-    active         = true
-    state.ui_owner = "presets"
+    v:open()
     bind()
     draw()
 end

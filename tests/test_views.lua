@@ -149,3 +149,59 @@ t.test("render queue lists, deletes, dismisses and closes", function()
     t.eq(no_bindings(), {})
     queue.jobs = {}
 end)
+
+t.test("effects toggles, adds, cancels and keeps", function()
+    local ui_effects = require 'src.ui_effects'
+    state.restore({})
+    state.effects = {}
+    local closed  = 0
+    ui_effects.show(function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "effects")
+    stub.press("TAB")
+    t.eq(state.opts.effects_enabled, true)
+    stub.press("DOWN")
+    stub.press("TAB")
+    t.eq(#state.effects, 1)
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(state.opts.effects_enabled, false)
+    t.eq(#state.effects, 0)
+    t.eq(no_bindings(), {})
+
+    ui_effects.show(function() closed = closed + 1 end)
+    stub.press("TAB")
+    stub.press("DOWN")
+    stub.press("e")
+    t.eq(state.ui_owner, "input")
+    stub.press("ENTER")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "effects")
+    t.eq(#state.effects, 1)
+    stub.press("m")
+    t.eq(state.ui_owner, "presets")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "effects")
+    stub.press("ENTER")
+    t.eq(closed, 2)
+    t.eq(state.opts.effects_enabled, true)
+    t.eq(no_bindings(), {})
+    state.restore({})
+    state.effects = {}
+end)
+
+t.test("preset manager turns a preset off and on", function()
+    local ui_presets = require 'src.ui_presets'
+    local effects    = require 'src.effects'
+    local closed     = false
+    local kind       = { ext = "eff", block = true, all = effects.all, reload = effects.reload_presets, label = effects.title }
+    ui_presets.show({ title = "Presets", on_close = function() closed = true end, kind = kind })
+    t.eq(state.ui_owner, "presets")
+    local first = effects.list()[1].name
+    stub.press("TAB")
+    t.eq(effects.preset(first), nil)
+    stub.press("TAB")
+    t.ok(effects.preset(first), "back on")
+    stub.press("ESC")
+    t.ok(closed, "closed")
+    t.eq(no_bindings(), {})
+end)

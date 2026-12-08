@@ -1,4 +1,3 @@
-local mp           = require 'mp'
 local effects      = require 'src.effects'
 local ui_input     = require 'src.ui_input'
 local ui_presets   = require 'src.ui_presets'
@@ -9,12 +8,12 @@ local notify       = require 'src.notify'
 local theme        = require 'src.theme'
 local lang         = require 'src.lang'
 local ui           = require 'src.ui'
+local view         = require 'src.view'
 
 local M = {}
 
 function M.show(on_close, tips)
-    local ov     = mp.create_osd_overlay("ass-events")
-    local active = false
+    local v      = view.new("effects", on_close)
     local cursor = 1
     local rows   = {}
     local descs  = {}
@@ -26,32 +25,12 @@ function M.show(on_close, tips)
         saved.effects[i] = { name = inst.name, params = params }
     end
 
-    local function remove_bindings()
-        mp.remove_key_binding("fx-up")
-        mp.remove_key_binding("fx-down")
-        mp.remove_key_binding("fx-j")
-        mp.remove_key_binding("fx-k")
-        mp.remove_key_binding("fx-tab")
-        mp.remove_key_binding("fx-enter")
-        mp.remove_key_binding("fx-e")
-        mp.remove_key_binding("fx-m")
-        mp.remove_key_binding("fx-search")
-        mp.remove_key_binding("fx-esc")
-    end
-
     local function teardown()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        search.close()
-        ov:remove()
-        remove_bindings()
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        if on_close then on_close() end
+        v:close()
     end
 
     local function cancel()
@@ -142,8 +121,7 @@ function M.show(on_close, tips)
         elseif #vis > 0 then
             body = body .. ui.tips(tips)
         end
-        ov.data = search.title(lang.t("menu_effects")) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-        ov:update()
+        v:render(search.title(lang.t("menu_effects")) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function set_enabled(enabled)
@@ -257,17 +235,18 @@ function M.show(on_close, tips)
             toggle_preset(rows[i].preset)
         end
     })
+    v:on_hide(search.close)
 
     local function bind()
         local function move_up() move(-1) end
         local function move_down() move(1) end
 
-        mp.add_forced_key_binding("UP", "fx-up", move_up, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "fx-down", move_down, {repeatable = true})
-        mp.add_forced_key_binding("j", "fx-j", move_down, {repeatable = true})
-        mp.add_forced_key_binding("k", "fx-k", move_up, {repeatable = true})
+        v:bind("UP", "fx-up", move_up, {repeatable = true})
+        v:bind("DOWN", "fx-down", move_down, {repeatable = true})
+        v:bind("j", "fx-j", move_down, {repeatable = true})
+        v:bind("k", "fx-k", move_up, {repeatable = true})
 
-        mp.add_forced_key_binding("TAB", "fx-tab", function()
+        v:bind("TAB", "fx-tab", function()
             local row = rows[cursor]
             if not row or #navigable(visible()) == 0 then return end
             if row.kind == "toggle" then
@@ -277,14 +256,14 @@ function M.show(on_close, tips)
                 toggle_preset(row.preset)
             end
         end)
-        mp.add_forced_key_binding("ENTER", "fx-enter", cleanup)
+        v:bind("ENTER", "fx-enter", cleanup)
 
-        mp.add_forced_key_binding("e", "fx-e", function()
+        v:bind("e", "fx-e", function()
             local row = rows[cursor]
             if row and row.kind == "preset" then edit_preset(row.preset) end
         end)
 
-        mp.add_forced_key_binding("m", "fx-m", function()
+        v:bind("m", "fx-m", function()
             teardown()
             ui_presets.show({
                 title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage")),
@@ -299,8 +278,8 @@ function M.show(on_close, tips)
             })
         end)
 
-        mp.add_forced_key_binding("/", "fx-search", search.start)
-        mp.add_forced_key_binding("ESC", "fx-esc", function()
+        v:bind("/", "fx-search", search.start)
+        v:bind("ESC", "fx-esc", function()
             if search.filtering() then return search.clear() end
             cancel()
         end)
@@ -310,10 +289,7 @@ function M.show(on_close, tips)
         rebuild_rows()
         if cursor > #rows then cursor = #rows end
 
-        ui.clear_osd()
-
-        active        = true
-        state.ui_owner = "effects"
+        v:open()
         bind()
         draw()
     end
