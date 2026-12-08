@@ -1,4 +1,3 @@
-local mp             = require 'mp'
 local fmt            = require 'src.fmt'
 local resolution     = require 'src.resolution'
 local autocrop       = require 'src.autocrop'
@@ -12,10 +11,9 @@ local notify         = require 'src.notify'
 local theme          = require 'src.theme'
 local lang           = require 'src.lang'
 local ui             = require 'src.ui'
+local view           = require 'src.view'
 
 local M = {}
-
-local bindings = { "up", "down", "j", "k", "move-up", "move-down", "J", "K", "tab", "enter", "a", "m", "s", "p", "n", "d", "esc" }
 
 function M.set_enabled(enabled)
     local changed = state.set("resolution_enabled", enabled)
@@ -44,33 +42,23 @@ local function pad(text, width)
 end
 
 function M.show(on_close, tips)
-    local ov     = mp.create_osd_overlay("ass-events")
-    local active = false
+    local v      = view.new("resolution", on_close)
     local cursor = 1
     local rows   = {}
     local layers = {}
     local focus  = nil
-    local view   = nil
+    local child  = nil
     local open_ui
     local pick_preset
 
-    local function remove_bindings()
-        for _, name in ipairs(bindings) do mp.remove_key_binding("res-" .. name) end
-    end
-
     local function teardown()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        ov:remove()
-        remove_bindings()
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        view = nil
-        if on_close then on_close() end
+        if not v.active then return end
+        child = nil
+        v:close()
     end
 
     local function rebuild_rows()
@@ -177,13 +165,12 @@ function M.show(on_close, tips)
         elseif row and row.kind == "toggle" then
             hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Tab", "toggle" }, { "Enter/Esc", "close" } }
         end
-        ov.data = head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-        ov:update()
+        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function prompt(title, current, allow_empty, compose)
         teardown()
-        view = ui_input.refresh
+        child = ui_input.refresh
         ui_input.show({
             title       = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, title),
             current     = current,
@@ -246,7 +233,7 @@ function M.show(on_close, tips)
 
     local function save_preset(title, back)
         teardown()
-        view = nil
+        child = nil
         ui_preset_save.show({
             title   = title,
             chain   = state.opts.resolution,
@@ -277,7 +264,7 @@ function M.show(on_close, tips)
         local title = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_presets"))
 
         local function manage()
-            view = nil
+            child = nil
             ui_presets.show({
                 title    = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
                 on_close = pick_preset,
@@ -305,7 +292,7 @@ function M.show(on_close, tips)
         local keys = { { "m", "manage", manage, any = true }, { "n", "save_as", function() save_preset(title, pick_preset) end, any = true } }
         if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         teardown()
-        view = ui_list.cancel
+        child = ui_list.cancel
         ui_list.show(title, items, in_use and in_use.label, function(label)
             M.set_chain(label)
             focus = 1
@@ -325,7 +312,7 @@ function M.show(on_close, tips)
         local title    = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_" .. key))
 
         teardown()
-        view = ui_list.cancel
+        child = ui_list.cancel
         ui_list.show(title, items, layer[key] or fallback, function(val)
             layer[key] = val ~= fallback and val or nil
             commit(layers)
@@ -367,23 +354,23 @@ function M.show(on_close, tips)
             draw()
         end
 
-        mp.add_forced_key_binding("UP", "res-up", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "res-down", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "res-k", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "res-j", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+UP", "res-move-up", function() move_layer(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+DOWN", "res-move-down", function() move_layer(1) end, {repeatable = true})
-        mp.add_forced_key_binding("K", "res-K", function() move_layer(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("J", "res-J", function() move_layer(1) end, {repeatable = true})
-        mp.add_forced_key_binding("TAB", "res-tab", toggle_row)
-        mp.add_forced_key_binding("ENTER", "res-enter", edit_row)
-        mp.add_forced_key_binding("a", "res-a", add_layer)
-        mp.add_forced_key_binding("m", "res-m", pick_mode)
-        mp.add_forced_key_binding("s", "res-s", pick_scaler)
-        mp.add_forced_key_binding("p", "res-p", pick_preset)
-        mp.add_forced_key_binding("n", "res-n", function() save_preset(lang.t("menu_resolution"), open_ui) end)
-        mp.add_forced_key_binding("d", "res-d", delete_layer)
-        mp.add_forced_key_binding("ESC", "res-esc", cleanup)
+        v:bind("UP", "res-up", function() move(-1) end, {repeatable = true})
+        v:bind("DOWN", "res-down", function() move(1) end, {repeatable = true})
+        v:bind("k", "res-k", function() move(-1) end, {repeatable = true})
+        v:bind("j", "res-j", function() move(1) end, {repeatable = true})
+        v:bind("shift+UP", "res-move-up", function() move_layer(-1) end, {repeatable = true})
+        v:bind("shift+DOWN", "res-move-down", function() move_layer(1) end, {repeatable = true})
+        v:bind("K", "res-K", function() move_layer(-1) end, {repeatable = true})
+        v:bind("J", "res-J", function() move_layer(1) end, {repeatable = true})
+        v:bind("TAB", "res-tab", toggle_row)
+        v:bind("ENTER", "res-enter", edit_row)
+        v:bind("a", "res-a", add_layer)
+        v:bind("m", "res-m", pick_mode)
+        v:bind("s", "res-s", pick_scaler)
+        v:bind("p", "res-p", pick_preset)
+        v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution"), open_ui) end)
+        v:bind("d", "res-d", delete_layer)
+        v:bind("ESC", "res-esc", cleanup)
     end
 
     open_ui = function()
@@ -392,25 +379,22 @@ function M.show(on_close, tips)
             if focus and row.kind == "layer" and row.index == focus then cursor = i end
         end
         focus = nil
-        ui.clear_osd()
-
-        active         = true
-        view           = nil
-        state.ui_owner = "resolution"
+        child = nil
+        v:open()
         bind()
         draw()
     end
 
     autocrop.listen("resolution", function()
-        if active then draw() end
+        if v.active then draw() end
     end)
 
     ui.on_file("resolution", function()
-        if active then
+        if v.active then
             rebuild_rows()
             return draw()
         end
-        if view then view() end
+        if child then child() end
     end)
 
     open_ui()
