@@ -205,3 +205,44 @@ t.test("preset manager turns a preset off and on", function()
     t.ok(closed, "closed")
     t.eq(no_bindings(), {})
 end)
+
+t.test("config editor edits, asks before discarding and closes", function()
+    local ui_settings = require 'src.ui_settings'
+    local conf        = require 'src.conf'
+    local closed      = 0
+    ui_settings.show("tachytome", true, {}, function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "settings")
+    local key = conf.keys()[1]
+    t.ok(stub.text():find(require('src.options').name(key), 1, true), stub.text())
+    stub.press("/")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "settings")
+    stub.press("ENTER")
+    t.ok(state.ui_owner == "list" or state.ui_owner == "input", "editor opened: " .. tostring(state.ui_owner))
+    stub.press("ESC")
+    t.eq(state.ui_owner, "settings")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(state.ui_owner, nil)
+    t.eq(no_bindings(), {})
+end)
+
+t.test("config editor discards a change after asking", function()
+    local ui_settings = require 'src.ui_settings'
+    local closed      = 0
+    state.load()
+    ui_settings.show("tachytome", true, {}, function() closed = closed + 1 end)
+    local before = state.opts.trash_source
+    stub.press("/")
+    for c in ("trash"):gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "settings")
+    t.eq(state.opts.trash_source, not before)
+    while state.ui_owner == "settings" do stub.press("ESC") end
+    t.eq(state.ui_owner, "dialog")
+    stub.press("2")
+    t.eq(closed, 1)
+    t.eq(state.opts.trash_source, before)
+    t.eq(no_bindings(), {})
+end)

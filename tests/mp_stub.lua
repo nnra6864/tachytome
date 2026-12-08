@@ -128,7 +128,7 @@ function M.press(key)
     for _, b in pairs(M.bindings) do
         if b.key == key and (not best or b.order > best.order) then best = b end
     end
-    if not best and #key == 1 then
+    if #key == 1 then
         for _, b in pairs(M.bindings) do
             if b.key == "any_unicode" and (not best or b.order > best.order) then best = b end
         end

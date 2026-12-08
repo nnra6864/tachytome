@@ -1,4 +1,3 @@
-local mp          = require 'mp'
 local paths       = require 'src.paths'
 local conf        = require 'src.conf'
 local effects     = require 'src.effects'
@@ -14,11 +13,11 @@ local ui_list     = require 'src.ui_list'
 local ui_choice   = require 'src.ui_choice'
 local ui_confirm  = require 'src.ui_confirm'
 local session     = require 'src.session'
+local view        = require 'src.view'
 
 local M = {}
 
-local bindings = { "set-up", "set-down", "set-j", "set-k", "set-enter", "set-reset", "set-reset-all", "set-load", "set-save", "set-search", "set-esc" }
-local groups   = {
+local groups = {
     effects_enabled    = "effects",
     effects_presets    = "effects",
     resolution_enabled = "resolution",
@@ -188,20 +187,14 @@ function M.show(name, enabled, pickers, on_close)
     end
 
     open = function()
-        local ov     = mp.create_osd_overlay("ass-events")
-        local active = true
-        local query  = ""
+        local v     = view.new("settings")
+        local query = ""
         local search
 
-        ui.clear_osd()
-        state.ui_owner = "settings"
+        v:open()
 
         local function teardown()
-            active         = false
-            state.ui_owner = nil
-            search.close()
-            ov:remove()
-            for _, b in ipairs(bindings) do mp.remove_key_binding(b) end
+            v:hide()
         end
 
         local function finish()
@@ -272,7 +265,7 @@ function M.show(name, enabled, pickers, on_close)
         end
 
         local function draw()
-            if not active then return end
+            if not v.active then return end
             local vis = visible()
             if #vis > 0 and (ui.position(vis, cursor) == 0 or search.query() ~= query and search.query() ~= "") then cursor = vis[1] end
             query = search.query()
@@ -299,8 +292,7 @@ function M.show(name, enabled, pickers, on_close)
             if section then title = string.format("%s %s %s", title, state.opts.menu_path_separator, section) end
             title = title .. (dirty() and " *" or "")
             local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "r", "reset" }, { "R", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
-            ov.data = search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-            ov:update()
+            v:render(search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
         end
 
         local function move_cursor(delta)
@@ -447,22 +439,23 @@ function M.show(name, enabled, pickers, on_close)
                 edit()
             end
         })
+        v:on_hide(search.close)
 
-        mp.add_forced_key_binding("UP", "set-up", function() move_cursor(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "set-down", function() move_cursor(1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "set-j", function() move_cursor(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "set-k", function() move_cursor(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("ENTER", "set-enter", edit)
-        mp.add_forced_key_binding("r", "set-reset", reset)
-        mp.add_forced_key_binding("R", "set-reset-all", reset_all)
-        mp.add_forced_key_binding("l", "set-load", load_current)
-        mp.add_forced_key_binding("s", "set-save", function()
+        v:bind("UP", "set-up", function() move_cursor(-1) end, {repeatable = true})
+        v:bind("DOWN", "set-down", function() move_cursor(1) end, {repeatable = true})
+        v:bind("j", "set-j", function() move_cursor(1) end, {repeatable = true})
+        v:bind("k", "set-k", function() move_cursor(-1) end, {repeatable = true})
+        v:bind("ENTER", "set-enter", edit)
+        v:bind("r", "set-reset", reset)
+        v:bind("R", "set-reset-all", reset_all)
+        v:bind("l", "set-load", load_current)
+        v:bind("s", "set-save", function()
             if not dirty() then return notify.show(lang.t("settings_nothing_to_save", { name = name .. ".conf" }), true) end
             teardown()
             ui_confirm.show(lang.t("settings_save", { name = name .. ".conf" }), "", function() save(open) end, open, changes())
         end)
-        mp.add_forced_key_binding("/", "set-search", search.start)
-        mp.add_forced_key_binding("ESC", "set-esc", close)
+        v:bind("/", "set-search", search.start)
+        v:bind("ESC", "set-esc", close)
         draw()
     end
 
