@@ -5,78 +5,21 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Items 2-3 come right after the restructure (item 1), on the view helper
-and preset store factory it brings, items 4-6 lean on the one job record
-and the probe split.
+Items 2-3 build on the view helper and the preset store factory, items 4-6
+on the one job record and the probe split, all from the restructure.
 
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Restructure
-From the 2026-11-23 audit. The problems are duplication across parallel
-modules and state with no single owner, in rough order of payoff:
-- **One job record.** The same ~25 fields are copied by hand in
-  `actions.start_render`, `render.start`, `queue.build_job`,
-  `queue.item_from_job` and `recovery.adopt_orphan_queue`, and they drift
-  (`rename_callback` is lost on recovery, `input_size` only flows through
-  some). Shape: `job = { settings = {...frozen...}, runtime = {pid, temp,
-  args...} }`, serialise `settings` as-is, `build_job(input, output,
-  settings)` derives the rest. Do this first.
-- **Data-driven encoders.** Encoder knowledge is split across
-  `options.encoders`, the if-chain of args in `ffmpeg.lua` (with a second
-  quality clamp), `resolution.odd_sizes` and the lang labels. Move args
-  into the encoder table, `args = function(q, preset) ... end`, with
-  `pix_fmt`, `odd_sizes` and `metadata` as fields, so a new encoder is one
-  entry.
-- **A view helper for every OSD screen.** `ui_list`, `queue_manager`,
-  `ui_effects`, `ui_presets`, `ui_configs`, `ui_settings`,
-  `ui_resolution`, `ui_tracks`, `ui_choice`, `ui_input` and `ui_goto` each
-  hand-roll the overlay, the list of bindings to remove, `state.ui_owner`,
-  cursor, visible rows, search and `teardown`/`cleanup`/`on_close`
-  chains. Shape: `view.new{ owner = ..., draw = ... }`, `v:bind(...)`,
-  `v:open()`/`v:close()` removing its own bindings, and a view stack
-  (`push`/`pop`) replacing the `on_close`/`open_ui` chains.
-- **A preset store factory.** `tracks`, `resolution` and `effects` each
-  have their own `presets`, `upsert`, `find_preset`, near-identical
-  `parse_presets_file`, and `reload`/`all`/`presets()`. Make it
-  `preset_files.store{ ext = ..., valid_name = ..., parse_block = ... }`
-  returning `reload/all/list/find/labelled`.
-- **One file module with atomic writes.** `read_lines`/`write_lines` exist
-  in `conf.lua`, both migrations and `file_lines.lua`, with different CRLF
-  handling. User files (`user.conf`, `.res/.trk/.eff`, history, stats) are
-  written straight onto the target, so a crash mid-write truncates them.
-  Write to a tmp file and rename, like `queue.save` does, through
-  `file_lines.write`.
-- **Split `common.lua`:** `platform.lua` (platform, dirs, ensure_dir,
-  trash), `paths.lua` (output resolution, display), `probe.lua` (ffprobe,
-  keyframes, creation time, async), `fmt.lua` (bytes, durations).
-- **One owner for state.** `state.opts` holds both the loaded config and
-  session edits, with parallel copies (`state.resolution`/`opts.resolution`,
-  `state.effects_enabled`, `state.tracks`) and some code writing straight
-  into `opts`. The lossless/accurate/effects/resolution exclusion rules
-  are re-implemented in `actions.toggle_lossless`, `actions.toggle_accurate`,
-  `ui_effects.set_enabled`, `ui_resolution.set_enabled`,
-  `effects.seed_from_opts` and `resolution.seed`. Shape: `state.config`
-  (from files, read-only), `state.session` (overrides), `state.get(key)`
-  and `state.set(key, val)` applying the rules in one place.
-- **Tests for the pure logic:** `tracks.parse/run/format/toggle/
-  rename_text/move_text` round-trips most of all, `resolution.filters`,
-  `common.resolve_absolute_path`, `ui_goto` `parse_input`,
-  `version.parse/compare`, `conf.parse_file`, and snapshot tests of
-  `ffmpeg.build_args` for a matrix of settings. A ~30-line `mp` stub
-  (`mp.msg`, `utils.join_path/split_path/file_info`, `get_property`
-  returning fixtures) is enough to run them with `luajit tests/run.lua`.
-- Keep the migrations' `detect/prepare/plan/apply/skip` pattern. With
-  state owned in one place, the menu's `get_val` can become a declarative
-  `value = "quality"` for the simple cases.
-- Fold the performance fixes into the `common.lua` split, where the
-  ffprobe calls end up in one probe module:
-  - autocrop runs at most 2-3 ffmpeg decoders at once, waits for marks to
-    settle and forgets old results per file,
-  - the ffprobes at render start, creation time and stream info, run in
-    the background.
+## 1. View stack
+Left over from the restructure. Every screen now opens, binds, renders and
+closes through `src/view.lua`, but going back to the parent is still an
+`on_close`/`open_ui` callback passed down by hand.
+- A view stack, `view.push(v)`/`view.pop()`, where closing a screen
+  reopens the one under it, replacing those chains. Needs testing in mpv
+  through every screen-to-screen path, so it got its own step.
 
 ## 2. Preset editors [?]
 Effects, resolution and track presets can be picked, toggled, tuned for
