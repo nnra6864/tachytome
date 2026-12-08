@@ -4,11 +4,9 @@ local state       = require 'src.state'
 local theme       = require 'src.theme'
 local list_search = require 'src.list_search'
 local ui          = require 'src.ui'
+local view        = require 'src.view'
 
 local M = {}
-
-local bindings = { "list-up", "list-down", "list-j", "list-k", "list-enter", "list-search", "list-esc" }
-for i = 1, 10 do bindings[#bindings + 1] = "list-" .. i end
 
 local current = nil
 
@@ -17,12 +15,9 @@ function M.cancel()
 end
 
 function M.show(title, items, current_val, on_select, on_cancel, opts)
-    ui.clear_osd()
-    state.ui_owner = "list"
-    opts           = opts or {}
+    opts = opts or {}
 
-    local ov        = mp.create_osd_overlay("ass-events")
-    local active    = true
+    local v         = view.new("list", on_cancel)
     local cursor    = 1
     local keys      = opts.keys or {}
     local width     = 0
@@ -48,19 +43,13 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     end
 
     local function teardown()
-        active         = false
-        state.ui_owner = nil
-        current        = nil
-        search.close()
-        ov:remove()
-        for _, name in ipairs(bindings) do mp.remove_key_binding(name) end
-        for _, key in ipairs(keys) do mp.remove_key_binding("list-key-" .. key[1]) end
+        current = nil
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        if on_cancel then on_cancel() end
+        current = nil
+        v:close()
     end
 
     local function visible()
@@ -91,8 +80,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
         hints[#hints + 1] = { "Esc", "cancel" }
         hints             = search.hints(hints)
         if described and #vis > 0 then body = body .. ui.tips(tips[cursor]) end
-        ov.data = search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-        ov:update()
+        v:render(search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function move(delta)
@@ -120,30 +108,32 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
         cleanup()
     end
     current = cleanup
+    v:on_hide(search.close)
+    v:open()
 
-    mp.add_forced_key_binding("UP", "list-up", function() move(-1) end, {repeatable = true})
-    mp.add_forced_key_binding("DOWN", "list-down", function() move(1) end, {repeatable = true})
-    mp.add_forced_key_binding("j", "list-j", function() move(1) end, {repeatable = true})
-    mp.add_forced_key_binding("k", "list-k", function() move(-1) end, {repeatable = true})
-    mp.add_forced_key_binding("ENTER", "list-enter", function()
+    v:bind("UP", "list-up", function() move(-1) end, {repeatable = true})
+    v:bind("DOWN", "list-down", function() move(1) end, {repeatable = true})
+    v:bind("j", "list-j", function() move(1) end, {repeatable = true})
+    v:bind("k", "list-k", function() move(-1) end, {repeatable = true})
+    v:bind("ENTER", "list-enter", function()
         if #visible() > 0 then pick(cursor) end
     end)
     for n = 1, 10 do
-        mp.add_forced_key_binding(ui.number_key(n), "list-" .. n, function()
+        v:bind(ui.number_key(n), "list-" .. n, function()
             local i = visible()[n]
             if i then pick(i) end
         end)
     end
     for _, key in ipairs(keys) do
-        mp.add_forced_key_binding(key[1], "list-key-" .. key[1], function()
+        v:bind(key[1], "list-key-" .. key[1], function()
             if #visible() == 0 and not key.any then return end
             local i = cursor
             teardown()
             key[3](items[i], i)
         end)
     end
-    mp.add_forced_key_binding("/", "list-search", search.start)
-    mp.add_forced_key_binding("ESC", "list-esc", escape)
+    v:bind("/", "list-search", search.start)
+    v:bind("ESC", "list-esc", escape)
     draw()
 end
 

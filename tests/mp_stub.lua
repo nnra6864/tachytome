@@ -6,7 +6,9 @@ local M = {
     logs       = {},
     subprocess = nil,
     defer      = false,
-    pending    = {}
+    pending    = {},
+    bindings   = {},
+    overlays   = {}
 }
 
 local function noop() end
@@ -102,13 +104,60 @@ function M.flush()
 end
 
 function mp.create_osd_overlay()
-    return { data = "", update = noop, remove = noop }
+    local ov = { data = "", shown = false }
+    function ov.update(self) self.shown = true end
+    function ov.remove(self) self.shown = false end
+    M.overlays[#M.overlays + 1] = ov
+    return ov
+end
+
+local order = 0
+
+function mp.add_forced_key_binding(key, name, fn)
+    order = order + 1
+    if type(name) == "function" then name, fn = key, name end
+    M.bindings[name] = { key = key, fn = fn, order = order }
+end
+
+function mp.remove_key_binding(name)
+    M.bindings[name] = nil
+end
+
+function M.press(key)
+    local best = nil
+    for _, b in pairs(M.bindings) do
+        if b.key == key and (not best or b.order > best.order) then best = b end
+    end
+    if not best and #key == 1 then
+        for _, b in pairs(M.bindings) do
+            if b.key == "any_unicode" and (not best or b.order > best.order) then best = b end
+        end
+    end
+    if not best then error("nothing bound to " .. key, 2) end
+    best.fn({ event = "down", key_text = key })
+end
+
+function M.bound(key)
+    for _, b in pairs(M.bindings) do
+        if b.key == key then return true end
+    end
+    return false
+end
+
+function M.screen()
+    local out = {}
+    for _, ov in ipairs(M.overlays) do
+        if ov.shown then out[#out + 1] = ov.data end
+    end
+    return table.concat(out, "\n")
+end
+
+function M.text()
+    return (M.screen():gsub("{[^}]*}", ""):gsub("\\N", "\n"):gsub("\\h", " "))
 end
 
 mp.abort_async_command     = noop
-mp.add_forced_key_binding  = noop
-mp.add_key_binding         = noop
-mp.remove_key_binding      = noop
+mp.add_key_binding         = mp.add_forced_key_binding
 mp.register_event          = noop
 mp.unregister_event        = noop
 mp.register_script_message = noop

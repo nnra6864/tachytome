@@ -1,7 +1,7 @@
 local mp     = require 'mp'
 local paths  = require 'src.paths'
 local fmt    = require 'src.fmt'
-local state  = require 'src.state'
+local view   = require 'src.view'
 local notify = require 'src.notify'
 local lang   = require 'src.lang'
 local ui     = require 'src.ui'
@@ -32,25 +32,10 @@ local function wrap(lines)
 end
 
 function M.show(title, lines, path, on_close)
-    ui.clear_osd()
-    state.ui_owner = "log"
-
-    local ov       = mp.create_osd_overlay("ass-events")
-    local shown    = wrap(lines)
-    local top      = 1
-    local bindings = {}
-
-    local function bind(key, name, fn, opts)
-        bindings[#bindings + 1] = name
-        mp.add_forced_key_binding(key, name, fn, opts)
-    end
-
-    local function close()
-        state.ui_owner = nil
-        ov:remove()
-        for _, name in ipairs(bindings) do mp.remove_key_binding(name) end
-        if on_close then on_close() end
-    end
+    local v     = view.new("log", on_close)
+    local shown = wrap(lines)
+    local top   = 1
+    v:open()
 
     local function draw()
         local last = math.min(#shown, top + visible_lines - 1)
@@ -60,8 +45,7 @@ function M.show(title, lines, path, on_close)
         if last < #shown then page[#page + 1] = "..." end
         local where = lang.t("log_lines", { from = top, to = last, count = #shown })
         local hints = ui.tooltip({ { "Up/Down", "scroll" }, { "PgUp/PgDn", "page" }, { "c", "copy" }, { "Esc", "close" } })
-        ov.data = ui.title(title) .. (path and ui.dim(paths.display_path(path)) or "") .. ui.dim(where) .. ui.dim_lines(page) .. "\\N" .. hints
-        ov:update()
+        v:render(ui.title(title) .. (path and ui.dim(paths.display_path(path)) or "") .. ui.dim(where) .. ui.dim_lines(page) .. "\\N" .. hints)
     end
 
     local function move(delta)
@@ -78,16 +62,16 @@ function M.show(title, lines, path, on_close)
         end
     end
 
-    bind("UP", "log-up", function() move(-1) end, {repeatable = true})
-    bind("DOWN", "log-down", function() move(1) end, {repeatable = true})
-    bind("k", "log-k", function() move(-1) end, {repeatable = true})
-    bind("j", "log-j", function() move(1) end, {repeatable = true})
-    bind("PGUP", "log-pgup", function() move(-visible_lines) end, {repeatable = true})
-    bind("PGDWN", "log-pgdwn", function() move(visible_lines) end, {repeatable = true})
-    bind("HOME", "log-home", function() move(-#shown) end)
-    bind("END", "log-end", function() move(#shown) end)
-    bind("c", "log-copy", copy)
-    bind("ESC", "log-esc", close)
+    v:bind("UP", "log-up", function() move(-1) end, {repeatable = true})
+    v:bind("DOWN", "log-down", function() move(1) end, {repeatable = true})
+    v:bind("k", "log-k", function() move(-1) end, {repeatable = true})
+    v:bind("j", "log-j", function() move(1) end, {repeatable = true})
+    v:bind("PGUP", "log-pgup", function() move(-visible_lines) end, {repeatable = true})
+    v:bind("PGDWN", "log-pgdwn", function() move(visible_lines) end, {repeatable = true})
+    v:bind("HOME", "log-home", function() move(-#shown) end)
+    v:bind("END", "log-end", function() move(#shown) end)
+    v:bind("c", "log-copy", copy)
+    v:bind("ESC", "log-esc", function() v:close() end)
     draw()
 end
 

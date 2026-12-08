@@ -1,5 +1,4 @@
-local mp    = require 'mp'
-local state = require 'src.state'
+local view  = require 'src.view'
 local theme = require 'src.theme'
 local lang  = require 'src.lang'
 local ui    = require 'src.ui'
@@ -17,27 +16,10 @@ function M.join(list)
 end
 
 function M.show(title, body, choices, esc_index, on_pick, lines)
-    ui.clear_osd()
-    state.ui_owner = "dialog"
-
-    local ov       = mp.create_osd_overlay("ass-events")
-    local active   = true
-    local bindings = {}
-    local top      = 1
-    lines          = lines or {}
-
-    local function cleanup()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        ov:remove()
-        for _, name in ipairs(bindings) do mp.remove_key_binding(name) end
-    end
-
-    local function bind(key, name, fn, opts)
-        bindings[#bindings + 1] = name
-        mp.add_forced_key_binding(key, name, fn, opts)
-    end
+    local v   = view.new("dialog")
+    local top = 1
+    lines     = lines or {}
+    v:open()
 
     local rows = {}
     for i, choice in ipairs(choices) do
@@ -47,8 +29,8 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
         keys[#keys + 1] = choice.key
         rows[i] = { keys = table.concat(keys, ","), label = choice.label }
         for _, key in ipairs(keys) do
-            bind(key, "choice-" .. key, function()
-                cleanup()
+            v:bind(key, "choice-" .. key, function()
+                v:hide()
                 if on_pick then on_pick(i) end
             end)
         end
@@ -67,9 +49,8 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
         for i = top, math.min(#lines, top + visible_lines - 1) do shown[#shown + 1] = lines[i] end
         if top + visible_lines - 1 < #lines then shown[#shown + 1] = "..." end
         local hints = scroll and "\\N" .. ui.tooltip({ { "Up/Down", "scroll" } }) or ""
-        ov.data = string.format("%s%s%s%s%s%s%s\\N%s%s%s", theme.align(7), theme.f(), theme.c("warning_color"), theme.escape(title), theme.reset(),
-            table.concat(body_lines), theme.f(), ui.rows(rows), ui.dim_lines(shown), hints)
-        ov:update()
+        v:render(string.format("%s%s%s%s%s%s%s\\N%s%s%s", theme.align(7), theme.f(), theme.c("warning_color"), theme.escape(title), theme.reset(),
+            table.concat(body_lines), theme.f(), ui.rows(rows), ui.dim_lines(shown), hints))
     end
 
     local function move(delta)
@@ -78,10 +59,10 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
     end
 
     if scroll then
-        bind("UP", "choice-up", function() move(-1) end, {repeatable = true})
-        bind("DOWN", "choice-down", function() move(1) end, {repeatable = true})
-        bind("k", "choice-k", function() move(-1) end, {repeatable = true})
-        bind("j", "choice-j", function() move(1) end, {repeatable = true})
+        v:bind("UP", "choice-up", function() move(-1) end, {repeatable = true})
+        v:bind("DOWN", "choice-down", function() move(1) end, {repeatable = true})
+        v:bind("k", "choice-k", function() move(-1) end, {repeatable = true})
+        v:bind("j", "choice-j", function() move(1) end, {repeatable = true})
     end
     draw()
 end
