@@ -385,12 +385,19 @@ local function overwritten(input_file)
     return true
 end
 
-function M.retry(rec)
-    if overwritten(rec.settings.input_file) then return end
-    local job, err = queue.build_job(rec.settings)
-    if not job then return notify.show(err, true, "error") end
-    remove_failed(rec)
-    queue_job(job)
+function M.retry(rec, on_done)
+    if rec.retrying or overwritten(rec.settings.input_file) then return end
+    rec.retrying = true
+    queue.build_job_async(rec.settings, function(job, err)
+        rec.retrying = false
+        if not job then
+            notify.show(err, true, "error")
+        else
+            remove_failed(rec)
+            queue_job(job)
+        end
+        if on_done then on_done() end
+    end)
 end
 
 function M.dismiss(rec)
@@ -454,24 +461,23 @@ function M.start(settings, opts)
         return done()
     end
     if overwritten(input_file) then return done() end
-    local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
-    if settings.mark_out <= seek_in then
-        local msg = lang.t("render_invalid_marks", { mark_in = fmt.format_time(seek_in), mark_out = fmt.format_time(settings.mark_out) })
-        notify.show(msg, true, "warn")
-        return done()
-    end
 
-    platform.ensure_dir((utils.split_path(settings.output_file)))
-
-    local job, err = queue.build_job(settings)
-    if not job then
-        notify.show(err, true, "error")
-        return done()
-    end
-
-    M.confirm_losses(job, function()
-        verify_and_queue(job, opts)
-    end, done)
+    probe.async(function()
+        local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
+        if settings.mark_out <= seek_in then
+            return nil, lang.t("render_invalid_marks", { mark_in = fmt.format_time(seek_in), mark_out = fmt.format_time(settings.mark_out) }), "warn"
+        end
+        platform.ensure_dir((utils.split_path(settings.output_file)))
+        return queue.build_job(settings)
+    end, function(job, err, level)
+        if not job then
+            notify.show(err, true, level or "error")
+            return done()
+        end
+        M.confirm_losses(job, function()
+            verify_and_queue(job, opts)
+        end, done)
+    end)
 end
 
 return M

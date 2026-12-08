@@ -140,6 +140,10 @@ function M.build_job(settings)
     }
 end
 
+function M.build_job_async(settings, on_done)
+    probe.async(function() return M.build_job(settings) end, on_done)
+end
+
 function M.set_output(job, output_file)
     local _, name            = utils.split_path(output_file)
     job.settings.output_file = output_file

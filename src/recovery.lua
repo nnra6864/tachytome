@@ -8,6 +8,7 @@ local notify     = require 'src.notify'
 local ui_choice  = require 'src.ui_choice'
 local ui_confirm = require 'src.ui_confirm'
 local lang       = require 'src.lang'
+local probe      = require 'src.probe'
 
 local M = {}
 
@@ -204,37 +205,42 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
     end)
 end
 
-local function adopt_orphan_queue(file)
-    local adopted = 0
-    for _, it in ipairs(file.items) do
-        if it.status == "active" or it.status == "paused" then
-            kill_orphan_ffmpeg(it)
-        end
-        local settings = it.settings
-        queue.delete_temp_file(it.runtime.temp_file)
+local function adopt_orphan_queue(file, on_done)
+    probe.async(function()
+        local adopted = {}
+        for _, it in ipairs(file.items) do
+            if it.status == "active" or it.status == "paused" then
+                kill_orphan_ffmpeg(it)
+            end
+            local settings = it.settings
+            queue.delete_temp_file(it.runtime.temp_file)
 
-        if not utils.file_info(settings.input_file) then
-            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
-        elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
-            notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = settings.final_name }), true, "warn")
-        else
-            local job, err = queue.build_job(settings)
-            if job then
-                table.insert(queue.jobs, job)
-                adopted = adopted + 1
+            if not utils.file_info(settings.input_file) then
+                notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
+            elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
+                notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = settings.final_name }), true, "warn")
             else
-                notify.show(lang.t("recovery_skipped", { reason = err, name = settings.final_name }), true, "warn")
+                local job, err = queue.build_job(settings)
+                if job then
+                    adopted[#adopted + 1] = job
+                else
+                    notify.show(lang.t("recovery_skipped", { reason = err, name = settings.final_name }), true, "warn")
+                end
             end
         end
-    end
-    os.remove(file.path)
-
-    if adopted > 0 then
-        queue.total_jobs   = queue.total_jobs + adopted
-        queue.queue_paused = true
-        notify.show(lang.t("recovery_done"), true)
-    end
-    queue.save()
+        return adopted
+    end, function(adopted)
+        adopted = adopted or {}
+        for _, job in ipairs(adopted) do table.insert(queue.jobs, job) end
+        os.remove(file.path)
+        if #adopted > 0 then
+            queue.total_jobs   = queue.total_jobs + #adopted
+            queue.queue_paused = true
+            notify.show(lang.t("recovery_done"), true)
+        end
+        queue.save()
+        if on_done then on_done() end
+    end)
 end
 
 local function discard_orphan_queue(file)
@@ -263,8 +269,9 @@ prompt_orphan_queues = function(orphans, idx)
 
     local function ask()
         show_recover_dialog(file, function()
-            adopt_orphan_queue(file)
-            prompt_orphan_queues(orphans, idx + 1)
+            adopt_orphan_queue(file, function()
+                prompt_orphan_queues(orphans, idx + 1)
+            end)
         end, function()
             local lines = {}
             for i, it in ipairs(file.items) do lines[i] = string.format("%s [%s]", it.settings.final_name, tostring(it.status)) end

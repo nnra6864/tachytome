@@ -101,3 +101,22 @@ render("mark_zero", { mark_in = 0, mark_out = 5 })
 render("bad_tracks", { tracks = "bogus" })
 
 t.test("effects preset loaded", function() t.ok(effects.preset("fade")) end)
+
+t.test("build_job in the background matches the blocking one", function()
+    local queue    = require 'src.queue'
+    local settings = {}
+    for k, v in pairs(base) do settings[k] = v end
+    settings.input_file  = input
+    settings.output_file = stub.tmp .. "/bg.mkv"
+    local sync           = queue.build_job(settings)
+    local got            = nil
+    stub.defer           = true
+    queue.build_job_async(settings, function(job) got = job end)
+    t.eq(got, nil)
+    t.ok(stub.flush() > 0, "ffprobe ran in the background")
+    stub.defer = false
+    t.ok(got, "job built")
+    got.runtime.temp_id   = sync.runtime.temp_id
+    got.runtime.temp_file = sync.runtime.temp_file
+    t.eq(got, sync)
+end)

@@ -4,7 +4,9 @@ local M = {
     root       = nil,
     props      = {},
     logs       = {},
-    subprocess = nil
+    subprocess = nil,
+    defer      = false,
+    pending    = {}
 }
 
 local function noop() end
@@ -78,9 +80,25 @@ function mp.command_native(cmd)
 end
 
 function mp.command_native_async(cmd, cb)
-    local res = mp.command_native(cmd)
-    if cb then cb(res ~= nil and res.status == 0, res, nil) end
+    local function finish()
+        local res = mp.command_native(cmd)
+        if cb then cb(res ~= nil and res.status == 0, res, nil) end
+    end
+    if M.defer then
+        M.pending[#M.pending + 1] = finish
+    else
+        finish()
+    end
     return {}
+end
+
+function M.flush()
+    local count = 0
+    while #M.pending > 0 do
+        table.remove(M.pending, 1)()
+        count = count + 1
+    end
+    return count
 end
 
 function mp.create_osd_overlay()

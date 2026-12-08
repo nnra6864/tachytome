@@ -3,11 +3,18 @@ local state = require 'src.state'
 
 local M = {}
 
-local samples   = 8
-local frames    = 6
-local min_bar   = 0.005
-local cache     = {}
-local listeners = {}
+local samples     = 8
+local frames      = 6
+local min_bar     = 0.005
+local max_running = 3
+local settle_time = 0.4
+local cache       = {}
+local listeners   = {}
+local backlog     = {}
+local running     = 0
+local cache_path  = nil
+local latest      = nil
+local settle      = nil
 
 local function key(path, a, b)
     return string.format("%s|%.2f|%.2f", path, a, b)
@@ -55,16 +62,33 @@ local function finish(entry, w, h)
     for _, fn in pairs(listeners) do fn() end
 end
 
-local function detect(entry, path, a, b, w, h)
-    local left = samples
+local function pump()
+    while running < max_running and #backlog > 0 do
+        local job = table.remove(backlog, 1)
+        if not job.entry.dropped then
+            running = running + 1
+            mp.command_native_async({
+                name           = "subprocess",
+                args           = job.args,
+                playback_only  = false,
+                capture_stderr = true
+            }, function(_, result)
+                running = running - 1
+                if not job.entry.dropped then job.done(result) end
+                pump()
+            end)
+        end
+    end
+end
+
+local function detect(entry)
+    local path, a, b, w, h = entry.path, entry.a, entry.b, entry.w, entry.h
+    local left             = samples
+    entry.started          = true
     for i = 1, samples do
-        local t = a + (b - a) * (i - 0.5) / samples
-        mp.command_native_async({
-            name           = "subprocess",
-            args           = { "ffmpeg", "-hide_banner", "-nostdin", "-ss", string.format("%.3f", t), "-i", path, "-map", "0:v:0", "-frames:v", tostring(frames), "-vf", "cropdetect=round=2:reset=0:skip=0", "-an", "-sn", "-f", "null", "-" },
-            playback_only  = false,
-            capture_stderr = true
-        }, function(_, result)
+        local t    = a + (b - a) * (i - 0.5) / samples
+        local args = { "ffmpeg", "-hide_banner", "-nostdin", "-ss", string.format("%.3f", t), "-i", path, "-map", "0:v:0", "-frames:v", tostring(frames), "-vf", "cropdetect=round=2:reset=0:skip=0", "-an", "-sn", "-f", "null", "-" }
+        backlog[#backlog + 1] = { entry = entry, args = args, done = function(result)
             local box = result and result.stderr and parse(result.stderr)
             if box then
                 local u = entry.union
@@ -79,8 +103,33 @@ local function detect(entry, path, a, b, w, h)
             end
             left = left - 1
             if left == 0 then finish(entry, w, h) end
-        end)
+        end }
     end
+    pump()
+end
+
+local function drop(entry)
+    if #entry.waiting > 0 then return end
+    entry.dropped = true
+    if cache[entry.key] == entry then cache[entry.key] = nil end
+end
+
+local function forget_other_files(path)
+    if path == cache_path then return end
+    cache_path = path
+    for _, entry in pairs(cache) do
+        if entry.path ~= path then drop(entry) end
+    end
+end
+
+local function schedule(entry)
+    if latest and latest ~= entry and not latest.started then drop(latest) end
+    latest = entry
+    if settle then settle:kill() end
+    settle = mp.add_timeout(settle_time, function()
+        settle = nil
+        if not entry.started and not entry.dropped then detect(entry) end
+    end)
 end
 
 local function current()
@@ -95,6 +144,7 @@ end
 function M.peek()
     local path, a, b = current()
     if not path then return false end
+    forget_other_files(path)
     local entry = cache[key(path, a, b)]
     if entry and not entry.pending then return entry.box end
     return nil
@@ -107,15 +157,21 @@ function M.request(on_done)
         if on_done then on_done(false) end
         return false
     end
+    forget_other_files(path)
     local k     = key(path, a, b)
     local entry = cache[k]
     if not entry then
-        entry    = { pending = true, waiting = {} }
+        entry    = { key = k, path = path, a = a, b = b, w = w, h = h, pending = true, waiting = {} }
         cache[k] = entry
-        detect(entry, path, a, b, w, h)
     end
     if entry.pending then
-        if on_done then entry.waiting[#entry.waiting + 1] = on_done end
+        if on_done then
+            entry.waiting[#entry.waiting + 1] = on_done
+            if not entry.started then detect(entry) end
+        elseif not entry.scheduled then
+            entry.scheduled = true
+            schedule(entry)
+        end
         return nil, true
     end
     if on_done then on_done(entry.box) end

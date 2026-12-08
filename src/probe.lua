@@ -10,12 +10,60 @@ local keyframe_window    = 60
 local interval_cache     = {}
 local interval_pending   = {}
 local interval_query     = {"-select_streams", "v:0", "-read_intervals", "%+60", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
+local resumers           = {}
+local unpack_all         = table.unpack or unpack
+
+local function pack(...)
+    return { n = select("#", ...), ... }
+end
+
+local function run(cmd)
+    local co   = coroutine.running()
+    local step = co and resumers[co]
+    if not step then return utils.subprocess({args = cmd, cancellable = false}) end
+
+    local result   = nil
+    local finished = false
+    local waiting  = false
+    mp.command_native_async({
+        name           = "subprocess",
+        args           = cmd,
+        playback_only  = false,
+        capture_stdout = true
+    }, function(_, res)
+        res = res or { status = -1 }
+        if waiting then return step(res) end
+        result   = res
+        finished = true
+    end)
+    if finished then return result end
+    waiting = true
+    return coroutine.yield()
+end
+
+function M.async(fn, done)
+    local co = coroutine.create(fn)
+    local function step(...)
+        local out = pack(coroutine.resume(co, ...))
+        if not out[1] then
+            resumers[co] = nil
+            mp.msg.error(debug.traceback(co, tostring(out[2])))
+            return done(nil, tostring(out[2]))
+        end
+        if coroutine.status(co) == "dead" then
+            resumers[co] = nil
+            done(unpack_all(out, 2, out.n))
+        end
+    end
+    resumers[co] = step
+    step()
+end
 
 function M.ffprobe_get(file, args)
     local cmd = {"ffprobe", "-v", "error"}
     for _, v in ipairs(args) do table.insert(cmd, v) end
     table.insert(cmd, file)
-    local res = utils.subprocess({args = cmd, cancellable = false})
+    local res = run(cmd)
     if res.status == 0 and res.stdout then
         local clean = res.stdout:gsub("[\r\n]+$", "")
         if clean ~= "" then return clean end

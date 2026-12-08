@@ -216,21 +216,22 @@ function M.show(on_close)
             local settings       = queue.copy_settings(q_job.settings)
             settings.output_file = new_output
             settings.final_name  = fname
-            local job, err       = queue.build_job(settings)
-            if not job then
-                notify.show(err, true, "error")
-                return open_ui()
-            end
-            render.confirm_losses(job, function()
-                for i, j in ipairs(queue.jobs) do
-                    if j == q_job then
-                        queue.jobs[i] = job
-                        q_job         = job
-                    end
+            queue.build_job_async(settings, function(job, err)
+                if not job then
+                    notify.show(err, true, "error")
+                    return open_ui()
                 end
-                apply_change_path(input, new_output)
-                open_ui()
-            end, open_ui)
+                render.confirm_losses(job, function()
+                    for i, j in ipairs(queue.jobs) do
+                        if j == q_job then
+                            queue.jobs[i] = job
+                            q_job         = job
+                        end
+                    end
+                    apply_change_path(input, new_output)
+                    open_ui()
+                end, open_ui)
+            end)
         end
 
         local function prompt_change_path()
@@ -336,9 +337,11 @@ function M.show(on_close)
         mp.add_forced_key_binding("r", "qm-retry", function()
             local row = jobs[cursor]
             if not (row and row.is_failed) then return end
-            render.retry(row.rec)
-            jobs = rebuild_jobs()
-            draw()
+            render.retry(row.rec, function()
+                if not active then return end
+                jobs = rebuild_jobs()
+                draw()
+            end)
         end)
 
         mp.add_forced_key_binding("l", "qm-log", function()
