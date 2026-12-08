@@ -1,6 +1,7 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
 local common       = require 'src.common'
+local file_lines   = require 'src.file_lines'
 local state        = require 'src.state'
 local notify       = require 'src.notify'
 local preset_files = require 'src.preset_files'
@@ -726,23 +727,23 @@ function M.list_for(set, present, exclude, op, flags)
     return items
 end
 
-M.history = common.read_json_file(history_path)
+M.history = file_lines.read_json(history_path)
 if type(M.history) ~= "table" then M.history = {} end
 
 function M.remember(text)
     if text == "" then return end
     common.add_to_history(M.history, text)
-    common.write_json_file(history_path, M.history)
+    file_lines.write_json(history_path, M.history)
 end
 
-M.names = common.read_json_file(names_path)
+M.names = file_lines.read_json(names_path)
 if type(M.names) ~= "table" then M.names = {} end
 
 function M.remember_name(text)
     text = text:match("^%s*(.-)%s*$")
     if text == "" then return end
     common.add_to_history(M.names, text)
-    common.write_json_file(names_path, M.names)
+    file_lines.write_json(names_path, M.names)
 end
 
 function M.rows(kind)

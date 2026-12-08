@@ -1,15 +1,15 @@
-local mp      = require 'mp'
-local utils   = require 'mp.utils'
-local common  = require 'src.common'
-local builder = require 'src.ffmpeg'
-local state   = require 'src.state'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local common     = require 'src.common'
+local file_lines = require 'src.file_lines'
+local builder    = require 'src.ffmpeg'
+local state      = require 'src.state'
 
 local M = {}
 
 local own_pid    = utils.getpid()
 local state_dir  = common.get_state_dir()
 local queue_path = utils.join_path(state_dir, "queue-" .. tostring(own_pid) .. ".json")
-local queue_tmp  = queue_path .. ".tmp"
 
 local temp_seq  = 0
 local temp_seed = tostring(os.time()) .. "-" .. tostring(math.floor(mp.get_time() * 1000))
@@ -70,7 +70,7 @@ function M.scan_files()
 end
 
 function M.read_file(path)
-    return common.read_json_file(path)
+    return file_lines.read_json(path)
 end
 
 function M.copy_settings(settings)
@@ -105,14 +105,7 @@ function M.save()
         table.insert(items, M.item_from_job(q_job, "queued"))
     end
 
-    if not common.write_json_file(queue_tmp, { owner_pid = utils.getpid(), items = items }) then
-        mp.msg.warn("Could not write render queue file: " .. queue_tmp)
-        return
-    end
-    local ok, err = common.replace_file(queue_tmp, queue_path)
-    if not ok then
-        mp.msg.warn("Could not replace render queue file: " .. tostring(err))
-    end
+    file_lines.write_json(queue_path, { owner_pid = utils.getpid(), items = items })
 end
 
 function M.build_job(settings)

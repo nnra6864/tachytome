@@ -1,8 +1,9 @@
-local mp      = require 'mp'
-local utils   = require 'mp.utils'
-local common  = require 'src.common'
-local conf    = require 'src.conf'
-local version = require 'src.version'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local common     = require 'src.common'
+local file_lines = require 'src.file_lines'
+local conf       = require 'src.conf'
+local version    = require 'src.version'
 
 local M = {
     pending = {},
@@ -29,13 +30,7 @@ end
 
 function M.finish()
     conf.hold = false
-    local f = io.open(version_path, "w")
-    if not f then
-        mp.msg.warn("Failed to write " .. version_path)
-        return
-    end
-    f:write(version.current .. "\n")
-    f:close()
+    file_lines.write_text(version_path, version.current .. "\n")
 end
 
 local stored = read_version()

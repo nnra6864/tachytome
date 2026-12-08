@@ -1,8 +1,9 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
-local theme  = require 'src.theme'
-local lang   = require 'src.lang'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local common     = require 'src.common'
+local file_lines = require 'src.file_lines'
+local theme      = require 'src.theme'
+local lang       = require 'src.lang'
 
 local M = {}
 
@@ -28,24 +29,9 @@ local function fresh()
     return { version = 2, renders = totals(), trashed = { after_render = totals(), trash_now = totals() }, kept = {} }
 end
 
-local function read_raw(path)
-    local f = io.open(path, "r")
-    if not f then return nil end
-    local content = f:read("*all")
-    f:close()
-    return content
-end
-
 local function write(data)
     if broken then return false end
-    local tmp = stats_path .. ".tmp"
-    if not common.write_json_file(tmp, data) then
-        mp.msg.warn("Could not write stats file: " .. tmp)
-        return false
-    end
-    local ok, err = common.replace_file(tmp, stats_path)
-    if not ok then mp.msg.warn("Could not replace stats file: " .. tostring(err)) end
-    return ok
+    return file_lines.write_json(stats_path, data)
 end
 
 local function from_v1(parsed)
@@ -80,7 +66,7 @@ end
 
 local function load()
     broken        = false
-    local content = read_raw(stats_path)
+    local content = file_lines.read_text(stats_path)
     if not content or content:match("^%s*$") then return fresh() end
 
     local parsed = utils.parse_json(content)
@@ -92,14 +78,11 @@ local function load()
     if parsed.version then return normalize(parsed) end
 
     if not utils.file_info(backup_path) then
-        local f = io.open(backup_path, "w")
-        if not f then
+        if not file_lines.write_text(backup_path, content) then
             broken = true
             mp.msg.error("Could not back up " .. stats_path .. " to " .. backup_path .. ", stats won't be saved")
             return from_v1(parsed)
         end
-        f:write(content)
-        f:close()
     end
     local data = from_v1(parsed)
     write(data)

@@ -1,6 +1,7 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
 local common       = require 'src.common'
+local file_lines   = require 'src.file_lines'
 local state        = require 'src.state'
 local notify       = require 'src.notify'
 local autocrop     = require 'src.autocrop'
@@ -451,13 +452,13 @@ function M.describe(text)
     return string.format("%s -> %s", M.dims(steps.source), M.dims(last))
 end
 
-M.history = common.read_json_file(history_path)
+M.history = file_lines.read_json(history_path)
 if type(M.history) ~= "table" then M.history = {} end
 
 function M.remember(text)
     if text == "" then return end
     common.add_to_history(M.history, text)
-    common.write_json_file(history_path, M.history)
+    file_lines.write_json(history_path, M.history)
 end
 
 M.reload()

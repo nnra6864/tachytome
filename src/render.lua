@@ -1,6 +1,7 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
 local common     = require 'src.common'
+local file_lines = require 'src.file_lines'
 local stats      = require 'src.stats'
 local queue      = require 'src.queue'
 local state      = require 'src.state'
@@ -70,10 +71,7 @@ end
 local function write_log(name, lines)
     common.ensure_dir(log_dir)
     local path = utils.join_path(log_dir, os.date("%Y%m%d-%H%M%S") .. "-" .. name .. ".log")
-    local f    = io.open(path, "w")
-    if not f then return nil end
-    f:write(table.concat(lines, "\n"), "\n")
-    f:close()
+    if not file_lines.write(path, lines) then return nil end
 
     local logs = utils.readdir(log_dir, "files") or {}
     table.sort(logs)
@@ -329,7 +327,7 @@ function M.process_queue()
         end
 
         local function move_into_place(trashed)
-            local renamed, rename_err = common.replace_file(runtime.temp_file, settings.output_file)
+            local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
             if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
 
             finish_job(function(advance)

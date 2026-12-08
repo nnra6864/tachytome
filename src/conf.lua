@@ -1,7 +1,8 @@
-local mp       = require 'mp'
-local utils    = require 'mp.utils'
-local common   = require 'src.common'
-local warnings = require 'src.warnings'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local common     = require 'src.common'
+local file_lines = require 'src.file_lines'
+local warnings   = require 'src.warnings'
 
 local M = {
     builtin_path = utils.join_path(mp.get_script_directory() or "", "tachytome.conf"),
@@ -169,12 +170,7 @@ local function apply_script_opts(opts)
 end
 
 local function read_lines(path)
-    local lines = {}
-    local f = io.open(path, "r")
-    if not f then return lines end
-    for line in f:lines() do lines[#lines + 1] = line:gsub("\r$", "") end
-    f:close()
-    return lines
+    return file_lines.read(path) or {}
 end
 
 local function read_order()
@@ -230,14 +226,10 @@ end
 
 local function write_lines(path, lines, key)
     common.ensure_dir(common.get_conf_dir())
-    local f = io.open(path, "w")
-    if not f then
-        mp.msg.warn("Failed to write " .. key .. " to " .. path)
-        return false
-    end
-    f:write(#lines > 0 and table.concat(lines, "\n") .. "\n" or "")
-    f:close()
-    return true
+    local _, eol = file_lines.read(path)
+    if file_lines.write(path, lines, eol) then return true end
+    mp.msg.warn("Failed to write " .. key .. " to " .. path)
+    return false
 end
 
 function M.main_path()
@@ -444,14 +436,7 @@ function M.write_configs(list)
     else
         table.insert(lines, 1, "configs=" .. table.concat(names, ","))
     end
-    local f = io.open(path, "w")
-    if not f then
-        mp.msg.warn("Failed to write configs to " .. path)
-        return false
-    end
-    f:write(table.concat(lines, "\n") .. "\n")
-    f:close()
-    return true
+    return write_lines(path, lines, "configs")
 end
 
 return M

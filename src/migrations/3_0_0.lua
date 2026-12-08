@@ -1,6 +1,7 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
 local common       = require 'src.common'
+local file_lines   = require 'src.file_lines'
 local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
 
@@ -19,23 +20,11 @@ local old_main     = utils.join_path(common.get_conf_dir(), "tachytome.conf")
 local preset_exts  = { "res", "trk", "eff" }
 
 local function read_lines(path)
-    local lines = {}
-    local f = io.open(path, "r")
-    if not f then return lines end
-    for line in f:lines() do lines[#lines + 1] = line:gsub("\r$", "") end
-    f:close()
-    return lines
+    return file_lines.read(path) or {}
 end
 
 local function write_lines(path, lines)
-    local f = io.open(path, "w")
-    if not f then
-        mp.msg.warn("Failed to write " .. path)
-        return false
-    end
-    f:write(#lines > 0 and table.concat(lines, "\n") .. "\n" or "")
-    f:close()
-    return true
+    return file_lines.write(path, lines)
 end
 
 local function backup(path)
@@ -201,7 +190,7 @@ local function scan()
 end
 
 local function fix_queue(path)
-    local data = common.read_json_file(path)
+    local data = file_lines.read_json(path)
     if type(data) ~= "table" then return end
     for _, item in ipairs(data.items or data) do
         if type(item) == "table" and item.tracks == nil then
@@ -213,7 +202,7 @@ local function fix_queue(path)
             item.video_tracks        = nil
         end
     end
-    common.write_json_file(path, data)
+    file_lines.write_json(path, data)
 end
 
 local function old_presets_path(ext)

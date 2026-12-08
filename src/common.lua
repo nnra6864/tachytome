@@ -1,5 +1,6 @@
-local mp    = require 'mp'
-local utils = require 'mp.utils'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local file_lines = require 'src.file_lines'
 
 local M = {}
 
@@ -264,31 +265,6 @@ function M.format_duration(seconds)
     return string.format("%02d:%02d:%02d", h, m, s)
 end
 
-function M.replace_file(src, dst)
-    local ok, err = os.rename(src, dst)
-    if not ok then
-        os.remove(dst)
-        ok, err = os.rename(src, dst)
-    end
-    return ok, err
-end
-
-function M.read_json_file(path)
-    local f = io.open(path, "r")
-    if not f then return nil end
-    local content = f:read("*all")
-    f:close()
-    return utils.parse_json(content)
-end
-
-function M.write_json_file(path, data)
-    local f = io.open(path, "w")
-    if not f then return false end
-    f:write(utils.format_json(data))
-    f:close()
-    return true
-end
-
 function M.ffprobe_get(file, args)
     local cmd = {"ffprobe", "-v", "error"}
     for _, v in ipairs(args) do table.insert(cmd, v) end
@@ -526,7 +502,7 @@ function M.get_history_path()
 end
 
 function M.read_history()
-    local parsed = M.read_json_file(M.get_history_path())
+    local parsed = file_lines.read_json(M.get_history_path())
     if type(parsed) == "table" then return parsed end
     return {}
 end
@@ -540,7 +516,7 @@ function M.add_to_history(history_table, input)
 end
 
 function M.save_history(history_table)
-    M.write_json_file(M.get_history_path(), history_table)
+    file_lines.write_json(M.get_history_path(), history_table)
 end
 
 return M
