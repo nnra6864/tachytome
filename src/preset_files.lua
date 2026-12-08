@@ -4,6 +4,7 @@ local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
 local notify     = require 'src.notify'
 local lang       = require 'src.lang'
+local warnings   = require 'src.warnings'
 
 local M = {
     builtin = "default",
@@ -168,6 +169,82 @@ function M.descriptions(presets, ext, block)
         end
     end
     return out
+end
+
+local function parse_lines(spec)
+    return function(path, file, states, upsert)
+        local lines = file_lines.read(path)
+        if not lines then return end
+        for n, line in ipairs(lines) do
+            local where   = string.format("%s.%s:%d", file, spec.ext, n)
+            local content = M.strip(line)
+            local state_name, on = M.state(content, file)
+            if state_name then
+                states[#states + 1] = { name = state_name, on = on, file = file, line = n, where = where }
+            elseif content ~= "" then
+                local rest        = content:match("^disabled%s+([^=%s].*)$")
+                local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
+                local word        = name and name:lower()
+                if not word or not spec.valid_name(word) then
+                    notify.config(spec.ext, "warn_invalid_line", { where = where, line = content })
+                else
+                    upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
+                end
+            end
+        end
+    end
+end
+
+function M.store(spec)
+    local store   = {}
+    local presets = {}
+    local parse   = spec.parse or parse_lines(spec)
+
+    local function upsert(preset)
+        preset.id = preset.file .. "/" .. preset.name
+        for i, p in ipairs(presets) do
+            if p.id == preset.id then
+                notify.config(spec.ext, "warn_redefined", { name = preset.name, where = preset.where })
+                presets[i] = preset
+                return
+            end
+        end
+        presets[#presets + 1] = preset
+    end
+
+    function store.reload()
+        warnings.clear(spec.ext)
+        presets      = {}
+        local states = {}
+        for _, src in ipairs(M.sources(spec.ext)) do parse(src.path, src.file, states, upsert) end
+        M.apply_states(presets, states, spec.ext)
+    end
+
+    function store.all()
+        return presets
+    end
+
+    function store.find(word, disabled)
+        return M.find(presets, word, disabled)
+    end
+
+    function store.list()
+        local list = {}
+        for _, p in ipairs(presets) do
+            if not p.disabled then list[#list + 1] = p end
+        end
+        return list
+    end
+
+    function store.labelled()
+        local list  = store.list()
+        local count = {}
+        for _, p in ipairs(list) do count[p.name] = (count[p.name] or 0) + 1 end
+        for _, p in ipairs(list) do p.label = count[p.name] > 1 and store.find(p.name) ~= p and p.id or p.name end
+        return list
+    end
+
+    return store
 end
 
 function M.span(lines, first, last)

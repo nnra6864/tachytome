@@ -8,7 +8,6 @@ local notify       = require 'src.notify'
 local autocrop     = require 'src.autocrop'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
-local warnings     = require 'src.warnings'
 local encoders     = require 'src.encoders'
 
 local M = {}
@@ -75,10 +74,13 @@ local function size(token)
     return nil
 end
 
-local presets = {}
+local store = preset_files.store({
+    ext        = "res",
+    valid_name = function(word) return not size(word) and not modes[word] and not scalers[word] end
+})
 
 local function find_preset(word, disabled)
-    return preset_files.find(presets, word, disabled)
+    return store.find(word, disabled)
 end
 
 local function parse(text, depth)
@@ -120,70 +122,9 @@ function M.unknown(token)
     return lang.t(key, { token = token })
 end
 
-local function upsert(preset)
-    preset.id = preset.file .. "/" .. preset.name
-    for i, p in ipairs(presets) do
-        if p.id == preset.id then
-            notify.config("res", "warn_redefined", { name = preset.name, where = preset.where })
-            presets[i] = preset
-            return
-        end
-    end
-    presets[#presets + 1] = preset
-end
-
-local function parse_presets_file(path, file, states)
-    local f = io.open(path, "r")
-    if not f then return end
-    local n = 0
-    for line in f:lines() do
-        n = n + 1
-        local where   = string.format("%s.res:%d", file, n)
-        local content = line:gsub("\r$", "")
-        local hash    = content:find("#", 1, true)
-        if hash then content = content:sub(1, hash - 1) end
-        content = content:match("^%s*(.-)%s*$")
-        local state_name, on = preset_files.state(content, file)
-        if state_name then
-            states[#states + 1] = { name = state_name, on = on, file = file, line = n, where = where }
-        elseif content ~= "" then
-            local rest        = content:match("^disabled%s+([^=%s].*)$")
-            local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
-            local word        = name and name:lower()
-            if not word or size(word) or modes[word] or scalers[word] then
-                notify.config("res", "warn_invalid_line", { where = where, line = content })
-            else
-                upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
-            end
-        end
-    end
-    f:close()
-end
-
-function M.reload()
-    warnings.clear("res")
-    presets      = {}
-    local states = {}
-    for _, src in ipairs(preset_files.sources("res")) do parse_presets_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states, "res")
-end
-
-function M.all()
-    return presets
-end
-
-function M.presets()
-    local list  = {}
-    local count = {}
-    for _, p in ipairs(presets) do
-        if not p.disabled then
-            list[#list + 1] = p
-            count[p.name]   = (count[p.name] or 0) + 1
-        end
-    end
-    for _, p in ipairs(list) do p.label = count[p.name] > 1 and find_preset(p.name) ~= p and p.id or p.name end
-    return list
-end
+M.reload  = store.reload
+M.all     = store.all
+M.presets = store.labelled
 
 function M.layer_text(layer)
     local parts = { layer.size }

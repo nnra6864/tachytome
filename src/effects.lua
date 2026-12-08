@@ -3,7 +3,7 @@ local state        = require 'src.state'
 local easing       = require 'src.easing'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
-local warnings     = require 'src.warnings'
+local file_lines   = require 'src.file_lines'
 
 local M = {}
 
@@ -17,7 +17,7 @@ local AUDIO_CHUNK  = 256
 local MAX_BLUR     = 1024
 local MAX_TMIX     = 1023
 
-local presets = {}
+local store = nil
 
 local timed_atoms = {
     vfade    = true,
@@ -27,20 +27,6 @@ local timed_atoms = {
     aanimate = true
 }
 
-
-local function upsert(preset)
-    preset.id = preset.file .. "/" .. preset.name
-    local idx = nil
-    for i, p in ipairs(presets) do
-        if p.id == preset.id then idx = i end
-    end
-    if idx then
-        notify.config("eff", "warn_redefined", { name = preset.name, where = preset.where })
-        presets[idx] = preset
-    else
-        presets[#presets + 1] = preset
-    end
-end
 
 local function curve_fn(ctx, name)
     if not name or name == "" then return nil end
@@ -228,19 +214,15 @@ local function fill(template, vars)
 end
 
 function M.preset(id)
-    return preset_files.find(presets, id:lower())
+    return store.find(id:lower())
 end
 
 function M.all()
-    return presets
+    return store.all()
 end
 
 function M.list()
-    local list = {}
-    for _, p in ipairs(presets) do
-        if not p.disabled then list[#list + 1] = p end
-    end
-    return list
+    return store.list()
 end
 
 function M.instance(name)
@@ -331,7 +313,7 @@ local function add_atom(current, atom_type, args)
     current.atoms[#current.atoms + 1] = { type = atom_type, args = args, anchor = current.anchor }
 end
 
-local function finish_effect(current)
+local function finish_effect(current, upsert)
     if #current.atoms == 0 then
         notify.config("eff", "warn_empty", { name = current.name, where = current.where })
         return
@@ -354,19 +336,14 @@ local function finish_effect(current)
     upsert(current)
 end
 
-local function parse_effects_file(path, file, states)
-    local f = io.open(path, "r")
-    if not f then return end
+local function parse_effects_file(path, file, states, upsert)
+    local lines = file_lines.read(path)
+    if not lines then return end
 
     local current = nil
-    local n       = 0
-    for line in f:lines() do
-        n = n + 1
+    for n, line in ipairs(lines) do
         local where   = string.format("%s.eff:%d", file, n)
-        local content = line:gsub("\r$", "")
-        local hash = content:find("#", 1, true)
-        if hash then content = content:sub(1, hash - 1) end
-        content = content:match("^%s*(.-)%s*$")
+        local content = preset_files.strip(line)
         local state_name, on = nil, nil
         if not current then state_name, on = preset_files.state(content, file) end
         if state_name then
@@ -379,7 +356,7 @@ local function parse_effects_file(path, file, states)
             if current then
                 if head == "end" and #words == 1 then
                     current.last = n
-                    finish_effect(current)
+                    finish_effect(current, upsert)
                     current = nil
                 elseif head == "label" and #words > 1 then
                     local tag, text = lang.tag(content:match("^%s*label%s+(.+)$"))
@@ -437,7 +414,6 @@ local function parse_effects_file(path, file, states)
             end
         end
     end
-    f:close()
 
     if current then notify.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
 end
@@ -460,7 +436,7 @@ local function seed_from_opts()
                 state.effects[#state.effects + 1] = { name = p.id, params = {} }
             end
         else
-            local key = preset_files.find(presets, name:lower(), true) and "effects_disabled" or "effects_unknown"
+            local key = store.find(name:lower(), true) and "effects_disabled" or "effects_unknown"
             notify.show(lang.t(key, { name = name }), false, "warn")
         end
     end
@@ -472,25 +448,17 @@ function M.seed()
     seed_from_opts()
 end
 
-local function load_presets()
-    warnings.clear("eff")
-    local states = {}
-    for _, src in ipairs(preset_files.sources("eff")) do parse_effects_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states, "eff")
-end
-
-load_presets()
+store = preset_files.store({ ext = "eff", parse = parse_effects_file })
+store.reload()
 seed_from_opts()
 
 function M.reload()
-    presets = {}
-    load_presets()
+    store.reload()
     M.seed()
 end
 
 function M.reload_presets()
-    presets = {}
-    load_presets()
+    store.reload()
     local kept = {}
     for _, inst in ipairs(state.effects) do
         if M.preset(inst.name) then kept[#kept + 1] = inst end

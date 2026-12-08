@@ -7,7 +7,6 @@ local state        = require 'src.state'
 local notify       = require 'src.notify'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
-local warnings     = require 'src.warnings'
 
 local M = {}
 
@@ -52,10 +51,13 @@ local function plain_word(name)
     return valid_name(name) and not name:find("%s") and not name:find("^[-@]") and not name:match("^%d+$") and not reserved[word] and not ops[word]
 end
 
-local presets = {}
+local store = preset_files.store({
+    ext        = "trk",
+    valid_name = plain_word
+})
 
 local function find_preset(word, disabled)
-    return preset_files.find(presets, word, disabled)
+    return store.find(word, disabled)
 end
 
 local function bare_name(name)
@@ -221,74 +223,13 @@ function M.parse(text)
     return parse(text, 0)
 end
 
-local function upsert(preset)
-    preset.id = preset.file .. "/" .. preset.name
-    for i, p in ipairs(presets) do
-        if p.id == preset.id then
-            notify.config("trk", "warn_redefined", { name = preset.name, where = preset.where })
-            presets[i] = preset
-            return
-        end
-    end
-    presets[#presets + 1] = preset
-end
-
-local function parse_presets_file(path, file, states)
-    local f = io.open(path, "r")
-    if not f then return end
-    local n = 0
-    for line in f:lines() do
-        n = n + 1
-        local where   = string.format("%s.trk:%d", file, n)
-        local content = line:gsub("\r$", "")
-        local hash    = content:find("#", 1, true)
-        if hash then content = content:sub(1, hash - 1) end
-        content = content:match("^%s*(.-)%s*$")
-        local state_name, on = preset_files.state(content, file)
-        if state_name then
-            states[#states + 1] = { name = state_name, on = on, file = file, line = n, where = where }
-        elseif content ~= "" then
-            local rest        = content:match("^disabled%s+([^=%s].*)$")
-            local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
-            local word        = name and name:lower()
-            if not word or not plain_word(word) then
-                notify.config("trk", "warn_invalid_line", { where = where, line = content })
-            else
-                upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
-            end
-        end
-    end
-    f:close()
-end
-
 function M.valid_name(name)
     return plain_word(name) and not name:find("[=/]")
 end
 
-function M.reload()
-    warnings.clear("trk")
-    presets      = {}
-    local states = {}
-    for _, src in ipairs(preset_files.sources("trk")) do parse_presets_file(src.path, src.file, states) end
-    preset_files.apply_states(presets, states, "trk")
-end
-
-function M.all()
-    return presets
-end
-
-function M.presets()
-    local list  = {}
-    local count = {}
-    for _, p in ipairs(presets) do
-        if not p.disabled then
-            list[#list + 1] = p
-            count[p.name]   = (count[p.name] or 0) + 1
-        end
-    end
-    for _, p in ipairs(list) do p.label = count[p.name] > 1 and find_preset(p.name) ~= p and p.id or p.name end
-    return list
-end
+M.reload  = store.reload
+M.all     = store.all
+M.presets = store.labelled
 
 local function item_text(item)
     if item.kind == "n" then return tostring(item.n) end
