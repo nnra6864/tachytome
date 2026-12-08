@@ -81,6 +81,12 @@ local function toggle(val)
     return string.format("%s%s%s", theme.c("off_color"), state.opts.off_text, theme.reset())
 end
 
+local function state_value(key)
+    local val = state.opts[key]
+    if type(val) == "boolean" then return toggle(val) end
+    return v(theme.escape(conf.format(val)))
+end
+
 local items = {
     {
         name      = "mark_in",
@@ -117,14 +123,14 @@ local items = {
     {
         name      = "encoder",
         label_key = "menu_encoder",
-        get_val   = function() return v(state.opts.video_encoder) end,
+        value     = "video_encoder",
         action    = function() actions.select_encoder(M.open) end,
         keep_open = false
     },
     {
         name      = "quality",
         label_key = "menu_quality",
-        get_val   = function() return v(state.opts.quality) end,
+        value     = "quality",
         action    = function() actions.set_quality(M.open) end,
         keep_open = false
     },
@@ -150,7 +156,7 @@ local items = {
     {
         name      = "preset",
         label_key = "menu_preset",
-        get_val   = function() return v(state.opts.preset) end,
+        value     = "preset",
         action    = function() actions.set_preset(M.open) end,
         keep_open = false
     },
@@ -159,11 +165,11 @@ local items = {
         label_key = "menu_resolution",
         get_val   = function()
             local text = actions.get_resolution_display()
-            if text == "" then return toggle(state.resolution_enabled) end
-            return toggle(state.resolution_enabled) .. " " .. v(theme.escape(text))
+            if text == "" then return toggle(state.opts.resolution_enabled) end
+            return toggle(state.opts.resolution_enabled) .. " " .. v(theme.escape(text))
         end,
         info      = function()
-            local out = state.resolution_enabled and state.resolution ~= "" and resolution.output(state.resolution)
+            local out = state.opts.resolution_enabled and state.opts.resolution ~= "" and resolution.output(state.opts.resolution)
             if out then return v(out) end
             local src = resolution.source()
             return src and v(resolution.dims(src)) or v(lang.t("value_source"))
@@ -174,21 +180,21 @@ local items = {
     {
         name      = "lossless_cut",
         label_key = "menu_lossless_cut",
-        get_val   = function() return toggle(state.opts.lossless_cut) end,
+        value     = "lossless_cut",
         action    = actions.toggle_lossless,
         keep_open = true
     },
     {
         name      = "accurate_cut",
         label_key = "menu_accurate_cut",
-        get_val   = function() return toggle(state.opts.accurate_cut) end,
+        value     = "accurate_cut",
         action    = actions.toggle_accurate,
         keep_open = true
     },
     {
         name      = "audio_encoder",
         label_key = "menu_audio_encoder",
-        get_val   = function() return v(state.opts.audio_encoder) end,
+        value     = "audio_encoder",
         action    = function() actions.select_audio_encoder(M.open) end,
         keep_open = false
     },
@@ -225,8 +231,8 @@ local items = {
         label_key = "menu_effects",
         get_val   = function()
             local list = actions.get_effects_display()
-            if list == "" then return toggle(state.effects_enabled) end
-            return toggle(state.effects_enabled) .. " " .. v(theme.escape(list))
+            if list == "" then return toggle(state.opts.effects_enabled) end
+            return toggle(state.opts.effects_enabled) .. " " .. v(theme.escape(list))
         end,
         action    = function() actions.effects_menu(M.open) end,
         keep_open = false
@@ -248,7 +254,7 @@ local items = {
     {
         name      = "trash_source",
         label_key = "menu_trash_source",
-        get_val   = function() return toggle(state.opts.trash_source) end,
+        value     = "trash_source",
         action    = actions.toggle_trash_source,
         keep_open = true
     },
@@ -293,7 +299,7 @@ local items = {
     {
         name      = "menu_preset",
         label_key = "menu_menu_preset",
-        get_val   = function() return v(theme.escape(state.opts.selected_menu)) end,
+        value     = "selected_menu",
         action    = function() actions.select_menu(load_menu, M.open) end,
         keep_open = false
     },
@@ -318,7 +324,7 @@ local items = {
     {
         name      = "version",
         label_key = "menu_version",
-        get_val   = function() return v(theme.escape(state.opts.version)) end,
+        value     = "version",
         action    = function() actions.select_version(M.open) end,
         keep_open = false
     },
@@ -337,7 +343,10 @@ local items = {
 }
 
 local items_by_name = {}
-for _, item in ipairs(items) do items_by_name[item.name] = item end
+for _, item in ipairs(items) do
+    items_by_name[item.name] = item
+    if item.value then item.get_val = function() return state_value(item.value) end end
+end
 
 local function row_label(row)
     if row.label then
@@ -375,9 +384,7 @@ local function show_value(name)
     local item = items_by_name[name]
     if item and item.info then return item.info() end
     if item and item.get_val then return item.get_val() end
-    local val = state.opts[name]
-    if type(val) == "boolean" then return toggle(val) end
-    return v(theme.escape(conf.format(val)))
+    return state_value(name)
 end
 
 local function check_show(row)

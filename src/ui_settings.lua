@@ -2,8 +2,6 @@ local mp          = require 'mp'
 local paths       = require 'src.paths'
 local conf        = require 'src.conf'
 local effects     = require 'src.effects'
-local resolution  = require 'src.resolution'
-local tracks      = require 'src.tracks'
 local options     = require 'src.options'
 local list_search = require 'src.list_search'
 local state       = require 'src.state'
@@ -36,22 +34,15 @@ end
 
 local function snapshot()
     return {
-        opts               = copy(state.opts),
-        effects            = copy(state.effects),
-        effects_enabled    = state.effects_enabled,
-        resolution         = state.resolution,
-        resolution_enabled = state.resolution_enabled,
-        tracks             = state.tracks
+        session = state.snapshot(),
+        opts    = copy(state.opts),
+        effects = copy(state.effects)
     }
 end
 
 local function restore(snap)
-    for k, v in pairs(snap.opts) do state.opts[k] = v end
-    state.effects            = copy(snap.effects)
-    state.effects_enabled    = snap.effects_enabled
-    state.resolution         = snap.resolution
-    state.resolution_enabled = snap.resolution_enabled
-    state.tracks             = snap.tracks
+    state.restore(snap.session)
+    state.effects = copy(snap.effects)
 end
 
 local shown = options.shown
@@ -133,9 +124,9 @@ function M.show(name, enabled, pickers, on_close)
         for key in pairs(list) do
             local edited = all or values[key] ~= nil
             if edited then
-                state.opts[key] = effective[key]
+                state.override(key, effective[key])
             else
-                state.opts[key] = start.opts[key]
+                state.override(key, start.opts[key])
             end
             local group = groups[key]
             if group then seed[group] = seed[group] or edited end
@@ -143,20 +134,9 @@ function M.show(name, enabled, pickers, on_close)
         if seed.effects then
             effects.seed()
         elseif seed.effects == false then
-            state.effects         = copy(start.effects)
-            state.effects_enabled = start.effects_enabled
+            state.effects = copy(start.effects)
         end
-        if seed.resolution then
-            resolution.seed()
-        elseif seed.resolution == false then
-            state.resolution         = start.resolution
-            state.resolution_enabled = start.resolution_enabled
-        end
-        if seed.tracks then
-            tracks.reset()
-        elseif seed.tracks == false then
-            state.tracks = start.tracks
-        end
+        if seed.effects or seed.resolution then state.normalize() end
         if list.language then lang.load() end
     end
 

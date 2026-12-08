@@ -484,11 +484,11 @@ function M.list(kind)
 end
 
 function M.reset()
-    state.tracks = state.opts.tracks
+    state.clear("tracks")
 end
 
 function M.current()
-    return M.build(state.tracks, #M.list("audio"), #M.list("video"))
+    return M.build(state.opts.tracks, #M.list("audio"), #M.list("video"))
 end
 
 local function kept_video(result)
@@ -535,7 +535,7 @@ end
 
 function M.display(kind)
     local result = M.current()
-    if not result then return state.tracks end
+    if not result then return state.opts.tracks end
     local count = #M.list(kind)
     if kind == "video" then
         if not result.video or #result.video == count then return lang.t(count > 0 and "value_all" or "value_none") end
@@ -582,7 +582,7 @@ local function has_mix(layers)
 end
 
 local function save(chain)
-    state.tracks = M.format(chain)
+    state.set("tracks", M.format(chain))
 end
 
 function M.same_entry(a, b)
@@ -689,7 +689,7 @@ function M.remember_name(text)
 end
 
 function M.rows(kind)
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     local list = M.list(kind)
     local rows = {}
@@ -714,7 +714,7 @@ function M.rows(kind)
 end
 
 function M.toggle(kind, entry)
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     if kind == "video" then
         local count  = #M.list("video")
@@ -808,7 +808,7 @@ local function retarget(layers, count, from, old, name, entry)
 end
 
 function M.rename_text(entry, name)
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     name = name:match("^%s*(.-)%s*$")
     if name ~= "" and not valid_name(name) then return nil, lang.t("tracks_unknown", { token = name }) end
@@ -962,7 +962,7 @@ function M.place(layers, index, input, names, entry, n)
 end
 
 function M.move_text(entry, value)
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     local n, verr = M.at_value(value)
     if n == nil then return nil, verr end
@@ -972,7 +972,7 @@ function M.move_text(entry, value)
     local layer, at    = near_tail(chain.layers, stop, "move")
     local input, names = M.run(chain.layers, count, at or stop)
     if not input then return nil, names end
-    local old   = M.parse(state.tracks).layers
+    local old   = M.parse(state.opts.tracks).layers
     local shift = 0
     if not layer then
         layer = { op = "move", pairs = {} }
@@ -1011,21 +1011,21 @@ local function dissolve(chain, layers)
 end
 
 function M.combine_on()
-    local chain = M.parse(state.tracks)
+    local chain = M.parse(state.opts.tracks)
     if not chain then return false end
     local _, mix = tail(flat(chain.layers))
     return mix ~= nil
 end
 
 function M.only_on()
-    local chain = M.parse(state.tracks)
+    local chain = M.parse(state.opts.tracks)
     if not chain then return false end
     local layers = flat(chain.layers)
     return only_layer(layers[#layers])
 end
 
 function M.toggle_combine()
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     local layers       = flat(chain.layers)
     local _, mix, only = tail(layers)
@@ -1041,7 +1041,7 @@ function M.toggle_combine()
 end
 
 function M.toggle_only()
-    local chain, err = M.parse(state.tracks)
+    local chain, err = M.parse(state.opts.tracks)
     if not chain then return nil, err end
     local layers = flat(chain.layers)
     if only_layer(layers[#layers]) then

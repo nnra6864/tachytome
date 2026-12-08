@@ -82,7 +82,7 @@ function M.set_quality(on_complete, tips)
         on_submit = function(input)
             local num = tonumber(input)
             if num and num >= enc.min and num <= enc.max then
-                state.opts.quality = num
+                state.set("quality", num)
                 notify_set("quality", num)
             elseif input ~= "" then
                 warn_invalid("quality", input)
@@ -96,7 +96,7 @@ function M.set_preset(on_complete, tips)
     local enc = options.encoder(state.opts.video_encoder)
 
     ui_list.show(string.format("%s (%s)", lang.t("menu_preset"), enc.name), enc.presets, tostring(state.opts.preset), function(val)
-        state.opts.preset = val
+        state.set("preset", val)
         notify_set("preset", val)
         if on_complete then on_complete() end
     end, on_complete, {
@@ -208,7 +208,7 @@ function M.set_keyframes(on_complete, tips)
                 local src, fps = source_keyframes()
                 local secs     = src and keyframe_seconds(input, fps)
                 if secs and math.abs(secs - src) < 0.5 / fps then input = "" end
-                state.opts.keyframe_interval = input
+                state.set("keyframe_interval", input)
                 notify_set("keyframes", M.get_keyframes_display())
             else
                 warn_invalid("keyframes", input)
@@ -222,9 +222,9 @@ function M.select_encoder(on_complete, tips)
     ui_list.show(lang.t("menu_encoder"), options.encoder_names(), state.opts.video_encoder, function(new_enc)
         if new_enc ~= state.opts.video_encoder then
             local enc = options.encoder(new_enc)
-            state.opts.video_encoder = new_enc
-            state.opts.quality       = enc.quality
-            state.opts.preset        = enc.preset
+            state.set("video_encoder", new_enc)
+            state.set("quality", enc.quality)
+            state.set("preset", enc.preset)
             notify.show(lang.t("encoder_recommended", { encoder = new_enc, quality = enc.quality, preset = enc.preset }))
         else
             notify_set("encoder", new_enc)
@@ -238,7 +238,7 @@ end
 
 function M.select_audio_encoder(on_complete, tips)
     ui_list.show(lang.t("menu_audio_encoder"), options.audio_encoders, state.opts.audio_encoder, function(new_enc)
-        state.opts.audio_encoder = new_enc
+        state.set("audio_encoder", new_enc)
         notify_set("audio_encoder", new_enc)
         if on_complete then on_complete() end
     end, on_complete, { tips = tips })
@@ -275,7 +275,7 @@ function M.set_audio_bitrate(on_complete, tips)
             input = input:lower()
             if input == source_bitrate() or (state.opts.audio_bitrate == "" and input == M.get_audio_bitrate_display():lower()) then input = "" end
             if input == "" or input:match("^%d+k?$") then
-                state.opts.audio_bitrate = input
+                state.set("audio_bitrate", input)
                 notify_set("audio_bitrate", M.get_audio_bitrate_display())
             else
                 warn_invalid("audio_bitrate", input)
@@ -361,32 +361,19 @@ function M.trash_source(on_complete)
     end, on_complete)
 end
 
+local toggle_labels = { effects_enabled = "effects", resolution_enabled = "resolution" }
+
+local function toggle(key)
+    for _, other in ipairs(state.set(key, not state.opts[key])) do notify_set(toggle_labels[other] or other, on_off(false)) end
+    notify_set(key, on_off(state.opts[key]))
+end
+
 function M.toggle_lossless()
-    state.opts.lossless_cut = not state.opts.lossless_cut
-    if state.opts.lossless_cut then
-        if state.opts.accurate_cut then
-            state.opts.accurate_cut = false
-            notify_set("accurate_cut", on_off(false))
-        end
-        if state.effects_enabled then
-            state.effects_enabled = false
-            notify_set("effects", on_off(false))
-        end
-        if state.resolution_enabled then
-            state.resolution_enabled = false
-            notify_set("resolution", on_off(false))
-        end
-    end
-    notify_set("lossless_cut", on_off(state.opts.lossless_cut))
+    toggle("lossless_cut")
 end
 
 function M.toggle_accurate()
-    state.opts.accurate_cut = not state.opts.accurate_cut
-    if state.opts.accurate_cut and state.opts.lossless_cut then
-        state.opts.lossless_cut = false
-        notify_set("lossless_cut", on_off(false))
-    end
-    notify_set("accurate_cut", on_off(state.opts.accurate_cut))
+    toggle("accurate_cut")
 end
 
 function M.get_effects_display()
@@ -410,10 +397,10 @@ function M.effects_menu(on_complete, tips)
 end
 
 function M.get_resolution_display()
-    if state.resolution == "" then return "" end
-    local out = resolution.output(state.resolution)
-    if not out then return state.resolution end
-    return string.format("%s -> %s", state.resolution, out)
+    if state.opts.resolution == "" then return "" end
+    local out = resolution.output(state.opts.resolution)
+    if not out then return state.opts.resolution end
+    return string.format("%s -> %s", state.opts.resolution, out)
 end
 
 function M.resolution_menu(on_complete, tips)
@@ -441,7 +428,7 @@ function M.toggle_combined_audio_only()
 end
 
 function M.toggle_trash_source()
-    state.opts.trash_source = not state.opts.trash_source
+    state.set("trash_source", not state.opts.trash_source)
     notify_set("trash_source", on_off(state.opts.trash_source))
 end
 
@@ -454,7 +441,7 @@ function M.set_space_replacement(on_complete, tips)
         allow_space = true,
         on_cancel   = on_complete,
         on_submit   = function(input)
-            state.opts.space_replacement = input
+            state.set("space_replacement", input)
             notify_set("space_replacement", M.get_space_replacement_display())
             if on_complete then on_complete() end
         end
@@ -534,11 +521,11 @@ function M.start_render(on_complete)
         preset              = state.opts.preset,
         fps_override        = state.fps_override,
         keyframe_interval   = M.get_keyframe_interval(),
-        effects             = state.effects_enabled and effects.snapshot() or nil,
+        effects             = state.opts.effects_enabled and effects.snapshot() or nil,
         resolution          = res,
         audio_encoder       = state.opts.audio_encoder,
         audio_bitrate       = state.opts.audio_bitrate,
-        tracks              = state.tracks,
+        tracks              = state.opts.tracks,
         trash_source        = state.opts.trash_source,
         trash_path          = state.trash_path,
         space_replacement   = state.opts.space_replacement,
@@ -581,7 +568,7 @@ function M.select_version(on_complete)
         end
         ui_list.show(lang.t("menu_version"), list, state.opts.version, function(name)
             if name ~= state.opts.version then
-                state.opts.version = name
+                state.set("version", name)
                 conf.write_option("version", name)
             end
             notify_set("version", name)
@@ -595,7 +582,7 @@ end
 function M.select_menu(on_select, on_complete)
     ui_list.show(lang.t("menu_menu_preset"), menus.names(), state.opts.selected_menu, function(name)
         if name ~= state.opts.selected_menu then
-            state.opts.selected_menu = name
+            state.set("selected_menu", name)
             conf.write_option("selected_menu", name)
             if on_select then on_select() end
         end
@@ -615,10 +602,8 @@ end
 
 local function apply_configs(list, on_reload)
     conf.write_configs(list)
-    conf.read_options(state.opts)
+    state.load()
     effects.seed()
-    resolution.seed()
-    tracks.reset()
     lang.load()
     if on_reload then on_reload() end
     notify.show(lang.t("configs_applied", { list = M.get_configs_display() }))
@@ -655,7 +640,7 @@ end
 function M.select_language(on_complete)
     ui_list.show(lang.t("menu_language"), options.choices("language"), state.opts.language, function(code)
         if code ~= state.opts.language then
-            state.opts.language = code
+            state.set("language", code)
             conf.write_option("language", code)
             lang.load()
         end

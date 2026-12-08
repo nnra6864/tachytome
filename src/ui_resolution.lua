@@ -18,18 +18,17 @@ local M = {}
 local bindings = { "up", "down", "j", "k", "move-up", "move-down", "J", "K", "tab", "enter", "a", "m", "s", "p", "n", "d", "esc" }
 
 function M.set_enabled(enabled)
-    state.resolution_enabled = enabled
+    local changed = state.set("resolution_enabled", enabled)
     if enabled then autocrop.forget() end
-    if enabled and state.opts.lossless_cut then
-        state.opts.lossless_cut = false
+    if #changed > 0 then
         notify.show(lang.t("value_set", { label = lang.t("menu_lossless_cut"), value = lang.t("value_off") }))
     end
     notify.show(lang.t("value_set", { label = lang.t("menu_resolution"), value = lang.t(enabled and "value_on" or "value_off") }))
 end
 
 function M.set_chain(text)
-    state.resolution = text
-    if text ~= "" and not state.resolution_enabled then M.set_enabled(true) end
+    state.set("resolution", text)
+    if text ~= "" and not state.opts.resolution_enabled then M.set_enabled(true) end
 end
 
 local function splice(list, at, remove, insert)
@@ -75,7 +74,7 @@ function M.show(on_close, tips)
     end
 
     local function rebuild_rows()
-        layers = resolution.parse(state.resolution) or {}
+        layers = resolution.parse(state.opts.resolution) or {}
         rows   = { { kind = "toggle" }, { kind = "presets" } }
         if #layers > 0 then
             rows[#rows + 1] = { kind = "gap" }
@@ -98,7 +97,7 @@ function M.show(on_close, tips)
     end
 
     local function active_preset()
-        local current = state.resolution:lower():match("^%s*(.-)%s*$")
+        local current = state.opts.resolution:lower():match("^%s*(.-)%s*$")
         for _, p in ipairs(resolution.presets()) do
             if current == p.label:lower() or current == p.id:lower() then return p end
         end
@@ -106,7 +105,7 @@ function M.show(on_close, tips)
     end
 
     local function draw()
-        local steps, err = resolution.trace(state.resolution)
+        local steps, err = resolution.trace(state.opts.resolution)
         local source     = resolution.source()
         steps            = steps or {}
 
@@ -131,12 +130,12 @@ function M.show(on_close, tips)
             elseif row.kind == "header" then
                 return string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("resolution_layers")))
             elseif row.kind == "toggle" then
-                local val = state.resolution_enabled
+                local val = state.opts.resolution_enabled
                     and string.format("%s%s", theme.c("on_color"), state.opts.on_text)
                     or  string.format("%s%s", theme.c("off_color"), state.opts.off_text)
                 return string.format("%s > %s", theme.escape(lang.t("menu_resolution")), val)
             elseif row.kind == "chain" then
-                local chain = state.resolution ~= "" and state.resolution or lang.t("value_none")
+                local chain = state.opts.resolution ~= "" and state.opts.resolution or lang.t("value_none")
                 return string.format("%s > %s%s", theme.escape(lang.t("resolution_chain")), theme.c("value_color"), theme.escape(chain))
             elseif row.kind == "presets" then
                 local in_use = active_preset()
@@ -163,7 +162,7 @@ function M.show(on_close, tips)
         end)
 
         local row     = rows[cursor]
-        local summary = err or (source and resolution.describe(state.resolution) or lang.t("no_video"))
+        local summary = err or (source and resolution.describe(state.opts.resolution) or lang.t("no_video"))
         local head    = ui.title(lang.t("menu_resolution"))
         if o.layer_preview and source and row and row.kind == "layer" then
             local step = steps[row.index]
@@ -222,7 +221,7 @@ function M.show(on_close, tips)
         elseif row.kind == "presets" then
             pick_preset()
         elseif row.kind == "chain" then
-            prompt(lang.t("resolution_chain"), state.resolution, true, function(parsed) return parsed end)
+            prompt(lang.t("resolution_chain"), state.opts.resolution, true, function(parsed) return parsed end)
         else
             local i = row.index
             prompt(lang.t("resolution_layer"), resolution.layer_text(layers[i]), false, function(parsed) return splice(layers, i, 1, parsed) end)
@@ -232,7 +231,7 @@ function M.show(on_close, tips)
     local function toggle_row()
         local row = rows[cursor]
         if not row or row.kind ~= "toggle" then return end
-        M.set_enabled(not state.resolution_enabled)
+        M.set_enabled(not state.opts.resolution_enabled)
         draw()
     end
 
@@ -250,7 +249,7 @@ function M.show(on_close, tips)
         view = nil
         ui_preset_save.show({
             title   = title,
-            chain   = state.resolution,
+            chain   = state.opts.resolution,
             on_done = back,
             kind    = {
                 ext        = "res",

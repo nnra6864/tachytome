@@ -6,11 +6,10 @@ if script_dir then package.path = package.path .. ";" .. script_dir .. "/src/?.l
 
 local warnings   = require 'src.warnings'
 warnings.muted   = true
-local platform = require 'src.platform'
-local probe    = require 'src.probe'
+local platform   = require 'src.platform'
+local probe      = require 'src.probe'
 require 'src.migrate'
 local state      = require 'src.state'
-local conf       = require 'src.conf'
 local actions    = require 'src.actions'
 local menu       = require 'src.menu'
 local notify     = require 'src.notify'
@@ -66,12 +65,10 @@ local function check_dependencies()
 end
 
 local function reload()
-    conf.read_options(state.opts)
+    state.load()
     effects.reload()
     resolution.reload()
-    resolution.seed()
     tracks.reload()
-    tracks.reset()
     lang.load()
     menu.reload()
 end

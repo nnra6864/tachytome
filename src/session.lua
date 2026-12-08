@@ -28,11 +28,7 @@ function M.values()
     for key, val in pairs(state.opts) do vals[key] = conf.format(val) end
     local names = {}
     for _, inst in ipairs(state.effects) do names[#names + 1] = effect_name(inst) end
-    vals.effects_enabled    = conf.format(state.effects_enabled)
-    vals.effects_presets    = table.concat(names, ",")
-    vals.resolution_enabled = conf.format(state.resolution_enabled)
-    vals.resolution         = state.resolution
-    vals.tracks             = state.tracks
+    vals.effects_presets = table.concat(names, ",")
     return vals
 end
 

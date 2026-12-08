@@ -148,12 +148,6 @@ function M.step(encoder)
     return e and e.odd_sizes and 1 or 2
 end
 
-function M.seed()
-    state.resolution         = state.opts.resolution
-    state.resolution_enabled = state.opts.resolution_enabled
-    if state.resolution_enabled then state.opts.lossless_cut = false end
-end
-
 function M.build(text)
     local o = state.opts
     for _, val in ipairs({ o.scaler_down, o.scaler_up }) do
@@ -185,8 +179,8 @@ function M.build(text)
 end
 
 function M.snapshot()
-    if not state.resolution_enabled then return nil end
-    local res, err = M.build(state.resolution)
+    if not state.opts.resolution_enabled then return nil end
+    local res, err = M.build(state.opts.resolution)
     if not res then return nil, err end
     if #res.layers == 0 then return nil end
     return res
@@ -364,7 +358,7 @@ function M.trace(text)
     local src = M.source()
     if not src then return nil end
     if has_auto(res.layers) then
-        if state.resolution_enabled then
+        if state.opts.resolution_enabled then
             res.crop = autocrop.request()
         else
             res.crop = autocrop.peek()
@@ -404,6 +398,5 @@ function M.remember(text)
 end
 
 M.reload()
-M.seed()
 
 return M

@@ -425,10 +425,6 @@ local function seed_from_opts()
         local name = entry:match("^%s*(.-)%s*$")
         if name ~= "" then names[#names + 1] = name end
     end
-    if state.opts.effects_enabled then
-        state.effects_enabled = true
-        state.opts.lossless_cut = false
-    end
     for _, name in ipairs(names) do
         local p = M.preset(name)
         if p then
@@ -443,8 +439,7 @@ local function seed_from_opts()
 end
 
 function M.seed()
-    state.effects         = {}
-    state.effects_enabled = false
+    state.effects = {}
     seed_from_opts()
 end
 

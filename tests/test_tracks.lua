@@ -52,18 +52,18 @@ t.test("build", function()
 end)
 
 t.test("toggle", function()
-    state.tracks = ""
+    state.set("tracks", "")
     t.eq(tracks.toggle("audio", tracks.rows("audio")[2].entry), false)
-    t.eq(state.tracks, "drop 2")
+    t.eq(state.opts.tracks, "drop 2")
     t.eq(tracks.toggle("video", { kind = "source", n = 1 }), false)
-    t.eq(state.tracks, "drop 2 video none")
+    t.eq(state.opts.tracks, "drop 2 video none")
     t.eq(tracks.toggle("audio", tracks.rows("audio")[2].entry), true)
-    t.eq(state.tracks, "video none")
+    t.eq(state.opts.tracks, "video none")
 end)
 
 t.test("rename_text and move_text", function()
-    state.tracks = "drop 2"
+    state.set("tracks", "drop 2")
     t.eq(tracks.rename_text(tracks.rows("audio")[1].entry, "Voice"), "rename 1 \"Voice\" drop 2")
     t.eq(tracks.move_text(tracks.rows("audio")[3].entry, "1"), "move 3 at 1 drop 3")
-    state.tracks = ""
+    state.set("tracks", "")
 end)

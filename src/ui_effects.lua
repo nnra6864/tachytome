@@ -18,7 +18,7 @@ function M.show(on_close, tips)
     local cursor = 1
     local rows   = {}
     local descs  = {}
-    local saved  = { enabled = state.effects_enabled, lossless = state.opts.lossless_cut, effects = {} }
+    local saved  = { session = state.snapshot(), effects = {} }
     local search
     for i, inst in ipairs(state.effects) do
         local params = {}
@@ -59,9 +59,8 @@ function M.show(on_close, tips)
         for _, inst in ipairs(saved.effects) do
             if effects.preset(inst.name) then kept[#kept + 1] = inst end
         end
-        state.effects_enabled   = saved.enabled
-        state.opts.lossless_cut = saved.lossless
-        state.effects           = kept
+        state.restore(saved.session)
+        state.effects = kept
         cleanup()
     end
 
@@ -119,7 +118,7 @@ function M.show(on_close, tips)
         local body = ui.list(#vis, ui.position(vis, cursor), function(k)
             local row = rows[vis[k]]
             if row.kind == "toggle" then
-                local val = state.effects_enabled
+                local val = state.opts.effects_enabled
                     and string.format("%s%s", theme.c("on_color"), state.opts.on_text)
                     or  string.format("%s%s", theme.c("off_color"), state.opts.off_text)
                 return string.format("%s > %s", theme.escape(lang.t("menu_effects")), val)
@@ -148,9 +147,7 @@ function M.show(on_close, tips)
     end
 
     local function set_enabled(enabled)
-        state.effects_enabled = enabled
-        if enabled and state.opts.lossless_cut then
-            state.opts.lossless_cut = false
+        if #state.set("effects_enabled", enabled) > 0 then
             notify.show(lang.t("value_set", { label = lang.t("menu_lossless_cut"), value = lang.t("value_off") }))
         end
         notify.show(lang.t("value_set", { label = lang.t("menu_effects"), value = lang.t(enabled and "value_on" or "value_off") }))
@@ -274,7 +271,7 @@ function M.show(on_close, tips)
             local row = rows[cursor]
             if not row or #navigable(visible()) == 0 then return end
             if row.kind == "toggle" then
-                set_enabled(not state.effects_enabled)
+                set_enabled(not state.opts.effects_enabled)
                 draw()
             else
                 toggle_preset(row.preset)

@@ -2,7 +2,7 @@ local paths = require 'src.paths'
 local conf  = require 'src.conf'
 
 local M = {
-    opts = {
+    config = {
         output_dir                    = "",
         lossless_cut                  = false,
         video_encoder                 = "av1",
@@ -89,13 +89,11 @@ local M = {
         language                      = "auto",
         version                       = "latest"
     },
+    session            = {},
+    opts               = {},
     custom_output_name = "",
     fps_override       = nil,
-    effects_enabled    = false,
     effects            = {},
-    resolution_enabled = false,
-    resolution         = "",
-    tracks             = "",
     mark_in            = 0,
     mark_out           = 0,
     trash_path         = nil,
@@ -104,7 +102,82 @@ local M = {
     ui_owner           = nil
 }
 
-conf.read_options(M.opts)
+local exclusive = {
+    lossless_cut       = { "accurate_cut", "effects_enabled", "resolution_enabled" },
+    accurate_cut       = { "lossless_cut" },
+    effects_enabled    = { "lossless_cut" },
+    resolution_enabled = { "lossless_cut" }
+}
+
+local function copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = v end
+    return out
+end
+
+local function refresh()
+    for k in pairs(M.opts) do M.opts[k] = nil end
+    for k, v in pairs(M.config) do M.opts[k] = v end
+    for k, v in pairs(M.session) do M.opts[k] = v end
+end
+
+local function put(key, val)
+    if val == M.config[key] then
+        M.session[key] = nil
+    else
+        M.session[key] = val
+    end
+    M.opts[key] = val
+end
+
+function M.get(key)
+    return M.opts[key]
+end
+
+function M.set(key, val)
+    put(key, val)
+    local changed = {}
+    if val == true then
+        for _, other in ipairs(exclusive[key] or {}) do
+            if M.opts[other] then
+                put(other, false)
+                changed[#changed + 1] = other
+            end
+        end
+    end
+    return changed
+end
+
+function M.override(key, val)
+    put(key, val)
+end
+
+function M.clear(key)
+    M.session[key] = nil
+    M.opts[key]    = M.config[key]
+end
+
+function M.normalize()
+    if M.opts.effects_enabled or M.opts.resolution_enabled then put("lossless_cut", false) end
+end
+
+function M.snapshot()
+    return copy(M.session)
+end
+
+function M.restore(snap)
+    M.session = copy(snap)
+    refresh()
+end
+
+function M.load()
+    conf.read_options(M.config)
+    M.session = {}
+    refresh()
+    M.normalize()
+end
+
+M.load()
 M.path_history = paths.read_history()
 
 return M

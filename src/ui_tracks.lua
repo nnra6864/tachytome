@@ -127,11 +127,11 @@ function M.show(on_close, tips)
     end
 
     local function save()
-        state.tracks = tracks.format(chain)
+        state.set("tracks", tracks.format(chain))
     end
 
     local function rebuild()
-        chain, err = tracks.parse(state.tracks)
+        chain, err = tracks.parse(state.opts.tracks)
         rows       = {}
         output     = nil
 
@@ -213,7 +213,7 @@ function M.show(on_close, tips)
     end
 
     local function active_preset()
-        local current = state.tracks:lower():match("^%s*(.-)%s*$")
+        local current = state.opts.tracks:lower():match("^%s*(.-)%s*$")
         for _, p in ipairs(tracks.presets()) do
             if current == p.label:lower() or current == p.id:lower() then return p end
         end
@@ -241,7 +241,7 @@ function M.show(on_close, tips)
             elseif row.kind == "note" then
                 return string.format("%s%s", theme.c(row.color), theme.escape(row.text or ""))
             elseif row.kind == "chain" then
-                local text = chain and tracks.format(chain) or state.tracks
+                local text = chain and tracks.format(chain) or state.opts.tracks
                 if text == "" then text = lang.t("value_none") end
                 return string.format("%s > %s%s", theme.escape(lang.t("tracks_chain")), theme.c("value_color"), theme.escape(text))
             elseif row.kind == "presets" then
@@ -277,7 +277,7 @@ function M.show(on_close, tips)
             if #rows == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_video")), theme.reset()) end
             hints = { { "Tab/0-9", "toggle" }, { "Up/Down", "navigate" }, { "a", "audio" }, { "p", "presets" }, { "n", "save_as" }, { "Enter/Esc", "close" } }
         else
-            local sum = chain and summary(state.tracks) or err
+            local sum = chain and summary(state.opts.tracks) or err
             if sum and sum ~= "" then head = head .. ui.dim(sum) end
             local row = rows[cursor]
             hints     = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "v", "video" }, { "Enter", "edit" }, { "Esc", "close" } }
@@ -349,7 +349,7 @@ function M.show(on_close, tips)
                     notify.show(bad or lang.t("tracks_unknown", { token = input }), true, "warn")
                 else
                     if submit then submit(input) end
-                    state.tracks = text
+                    state.set("tracks", text)
                 end
                 back()
             end
@@ -364,7 +364,7 @@ function M.show(on_close, tips)
     end
 
     local function edit_chain()
-        prompt(lang.t("tracks_chain"), state.tracks, lang.t("hint_tracks"), tracks.history, function(input)
+        prompt(lang.t("tracks_chain"), state.opts.tracks, lang.t("hint_tracks"), tracks.history, function(input)
             local parsed, perr = tracks.parse(input)
             if not parsed then return nil, perr end
             return tracks.format(parsed)
@@ -383,7 +383,7 @@ function M.show(on_close, tips)
         local is_name = field == "name"
         local current = is_name and (layer.name or "") or (layer.at and tostring(layer.at) or "")
         prompt(lang.t(is_name and "tracks_name" or "tracks_position"), current, lang.t(is_name and "hint_tracks_name" or "hint_tracks_at"), is_name and tracks.names or nil, function(input)
-            local copy  = tracks.parse(state.tracks)
+            local copy  = tracks.parse(state.opts.tracks)
             local mix   = copy.layers[i]
             local value = input:match("^%s*(.-)%s*$")
             if is_name then
@@ -455,7 +455,7 @@ function M.show(on_close, tips)
         local at    = (row and row.kind == "layer") and row.index + 1 or #chain.layers + 1
         local items = { "mix", "keep", "drop", "move", lang.t("tracks_type") }
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_add"))
-        local before = state.tracks
+        local before = state.opts.tracks
         teardown()
         view = ui_list.cancel
         ui_list.show(title, items, nil, function(op)
@@ -497,7 +497,7 @@ function M.show(on_close, tips)
             if not rows[cursor + delta] or rows[cursor + delta].kind ~= "track" then return end
             local text, merr = tracks.move_text(row.row.entry, tostring(n))
             if not text then return notify.show(merr, true, "error") end
-            state.tracks = text
+            state.set("tracks", text)
             return refresh({ kind = "track", k = n })
         end
         local i = layer_row()
@@ -526,7 +526,7 @@ function M.show(on_close, tips)
         view = nil
         ui_preset_save.show({
             title   = title,
-            chain   = state.tracks,
+            chain   = state.opts.tracks,
             on_done = back,
             kind    = {
                 ext        = "trk",
@@ -573,7 +573,7 @@ function M.show(on_close, tips)
         local function add(label)
             local text = layers_text(label, at, 0)
             if text then
-                state.tracks = text
+                state.set("tracks", text)
                 focus        = { kind = "layer", index = at }
             end
             open_ui()
@@ -584,14 +584,14 @@ function M.show(on_close, tips)
         teardown()
         view = ui_list.cancel
         ui_list.show(title, items, in_use and in_use.label, function(label)
-            state.tracks = label
+            state.set("tracks", label)
             focus        = { kind = "layer", index = 1 }
             open_ui()
         end, open_ui, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys })
     end
 
     open_picker = function(index, before)
-        local restore = before or state.tracks
+        local restore = before or state.opts.tracks
         teardown()
         rebuild()
         local audio          = tracks.list("audio")
@@ -652,7 +652,7 @@ function M.show(on_close, tips)
 
         local function close(keep)
             hide()
-            if not keep then state.tracks = restore end
+            if not keep then state.set("tracks", restore) end
             if keep and before then focus = { kind = "layer", index = index } end
             open_ui()
         end
@@ -686,7 +686,7 @@ function M.show(on_close, tips)
             end)
             if #present == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
             local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, tracks.layer_text(layer))
-            local sum   = summary(state.tracks)
+            local sum   = summary(state.opts.tracks)
             if is_mix then sum = lang.t(exclude and "tracks_all_except" or "tracks_include") .. ", " .. sum end
             local head  = ui.title(title) .. ui.dim(sum)
             local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" }, { "Enter", "apply" }, { "Esc", "cancel" } }
@@ -771,7 +771,7 @@ function M.show(on_close, tips)
     end
 
     open_move = function(index, before, exists, picked)
-        local restore = before or state.tracks
+        local restore = before or state.opts.tracks
         teardown()
         rebuild()
         local audio        = tracks.list("audio")
@@ -796,7 +796,7 @@ function M.show(on_close, tips)
 
         local function close(keep)
             hide()
-            if not keep then state.tracks = restore end
+            if not keep then state.set("tracks", restore) end
             if keep and exists then focus = { kind = "layer", index = index } end
             open_ui()
         end
@@ -820,20 +820,20 @@ function M.show(on_close, tips)
             if #out == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
             local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, exists and tracks.layer_text(chain.layers[index]) or "move")
             local hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "o", "position" }, { "Enter", "apply" }, { "Esc", "cancel" } }
-            mov.data    = ui.title(title) .. ui.dim(summary(state.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
+            mov.data    = ui.title(title) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
             mov:update()
         end
 
         local function build(entry, text)
             local n, verr = tracks.at_value(text)
             if n == nil then return nil, verr end
-            local copy   = tracks.parse(state.tracks)
+            local copy   = tracks.parse(state.opts.tracks)
             local layer  = exists and copy.layers[index] or { op = "move", pairs = {} }
             local layers = splice(copy.layers, index, exists and 1 or 0, { layer })
             tracks.place(layers, index, input, names, entry, n or nil)
             local has = #layer.pairs > 0
             if not has then table.remove(layers, index) end
-            tracks.rebase(tracks.parse(state.tracks).layers, layers, has and index or index - 1, (has and 1 or 0) - (exists and 1 or 0))
+            tracks.rebase(tracks.parse(state.opts.tracks).layers, layers, has and index or index - 1, (has and 1 or 0) - (exists and 1 or 0))
             return tracks.format({ layers = layers, video = copy.video }), nil, has
         end
 
@@ -867,7 +867,7 @@ function M.show(on_close, tips)
             if not entry or not out[n] then return end
             local text, _, has = build(entry, tostring(n))
             if not text then return end
-            state.tracks = text
+            state.set("tracks", text)
             hide()
             open_move(index, restore, has, entry)
         end
