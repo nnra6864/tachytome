@@ -1,6 +1,7 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
 local file_lines = require 'src.file_lines'
 local warnings   = require 'src.warnings'
 
@@ -81,7 +82,7 @@ local function apply_override(path, opts, name)
 end
 
 function M.config_path(name)
-    return utils.join_path(common.get_conf_dir(), name .. ".conf")
+    return utils.join_path(platform.get_conf_dir(), name .. ".conf")
 end
 
 function M.order_path()
@@ -101,7 +102,7 @@ local function parse_configs(val, where)
             list[#list + 1] = { name = name, enabled = true, exists = true }
         elseif name ~= "" and not seen[name] and not reserved[name .. ".conf"] then
             seen[name]      = true
-            list[#list + 1] = { name = name, enabled = enabled, exists = common.file_exists(M.config_path(name)), where = where }
+            list[#list + 1] = { name = name, enabled = enabled, exists = platform.file_exists(M.config_path(name)), where = where }
         end
     end
     return list, seen
@@ -109,7 +110,7 @@ end
 
 local function discover_configs(list, seen)
     local found = {}
-    for _, file in ipairs(utils.readdir(common.get_conf_dir(), "files") or {}) do
+    for _, file in ipairs(utils.readdir(platform.get_conf_dir(), "files") or {}) do
         local name = file:match("^(.+)%.conf$")
         if name and not reserved[file] and not seen[name] then found[#found + 1] = name end
     end
@@ -144,7 +145,7 @@ local function parse_file(path, name, opts, chunks, mode)
             if key ~= "configs" then
                 if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where, mode == "builtin") end
             else
-                local order = common.display_path(M.order_path())
+                local order = paths.display_path(M.order_path())
                 warn(where .. " configs moved to " .. order .. ", ignoring", "warn_configs_moved", { where = where, path = order })
             end
         elseif content ~= "" or not line:find("%S") then
@@ -225,7 +226,7 @@ local function option_rows(lines)
 end
 
 local function write_lines(path, lines, key)
-    common.ensure_dir(common.get_conf_dir())
+    platform.ensure_dir(platform.get_conf_dir())
     local _, eol = file_lines.read(path)
     if file_lines.write(path, lines, eol) then return true end
     mp.msg.warn("Failed to write " .. key .. " to " .. path)
@@ -244,7 +245,7 @@ local function ensure_main_conf()
     local main = M.main_path()
     if M.hold then return main end
 
-    if not common.file_exists(main) and write_lines(main, {}, "user.conf") then
+    if not platform.file_exists(main) and write_lines(main, {}, "user.conf") then
         mp.msg.info("Generated config at: " .. main)
     end
     return main

@@ -1,6 +1,6 @@
 local mp          = require 'mp'
 local utils       = require 'mp.utils'
-local common      = require 'src.common'
+local platform    = require 'src.platform'
 local file_lines  = require 'src.file_lines'
 local conf        = require 'src.conf'
 local tracks_step = require 'src.migrations.3_0_0'
@@ -114,7 +114,7 @@ local function builtin_names()
 end
 
 local function old_data_dir()
-    if common.get_platform() ~= "linux" then return nil end
+    if platform.name ~= "linux" then return nil end
     local base = os.getenv("XDG_DATA_HOME") or ""
     if base == "" then base = utils.join_path(os.getenv("HOME") or "~", ".local/share") end
     return utils.join_path(base, "tachytome")
@@ -133,7 +133,7 @@ local function fix_queue(path)
 end
 
 local function backup(path)
-    if not common.file_exists(path) then return nil end
+    if not platform.file_exists(path) then return nil end
     local bak = path .. ".bak"
     os.remove(bak)
     local ok, err = os.rename(path, bak)
@@ -153,7 +153,7 @@ local function old_options()
 end
 
 local function asks()
-    return (old_options() and not common.file_exists(conf.main_path())) or common.file_exists(old_eff)
+    return (old_options() and not platform.file_exists(conf.main_path())) or platform.file_exists(old_eff)
 end
 
 function M.detect()
@@ -162,7 +162,7 @@ function M.detect()
 end
 
 function M.prepare()
-    local new = common.get_state_dir()
+    local new = platform.get_state_dir()
     local old = old_data_dir()
     if old and old ~= new and utils.file_info(old) then
         for _, name in ipairs(utils.readdir(old, "files") or {}) do
@@ -188,7 +188,7 @@ function M.plan()
     local plan = { options = {}, dropped = {}, menus = {}, menu_lines = {}, effects = {}, effect_lines = {}, backups = {} }
     local known, builtin_menus = builtin_names()
 
-    if old_options() and not common.file_exists(conf.main_path()) then
+    if old_options() and not platform.file_exists(conf.main_path()) then
         local stock  = parse_conf(utils.join_path(stock_dir, "tachytome.conf"))
         local user   = parse_conf(old_conf)
         local stocks = by_name(stock.blocks)
@@ -253,7 +253,7 @@ function M.plan()
         plan.backups[#plan.backups + 1] = "tachytome.conf"
     end
 
-    if common.file_exists(old_eff) then
+    if platform.file_exists(old_eff) then
         local stocks = by_name(parse_effects(utils.join_path(stock_dir, "tachytome-effects.conf")))
         for _, b in ipairs(parse_effects(old_eff)) do
             if not same_block(b, stocks[b.name]) then
@@ -286,9 +286,9 @@ function M.apply(plan)
     if old_options() then backup(old_conf) end
     backup(old_eff)
 
-    local dir   = common.get_conf_dir()
+    local dir   = platform.get_conf_dir()
     local lines = {}
-    common.ensure_dir(dir)
+    platform.ensure_dir(dir)
     for _, o in ipairs(plan.options) do lines[#lines + 1] = o.key .. "=" .. o.val end
     for _, line in ipairs(plan.menu_lines) do
         if #lines > 0 or line ~= "" then lines[#lines + 1] = line end

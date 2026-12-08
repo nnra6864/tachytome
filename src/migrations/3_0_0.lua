@@ -1,6 +1,6 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
-local common       = require 'src.common'
+local platform     = require 'src.platform'
 local file_lines   = require 'src.file_lines'
 local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
@@ -16,7 +16,7 @@ local old_settings = {
     simple  = { "m menu_preset", "c config_manager", "l language", "v version" }
 }
 local stock_eff    = utils.join_path(mp.get_script_directory() or "", "src/migrations/2.0.0/tachytome-effects.conf")
-local old_main     = utils.join_path(common.get_conf_dir(), "tachytome.conf")
+local old_main     = utils.join_path(platform.get_conf_dir(), "tachytome.conf")
 local preset_exts  = { "res", "trk", "eff" }
 
 local function read_lines(path)
@@ -28,7 +28,7 @@ local function write_lines(path, lines)
 end
 
 local function backup(path)
-    if not common.file_exists(path) then return nil end
+    if not platform.file_exists(path) then return nil end
     local bak = path .. ".bak"
     os.remove(bak)
     local ok, err = os.rename(path, bak)
@@ -78,7 +78,7 @@ function M.chain(o)
 end
 
 local function conf_files()
-    local dir   = common.get_conf_dir()
+    local dir   = platform.get_conf_dir()
     local files = {}
     for _, name in ipairs(utils.readdir(dir, "files") or {}) do
         if name:match("%.conf$") then files[#files + 1] = name end
@@ -206,7 +206,7 @@ local function fix_queue(path)
 end
 
 local function old_presets_path(ext)
-    return utils.join_path(common.get_conf_dir(), preset_files.builtin .. "." .. ext)
+    return utils.join_path(platform.get_conf_dir(), preset_files.builtin .. "." .. ext)
 end
 
 local function units(lines, block)
@@ -242,7 +242,7 @@ end
 
 local function plan_presets(ext)
     local path = old_presets_path(ext)
-    if not common.file_exists(path) then return nil end
+    if not platform.file_exists(path) then return nil end
     local block   = ext == "eff"
     local lines   = read_lines(path)
     local builtin = by_name(units(read_lines(preset_files.builtin_path(ext)), block))
@@ -283,7 +283,7 @@ local function apply_presets(entry)
         local lines = read_lines(path)
         if #lines > 0 then lines[#lines + 1] = "" end
         for _, line in ipairs(add) do lines[#lines + 1] = line end
-        common.ensure_dir(common.get_conf_dir())
+        platform.ensure_dir(platform.get_conf_dir())
         if not write_lines(path, lines) then return end
     end
     os.remove(entry.path)
@@ -422,11 +422,11 @@ local function user_lines(plan)
 end
 
 function M.detect()
-    return #scan() > 0 or common.file_exists(old_main) or #preset_plans() > 0
+    return #scan() > 0 or platform.file_exists(old_main) or #preset_plans() > 0
 end
 
 function M.prepare()
-    local dir = common.get_state_dir()
+    local dir = platform.get_state_dir()
     for _, name in ipairs(utils.readdir(dir, "files") or {}) do
         if name:match("^queue%-%d+%.json$") then fix_queue(utils.join_path(dir, name)) end
     end
@@ -449,7 +449,7 @@ end
 
 function M.plan()
     local found   = scan()
-    local user    = common.file_exists(old_main)
+    local user    = platform.file_exists(old_main)
     local presets = preset_plans()
     if #found == 0 and not user and #presets == 0 then return nil end
 
@@ -511,8 +511,8 @@ function M.apply(plan, choice)
 
     for _, entry in ipairs(plan.presets) do apply_presets(entry) end
 
-    if not plan.user or not common.file_exists(old_main) then return end
-    common.ensure_dir(common.get_conf_dir())
+    if not plan.user or not platform.file_exists(old_main) then return end
+    platform.ensure_dir(platform.get_conf_dir())
     local lines, kept = build_user()
     if plan.migrate_choices then plan.user_first = choice == 1 end
     if #kept > 0 and not write_lines(conf.order_path(), { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") }) then return end

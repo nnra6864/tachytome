@@ -1,10 +1,11 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
-local queue  = require 'src.queue'
-local notify = require 'src.notify'
-local lang   = require 'src.lang'
-local stats  = require 'src.stats'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local platform = require 'src.platform'
+local paths    = require 'src.paths'
+local queue    = require 'src.queue'
+local notify   = require 'src.notify'
+local lang     = require 'src.lang'
+local stats    = require 'src.stats'
 
 local M = {}
 
@@ -12,12 +13,12 @@ local pending = {}
 
 function M.users(path)
     local count = 0
-    if queue.active and common.same_path(queue.active.settings.input_file, path) then count = count + 1 end
+    if queue.active and paths.same_path(queue.active.settings.input_file, path) then count = count + 1 end
     for _, job in ipairs(queue.jobs) do
-        if common.same_path(job.settings.input_file, path) then count = count + 1 end
+        if paths.same_path(job.settings.input_file, path) then count = count + 1 end
     end
     for _, rec in ipairs(queue.failed) do
-        if common.same_path(rec.settings.input_file, path) then count = count + 1 end
+        if paths.same_path(rec.settings.input_file, path) then count = count + 1 end
     end
     return count
 end
@@ -28,7 +29,7 @@ end
 
 function M.pending(path)
     for p in pairs(pending) do
-        if common.same_path(p, path) then return true end
+        if paths.same_path(p, path) then return true end
     end
     return false
 end
@@ -36,11 +37,11 @@ end
 local function unload(path, on_done)
     local pos = mp.get_property_number("playlist-pos", -1)
     for i = mp.get_property_number("playlist-count", 0) - 1, 0, -1 do
-        if i ~= pos and common.same_path(mp.get_property("playlist/" .. i .. "/filename"), path) then
+        if i ~= pos and paths.same_path(mp.get_property("playlist/" .. i .. "/filename"), path) then
             mp.commandv("playlist-remove", tostring(i))
         end
     end
-    if not common.same_path(mp.get_property("path"), path) then return on_done() end
+    if not paths.same_path(mp.get_property("path"), path) then return on_done() end
 
     pos = mp.get_property_number("playlist-pos", -1)
     if pos >= mp.get_property_number("playlist-count", 0) - 1 and mp.get_property("loop-playlist") == "no" then
@@ -59,7 +60,7 @@ end
 function M.now(path, trash_path, how, on_done)
     unload(path, function()
         local _, name = utils.split_path(path)
-        common.trash_file(path, trash_path, function(success)
+        platform.trash_file(path, trash_path, function(success)
             if success then
                 if how then stats.record_trash(path, how) end
                 notify.show(lang.t(how and "trash_done" or "trash_old_done", { name = name }), true)
@@ -73,13 +74,13 @@ end
 
 function M.cancel(path)
     for p in pairs(pending) do
-        if common.same_path(p, path) then pending[p] = nil end
+        if paths.same_path(p, path) then pending[p] = nil end
     end
 end
 
 function M.take(path)
     for p, req in pairs(pending) do
-        if common.same_path(p, path) then
+        if paths.same_path(p, path) then
             pending[p] = nil
             return req.how
         end
@@ -88,7 +89,7 @@ end
 
 function M.settle(path, on_done)
     for p, req in pairs(pending) do
-        if common.same_path(p, path) and not M.in_use(p) then
+        if paths.same_path(p, path) and not M.in_use(p) then
             pending[p] = nil
             if utils.file_info(p) then return M.now(p, req.trash_path, req.how, on_done) end
         end

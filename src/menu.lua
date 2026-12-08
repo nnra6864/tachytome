@@ -1,5 +1,5 @@
 local mp         = require 'mp'
-local common     = require 'src.common'
+local fmt        = require 'src.fmt'
 local state      = require 'src.state'
 local actions    = require 'src.actions'
 local menus      = require 'src.menus'
@@ -530,7 +530,7 @@ local function draw(cached)
             local key_str = table.concat(row.keys, ",")
             local label   = row_label(row)
             if #key_str > max_key_len then max_key_len = #key_str end
-            if has_value(row) and common.text_len(label) > max_label_len then max_label_len = common.text_len(label) end
+            if has_value(row) and fmt.text_len(label) > max_label_len then max_label_len = fmt.text_len(label) end
         end
     end
 
@@ -560,7 +560,7 @@ local function draw(cached)
             if dim then line = theme.a("66") .. line end
 
             if has_value(row) then
-                local val_pad = string.rep("\\h", max_label_len - common.text_len(label) + 1)
+                local val_pad = string.rep("\\h", max_label_len - fmt.text_len(label) + 1)
                 if values[row] == nil then values[row] = row_value(row) end
                 line = line .. val_pad .. "> " .. values[row]
             end

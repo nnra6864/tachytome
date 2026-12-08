@@ -1,5 +1,6 @@
 local mp     = require 'mp'
-local common = require 'src.common'
+local paths  = require 'src.paths'
+local fmt    = require 'src.fmt'
 local state  = require 'src.state'
 local notify = require 'src.notify'
 local lang   = require 'src.lang'
@@ -13,13 +14,13 @@ local wrap_width    = 110
 local function wrap(lines)
     local out = {}
     for _, line in ipairs(lines) do
-        if common.text_len(line) <= wrap_width then
+        if fmt.text_len(line) <= wrap_width then
             out[#out + 1] = line
         else
             local chunk = ""
             for char in line:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
                 chunk = chunk .. char
-                if common.text_len(chunk) >= wrap_width then
+                if fmt.text_len(chunk) >= wrap_width then
                     out[#out + 1] = chunk
                     chunk         = ""
                 end
@@ -59,7 +60,7 @@ function M.show(title, lines, path, on_close)
         if last < #shown then page[#page + 1] = "..." end
         local where = lang.t("log_lines", { from = top, to = last, count = #shown })
         local hints = ui.tooltip({ { "Up/Down", "scroll" }, { "PgUp/PgDn", "page" }, { "c", "copy" }, { "Esc", "close" } })
-        ov.data = ui.title(title) .. (path and ui.dim(common.display_path(path)) or "") .. ui.dim(where) .. ui.dim_lines(page) .. "\\N" .. hints
+        ov.data = ui.title(title) .. (path and ui.dim(paths.display_path(path)) or "") .. ui.dim(where) .. ui.dim_lines(page) .. "\\N" .. hints
         ov:update()
     end
 

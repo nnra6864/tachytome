@@ -1,6 +1,8 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local fmt        = require 'src.fmt'
 local file_lines = require 'src.file_lines'
 local theme      = require 'src.theme'
 local lang       = require 'src.lang'
@@ -9,8 +11,8 @@ local M = {}
 
 local fields = { "input_size", "input_duration", "output_size", "output_duration", "render_time" }
 
-local stats_path  = utils.join_path(common.get_state_dir(), "stats.json")
-local backup_path = utils.join_path(common.get_state_dir(), "stats.v1.json")
+local stats_path  = utils.join_path(platform.get_state_dir(), "stats.json")
+local backup_path = utils.join_path(platform.get_state_dir(), "stats.v1.json")
 local broken      = false
 
 local function totals(from)
@@ -92,7 +94,7 @@ end
 local function find_kept(data, path)
     if data.kept[path] then return path end
     for key in pairs(data.kept) do
-        if common.same_path(key, path) then return key end
+        if paths.same_path(key, path) then return key end
     end
 end
 
@@ -108,7 +110,7 @@ function M.record_render(r)
     add(data.renders, totals(r))
 
     for key in pairs(data.kept) do
-        if not common.same_path(key, r.input_file) and not utils.file_info(key) then data.kept[key] = nil end
+        if not paths.same_path(key, r.input_file) and not utils.file_info(key) then data.kept[key] = nil end
     end
     if r.input_file then
         local key   = find_kept(data, r.input_file) or r.input_file
@@ -144,22 +146,22 @@ function M.get_formatted_stats(t)
     local saved_time = math.max(0, t.input_duration - t.output_duration)
 
     local lines = {
-        { label = lang.t("stats_input_size"),  value = common.format_bytes(t.input_size) },
-        { label = lang.t("stats_output_size"), value = common.format_bytes(t.output_size) },
-        { label = lang.t("stats_saved_size"),  value = common.format_bytes(saved_size) },
+        { label = lang.t("stats_input_size"),  value = fmt.format_bytes(t.input_size) },
+        { label = lang.t("stats_output_size"), value = fmt.format_bytes(t.output_size) },
+        { label = lang.t("stats_saved_size"),  value = fmt.format_bytes(saved_size) },
         { separator = true },
-        { label = lang.t("stats_input_time"),  value = common.format_duration(t.input_duration) },
-        { label = lang.t("stats_output_time"), value = common.format_duration(t.output_duration) },
-        { label = lang.t("stats_saved_time"),  value = common.format_duration(saved_time) },
+        { label = lang.t("stats_input_time"),  value = fmt.format_duration(t.input_duration) },
+        { label = lang.t("stats_output_time"), value = fmt.format_duration(t.output_duration) },
+        { label = lang.t("stats_saved_time"),  value = fmt.format_duration(saved_time) },
         { separator = true },
-        { label = lang.t("stats_render_time"), value = common.format_duration(t.render_time) }
+        { label = lang.t("stats_render_time"), value = fmt.format_duration(t.render_time) }
     }
 
     local max_label_len = 0
     local max_val_len   = 0
     for _, item in ipairs(lines) do
         if not item.separator then
-            if common.text_len(item.label) > max_label_len then max_label_len = common.text_len(item.label) end
+            if fmt.text_len(item.label) > max_label_len then max_label_len = fmt.text_len(item.label) end
             if #item.value > max_val_len then max_val_len = #item.value end
         end
     end
@@ -177,7 +179,7 @@ function M.get_formatted_stats(t)
             console_str = console_str .. dynamic_separator .. "\n"
             osd_str     = osd_str     .. dynamic_separator .. "\\N"
         else
-            local pad_len = (max_label_len - common.text_len(item.label)) + (max_val_len - #item.value) + 1
+            local pad_len = (max_label_len - fmt.text_len(item.label)) + (max_val_len - #item.value) + 1
 
             console_str = console_str .. string.format("%s:%s%s\n", item.label, string.rep(" ", pad_len), item.value)
             osd_str     = osd_str .. string.format("%s:%s%s\\N", l(item.label), string.rep("\\h", pad_len), v(item.value))

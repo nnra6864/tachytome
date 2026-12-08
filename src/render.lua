@@ -1,6 +1,9 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local probe      = require 'src.probe'
+local fmt        = require 'src.fmt'
 local file_lines = require 'src.file_lines'
 local stats      = require 'src.stats'
 local queue      = require 'src.queue'
@@ -18,13 +21,13 @@ local M = {}
 
 local current_req = nil
 
-local platform    = common.get_platform()
-local can_suspend = platform ~= "windows"
+local os_name     = platform.name
+local can_suspend = os_name ~= "windows"
 
 local stats_ov    = mp.create_osd_overlay("ass-events")
 local stats_timer = nil
 
-local log_dir   = utils.join_path(common.get_state_dir(), "logs")
+local log_dir   = utils.join_path(platform.get_state_dir(), "logs")
 local log_keep  = 20
 local error_max = 120
 
@@ -69,7 +72,7 @@ local function failure_log(args, stderr)
 end
 
 local function write_log(name, lines)
-    common.ensure_dir(log_dir)
+    platform.ensure_dir(log_dir)
     local path = utils.join_path(log_dir, os.date("%Y%m%d-%H%M%S") .. "-" .. name .. ".log")
     if not file_lines.write(path, lines) then return nil end
 
@@ -156,7 +159,7 @@ end
 local function queue_job(job, on_complete)
     table.insert(queue.jobs, job)
     queue.total_jobs = queue.total_jobs + 1
-    common.save_history(state.path_history)
+    paths.save_history(state.path_history)
     if queue.is_rendering then
         notify.show(lang.t("queue_added", { name = job.settings.final_name }), true)
     elseif queue.queue_paused then
@@ -300,7 +303,7 @@ function M.process_queue()
             local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
 
             local msg_title = settings.final_name
-            local pad_len   = math.max(0, msg_width - common.text_len(msg_title))
+            local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
             local pad       = string.rep("\\h", pad_len)
             local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
 
@@ -317,7 +320,7 @@ function M.process_queue()
             reset_and_advance(before_next)
         end
 
-        local over_source = common.same_path(settings.input_file, settings.output_file)
+        local over_source = paths.same_path(settings.input_file, settings.output_file)
 
         local function keep_temp(reason)
             notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
@@ -414,7 +417,7 @@ end
 
 function M.show_exists(input_file, output_file, on_rename, on_overwrite, on_cancel)
     local _, name = utils.split_path(output_file)
-    local title   = common.same_path(input_file, output_file) and lang.t("render_exists_source") or nil
+    local title   = paths.same_path(input_file, output_file) and lang.t("render_exists_source") or nil
     local lines   = state.trash_path and { lang.t("render_overwrite_trash") } or {}
     ui_choice.show_exists(name, on_rename, on_overwrite, on_cancel, title, lines)
 end
@@ -429,7 +432,7 @@ local function verify_and_queue(job, opts)
     M.show_exists(job.settings.input_file, file_path, function()
         if opts.rename then
             opts.rename(function()
-                queue.set_output(job, common.resolve_absolute_path(state.custom_output_name, state.opts, tracks.container()))
+                queue.set_output(job, paths.resolve_absolute_path(state.custom_output_name, state.opts, tracks.container()))
                 verify_and_queue(job, opts)
             end)
         end
@@ -451,14 +454,14 @@ function M.start(settings, opts)
         return done()
     end
     if overwritten(input_file) then return done() end
-    local seek_in = settings.lossless_cut and common.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
+    local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
     if settings.mark_out <= seek_in then
-        local msg = lang.t("render_invalid_marks", { mark_in = common.format_time(seek_in), mark_out = common.format_time(settings.mark_out) })
+        local msg = lang.t("render_invalid_marks", { mark_in = fmt.format_time(seek_in), mark_out = fmt.format_time(settings.mark_out) })
         notify.show(msg, true, "warn")
         return done()
     end
 
-    common.ensure_dir((utils.split_path(settings.output_file)))
+    platform.ensure_dir((utils.split_path(settings.output_file)))
 
     local job, err = queue.build_job(settings)
     if not job then

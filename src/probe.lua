@@ -1,0 +1,206 @@
+local mp    = require 'mp'
+local utils = require 'mp.utils'
+
+local M = {}
+
+local keyframe_cache     = {}
+local keyframe_pending   = {}
+local keyframe_listeners = {}
+local keyframe_window    = 60
+local interval_cache     = {}
+local interval_pending   = {}
+local interval_query     = {"-select_streams", "v:0", "-read_intervals", "%+60", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
+
+function M.ffprobe_get(file, args)
+    local cmd = {"ffprobe", "-v", "error"}
+    for _, v in ipairs(args) do table.insert(cmd, v) end
+    table.insert(cmd, file)
+    local res = utils.subprocess({args = cmd, cancellable = false})
+    if res.status == 0 and res.stdout then
+        local clean = res.stdout:gsub("[\r\n]+$", "")
+        if clean ~= "" then return clean end
+    end
+    return nil
+end
+
+function M.ffprobe_get_json(file, args)
+    local raw = M.ffprobe_get(file, args)
+    if not raw then return nil end
+    return utils.parse_json(raw)
+end
+
+function M.get_creation_time(file)
+    local creation_time = M.ffprobe_get(file, {"-show_entries", "format_tags=creation_time", "-of", "csv=p=0"})
+    if not creation_time then
+        local info = utils.file_info(file)
+        if info and info.mtime then creation_time = os.date("%Y-%m-%dT%H:%M:%S", info.mtime) end
+    end
+    return creation_time
+end
+
+local function keyframe_query(t, window)
+    local from = string.format("%.3f%%%.3f", math.max(0, t - window), t + 0.1)
+    return {"-select_streams", "v:0", "-read_intervals", from, "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
+end
+
+local function last_keyframe(raw, t)
+    local best = nil
+    for line in (raw or ""):gmatch("[^\r\n]+") do
+        local pts, flags = line:match("^(.-),(.*)$")
+        local k          = tonumber(pts)
+        if k and flags:find("K", 1, true) and k <= t + 0.0005 and (not best or k > best) then best = k end
+    end
+    return best
+end
+
+local function keyframe_marks(file)
+    local info = utils.file_info(file)
+    if not info then return nil end
+    local cached = keyframe_cache[file]
+    if not cached or cached.mtime ~= info.mtime or cached.size ~= info.size then
+        cached               = { mtime = info.mtime, size = info.size, marks = {} }
+        keyframe_cache[file] = cached
+    end
+    return cached.marks
+end
+
+local function parse_interval(raw)
+    local last, interval
+    for line in (raw or ""):gmatch("[^\r\n]+") do
+        local pts, flags = line:match("^(.-),(.*)$")
+        local t = tonumber(pts)
+        if t and flags:find("K", 1, true) then
+            if last and t > last then interval = math.max(interval or 0, t - last) end
+            if not last or t > last then last = t end
+        end
+    end
+    return interval
+end
+
+local function cached_interval(file, info)
+    local cached = interval_cache[file]
+    if cached and cached.mtime == info.mtime and cached.size == info.size then return cached end
+    return nil
+end
+
+function M.get_keyframe_interval(file)
+    local info = utils.file_info(file)
+    if not info then return nil end
+
+    local cached = cached_interval(file, info)
+    if cached then return cached.interval end
+
+    local interval = parse_interval(M.ffprobe_get(file, interval_query))
+    interval_cache[file] = { interval = interval, mtime = info.mtime, size = info.size }
+    return interval
+end
+
+function M.peek_keyframe_interval(file)
+    local info   = utils.file_info(file)
+    local cached = info and cached_interval(file, info)
+    if not cached then return nil, false end
+    return cached.interval, true
+end
+
+function M.probe_keyframe_interval(file, on_done)
+    local info = utils.file_info(file)
+    if not info or cached_interval(file, info) or interval_pending[file] then return end
+    interval_pending[file] = true
+
+    local cmd = {"ffprobe", "-v", "error"}
+    for _, v in ipairs(interval_query) do table.insert(cmd, v) end
+    table.insert(cmd, file)
+    mp.command_native_async({
+        name           = "subprocess",
+        args           = cmd,
+        playback_only  = false,
+        capture_stdout = true
+    }, function(_, result)
+        interval_pending[file] = nil
+        local raw = result and result.status == 0 and result.stdout or nil
+        interval_cache[file] = { interval = parse_interval(raw), mtime = info.mtime, size = info.size }
+        if on_done then on_done() end
+    end)
+end
+
+function M.nearest_keyframe_at_or_before(file, t)
+    local marks = keyframe_marks(file)
+    if not marks then return nil end
+    local key = string.format("%.3f", t)
+    if marks[key] ~= nil then return marks[key] or nil end
+
+    local window = keyframe_window
+    local found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window)), t)
+    while not found and t - window > 0 do
+        window = window * 4
+        found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window)), t)
+    end
+    marks[key] = found or false
+    return found
+end
+
+function M.keyframe_dts(file, t)
+    local marks = keyframe_marks(file)
+    local key   = string.format("dts%.3f", t)
+    if marks and marks[key] ~= nil then return marks[key] or nil end
+    local from  = string.format("%.3f%%+#64", math.max(0, t - 0.001))
+    local raw   = M.ffprobe_get(file, {"-select_streams", "v:0", "-read_intervals", from, "-show_entries", "packet=pts_time,dts_time,flags", "-of", "csv=p=0"})
+    local found = nil
+    for line in (raw or ""):gmatch("[^\r\n]+") do
+        local pts, dts, flags = line:match("^(.-),(.-),(.*)$")
+        if not found and flags and flags:find("K", 1, true) and tonumber(pts) and math.abs(tonumber(pts) - t) < 0.0005 then
+            found = tonumber(dts)
+        end
+    end
+    if marks then marks[key] = found or false end
+    return found
+end
+
+function M.listen_keyframes(name, fn)
+    keyframe_listeners[name] = fn
+end
+
+function M.probe_keyframe_before(file, t)
+    local marks = keyframe_marks(file)
+    if not marks then return nil, false end
+    local key = string.format("%.3f", t)
+    if marks[key] ~= nil then return marks[key] or nil, false end
+
+    local pending = file .. "|" .. key
+    if keyframe_pending[pending] then return nil, true end
+    keyframe_pending[pending] = true
+
+    local function attempt(window)
+        local cmd = {"ffprobe", "-v", "error"}
+        for _, v in ipairs(keyframe_query(t, window)) do table.insert(cmd, v) end
+        table.insert(cmd, file)
+        mp.command_native_async({
+            name           = "subprocess",
+            args           = cmd,
+            playback_only  = false,
+            capture_stdout = true
+        }, function(_, result)
+            local found = last_keyframe(result and result.status == 0 and result.stdout or nil, t)
+            if not found and t - window > 0 then return attempt(window * 4) end
+            keyframe_pending[pending] = nil
+            marks[key]                = found or false
+            for _, fn in pairs(keyframe_listeners) do fn() end
+        end)
+    end
+    attempt(keyframe_window)
+    return nil, true
+end
+
+function M.resolve_mark_in(mark, lossless, file)
+    if not lossless then return mark end
+    if not file then return mark end
+    return M.nearest_keyframe_at_or_before(file, mark) or mark
+end
+
+function M.peek_mark_in(mark, lossless, file)
+    if not lossless or not file then return mark, false end
+    local found, pending = M.probe_keyframe_before(file, mark)
+    return found or mark, pending
+end
+
+return M

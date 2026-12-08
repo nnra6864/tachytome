@@ -1,8 +1,8 @@
-local mp     = require 'mp'
-local common = require 'src.common'
-local state  = require 'src.state'
-local theme  = require 'src.theme'
-local lang   = require 'src.lang'
+local mp    = require 'mp'
+local fmt   = require 'src.fmt'
+local state = require 'src.state'
+local theme = require 'src.theme'
+local lang  = require 'src.lang'
 
 local M = {}
 
@@ -163,16 +163,16 @@ function M.rows(rows)
     local max_key_len   = 0
     local max_label_len = 0
     for _, row in ipairs(rows) do
-        max_key_len = math.max(max_key_len, common.text_len(row.keys))
-        if row.value then max_label_len = math.max(max_label_len, common.text_len(row.label)) end
+        max_key_len = math.max(max_key_len, fmt.text_len(row.keys))
+        if row.value then max_label_len = math.max(max_label_len, fmt.text_len(row.label)) end
     end
 
     local text = ""
     for _, row in ipairs(rows) do
-        local key_pad = string.rep("\\h", max_key_len - common.text_len(row.keys))
+        local key_pad = string.rep("\\h", max_key_len - fmt.text_len(row.keys))
         local line    = string.format("%s%s -> %s", key_pad, theme.escape(row.keys), theme.escape(row.label))
         if row.value then
-            local val_pad = string.rep("\\h", max_label_len - common.text_len(row.label) + 1)
+            local val_pad = string.rep("\\h", max_label_len - fmt.text_len(row.label) + 1)
             line = string.format("%s%s> %s%s%s", line, val_pad, theme.c("value_color"), theme.escape(row.value), theme.reset())
         end
         text = text .. "\\N" .. line

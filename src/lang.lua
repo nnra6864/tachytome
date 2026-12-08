@@ -1,7 +1,7 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
-local state  = require 'src.state'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local platform = require 'src.platform'
+local state    = require 'src.state'
 
 local M = {
     code = "en"
@@ -60,10 +60,10 @@ local function env_locale()
 end
 
 local function detect_args()
-    local platform = common.get_platform()
-    if platform == "windows" then
+    local os_name = platform.name
+    if os_name == "windows" then
         return {"powershell", "-NoProfile", "-NonInteractive", "-Command", "(Get-UICulture).Name"}
-    elseif platform == "macos" then
+    elseif os_name == "macos" then
         return {"defaults", "read", "-g", "AppleLanguages"}
     end
     return nil
@@ -76,7 +76,7 @@ end
 
 local function detect()
     local token = generation
-    local env   = common.get_platform() ~= "windows" and env_locale()
+    local env   = platform.name ~= "windows" and env_locale()
     if env then return apply(match(env) or "en") end
 
     apply("en")

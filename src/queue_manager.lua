@@ -1,6 +1,7 @@
 local mp          = require 'mp'
 local utils       = require 'mp.utils'
-local common      = require 'src.common'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
 local queue       = require 'src.queue'
 local render      = require 'src.render'
 local state       = require 'src.state'
@@ -170,12 +171,12 @@ function M.show(on_close)
 
         local function apply_change_path(input, new_output)
             local target_dir, fname = utils.split_path(new_output)
-            common.ensure_dir(target_dir)
+            platform.ensure_dir(target_dir)
             queue.set_output(q_job, new_output)
             notify.show(lang.t("value_set", { label = lang.t("menu_path"), value = fname }), true)
 
-            common.add_to_history(state.path_history, input)
-            common.save_history(state.path_history)
+            paths.add_to_history(state.path_history, input)
+            paths.save_history(state.path_history)
             queue.save()
         end
 
@@ -185,13 +186,13 @@ function M.show(on_close)
 
         local function resolve(input)
             local ext = ext_of(current_output)
-            return common.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil)
+            return paths.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil)
         end
 
         local function read_later(path)
             local after = q_job == queue.active
             for _, j in ipairs(queue.jobs) do
-                if after and common.same_path(j.settings.input_file, path) then return true end
+                if after and paths.same_path(j.settings.input_file, path) then return true end
                 if j == q_job then after = true end
             end
             return false
@@ -235,7 +236,7 @@ function M.show(on_close)
         local function prompt_change_path()
             ui_input.show({
                 title       = lang.t("menu_path"),
-                text        = common.display_path(current_output, q_job.settings.input_file),
+                text        = paths.display_path(current_output, q_job.settings.input_file),
                 history     = state.path_history,
                 allow_space = true,
                 preview     = resolve,
@@ -309,7 +310,7 @@ function M.show(on_close)
             end
 
             local lines = {}
-            if not job.is_failed and trash.pending(input) and trash.users(input) == 1 then lines[1] = lang.t("queue_trashes", { path = common.display_path(input) }) end
+            if not job.is_failed and trash.pending(input) and trash.users(input) == 1 then lines[1] = lang.t("queue_trashes", { path = paths.display_path(input) }) end
             if not job.is_active and #lines == 0 then
                 remove()
                 jobs = rebuild_jobs()

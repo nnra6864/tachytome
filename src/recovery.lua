@@ -1,6 +1,6 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
 local process    = require 'src.process'
 local queue      = require 'src.queue'
 local state      = require 'src.state'
@@ -11,7 +11,7 @@ local lang       = require 'src.lang'
 
 local M = {}
 
-local can_suspend = common.get_platform() ~= "windows"
+local can_suspend = platform.name ~= "windows"
 
 local orphan_checked_dirs   = {}
 local dismissed_temps       = {}

@@ -1,5 +1,5 @@
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local probe      = require 'src.probe'
 local encoders   = require 'src.encoders'
 local effects    = require 'src.effects'
 local resolution = require 'src.resolution'
@@ -46,7 +46,7 @@ local function display_size(s)
 end
 
 local function get_media_info(input_file)
-    local probe_data = common.ffprobe_get_json(input_file, {
+    local probe_data = probe.ffprobe_get_json(input_file, {
         "-show_streams", "-print_format", "json"
     })
 
@@ -510,7 +510,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
     local duration = opts.mark_out - opts.mark_in
     local out_fps  = nil
     local accurate = opts.accurate_cut or opts.lossless_cut
-    local keyframe = accurate and common.nearest_keyframe_at_or_before(input_file, opts.mark_in) or nil
+    local keyframe = accurate and probe.nearest_keyframe_at_or_before(input_file, opts.mark_in) or nil
     local coarse   = accurate and seek_point(keyframe, opts.mark_in) or 0
 
     local vf_effects = {}
@@ -552,10 +552,10 @@ function M.build_args(opts, input_file, output_file, creation_time)
     local cut_at  = seek_in
     if lossless then
         seek_in    = keyframe or opts.mark_in
-        local prev = keyframe and seek_in > 0 and common.nearest_keyframe_at_or_before(input_file, seek_in - 0.001) or nil
+        local prev = keyframe and seek_in > 0 and probe.nearest_keyframe_at_or_before(input_file, seek_in - 0.001) or nil
         coarse     = seek_point(prev, seek_in)
         cut_at     = nil
-        if prev then cut_at = math.min(seek_in, math.floor((common.keyframe_dts(input_file, seek_in) or seek_in) * 1000) / 1000) end
+        if prev then cut_at = math.min(seek_in, math.floor((probe.keyframe_dts(input_file, seek_in) or seek_in) * 1000) / 1000) end
         if not keyframe then cut_at = seek_in end
     end
 

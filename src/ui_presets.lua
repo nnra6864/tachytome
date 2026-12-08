@@ -1,5 +1,5 @@
 local mp           = require 'mp'
-local common       = require 'src.common'
+local fmt          = require 'src.fmt'
 local file_lines   = require 'src.file_lines'
 local preset_files = require 'src.preset_files'
 local list_search  = require 'src.list_search'
@@ -56,7 +56,7 @@ function M.show(opts)
                 rows[#rows + 1] = { kind = "header", file = file }
             end
             rows[#rows + 1] = { kind = "preset", preset = p }
-            width           = math.max(width, common.text_len(label(p)))
+            width           = math.max(width, fmt.text_len(label(p)))
         end
         if cursor > #rows then cursor = #rows end
         if rows[cursor] and rows[cursor].kind == "header" then
@@ -99,7 +99,7 @@ function M.show(opts)
     local function draw()
         local vis    = visible()
         local nav    = navigable(vis)
-        local toggle = math.max(common.text_len(state.opts.on_text), common.text_len(state.opts.off_text))
+        local toggle = math.max(fmt.text_len(state.opts.on_text), fmt.text_len(state.opts.off_text))
         if #nav > 0 and ui.position(nav, cursor) == 0 then cursor = nav[1] end
         local body = ui.list(#vis, ui.position(vis, cursor), function(k)
             local row = rows[vis[k]]
@@ -109,9 +109,9 @@ function M.show(opts)
             local p      = row.preset
             local name   = label(p)
             local text   = p.disabled and state.opts.off_text or state.opts.on_text
-            local value  = string.format("%s%s%s", theme.c(p.disabled and "off_color" or "on_color"), text, string.rep("\\h", toggle - common.text_len(text)))
+            local value  = string.format("%s%s%s", theme.c(p.disabled and "off_color" or "on_color"), text, string.rep("\\h", toggle - fmt.text_len(text)))
             local detail = kind.detail and string.format("\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(kind.detail(p))) or ""
-            local pad    = string.rep("\\h", width - common.text_len(name))
+            local pad    = string.rep("\\h", width - fmt.text_len(name))
             return string.format("%s%s%s\\h\\h%s%s", ui.number_prefix(ui.position(nav, vis[k])), theme.escape(name), pad, value, detail)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.filtering() and search.empty() or ui.dim(lang.t("presets_none")) end

@@ -1,6 +1,7 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
-local common       = require 'src.common'
+local platform     = require 'src.platform'
+local paths        = require 'src.paths'
 local file_lines   = require 'src.file_lines'
 local state        = require 'src.state'
 local notify       = require 'src.notify'
@@ -15,7 +16,7 @@ local M = {}
 M.modes   = { "fit", "cover", "stretch", "crop" }
 M.scalers = { "lanczos", "spline", "bicubic", "area", "bilinear", "neighbor", "fast_bilinear", "bicublin", "gauss", "sinc" }
 
-local history_path = utils.join_path(common.get_state_dir(), "resolution_history.json")
+local history_path = utils.join_path(platform.get_state_dir(), "resolution_history.json")
 
 local function set_of(list)
     local set = {}
@@ -457,7 +458,7 @@ if type(M.history) ~= "table" then M.history = {} end
 
 function M.remember(text)
     if text == "" then return end
-    common.add_to_history(M.history, text)
+    paths.add_to_history(M.history, text)
     file_lines.write_json(history_path, M.history)
 end
 

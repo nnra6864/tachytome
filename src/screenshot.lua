@@ -1,14 +1,16 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
-local conf   = require 'src.conf'
-local state  = require 'src.state'
-local notify = require 'src.notify'
-local lang   = require 'src.lang'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local platform = require 'src.platform'
+local paths    = require 'src.paths'
+local fmt      = require 'src.fmt'
+local conf     = require 'src.conf'
+local state    = require 'src.state'
+local notify   = require 'src.notify'
+local lang     = require 'src.lang'
 
 local M = {}
 
-local platform   = common.get_platform()
+local os_name    = platform.name
 local temp_count = 0
 local active     = 0
 local originals  = {}
@@ -79,14 +81,14 @@ local function restore_options()
 end
 
 local function native(format)
-    return platform == "linux" or mac_classes[format] ~= nil
+    return os_name == "linux" or mac_classes[format] ~= nil
 end
 
 local function copy_args(path, format)
-    if platform == "windows" then
+    if os_name == "windows" then
         local ps_cmd = string.format("Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile('%s'); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()", (path:gsub("'", "''")))
         return {"powershell", "-NoProfile", "-STA", "-Command", ps_cmd}
-    elseif platform == "macos" then
+    elseif os_name == "macos" then
         return {"osascript", "-e", "on run argv", "-e", "set the clipboard to (read (POSIX file (item 1 of argv)) as " .. mac_classes[format] .. ")", "-e", "end run", path}
     end
     return {"sh", "-c", linux_copy, "sh", path, mimes[format]}
@@ -96,7 +98,7 @@ local function file_name(time)
     local replacement = state.opts.space_replacement
     if replacement:find("%s") then replacement = "_" end
     local name  = mp.get_property("filename/no-ext") or "screenshot"
-    local stamp = common.format_time(time):gsub(":", "-")
+    local stamp = fmt.format_time(time):gsub(":", "-")
     name = name:gsub("[\\/:*?\"'`<>|()%[%]{}$&;!#~]", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", (replacement:gsub("%%", "%%%%")))
     if name == "" then name = "screenshot" end
     return name .. (replacement ~= "" and replacement or "_") .. stamp
@@ -106,10 +108,10 @@ local function save_path(time, format)
     local dir  = state.opts.screenshot_dir
     local ext  = "." .. format
     if dir ~= "" and not dir:match("[/\\]$") then dir = dir .. "/" end
-    local base = common.resolve_absolute_path(dir .. file_name(time), state.opts, ext):sub(1, -#ext - 1)
+    local base = paths.resolve_absolute_path(dir .. file_name(time), state.opts, ext):sub(1, -#ext - 1)
     local path = base .. ext
     local n    = 1
-    while common.file_exists(path) do
+    while platform.file_exists(path) do
         n    = n + 1
         path = base .. "_" .. n .. ext
     end
@@ -133,7 +135,7 @@ local function get_format()
 end
 
 local function copy(path, saved, format)
-    local shown = saved and common.display_path(path, mp.get_property("path")) or nil
+    local shown = saved and paths.display_path(path, mp.get_property("path")) or nil
 
     local function send(clip, clip_format)
         mp.command_native_async({
@@ -149,7 +151,7 @@ local function copy(path, saved, format)
                 notify.show(lang.t(saved and "screenshot_saved" or "screenshot_copied", { path = shown }), true)
                 return
             end
-            local key = (result and result.status == 127 and platform == "linux") and "screenshot_no_tool" or "screenshot_copy_failed"
+            local key = (result and result.status == 127 and os_name == "linux") and "screenshot_no_tool" or "screenshot_copy_failed"
             notify.show(lang.t(key .. (saved and "_saved" or ""), { path = shown }), true, "warn")
             if result and result.stderr and result.stderr ~= "" then print(result.stderr) end
             if error then print(error) end
@@ -179,7 +181,7 @@ function M.take()
     local format = get_format()
     local saved  = state.opts.screenshot_save
     local path = saved and save_path(mp.get_property_number("time-pos", 0), format) or temp_path(format)
-    if saved then common.ensure_dir((utils.split_path(path))) end
+    if saved then platform.ensure_dir((utils.split_path(path))) end
     apply_options()
     mp.command_native_async({
         name     = "screenshot-to-file",

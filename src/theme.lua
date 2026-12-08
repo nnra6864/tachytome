@@ -1,5 +1,5 @@
-local common = require 'src.common'
-local state  = require 'src.state'
+local platform = require 'src.platform'
+local state    = require 'src.state'
 
 local M = {}
 
@@ -92,7 +92,7 @@ local platform_fonts = { windows = "Consolas", macos = "Menlo" }
 
 local function font()
     if state.opts.font ~= "" then return state.opts.font end
-    return platform_fonts[common.get_platform()] or "monospace"
+    return platform_fonts[platform.name] or "monospace"
 end
 
 function M.f(small)

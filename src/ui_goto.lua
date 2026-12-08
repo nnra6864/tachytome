@@ -1,5 +1,6 @@
 local mp     = require 'mp'
-local common = require 'src.common'
+local probe  = require 'src.probe'
+local fmt    = require 'src.fmt'
 local notify = require 'src.notify'
 local state  = require 'src.state'
 local theme  = require 'src.theme'
@@ -116,7 +117,7 @@ function M.parse_input(str)
     local base  = nil
     local first = str:sub(1, 1)
     if first == "[" then
-        base = common.resolve_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
+        base = probe.resolve_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
         str  = str:sub(2)
     elseif first == "]" then
         base = state.mark_out
@@ -190,7 +191,7 @@ local function apply_input(t)
             state.mark_out = seconds
         end
         local label = lang.t(current_place == 0 and "menu_mark_in" or "menu_mark_out")
-        notify.show(lang.t("value_set", { label = label, value = common.format_time(seconds) }))
+        notify.show(lang.t("value_set", { label = label, value = fmt.format_time(seconds) }))
         M.check_marks()
         return
     end
@@ -227,7 +228,7 @@ end
 
 function M.check_marks()
     if state.mark_in < state.mark_out then return end
-    notify.show(lang.t("render_invalid_marks", { mark_in = common.format_time(state.mark_in), mark_out = common.format_time(state.mark_out) }), true, "warn")
+    notify.show(lang.t("render_invalid_marks", { mark_in = fmt.format_time(state.mark_in), mark_out = fmt.format_time(state.mark_out) }), true, "warn")
 end
 
 local function run_option(opt)

@@ -1,10 +1,10 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local common = require 'src.common'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local platform = require 'src.platform'
 
 local M = {}
 
-local platform = common.get_platform()
+local os_name = platform.name
 
 function M.signal_pid(pid, sig)
     mp.command_native_async({
@@ -18,18 +18,18 @@ end
 
 function M.process_comm(pid)
     if not pid then return nil end
-    if platform == "linux" then
+    if os_name == "linux" then
         local f = io.open(string.format("/proc/%d/comm", pid), "r")
         if not f then return nil end
         local comm = f:read("*l")
         f:close()
         return comm
-    elseif platform == "macos" then
+    elseif os_name == "macos" then
         local res = utils.subprocess({args = {"ps", "-p", tostring(pid), "-o", "comm="}, cancellable = false})
         if res.status == 0 and res.stdout and res.stdout ~= "" then
             return res.stdout:gsub("[\r\n]+$", "")
         end
-    elseif platform == "windows" then
+    elseif os_name == "windows" then
         local res = utils.subprocess({args = {"tasklist", "/FI", "PID eq " .. tostring(pid), "/FO", "CSV", "/NH"}, cancellable = false})
         if res.status == 0 and res.stdout and res.stdout ~= "" and not res.stdout:find("INFO:") then
             return res.stdout:match("^\"([^\"]+)\"")
@@ -45,7 +45,7 @@ end
 
 function M.process_args(pid)
     if not pid then return nil end
-    if platform == "linux" then
+    if os_name == "linux" then
         local f = io.open(string.format("/proc/%d/cmdline", pid), "r")
         if not f then return nil end
         local data = f:read("*all")
@@ -53,7 +53,7 @@ function M.process_args(pid)
         if not data or data == "" then return nil end
         return data
     end
-    if platform == "macos" then
+    if os_name == "macos" then
         local res = utils.subprocess({args = {"ps", "-p", tostring(pid), "-o", "command="}, cancellable = false})
         if res.status == 0 and res.stdout and res.stdout ~= "" then
             return res.stdout:gsub("[\r\n]+$", "")

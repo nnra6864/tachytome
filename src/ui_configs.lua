@@ -1,5 +1,6 @@
 local mp          = require 'mp'
-local common      = require 'src.common'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
 local conf        = require 'src.conf'
 local file_lines  = require 'src.file_lines'
 local options     = require 'src.options'
@@ -197,7 +198,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             hints[#hints + 1] = { "/", "search" }
             hints[#hints + 1] = { "Esc", "close" }
             hints = search.hints(hints)
-            ov.data = search.title(lang.t("menu_config_manager")) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = common.display_path(common.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints)
+            ov.data = search.title(lang.t("menu_config_manager")) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints)
             ov:update()
         end
 
@@ -275,7 +276,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             local lines = row.exists and options_of(row.name) or {}
             if row.exists and #lines == 0 then lines[1] = lang.t("configs_sets_none") end
             teardown()
-            ui_confirm.show(lang.t("configs_delete", { name = row.name }), common.display_path(conf.config_path(row.name)), function()
+            ui_confirm.show(lang.t("configs_delete", { name = row.name }), paths.display_path(conf.config_path(row.name)), function()
                 if row.exists and not conf.delete_config(row.name) then
                     notify.show(lang.t("configs_write_failed", { name = row.name }), true, "error")
                     return open(cursor)

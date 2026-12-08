@@ -1,6 +1,6 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
 local conf       = require 'src.conf'
 local version    = require 'src.version'
@@ -17,7 +17,7 @@ local steps = {
     require 'src.migrations.3_0_0'
 }
 
-local version_path = utils.join_path(common.get_state_dir(), "version")
+local version_path = utils.join_path(platform.get_state_dir(), "version")
 
 local function read_version()
     local f = io.open(version_path, "r")

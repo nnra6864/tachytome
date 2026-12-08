@@ -1,6 +1,6 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
 local notify     = require 'src.notify'
 local lang       = require 'src.lang'
@@ -22,12 +22,12 @@ end
 
 function M.path(file, ext)
     if file == M.builtin then return M.builtin_path(ext) end
-    return utils.join_path(common.get_conf_dir(), file .. "." .. ext)
+    return utils.join_path(platform.get_conf_dir(), file .. "." .. ext)
 end
 
 function M.list(ext)
     local files = {}
-    for _, name in ipairs(utils.readdir(common.get_conf_dir(), "files") or {}) do
+    for _, name in ipairs(utils.readdir(platform.get_conf_dir(), "files") or {}) do
         local file = name:match("^(.+)%." .. ext .. "$")
         if file and file ~= M.builtin then files[#files + 1] = file end
     end
@@ -94,7 +94,7 @@ function M.set_state(p, ext, on)
         if #lines == 0 then
             os.remove(path)
         else
-            common.ensure_dir(common.get_conf_dir())
+            platform.ensure_dir(platform.get_conf_dir())
             if not file_lines.write(path, lines, eol) then return false, file .. "." .. ext end
         end
     end

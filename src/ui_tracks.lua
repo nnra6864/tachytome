@@ -1,5 +1,5 @@
 local mp             = require 'mp'
-local common         = require 'src.common'
+local fmt            = require 'src.fmt'
 local tracks         = require 'src.tracks'
 local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
@@ -65,7 +65,7 @@ local function toggle(val)
 end
 
 local function pad(text, width)
-    return theme.escape(text) .. string.rep("\\h", width - common.text_len(text))
+    return theme.escape(text) .. string.rep("\\h", width - fmt.text_len(text))
 end
 
 local function labels(present)
@@ -225,11 +225,11 @@ function M.show(on_close, tips)
         local widths   = { track = 0, layer = 0, out = 0 }
         for _, row in ipairs(list) do
             if row.kind == "track" then
-                widths.track = math.max(widths.track, common.text_len(track_label(row.row.entry, row.row.track)))
+                widths.track = math.max(widths.track, fmt.text_len(track_label(row.row.entry, row.row.track)))
             elseif row.kind == "layer" then
-                widths.layer = math.max(widths.layer, common.text_len(tracks.layer_text(chain.layers[row.index])))
+                widths.layer = math.max(widths.layer, fmt.text_len(tracks.layer_text(chain.layers[row.index])))
             elseif row.kind == "out" then
-                widths.out = math.max(widths.out, common.text_len(track_label(row.entry, row.track)))
+                widths.out = math.max(widths.out, fmt.text_len(track_label(row.entry, row.track)))
             end
         end
 
@@ -548,7 +548,7 @@ function M.show(on_close, tips)
         local width  = 0
         for i, p in ipairs(list) do
             items[i] = p.label
-            width    = math.max(width, common.text_len(p.chain))
+            width    = math.max(width, fmt.text_len(p.chain))
         end
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_presets"))
 
@@ -670,8 +670,8 @@ function M.show(on_close, tips)
         local function draw_picker()
             local extra = groups()
             local width = 0
-            for _, e in ipairs(present) do width = math.max(width, common.text_len(track_label(e, audio[e.n]))) end
-            for _, g in ipairs(extra) do width = math.max(width, common.text_len(lang.t("tracks_" .. g))) end
+            for _, e in ipairs(present) do width = math.max(width, fmt.text_len(track_label(e, audio[e.n]))) end
+            for _, g in ipairs(extra) do width = math.max(width, fmt.text_len(lang.t("tracks_" .. g))) end
             local body = ui.list(#present + #extra, pcursor, function(k)
                 local e = present[k]
                 if not e then
@@ -809,7 +809,7 @@ function M.show(on_close, tips)
         local function draw_move()
             local out   = output()
             local width = 0
-            for _, e in ipairs(out) do width = math.max(width, common.text_len(track_label(e, audio[e.n]))) end
+            for _, e in ipairs(out) do width = math.max(width, fmt.text_len(track_label(e, audio[e.n]))) end
             local body = ui.list(#out, mcursor, function(k)
                 local e    = out[k]
                 local from = tracks.position(input, e)

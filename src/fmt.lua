@@ -1,0 +1,32 @@
+local M = {}
+
+function M.text_len(s)
+    return select(2, s:gsub("[^\128-\191]", ""))
+end
+
+function M.format_bytes(bytes)
+    if not bytes or bytes == 0 then return "0B" end
+    if bytes < 0 then return "-" .. M.format_bytes(-bytes) end
+    if bytes < 1024 then return bytes .. "B" end
+    if bytes < 1048576 then return string.format("%.2fKB", bytes / 1024) end
+    if bytes < 1073741824 then return string.format("%.2fMB", bytes / 1048576) end
+    return string.format("%.2fGB", bytes / 1073741824)
+end
+
+function M.format_time(seconds)
+    local ms = math.floor(seconds * 1000 + 0.5)
+    local h  = math.floor(ms / 3600000)
+    local m  = math.floor((ms % 3600000) / 60000)
+    local s  = (ms % 60000) / 1000
+    return string.format("%02d:%02d:%06.3f", h, m, s)
+end
+
+function M.format_duration(seconds)
+    seconds = seconds or 0
+    local h = math.floor(seconds / 3600)
+    local m = math.floor((seconds % 3600) / 60)
+    local s = math.floor(seconds % 60)
+    return string.format("%02d:%02d:%02d", h, m, s)
+end
+
+return M

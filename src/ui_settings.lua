@@ -1,5 +1,5 @@
 local mp          = require 'mp'
-local common      = require 'src.common'
+local paths       = require 'src.paths'
 local conf        = require 'src.conf'
 local effects     = require 'src.effects'
 local resolution  = require 'src.resolution'
@@ -187,7 +187,7 @@ function M.show(name, enabled, pickers, on_close)
             after()
         end
         if enabled then return keep() end
-        ui_choice.show(lang.t("settings_enable", { name = name }), common.display_path(conf.main_path()), {
+        ui_choice.show(lang.t("settings_enable", { name = name }), paths.display_path(conf.main_path()), {
             { key = "1", alt = "ENTER", label = lang.t("choice_yes") },
             { key = "2", label = lang.t("choice_no") }
         }, 2, function(idx)

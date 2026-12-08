@@ -1,5 +1,5 @@
 local mp          = require 'mp'
-local common      = require 'src.common'
+local fmt         = require 'src.fmt'
 local state       = require 'src.state'
 local theme       = require 'src.theme'
 local list_search = require 'src.list_search'
@@ -37,7 +37,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     end
 
     if opts.detail then
-        for _, label in ipairs(labels) do width = math.max(width, common.text_len(label)) end
+        for _, label in ipairs(labels) do width = math.max(width, fmt.text_len(label)) end
     end
 
     for i, item in ipairs(items) do
@@ -79,7 +79,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
             local marker = items[i] == current_val and string.format(" %s%s", theme.c("on_color"), state.opts.on_text) or ""
             local detail = ""
             if opts.detail then
-                local pad = string.rep("\\h", width - common.text_len(labels[i]))
+                local pad = string.rep("\\h", width - fmt.text_len(labels[i]))
                 detail    = string.format("%s\\h\\h%s%s%s", pad, theme.c("dim_text_color"), opts.detail(i), theme.c("text_color"))
             end
             return ui.number_prefix(k) .. theme.escape(labels[i]) .. detail .. marker

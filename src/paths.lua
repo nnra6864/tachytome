@@ -1,0 +1,153 @@
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local file_lines = require 'src.file_lines'
+local platform   = require 'src.platform'
+local fmt        = require 'src.fmt'
+
+local M = {}
+
+M.containers = { "mkv", "mp4", "webm", "mov", "m4v", "avi", "ts", "flv", "wmv", "mka", "opus", "ogg", "oga", "m4a", "mp3", "aac", "flac", "wav" }
+
+local known_exts = {}
+for _, ext in ipairs(M.containers) do known_exts[ext] = true end
+
+local function replace_spaces(name, replacement)
+    return (name:gsub(" ", (replacement:gsub("%%", "%%%%"))))
+end
+
+local function dir_key(dir)
+    if not dir:match("^[/\\]") and not dir:match("^%a:[/\\]") then dir = utils.join_path(utils.getcwd() or "", dir) end
+    return (dir:gsub("[/\\]+", "/"):gsub("/%./", "/"):gsub("/%.$", ""):gsub("/$", ""))
+end
+
+local function resolve_absolute_path_base(custom, opts, input_path, container)
+    if not input_path or input_path == "" then return "" end
+
+    local input_dir   = utils.split_path(input_path)
+    local input_name  = input_path:match("([^/\\]+)$") or ""
+    local base_name   = input_name:match("^(.*)%.[^%.]+$") or input_name
+    local default_ext = container or (opts.container ~= "" and opts.container or (input_name:match("^.+(%..+)$") or ".mkv"))
+    if default_ext:sub(1,1) ~= "." then default_ext = "." .. default_ext end
+
+    local base_output_dir = (opts.output_dir == "") and input_dir or platform.expand_path(opts.output_dir)
+    if not base_output_dir:match("[/\\]$") then base_output_dir = base_output_dir .. "/" end
+
+    local function suffix(dir)
+        return dir_key(dir) == dir_key(input_dir) and opts.suffix or ""
+    end
+
+    if not custom or custom == "" then
+        return utils.join_path(base_output_dir, replace_spaces(base_name .. suffix(base_output_dir), opts.space_replacement) .. default_ext)
+    end
+
+    local custom_mod = custom
+    local explicit_relative = false
+
+    if custom_mod:match("^%./") or custom_mod:match("^%.\\") then
+        custom_mod        = input_dir .. custom_mod:sub(3)
+        explicit_relative = true
+    end
+
+    local target_dir, target_name
+    if custom_mod:match("[/\\]") then
+        target_dir, target_name = custom_mod:match("^(.*[/\\])([^/\\]*)$")
+    else
+        target_dir = ""
+        target_name = custom_mod
+    end
+
+    local function is_absolute(p) return p:match("^/") or p:match("^%a:[/\\]") or p:match("^~") end
+
+    if target_dir == "" then
+        target_dir = base_output_dir
+    elseif not is_absolute(target_dir) and not explicit_relative then
+        target_dir = base_output_dir .. target_dir
+    end
+
+    target_dir = platform.expand_path(target_dir)
+    if not target_dir:match("[/\\]$") then target_dir = target_dir .. "/" end
+
+    if target_name == "" then
+        target_name = base_name .. suffix(target_dir) .. default_ext
+    else
+        local user_ext = target_name:match("%.([a-zA-Z0-9]+)$")
+        if not (user_ext and known_exts[user_ext:lower()]) then
+            target_name = target_name .. default_ext
+        end
+    end
+
+    return utils.join_path(target_dir, replace_spaces(target_name, opts.space_replacement))
+end
+
+function M.resolve_absolute_path(custom, opts, container)
+    return resolve_absolute_path_base(custom, opts, mp.get_property("path"), container)
+end
+
+function M.resolve_absolute_path_for(custom, opts, input_path, container)
+    return resolve_absolute_path_base(custom, opts, input_path, container)
+end
+
+local function path_under(path, dir, windows)
+    if not dir or dir == "" then return nil end
+    dir = dir:gsub("[/\\]+$", "")
+    local head = path:sub(1, #dir)
+    if windows then
+        head = head:gsub("/", "\\"):lower()
+        dir  = dir:gsub("/", "\\"):lower()
+    end
+    local rest = path:sub(#dir + 1)
+    if head ~= dir or not rest:match("^[/\\]") then return nil end
+    return rest
+end
+
+function M.display_path(path, input_path)
+    if not path or path == "" then return "" end
+    local windows    = platform.get_platform() == "windows"
+    local home       = os.getenv(windows and "USERPROFILE" or "HOME")
+    local input_dir  = (input_path and input_path ~= "") and utils.split_path(input_path) or nil
+    local best       = path
+    local candidates = {
+        { prefix = ".", rest = path_under(path, input_dir, windows) },
+        { prefix = "~", rest = path_under(path, home, windows) },
+    }
+    for _, c in ipairs(candidates) do
+        if c.rest and fmt.text_len(c.prefix .. c.rest) < fmt.text_len(best) then best = c.prefix .. c.rest end
+    end
+    if windows then best = best:gsub("/", "\\") end
+    return best
+end
+
+function M.same_path(a, b)
+    if not a or not b then return false end
+    a = a:gsub("[/\\]+", "/")
+    b = b:gsub("[/\\]+", "/")
+    if platform.get_platform() ~= "linux" then
+        a = a:lower()
+        b = b:lower()
+    end
+    return a == b
+end
+
+function M.get_history_path()
+    return utils.join_path(platform.get_state_dir(), "history.json")
+end
+
+function M.read_history()
+    local parsed = file_lines.read_json(M.get_history_path())
+    if type(parsed) == "table" then return parsed end
+    return {}
+end
+
+function M.add_to_history(history_table, input)
+    if history_table[#history_table] == input then return end
+    table.insert(history_table, input)
+    while #history_table > 100 do
+        table.remove(history_table, 1)
+    end
+end
+
+function M.save_history(history_table)
+    file_lines.write_json(M.get_history_path(), history_table)
+end
+
+return M

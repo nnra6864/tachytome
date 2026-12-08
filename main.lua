@@ -6,7 +6,8 @@ if script_dir then package.path = package.path .. ";" .. script_dir .. "/src/?.l
 
 local warnings   = require 'src.warnings'
 warnings.muted   = true
-local common     = require 'src.common'
+local platform = require 'src.platform'
+local probe    = require 'src.probe'
 require 'src.migrate'
 local state      = require 'src.state'
 local conf       = require 'src.conf'
@@ -24,15 +25,15 @@ local ui         = require 'src.ui'
 local lang       = require 'src.lang'
 local screenshot = require 'src.screenshot'
 
-local platform             = common.get_platform()
-local trash_ok, trash_path = common.check_trash(platform)
+local os_name = platform.name
+local trash_ok, trash_path = platform.check_trash(os_name)
 state.trash_path           = trash_path
-state.ffmpeg_ok            = common.check_ffmpeg(platform)
+state.ffmpeg_ok            = platform.check_ffmpeg(os_name)
 
 local function check_dependencies()
     if state.ffmpeg_ok then return end
 
-    if platform == "linux" then
+    if os_name == "linux" then
         notify.show(lang.t("ffmpeg_missing_linux"), true, "error")
         return
     end
@@ -40,9 +41,9 @@ local function check_dependencies()
     ui_confirm.show(lang.t("ffmpeg_missing"), lang.t("ffmpeg_install_prompt"), function()
         notify.show(lang.t("ffmpeg_installing"), true)
         local args = {}
-        if platform == "windows" then
+        if os_name == "windows" then
             args = {"cmd", "/c", "winget install -e --id Gyan.FFmpeg --accept-package-agreements --accept-source-agreements"}
-        elseif platform == "macos" then
+        elseif os_name == "macos" then
             args = {"sh", "-c", "brew install ffmpeg"}
         end
         mp.command_native_async({
@@ -77,7 +78,7 @@ end
 
 lang.on_change(menu.refresh)
 autocrop.listen("menu", menu.refresh)
-common.listen_keyframes("menu", menu.refresh)
+probe.listen_keyframes("menu", menu.refresh)
 
 warnings.muted = false
 reload()
@@ -85,7 +86,7 @@ ui_migrate.run(reload, check_dependencies)
 
 local function check_orphans()
     if state.opts.output_dir ~= "" then
-        recovery.check_orphan_temp_files(common.expand_path(state.opts.output_dir))
+        recovery.check_orphan_temp_files(platform.expand_path(state.opts.output_dir))
     end
 end
 
@@ -100,7 +101,7 @@ mp.register_event("file-loaded", function()
     if loaded_path then
         recovery.check_orphan_temp_files(utils.split_path(loaded_path))
         check_orphans()
-        common.probe_keyframe_interval(loaded_path, menu.refresh)
+        probe.probe_keyframe_interval(loaded_path, menu.refresh)
     end
     ui.file_loaded()
     menu.refresh()

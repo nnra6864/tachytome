@@ -1,0 +1,151 @@
+local mp    = require 'mp'
+local utils = require 'mp.utils'
+
+local M = {}
+
+local cached_platform  = nil
+local cached_state_dir = nil
+
+function M.get_platform()
+    if cached_platform then return cached_platform end
+    local is_windows = package.config:sub(1,1) == '\\'
+    if is_windows then
+        cached_platform = "windows"
+    else
+        local uname = utils.subprocess({args = {"uname", "-s"}, cancellable = false})
+        if uname.status == 0 and uname.stdout and uname.stdout:match("Darwin") then
+            cached_platform = "macos"
+        else
+            cached_platform = "linux"
+        end
+    end
+    return cached_platform
+end
+
+function M.get_state_dir()
+    if cached_state_dir then return cached_state_dir end
+    local platform = M.get_platform()
+    local path = ""
+
+    if platform == "windows" then
+        path = os.getenv("LOCALAPPDATA") or ""
+        if path == "" then path = os.getenv("APPDATA") or "" end
+        if path == "" then path = (os.getenv("USERPROFILE") or "") .. "\\AppData\\Local" end
+        path = utils.join_path(path, "tachytome")
+    elseif platform == "macos" then
+        path = utils.join_path(os.getenv("HOME") or "~", "Library/Application Support/tachytome")
+    else
+        path = os.getenv("XDG_STATE_HOME") or ""
+        if path == "" then
+            path = utils.join_path(os.getenv("HOME") or "~", ".local/state")
+        end
+        path = utils.join_path(path, "tachytome")
+    end
+
+    path = M.expand_path(path)
+    M.ensure_dir(path)
+    cached_state_dir = path
+    return path
+end
+
+function M.expand_path(path)
+    if not path then return "" end
+    if path:match("^~") then
+        local home = M.get_platform() == "windows" and os.getenv("USERPROFILE") or os.getenv("HOME")
+        return path:gsub("^~", home or "~")
+    end
+    return path
+end
+
+function M.check_cmd(args)
+    local res = utils.subprocess({args = args, cancellable = false})
+    if res.status == 0 and res.stdout and res.stdout:match("%S") then
+        return true, res.stdout:gsub("[\r\n]+$", "")
+    end
+    return false, nil
+end
+
+function M.check_ffmpeg(platform)
+    if platform == "windows" then
+        return M.check_cmd({"cmd", "/c", "where", "ffmpeg"})
+    else
+        return M.check_cmd({"which", "ffmpeg"})
+    end
+end
+
+function M.check_trash(platform)
+    if platform == "windows" or platform == "macos" then
+        return true, "native"
+    elseif platform == "linux" then
+        if M.check_cmd({"which", "gio"}) then return true, "gio trash" end
+        if M.check_cmd({"which", "trash-put"}) then return true, "trash-put" end
+        if M.check_cmd({"which", "trash"}) then return true, "trash" end
+    end
+    return false, nil
+end
+
+function M.ensure_dir(path)
+    local info = utils.file_info(path)
+    if info and info.is_dir then return end
+    local platform = M.get_platform()
+    if platform == "windows" then
+        utils.subprocess({args = {"cmd", "/d", "/c", "mkdir", (path:gsub("/", "\\"))}, cancellable = false})
+    else
+        utils.subprocess({args = {"mkdir", "-p", path}, cancellable = false})
+    end
+end
+
+function M.get_conf_dir()
+    return mp.command_native({"expand-path", "~~/script-opts/tachytome"})
+end
+
+function M.file_exists(path)
+    local f = io.open(path, "r")
+    if not f then return false end
+    f:close()
+    return true
+end
+
+function M.trash_file(file_path, trash_path, callback)
+    if not file_path then
+        if callback then callback(false) end
+        return
+    end
+
+    local platform = M.get_platform()
+    local args = {}
+
+    if platform == "windows" then
+        local escaped_path = file_path:gsub("'", "''")
+        local ps_cmd = string.format("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('%s', 'OnlyErrorDialogs', 'SendToRecycleBin')", escaped_path)
+        args = {"powershell", "-NoProfile", "-Command", ps_cmd}
+    elseif platform == "macos" then
+        local escaped_path = file_path:gsub('"', '\\"')
+        local osa_cmd = string.format('tell application "Finder" to delete POSIX file "%s"', escaped_path)
+        args = {"osascript", "-e", osa_cmd}
+    else
+        if not trash_path then
+            if callback then callback(false) end return
+        end
+        if trash_path == "gio trash" then
+            args = {"gio", "trash", file_path}
+        else
+            args = {trash_path, file_path}
+        end
+    end
+
+    mp.command_native_async({
+        name = "subprocess",
+        args = args,
+        playback_only = false,
+        capture_stdout = true,
+        capture_stderr = true
+    }, function(success, result, error)
+        local is_success = (result and result.status == 0)
+        if callback then callback(is_success) end
+    end)
+end
+
+M.name = M.get_platform()
+
+return M

@@ -1,5 +1,5 @@
 local mp             = require 'mp'
-local common         = require 'src.common'
+local fmt            = require 'src.fmt'
 local resolution     = require 'src.resolution'
 local autocrop       = require 'src.autocrop'
 local ui_input       = require 'src.ui_input'
@@ -41,7 +41,7 @@ local function splice(list, at, remove, insert)
 end
 
 local function pad(text, width)
-    return theme.escape(text) .. string.rep("\\h", width - common.text_len(text))
+    return theme.escape(text) .. string.rep("\\h", width - fmt.text_len(text))
 end
 
 function M.show(on_close, tips)
@@ -120,7 +120,7 @@ function M.show(on_close, tips)
             local mode   = (auto or resolution.keeps_aspect(layer)) and "-" or (layer.mode or (layer.kind == "preset" and "-" or o.resolution_mode))
             local scaler = auto and "-" or layer.scaler or (step and (step.scaler or "-")) or default
             local cell   = { layer.size, mode, scaler }
-            for c = 1, 3 do width[c] = math.max(width[c], common.text_len(cell[c])) end
+            for c = 1, 3 do width[c] = math.max(width[c], fmt.text_len(cell[c])) end
             cells[i] = cell
         end
 
@@ -273,7 +273,7 @@ function M.show(on_close, tips)
         local width  = 0
         for i, p in ipairs(list) do
             items[i] = p.label
-            width    = math.max(width, common.text_len(p.chain))
+            width    = math.max(width, fmt.text_len(p.chain))
         end
         local title = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_presets"))
 

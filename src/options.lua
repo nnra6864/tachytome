@@ -1,4 +1,4 @@
-local common     = require 'src.common'
+local paths      = require 'src.paths'
 local conf       = require 'src.conf'
 local easing     = require 'src.easing'
 local encoders   = require 'src.encoders'
@@ -41,7 +41,7 @@ local inherit = {
 }
 
 local choices = {
-    container         = common.containers,
+    container         = paths.containers,
     screenshot_format = screenshot.formats,
     cursor_style      = text_edit.cursor_styles,
     tracks_type       = { "audio", "video" },

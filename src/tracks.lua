@@ -1,6 +1,7 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
-local common       = require 'src.common'
+local platform     = require 'src.platform'
+local paths        = require 'src.paths'
 local file_lines   = require 'src.file_lines'
 local state        = require 'src.state'
 local notify       = require 'src.notify'
@@ -10,8 +11,8 @@ local warnings     = require 'src.warnings'
 
 local M = {}
 
-local history_path = utils.join_path(common.get_state_dir(), "tracks_history.json")
-local names_path   = utils.join_path(common.get_state_dir(), "tracks_names_history.json")
+local history_path = utils.join_path(platform.get_state_dir(), "tracks_history.json")
+local names_path   = utils.join_path(platform.get_state_dir(), "tracks_names_history.json")
 local codec_exts   = { opus = "opus", aac = "m4a", alac = "m4a", mp3 = "mp3", flac = "flac", vorbis = "ogg" }
 local encoder_exts = { opus = "opus", aac = "m4a", mp3 = "mp3", flac = "flac", vorbis = "ogg", pcm = "wav" }
 local ops          = { keep = true, drop = true, mix = true, rename = true, move = true, video = true }
@@ -732,7 +733,7 @@ if type(M.history) ~= "table" then M.history = {} end
 
 function M.remember(text)
     if text == "" then return end
-    common.add_to_history(M.history, text)
+    paths.add_to_history(M.history, text)
     file_lines.write_json(history_path, M.history)
 end
 
@@ -742,7 +743,7 @@ if type(M.names) ~= "table" then M.names = {} end
 function M.remember_name(text)
     text = text:match("^%s*(.-)%s*$")
     if text == "" then return end
-    common.add_to_history(M.names, text)
+    paths.add_to_history(M.names, text)
     file_lines.write_json(names_path, M.names)
 end
 

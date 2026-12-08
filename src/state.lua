@@ -1,5 +1,5 @@
-local common = require 'src.common'
-local conf   = require 'src.conf'
+local paths = require 'src.paths'
+local conf  = require 'src.conf'
 
 local M = {
     opts = {
@@ -105,6 +105,6 @@ local M = {
 }
 
 conf.read_options(M.opts)
-M.path_history = common.read_history()
+M.path_history = paths.read_history()
 
 return M

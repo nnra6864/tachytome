@@ -1,5 +1,7 @@
 local mp            = require 'mp'
-local common        = require 'src.common'
+local paths         = require 'src.paths'
+local probe         = require 'src.probe'
+local fmt           = require 'src.fmt'
 local effects       = require 'src.effects'
 local resolution    = require 'src.resolution'
 local ui_input      = require 'src.ui_input'
@@ -50,10 +52,10 @@ function M.mark(place)
     local time = mp.get_property_number("time-pos", 0)
     if place == 0 then
         state.mark_in = time
-        notify_set("mark_in", common.format_time(time))
+        notify_set("mark_in", fmt.format_time(time))
     elseif place == 1 then
         state.mark_out = time
-        notify_set("mark_out", common.format_time(time))
+        notify_set("mark_out", fmt.format_time(time))
     end
     ui_goto.check_marks()
 end
@@ -61,7 +63,7 @@ end
 function M.goto_mark(place)
     local time = place == 0 and M.get_resolved_mark_in() or state.mark_out
     mp.commandv("osd-bar", "seek", time, "absolute")
-    notify_set("goto", common.format_time(time))
+    notify_set("goto", fmt.format_time(time))
 end
 
 function M.set_mark(place, on_complete)
@@ -156,9 +158,9 @@ local function source_keyframes(peek)
 
     local interval, ready = nil, true
     if peek then
-        interval, ready = common.peek_keyframe_interval(path)
+        interval, ready = probe.peek_keyframe_interval(path)
     else
-        interval = common.get_keyframe_interval(path)
+        interval = probe.get_keyframe_interval(path)
     end
     if not ready then return nil, nil, true end
     if not interval then return nil end
@@ -294,7 +296,7 @@ function M.refresh_stats()
 
     local msg_title = lang.t("stats_title")
     local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(stats.totals(state.opts.stats_scope))
-    local pad_len = math.max(0, msg_width - common.text_len(msg_title))
+    local pad_len = math.max(0, msg_width - fmt.text_len(msg_title))
     local pad = string.rep("\\h", pad_len)
 
     local full_osd = string.format("%s%s%s%s%s%s%s\\N\\N%s",
@@ -467,25 +469,25 @@ function M.get_space_replacement_display()
 end
 
 function M.get_final_path()
-    return common.resolve_absolute_path(state.custom_output_name, state.opts, tracks.container())
+    return paths.resolve_absolute_path(state.custom_output_name, state.opts, tracks.container())
 end
 
 function M.get_final_path_display()
-    return common.display_path(M.get_final_path(), mp.get_property("path"))
+    return paths.display_path(M.get_final_path(), mp.get_property("path"))
 end
 
 function M.get_resolved_mark_in()
-    return common.resolve_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
+    return probe.resolve_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
 end
 
 function M.get_mark_in_display()
-    local mark, pending = common.peek_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
+    local mark, pending = probe.peek_mark_in(state.mark_in, state.opts.lossless_cut, mp.get_property("path"))
     if pending then return lang.t("value_detecting") end
-    return common.format_time(mark)
+    return fmt.format_time(mark)
 end
 
 function M.get_mark_out_display()
-    return common.format_time(state.mark_out)
+    return fmt.format_time(state.mark_out)
 end
 
 function M.set_path(on_complete)
@@ -497,11 +499,11 @@ function M.set_path(on_complete)
         allow_space = true,
         on_cancel   = on_complete,
         preview     = function(input)
-            return common.resolve_absolute_path(input, state.opts, tracks.container())
+            return paths.resolve_absolute_path(input, state.opts, tracks.container())
         end,
         on_submit   = function(input)
             state.custom_output_name = input
-            if input ~= "" then common.add_to_history(state.path_history, input) end
+            if input ~= "" then paths.add_to_history(state.path_history, input) end
             notify_set("path", M.get_final_path_display())
             if on_complete then on_complete() end
         end

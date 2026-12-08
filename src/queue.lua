@@ -1,6 +1,8 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
-local common     = require 'src.common'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local probe      = require 'src.probe'
 local file_lines = require 'src.file_lines'
 local builder    = require 'src.ffmpeg'
 local state      = require 'src.state'
@@ -8,7 +10,7 @@ local state      = require 'src.state'
 local M = {}
 
 local own_pid    = utils.getpid()
-local state_dir  = common.get_state_dir()
+local state_dir  = platform.get_state_dir()
 local queue_path = utils.join_path(state_dir, "queue-" .. tostring(own_pid) .. ".json")
 
 local temp_seq  = 0
@@ -112,7 +114,7 @@ function M.build_job(settings)
     settings               = M.copy_settings(settings)
     settings.video_encoder = settings.video_encoder or state.opts.video_encoder
 
-    local creation_time         = common.get_creation_time(settings.input_file)
+    local creation_time         = probe.get_creation_time(settings.input_file)
     local args, out_fps, losses = builder.build_args(settings, settings.input_file, settings.output_file, creation_time)
     if not args then return nil, out_fps end
 
@@ -150,9 +152,9 @@ function M.set_output(job, output_file)
 end
 
 function M.overwriter(path)
-    if M.is_rendering and M.active and common.same_path(M.active.settings.output_file, path) then return M.active end
+    if M.is_rendering and M.active and paths.same_path(M.active.settings.output_file, path) then return M.active end
     for _, q_job in ipairs(M.jobs) do
-        if common.same_path(q_job.settings.output_file, path) then return q_job end
+        if paths.same_path(q_job.settings.output_file, path) then return q_job end
     end
 end
 
