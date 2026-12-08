@@ -13,12 +13,11 @@ local ui          = require 'src.ui'
 local ui_input    = require 'src.ui_input'
 local ui_confirm  = require 'src.ui_confirm'
 local ui_choice   = require 'src.ui_choice'
+local view        = require 'src.view'
 
 local M = {}
 
 local UNDO_TIME = 5
-
-local bindings = { "cfg-up", "cfg-down", "cfg-j", "cfg-k", "cfg-move-up", "cfg-move-down", "cfg-K", "cfg-J", "cfg-tab", "cfg-enter", "cfg-new", "cfg-rename", "cfg-delete", "cfg-reset", "cfg-undo", "cfg-search", "cfg-esc" }
 
 local function trim(s)
     return (s:match("^%s*(.-)%s*$"))
@@ -120,20 +119,13 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
     end
 
     open = function(cursor)
-        local ov     = mp.create_osd_overlay("ass-events")
-        local active = true
+        local v = view.new("configs")
         local search
 
-        ui.clear_osd()
-        state.ui_owner = "configs"
+        v:open()
 
         local function teardown()
-            active         = false
-            refresh        = nil
-            state.ui_owner = nil
-            search.close()
-            ov:remove()
-            for _, name in ipairs(bindings) do mp.remove_key_binding(name) end
+            v:hide()
         end
 
         local function list()
@@ -141,8 +133,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         end
 
         local function close()
-            if not active then return end
-            teardown()
+            if not v:hide() then return end
             forget_undo()
             if not changed then
                 if on_close then on_close() end
@@ -198,8 +189,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
             hints[#hints + 1] = { "/", "search" }
             hints[#hints + 1] = { "Esc", "close" }
             hints = search.hints(hints)
-            ov.data = search.title(lang.t("menu_config_manager")) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints)
-            ov:update()
+            v:render(search.title(lang.t("menu_config_manager")) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints))
         end
 
         refresh = draw
@@ -382,24 +372,28 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
                 toggle()
             end
         })
+        v:on_hide(function()
+            refresh = nil
+            search.close()
+        end)
 
-        mp.add_forced_key_binding("UP", "cfg-up", function() move_cursor(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "cfg-down", function() move_cursor(1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "cfg-j", function() move_cursor(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "cfg-k", function() move_cursor(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+UP", "cfg-move-up", function() move_row(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+DOWN", "cfg-move-down", function() move_row(1) end, {repeatable = true})
-        mp.add_forced_key_binding("K", "cfg-K", function() move_row(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("J", "cfg-J", function() move_row(1) end, {repeatable = true})
-        mp.add_forced_key_binding("TAB", "cfg-tab", toggle)
-        mp.add_forced_key_binding("ENTER", "cfg-enter", edit)
-        mp.add_forced_key_binding("n", "cfg-new", create)
-        mp.add_forced_key_binding("r", "cfg-rename", rename)
-        mp.add_forced_key_binding("d", "cfg-delete", delete)
-        mp.add_forced_key_binding("R", "cfg-reset", reset)
-        mp.add_forced_key_binding("u", "cfg-undo", undo_reset)
-        mp.add_forced_key_binding("/", "cfg-search", search.start)
-        mp.add_forced_key_binding("ESC", "cfg-esc", function()
+        v:bind("UP", "cfg-up", function() move_cursor(-1) end, {repeatable = true})
+        v:bind("DOWN", "cfg-down", function() move_cursor(1) end, {repeatable = true})
+        v:bind("j", "cfg-j", function() move_cursor(1) end, {repeatable = true})
+        v:bind("k", "cfg-k", function() move_cursor(-1) end, {repeatable = true})
+        v:bind("shift+UP", "cfg-move-up", function() move_row(-1) end, {repeatable = true})
+        v:bind("shift+DOWN", "cfg-move-down", function() move_row(1) end, {repeatable = true})
+        v:bind("K", "cfg-K", function() move_row(-1) end, {repeatable = true})
+        v:bind("J", "cfg-J", function() move_row(1) end, {repeatable = true})
+        v:bind("TAB", "cfg-tab", toggle)
+        v:bind("ENTER", "cfg-enter", edit)
+        v:bind("n", "cfg-new", create)
+        v:bind("r", "cfg-rename", rename)
+        v:bind("d", "cfg-delete", delete)
+        v:bind("R", "cfg-reset", reset)
+        v:bind("u", "cfg-undo", undo_reset)
+        v:bind("/", "cfg-search", search.start)
+        v:bind("ESC", "cfg-esc", function()
             if search.filtering() then return search.clear() end
             close()
         end)

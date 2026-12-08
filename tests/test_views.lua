@@ -246,3 +246,25 @@ t.test("config editor discards a change after asking", function()
     t.eq(state.opts.trash_source, before)
     t.eq(no_bindings(), {})
 end)
+
+t.test("config manager opens new, edits and closes", function()
+    local ui_configs = require 'src.ui_configs'
+    local conf       = require 'src.conf'
+    local closed, edited = 0, nil
+    ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end, function(_, row) edited = row.name end)
+    t.eq(state.ui_owner, "configs")
+    t.ok(stub.text():find("tachytome", 1, true), stub.text())
+    stub.press("n")
+    t.eq(state.ui_owner, "input")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "configs")
+    stub.press("ENTER")
+    t.eq(edited, conf.configs[1].name)
+    t.eq(state.ui_owner, nil)
+    t.eq(no_bindings(), {})
+
+    ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end)
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
+end)
