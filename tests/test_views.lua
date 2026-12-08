@@ -294,3 +294,40 @@ t.test("resolution toggles, adds a layer and closes", function()
     t.eq(no_bindings(), {})
     state.load()
 end)
+
+t.test("tracks adds a mix through the picker, moves and closes", function()
+    local ui_tracks = require 'src.ui_tracks'
+    stub.props["track-list"] = {
+        { type = "audio", id = 1, ["ff-index"] = 1, title = "Game" },
+        { type = "audio", id = 2, ["ff-index"] = 2, title = "Mic" },
+        { type = "video", id = 1, ["ff-index"] = 0 }
+    }
+    state.load()
+    local closed = 0
+    ui_tracks.show(function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "tracks")
+    t.ok(stub.text():find("Game", 1, true), stub.text())
+    stub.press("a")
+    t.eq(state.ui_owner, "list")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "tracks")
+    t.ok(stub.text():find("All sources", 1, true), "picker shown: " .. stub.text())
+    stub.press("ESC")
+    t.eq(state.ui_owner, "tracks")
+    t.eq(state.opts.tracks, state.config.tracks)
+    stub.press("a")
+    stub.press("ENTER")
+    stub.press("ENTER")
+    t.ok(state.opts.tracks ~= state.config.tracks, "mix added: " .. tostring(state.opts.tracks))
+    stub.press("a")
+    stub.press("4")
+    t.ok(stub.text():find("move", 1, true), "mover shown: " .. stub.text())
+    stub.press("ESC")
+    t.eq(state.ui_owner, "tracks")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(state.ui_owner, nil)
+    t.eq(no_bindings(), {})
+    t.ok(not stub.text():find("Game", 1, true), "tracks screen gone")
+    state.load()
+end)

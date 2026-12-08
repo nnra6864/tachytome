@@ -1,4 +1,3 @@
-local mp             = require 'mp'
 local fmt            = require 'src.fmt'
 local tracks         = require 'src.tracks'
 local ui_input       = require 'src.ui_input'
@@ -11,16 +10,9 @@ local notify         = require 'src.notify'
 local theme          = require 'src.theme'
 local lang           = require 'src.lang'
 local ui             = require 'src.ui'
+local view           = require 'src.view'
 
 local M = {}
-
-local bindings = { "up", "down", "j", "k", "move-up", "move-down", "J", "K", "tab", "enter", "a", "v", "e", "r", "o", "p", "n", "d", "esc" }
-local picks    = { "up", "down", "j", "k", "tab", "enter", "m", "r", "o", "esc" }
-local moves    = { "up", "down", "j", "k", "move-up", "move-down", "J", "K", "o", "enter", "esc" }
-for i = 1, 10 do
-    bindings[#bindings + 1] = tostring(i)
-    picks[#picks + 1]       = tostring(i)
-end
 
 local function track_label(entry, track)
     if entry.kind == "mix" then return entry.name end
@@ -91,8 +83,7 @@ local function summary(text)
 end
 
 function M.show(on_close, tips)
-    local ov     = mp.create_osd_overlay("ass-events")
-    local active = false
+    local v      = view.new("tracks", on_close)
     local kind   = state.opts.tracks_type == "video" and "video" or "audio"
     local cursor = 1
     local rows   = {}
@@ -101,29 +92,20 @@ function M.show(on_close, tips)
     local err    = nil
     local focus  = nil
     local loaded = 0
-    local view   = nil
+    local child  = nil
     local open_ui
     local open_picker
     local open_move
     local pick_preset
 
-    local function remove_bindings()
-        for _, name in ipairs(bindings) do mp.remove_key_binding("tr-" .. name) end
-    end
-
     local function teardown()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        ov:remove()
-        remove_bindings()
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        view = nil
-        if on_close then on_close() end
+        if not v.active then return end
+        child = nil
+        v:close()
     end
 
     local function save()
@@ -296,8 +278,7 @@ function M.show(on_close, tips)
                 hints[#hints + 1] = { "Esc", "close" }
             end
         end
-        ov.data = head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-        ov:update()
+        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function same_row(a, b)
@@ -328,7 +309,7 @@ function M.show(on_close, tips)
             to()
         end
         teardown()
-        view = ui_input.cancel
+        child = ui_input.cancel
         ui_input.show({
             title       = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, title),
             current     = current,
@@ -457,7 +438,7 @@ function M.show(on_close, tips)
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_add"))
         local before = state.opts.tracks
         teardown()
-        view = ui_list.cancel
+        child = ui_list.cancel
         ui_list.show(title, items, nil, function(op)
             if op == lang.t("tracks_type") then
                 return prompt(lang.t("tracks_add"), "", lang.t("hint_tracks"), tracks.history, function(input)
@@ -523,7 +504,7 @@ function M.show(on_close, tips)
 
     local function save_preset(title, back)
         teardown()
-        view = nil
+        child = nil
         ui_preset_save.show({
             title   = title,
             chain   = state.opts.tracks,
@@ -553,7 +534,7 @@ function M.show(on_close, tips)
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_presets"))
 
         local function manage()
-            view = nil
+            child = nil
             ui_presets.show({
                 title    = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
                 on_close = pick_preset,
@@ -582,7 +563,7 @@ function M.show(on_close, tips)
         local keys = { { "m", "manage", manage, any = true }, { "n", "save_as", function() save_preset(title, pick_preset) end, any = true } }
         if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         teardown()
-        view = ui_list.cancel
+        child = ui_list.cancel
         ui_list.show(title, items, in_use and in_use.label, function(label)
             state.set("tracks", label)
             focus        = { kind = "layer", index = 1 }
@@ -596,7 +577,7 @@ function M.show(on_close, tips)
         rebuild()
         local audio          = tracks.list("audio")
         local present, names = tracks.run(chain.layers, #audio, index)
-        local pov            = mp.create_osd_overlay("ass-events")
+        local pv             = view.new("tracks")
         local pcursor        = 1
         local layer          = chain.layers[index]
         local is_mix         = layer.op == "mix"
@@ -619,7 +600,7 @@ function M.show(on_close, tips)
             end
             set = #rest > 0 and tracks.resolve(rest, present, names) or {}
         end
-        state.ui_owner = "tracks"
+        pv:open()
 
         local function groups()
             local out  = {}
@@ -645,9 +626,7 @@ function M.show(on_close, tips)
         end
 
         local function hide()
-            pov:remove()
-            for _, name in ipairs(picks) do mp.remove_key_binding("trp-" .. name) end
-            state.ui_owner = nil
+            pv:hide()
         end
 
         local function close(keep)
@@ -657,7 +636,7 @@ function M.show(on_close, tips)
             open_ui()
         end
 
-        view = function()
+        child = function()
             hide()
             open_ui()
         end
@@ -695,8 +674,7 @@ function M.show(on_close, tips)
                 hints[#hints + 1] = { "r", "rename" }
                 hints[#hints + 1] = { "o", "position" }
             end
-            pov.data    = head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-            pov:update()
+            pv:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
         end
 
         local function flip(k)
@@ -730,13 +708,13 @@ function M.show(on_close, tips)
             draw_picker()
         end
 
-        mp.add_forced_key_binding("UP", "trp-up", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "trp-down", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "trp-k", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "trp-j", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("TAB", "trp-tab", function() flip(pcursor) end)
-        mp.add_forced_key_binding("ENTER", "trp-enter", function() close(true) end)
-        mp.add_forced_key_binding("r", "trp-r", function()
+        pv:bind("UP", "trp-up", function() move(-1) end, {repeatable = true})
+        pv:bind("DOWN", "trp-down", function() move(1) end, {repeatable = true})
+        pv:bind("k", "trp-k", function() move(-1) end, {repeatable = true})
+        pv:bind("j", "trp-j", function() move(1) end, {repeatable = true})
+        pv:bind("TAB", "trp-tab", function() flip(pcursor) end)
+        pv:bind("ENTER", "trp-enter", function() close(true) end)
+        pv:bind("r", "trp-r", function()
             if not is_mix then return end
             local back = function() open_picker(index, restore) end
             local _, _, steps = tracks.run(chain.layers, #audio, index + 1)
@@ -745,12 +723,12 @@ function M.show(on_close, tips)
             if mix then return rename(mix, back) end
             edit_mix(index, "name", back)
         end)
-        mp.add_forced_key_binding("o", "trp-o", function()
+        pv:bind("o", "trp-o", function()
             if not is_mix then return end
             hide()
             edit_mix(index, "position", function() open_picker(index, restore) end)
         end)
-        mp.add_forced_key_binding("m", "trp-m", function()
+        pv:bind("m", "trp-m", function()
             if not is_mix then return end
             for _, e in ipairs(present) do
                 if flags[tracks.group_of(e)] then set[e] = true end
@@ -762,11 +740,11 @@ function M.show(on_close, tips)
             draw_picker()
         end)
         for n = 1, 10 do
-            mp.add_forced_key_binding(ui.number_key(n), "trp-" .. n, function()
+            pv:bind(ui.number_key(n), "trp-" .. n, function()
                 if present[n] then flip(n) end
             end)
         end
-        mp.add_forced_key_binding("ESC", "trp-esc", function() close(false) end)
+        pv:bind("ESC", "trp-esc", function() close(false) end)
         draw_picker()
     end
 
@@ -776,10 +754,10 @@ function M.show(on_close, tips)
         rebuild()
         local audio        = tracks.list("audio")
         local input, names = tracks.run(chain.layers, #audio, index)
-        local mov          = mp.create_osd_overlay("ass-events")
+        local mv           = view.new("tracks")
         local mcursor      = 1
         input              = input or {}
-        state.ui_owner     = "tracks"
+        mv:open()
 
         local function output()
             if not exists then return input end
@@ -789,9 +767,7 @@ function M.show(on_close, tips)
         if picked then mcursor = tracks.position(output(), picked) or 1 end
 
         local function hide()
-            mov:remove()
-            for _, name in ipairs(moves) do mp.remove_key_binding("trm-" .. name) end
-            state.ui_owner = nil
+            mv:hide()
         end
 
         local function close(keep)
@@ -801,7 +777,7 @@ function M.show(on_close, tips)
             open_ui()
         end
 
-        view = function()
+        child = function()
             hide()
             open_ui()
         end
@@ -820,8 +796,7 @@ function M.show(on_close, tips)
             if #out == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
             local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, exists and tracks.layer_text(chain.layers[index]) or "move")
             local hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "o", "position" }, { "Enter", "apply" }, { "Esc", "cancel" } }
-            mov.data    = ui.title(title) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints)
-            mov:update()
+            mv:render(ui.title(title) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
         end
 
         local function build(entry, text)
@@ -872,17 +847,17 @@ function M.show(on_close, tips)
             open_move(index, restore, has, entry)
         end
 
-        mp.add_forced_key_binding("UP", "trm-up", function() step(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "trm-down", function() step(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "trm-k", function() step(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "trm-j", function() step(1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+UP", "trm-move-up", function() shift(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+DOWN", "trm-move-down", function() shift(1) end, {repeatable = true})
-        mp.add_forced_key_binding("K", "trm-K", function() shift(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("J", "trm-J", function() shift(1) end, {repeatable = true})
-        mp.add_forced_key_binding("o", "trm-o", position)
-        mp.add_forced_key_binding("ENTER", "trm-enter", function() close(true) end)
-        mp.add_forced_key_binding("ESC", "trm-esc", function() close(false) end)
+        mv:bind("UP", "trm-up", function() step(-1) end, {repeatable = true})
+        mv:bind("DOWN", "trm-down", function() step(1) end, {repeatable = true})
+        mv:bind("k", "trm-k", function() step(-1) end, {repeatable = true})
+        mv:bind("j", "trm-j", function() step(1) end, {repeatable = true})
+        mv:bind("shift+UP", "trm-move-up", function() shift(-1) end, {repeatable = true})
+        mv:bind("shift+DOWN", "trm-move-down", function() shift(1) end, {repeatable = true})
+        mv:bind("K", "trm-K", function() shift(-1) end, {repeatable = true})
+        mv:bind("J", "trm-J", function() shift(1) end, {repeatable = true})
+        mv:bind("o", "trm-o", position)
+        mv:bind("ENTER", "trm-enter", function() close(true) end)
+        mv:bind("ESC", "trm-esc", function() close(false) end)
         draw_move()
     end
 
@@ -892,24 +867,24 @@ function M.show(on_close, tips)
             draw()
         end
 
-        mp.add_forced_key_binding("UP", "tr-up", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "tr-down", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("k", "tr-k", function() move(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("j", "tr-j", function() move(1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+UP", "tr-move-up", function() move_layer(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("shift+DOWN", "tr-move-down", function() move_layer(1) end, {repeatable = true})
-        mp.add_forced_key_binding("K", "tr-K", function() move_layer(-1) end, {repeatable = true})
-        mp.add_forced_key_binding("J", "tr-J", function() move_layer(1) end, {repeatable = true})
-        mp.add_forced_key_binding("TAB", "tr-tab", tab_row)
-        mp.add_forced_key_binding("ENTER", "tr-enter", edit_row)
-        mp.add_forced_key_binding("a", "tr-a", function()
+        v:bind("UP", "tr-up", function() move(-1) end, {repeatable = true})
+        v:bind("DOWN", "tr-down", function() move(1) end, {repeatable = true})
+        v:bind("k", "tr-k", function() move(-1) end, {repeatable = true})
+        v:bind("j", "tr-j", function() move(1) end, {repeatable = true})
+        v:bind("shift+UP", "tr-move-up", function() move_layer(-1) end, {repeatable = true})
+        v:bind("shift+DOWN", "tr-move-down", function() move_layer(1) end, {repeatable = true})
+        v:bind("K", "tr-K", function() move_layer(-1) end, {repeatable = true})
+        v:bind("J", "tr-J", function() move_layer(1) end, {repeatable = true})
+        v:bind("TAB", "tr-tab", tab_row)
+        v:bind("ENTER", "tr-enter", edit_row)
+        v:bind("a", "tr-a", function()
             if kind == "video" then return switch("audio") end
             add_layer()
         end)
-        mp.add_forced_key_binding("v", "tr-v", function() switch("video") end)
-        mp.add_forced_key_binding("e", "tr-e", type_layer)
-        mp.add_forced_key_binding("r", "tr-r", rename_row)
-        mp.add_forced_key_binding("o", "tr-o", function()
+        v:bind("v", "tr-v", function() switch("video") end)
+        v:bind("e", "tr-e", type_layer)
+        v:bind("r", "tr-r", rename_row)
+        v:bind("o", "tr-o", function()
             local row = rows[cursor]
             if kind == "audio" and row and row.kind == "track" then
                 local entry = row.row.entry
@@ -925,20 +900,18 @@ function M.show(on_close, tips)
             local i = layer_row()
             if i then edit_mix(i, "position") end
         end)
-        mp.add_forced_key_binding("p", "tr-p", pick_preset)
-        mp.add_forced_key_binding("n", "tr-n", function() save_preset(lang.t("menu_tracks"), open_ui) end)
-        mp.add_forced_key_binding("d", "tr-d", delete_layer)
+        v:bind("p", "tr-p", pick_preset)
+        v:bind("n", "tr-n", function() save_preset(lang.t("menu_tracks"), open_ui) end)
+        v:bind("d", "tr-d", delete_layer)
         for n = 1, 10 do
-            mp.add_forced_key_binding(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
+            v:bind(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
         end
-        mp.add_forced_key_binding("ESC", "tr-esc", cleanup)
+        v:bind("ESC", "tr-esc", cleanup)
     end
 
     open_ui = function()
-        ui.clear_osd()
-        active         = true
-        view           = nil
-        state.ui_owner = "tracks"
+        child = nil
+        v:open()
         bind()
         refresh(focus)
         focus = nil
@@ -947,8 +920,8 @@ function M.show(on_close, tips)
     ui.on_file("tracks", function()
         loaded = loaded + 1
         focus  = nil
-        if active then return refresh() end
-        if view then view() end
+        if v.active then return refresh() end
+        if child then child() end
     end)
 
     open_ui()
