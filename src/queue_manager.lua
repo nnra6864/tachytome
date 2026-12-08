@@ -14,6 +14,7 @@ local trash       = require 'src.trash'
 local list_search = require 'src.list_search'
 local lang        = require 'src.lang'
 local ui          = require 'src.ui'
+local view        = require 'src.view'
 
 local M = {}
 
@@ -40,41 +41,18 @@ function M.show(on_close)
         return queue.jobs[row.original_index]
     end
 
-    local ov            = mp.create_osd_overlay("ass-events")
-    local active        = false
+    local v             = view.new("queue", on_close)
     local cursor        = 1
     local refresh_timer = nil
     local jobs          = {}
     local search
 
-    local function remove_bindings()
-        mp.remove_key_binding("qm-up")
-        mp.remove_key_binding("qm-down")
-        mp.remove_key_binding("qm-j")
-        mp.remove_key_binding("qm-k")
-        mp.remove_key_binding("qm-space")
-        mp.remove_key_binding("qm-d")
-        mp.remove_key_binding("qm-path")
-        mp.remove_key_binding("qm-retry")
-        mp.remove_key_binding("qm-log")
-        mp.remove_key_binding("qm-search")
-        mp.remove_key_binding("qm-esc")
-    end
-
     local function teardown()
-        if not active then return end
-        active         = false
-        state.ui_owner = nil
-        if refresh_timer then refresh_timer:kill(); refresh_timer = nil end
-        search.close()
-        ov:remove()
-        remove_bindings()
+        v:hide()
     end
 
     local function cleanup()
-        if not active then return end
-        teardown()
-        if on_close then on_close() end
+        v:close()
     end
 
     local function labels()
@@ -110,8 +88,7 @@ function M.show(on_close)
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
         local tip = row and row.is_failed and ui.note(row.rec.error) or ""
-        ov.data = search.title(lang.t("menu_render_queue")) .. "\\N" .. body .. tip .. "\\N" .. ui.tooltip(search.hints(hints))
-        ov:update()
+        v:render(search.title(lang.t("menu_render_queue")) .. "\\N" .. body .. tip .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function move(delta)
@@ -130,8 +107,13 @@ function M.show(on_close)
         end
     })
 
+    v:on_hide(function()
+        if refresh_timer then refresh_timer:kill(); refresh_timer = nil end
+        search.close()
+    end)
+
     local function refresh()
-        if not active then return end
+        if not v.active then return end
         local new_jobs = rebuild_jobs()
         local changed = false
 
@@ -263,12 +245,12 @@ function M.show(on_close)
         local function move_up() move(-1) end
         local function move_down() move(1) end
 
-        mp.add_forced_key_binding("UP", "qm-up", move_up, {repeatable = true})
-        mp.add_forced_key_binding("DOWN", "qm-down", move_down, {repeatable = true})
-        mp.add_forced_key_binding("j", "qm-j", move_down, {repeatable = true})
-        mp.add_forced_key_binding("k", "qm-k", move_up, {repeatable = true})
+        v:bind("UP", "qm-up", move_up, {repeatable = true})
+        v:bind("DOWN", "qm-down", move_down, {repeatable = true})
+        v:bind("j", "qm-j", move_down, {repeatable = true})
+        v:bind("k", "qm-k", move_up, {repeatable = true})
 
-        mp.add_forced_key_binding("SPACE", "qm-space", function()
+        v:bind("SPACE", "qm-space", function()
             render.toggle_pause()
 
             jobs = rebuild_jobs()
@@ -330,30 +312,30 @@ function M.show(on_close)
             end, open_ui, lines)
         end
 
-        mp.add_forced_key_binding("d", "qm-d", delete_selected)
+        v:bind("d", "qm-d", delete_selected)
 
-        mp.add_forced_key_binding("p", "qm-path", change_path_selected)
+        v:bind("p", "qm-path", change_path_selected)
 
-        mp.add_forced_key_binding("r", "qm-retry", function()
+        v:bind("r", "qm-retry", function()
             local row = jobs[cursor]
             if not (row and row.is_failed) then return end
             render.retry(row.rec, function()
-                if not active then return end
+                if not v.active then return end
                 jobs = rebuild_jobs()
                 draw()
             end)
         end)
 
-        mp.add_forced_key_binding("l", "qm-log", function()
+        v:bind("l", "qm-log", function()
             local row = jobs[cursor]
             if not (row and row.is_failed) then return end
             teardown()
             ui_log.show(row.title, row.rec.log or {}, row.rec.log_file, open_ui)
         end)
 
-        mp.add_forced_key_binding("/", "qm-search", search.start)
+        v:bind("/", "qm-search", search.start)
 
-        mp.add_forced_key_binding("ESC", "qm-esc", function()
+        v:bind("ESC", "qm-esc", function()
             if search.filtering() then return search.clear() end
             cleanup()
         end)
@@ -367,11 +349,8 @@ function M.show(on_close)
         end
         if cursor > #jobs then cursor = #jobs end
 
-        ui.clear_osd()
-
-        active          = true
-        state.ui_owner  = "queue"
-        refresh_timer   = mp.add_periodic_timer(0.2, refresh)
+        v:open()
+        refresh_timer = mp.add_periodic_timer(0.2, refresh)
         bind()
         draw()
     end

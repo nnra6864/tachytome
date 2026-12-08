@@ -83,3 +83,69 @@ t.test("input submits and cancels", function()
     t.eq(no_bindings(), {})
     t.eq(state.ui_owner, nil)
 end)
+
+t.test("goto sets a mark, shows errors and options", function()
+    local ui_goto = require 'src.ui_goto'
+    stub.props.duration = 200
+    state.mark_out      = 150
+    local done          = 0
+    ui_goto.show(function() done = done + 1 end, nil, 0)
+    t.eq(state.ui_owner, "goto")
+    stub.press("9")
+    stub.press("0")
+    stub.press("ENTER")
+    t.eq(state.mark_in, 90)
+    t.eq(done, 1)
+    t.eq(no_bindings(), {})
+
+    ui_goto.show(function() done = done + 1 end, nil, 1)
+    stub.press("f")
+    stub.press("ENTER")
+    t.ok(stub.text():find(require('src.lang').t("goto_invalid"), 1, true), "error shown: " .. stub.text())
+    stub.press("ESC")
+    t.eq(done, 2)
+
+    local ran = false
+    stub.props.seekable = true
+    ui_goto.show(nil, { { key = "i", label = "In", get_val = function() return "x" end, action = function() ran = true end } })
+    stub.press("i")
+    t.ok(ran, "option ran")
+    t.eq(no_bindings(), {})
+    t.eq(state.ui_owner, nil)
+end)
+
+t.test("render queue lists, deletes, dismisses and closes", function()
+    local queue         = require 'src.queue'
+    local queue_manager = require 'src.queue_manager'
+    local function job(name)
+        return { settings = { final_name = name, input_file = "/videos/" .. name, output_file = "/out/" .. name }, runtime = {} }
+    end
+    queue.jobs   = { job("one.mkv"), job("two.mkv") }
+    queue.failed = { { settings = job("bad.mkv").settings, error = "boom", log = { "l1" } } }
+    local closed = 0
+    queue_manager.show(function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "queue")
+    local text = stub.text()
+    t.ok(text:find("one.mkv", 1, true) and text:find("two.mkv", 1, true) and text:find("bad.mkv", 1, true), text)
+
+    stub.press("d")
+    t.eq(#queue.jobs, 1)
+    t.eq(queue.jobs[1].settings.final_name, "two.mkv")
+
+    stub.press("DOWN")
+    t.ok(stub.text():find("boom", 1, true), "failed render shows its error")
+    stub.press("l")
+    t.eq(state.ui_owner, "log")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "queue")
+
+    stub.press("d")
+    t.eq(#queue.failed, 0)
+    t.eq(state.ui_owner, "queue")
+
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(state.ui_owner, nil)
+    t.eq(no_bindings(), {})
+    queue.jobs = {}
+end)

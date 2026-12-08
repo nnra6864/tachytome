@@ -7,12 +7,12 @@ local theme  = require 'src.theme'
 local lang   = require 'src.lang'
 local edit   = require 'src.text_edit'
 local ui     = require 'src.ui'
+local view   = require 'src.view'
 
 local M = {}
 
-local overlay          = mp.create_osd_overlay("ass-events")
 local layers           = edit.create_layers()
-local active           = false
+local v                = nil
 local input            = ""
 local cursor           = 0
 local current_callback = nil
@@ -34,24 +34,13 @@ local function render()
 
     local hints = { { "Enter", current_place and "set" or "seek" }, { "Esc", "cancel" } }
     local line  = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), current_title .. " > ", input, cursor)
-    local err    = current_error and string.format("\\N%s%s%s%s", theme.f(true), theme.c("warning_color"), theme.escape(current_error), theme.reset()) or ""
-    overlay.data = string.format("%s%s%s%s%s", line, theme.reset(), err, ui.rows(rows), ui.tooltip(hints))
-    overlay:update()
+    local err   = current_error and string.format("\\N%s%s%s%s", theme.f(true), theme.c("warning_color"), theme.escape(current_error), theme.reset()) or ""
+    v:render(string.format("%s%s%s%s%s", line, theme.reset(), err, ui.rows(rows), ui.tooltip(hints)))
 end
 
 local function cleanup()
-    if not active then return end
-    active         = false
-    state.ui_owner = nil
-    overlay:remove()
-    edit.remove_layers(layers)
-    edit.remove_bindings("goto")
-    mp.remove_key_binding("goto-enter")
-    mp.remove_key_binding("goto-kp-enter")
-    mp.remove_key_binding("goto-esc")
-    for key, _ in pairs(key_mappings) do mp.remove_key_binding("goto-char-" .. key) end
-    for key, _ in pairs(edit.keypad) do mp.remove_key_binding("goto-char-" .. key) end
-    for _, opt in ipairs(current_options) do mp.remove_key_binding("goto-opt-" .. opt.key) end
+    if not (v and v.active) then return end
+    v:hide()
     if current_callback then
         local ok, err = pcall(current_callback)
         if not ok then mp.msg.error(err) end
@@ -237,14 +226,18 @@ local function run_option(opt)
 end
 
 function M.show(on_complete, options, place)
-    if active then return end
+    if v and v.active then return end
     if not place and not mp.get_property_bool("seekable") then
         notify.show(lang.t("goto_not_seekable"), true, "warn")
         if on_complete then on_complete() end
         return
     end
-    active           = true
-    state.ui_owner   = "goto"
+    v = view.new("goto")
+    v:on_hide(function()
+        edit.remove_layers(layers)
+        edit.remove_bindings("goto")
+    end)
+    v:open()
     input            = ""
     cursor           = 0
     current_error    = nil
@@ -256,24 +249,23 @@ function M.show(on_complete, options, place)
         current_options[#current_options + 1] = { key = opt.key, label = opt.label, val = opt.get_val(), action = opt.action }
     end
 
-    ui.clear_osd()
     render()
 
     edit.add_bindings("goto", apply_edit, function(text)
         return (text:lower():gsub(".", function(c) return key_mappings[c] and c or "" end))
     end)
-    mp.add_forced_key_binding("ENTER", "goto-enter", parse_and_apply)
-    mp.add_forced_key_binding("KP_ENTER", "goto-kp-enter", parse_and_apply)
-    mp.add_forced_key_binding("ESC", "goto-esc", cleanup)
+    v:bind("ENTER", "goto-enter", parse_and_apply)
+    v:bind("KP_ENTER", "goto-kp-enter", parse_and_apply)
+    v:bind("ESC", "goto-esc", cleanup)
 
     for key, char in pairs(key_mappings) do
-        mp.add_forced_key_binding(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true})
+        v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true})
     end
     for key, char in pairs(edit.keypad) do
-        if key_mappings[char] then mp.add_forced_key_binding(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true}) end
+        if key_mappings[char] then v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true}) end
     end
     for _, opt in ipairs(current_options) do
-        mp.add_forced_key_binding(opt.key, "goto-opt-" .. opt.key, function() run_option(opt) end)
+        v:bind(opt.key, "goto-opt-" .. opt.key, function() run_option(opt) end)
     end
 end
 

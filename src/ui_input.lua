@@ -1,5 +1,5 @@
 local mp    = require 'mp'
-local state = require 'src.state'
+local view  = require 'src.view'
 local theme = require 'src.theme'
 local lang  = require 'src.lang'
 local edit  = require 'src.text_edit'
@@ -7,9 +7,8 @@ local ui    = require 'src.ui'
 
 local M = {}
 
-local overlay                 = mp.create_osd_overlay("ass-events")
 local layers                  = edit.create_layers()
-local active                  = false
+local v                       = nil
 local buffer                  = ""
 local cursor                  = 0
 local current_title           = ""
@@ -36,34 +35,16 @@ local function render()
     local hint_str    = ui.tip(current_hint) .. ui.tips(current_tips)
 
     local line = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), current_title .. " > ", buffer, cursor)
-    overlay.data = string.format("%s%s%s%s%s%s", line, theme.reset(), preview_str, current_str, hint_str, ui.tooltip(hints))
-    overlay:update()
+    v:render(string.format("%s%s%s%s%s%s", line, theme.reset(), preview_str, current_str, hint_str, ui.tooltip(hints)))
 end
 
-local function remove_overlays()
-    overlay:remove()
-    edit.remove_layers(layers)
-end
-
-local function cleanup_bindings()
-    edit.remove_bindings("osd-input")
-    mp.remove_key_binding("osd-input-enter")
-    mp.remove_key_binding("osd-input-kp-enter")
-    mp.remove_key_binding("osd-input-newline")
-    mp.remove_key_binding("osd-input-esc")
-    mp.remove_key_binding("osd-input-up")
-    mp.remove_key_binding("osd-input-down")
-    mp.remove_key_binding("osd-input-cj")
-    mp.remove_key_binding("osd-input-ck")
-    edit.remove_char_bindings("osd-input")
+local function active()
+    return v ~= nil and v.active
 end
 
 local function cancel()
-    if not active then return end
-    active         = false
-    state.ui_owner = nil
-    remove_overlays()
-    cleanup_bindings()
+    if not active() then return end
+    v:hide()
     if current_cancel_callback then
         local ok, err = pcall(current_cancel_callback)
         if not ok then mp.msg.error(err) end
@@ -71,12 +52,9 @@ local function cancel()
 end
 
 local function confirm()
-    if not active then return end
-    local res      = buffer
-    active         = false
-    state.ui_owner = nil
-    remove_overlays()
-    cleanup_bindings()
+    if not active() then return end
+    local res = buffer
+    v:hide()
     if current_callback then
         local ok, err = pcall(current_callback, res)
         if not ok then mp.msg.error(err) end
@@ -121,9 +99,14 @@ local function history_down()
 end
 
 function M.show(opts)
-    if active then return end
-    active                  = true
-    state.ui_owner          = "input"
+    if active() then return end
+    v = view.new("input")
+    v:on_hide(function()
+        edit.remove_layers(layers)
+        edit.remove_bindings("osd-input")
+        edit.remove_char_bindings("osd-input")
+    end)
+    v:open()
     current_title           = opts.title or ""
     current_value           = opts.current and tostring(opts.current) or ""
     current_callback        = opts.on_submit
@@ -139,7 +122,6 @@ function M.show(opts)
     history_idx  = #history + 1
     draft_buffer = buffer
 
-    ui.clear_osd()
     render()
 
     edit.add_bindings("osd-input", apply_edit, function(text)
@@ -147,14 +129,14 @@ function M.show(opts)
         if not opts.allow_space then text = text:gsub(" ", "") end
         return text
     end)
-    mp.add_forced_key_binding("ENTER", "osd-input-enter", confirm)
-    mp.add_forced_key_binding("KP_ENTER", "osd-input-kp-enter", confirm)
-    if current_multiline then mp.add_forced_key_binding("shift+ENTER", "osd-input-newline", function() add_char("\n") end, {repeatable=true}) end
-    mp.add_forced_key_binding("ESC", "osd-input-esc", cancel)
-    mp.add_forced_key_binding("UP", "osd-input-up", history_up, {repeatable=true})
-    mp.add_forced_key_binding("DOWN", "osd-input-down", history_down, {repeatable=true})
-    mp.add_forced_key_binding("ctrl+j", "osd-input-cj", history_down, {repeatable=true})
-    mp.add_forced_key_binding("ctrl+k", "osd-input-ck", history_up, {repeatable=true})
+    v:bind("ENTER", "osd-input-enter", confirm)
+    v:bind("KP_ENTER", "osd-input-kp-enter", confirm)
+    if current_multiline then v:bind("shift+ENTER", "osd-input-newline", function() add_char("\n") end, {repeatable=true}) end
+    v:bind("ESC", "osd-input-esc", cancel)
+    v:bind("UP", "osd-input-up", history_up, {repeatable=true})
+    v:bind("DOWN", "osd-input-down", history_down, {repeatable=true})
+    v:bind("ctrl+j", "osd-input-cj", history_down, {repeatable=true})
+    v:bind("ctrl+k", "osd-input-ck", history_up, {repeatable=true})
     edit.add_char_bindings("osd-input", add_char, opts.allow_space)
 end
 
@@ -163,7 +145,7 @@ function M.cancel()
 end
 
 function M.refresh()
-    if active then render() end
+    if active() then render() end
 end
 
 return M
