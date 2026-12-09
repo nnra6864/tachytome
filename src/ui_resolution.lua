@@ -5,6 +5,7 @@ local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
 local ui_presets     = require 'src.ui_presets'
 local ui_preset_save = require 'src.ui_preset_save'
+local ui_preset_edit = require 'src.ui_preset_edit'
 local preset_files   = require 'src.preset_files'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
@@ -41,6 +42,10 @@ local function pad(text, width)
     return theme.escape(text) .. string.rep("\\h", width - fmt.text_len(text))
 end
 
+local function trim(text)
+    return text:match("^%s*(.-)%s*$")
+end
+
 local function preset_kind()
     return {
         ext        = "res",
@@ -57,6 +62,7 @@ function M.show(on_close, tips, edit)
         state.restore(snap)
         if on_close then on_close() end
     end or on_close)
+    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, title = edit.title, chain = function() return state.opts.resolution end })
     local cursor = 1
     local rows   = {}
     local layers = {}
@@ -85,9 +91,11 @@ function M.show(on_close, tips, edit)
     end
 
     local function rebuild_rows()
-        layers    = resolution.parse(state.opts.resolution) or {}
-        rows      = edit and { { kind = "presets" } } or { { kind = "toggle" }, { kind = "presets" } }
-        local top = #rows
+        layers = resolution.parse(state.opts.resolution) or {}
+        rows   = edit and {} or { { kind = "toggle" } }
+        for _, field in ipairs(edit and meta.fields() or {}) do rows[#rows + 1] = { kind = "meta", field = field } end
+        rows[#rows + 1] = { kind = "presets" }
+        local top       = #rows
         if #layers > 0 then
             rows[#rows + 1] = { kind = "gap" }
             rows[#rows + 1] = { kind = "header" }
@@ -141,6 +149,8 @@ function M.show(on_close, tips, edit)
                 return ""
             elseif row.kind == "header" then
                 return string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("resolution_layers")))
+            elseif row.kind == "meta" then
+                return meta.line(row.field)
             elseif row.kind == "toggle" then
                 local val = state.opts.resolution_enabled
                     and string.format("%s%s", theme.c("on_color"), state.opts.on_text)
@@ -227,7 +237,10 @@ function M.show(on_close, tips, edit)
     local function edit_row()
         local row = rows[cursor]
         if not row then return end
-        if row.kind == "toggle" then
+        if row.kind == "meta" then
+            child = nil
+            meta.edit(row.field)
+        elseif row.kind == "toggle" then
             cleanup()
         elseif row.kind == "presets" then
             pick_preset()
@@ -258,13 +271,8 @@ function M.show(on_close, tips, edit)
     local function save_preset(title)
         child = nil
         if edit then
-            return ui_preset_save.show({
-                heading  = edit.title,
-                chain    = state.opts.resolution,
-                kind     = preset_kind(),
-                preset   = edit.preset,
-                on_saved = drop
-            })
+            if trim(state.opts.resolution) == "" then return notify.show(lang.t("presets_nothing"), true, "warn") end
+            return meta.save({ chain = state.opts.resolution }, drop)
         end
         ui_preset_save.show({
             title = title,
@@ -275,7 +283,7 @@ function M.show(on_close, tips, edit)
 
     local function leave()
         child = nil
-        ui_preset_save.leave(edit, state.opts.resolution, save_preset, drop, cleanup)
+        meta.leave(edit.preset and edit.preset.chain or "", state.opts.resolution, save_preset, drop, cleanup)
     end
 
     pick_preset = function()

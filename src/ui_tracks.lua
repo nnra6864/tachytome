@@ -4,6 +4,7 @@ local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
 local ui_presets     = require 'src.ui_presets'
 local ui_preset_save = require 'src.ui_preset_save'
+local ui_preset_edit = require 'src.ui_preset_edit'
 local preset_files   = require 'src.preset_files'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
@@ -98,6 +99,7 @@ function M.show(on_close, tips, edit)
         state.restore(snap)
         if on_close then on_close() end
     end or on_close)
+    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, title = edit.title, chain = function() return state.opts.tracks end })
     local kind   = state.opts.tracks_type == "video" and "video" or "audio"
     local cursor = 1
     local rows   = {}
@@ -167,6 +169,13 @@ function M.show(on_close, tips, edit)
             rows[#rows + 1] = { kind = "presets" }
             output          = audio
         end
+        if edit and kind == "audio" then
+            local top = {}
+            for _, field in ipairs(meta.fields()) do top[#top + 1] = { kind = "meta", field = field } end
+            top[#top + 1] = { kind = "gap" }
+            for _, row in ipairs(rows) do top[#top + 1] = row end
+            rows = top
+        end
         if cursor > #rows then cursor = #rows end
         if cursor < 1 then cursor = 1 end
     end
@@ -174,7 +183,7 @@ function M.show(on_close, tips, edit)
     local function navigable()
         return ui.visible(#rows, function(i)
             local k = rows[i].kind
-            return k == "chain" or k == "presets" or k == "track" or k == "layer"
+            return k == "chain" or k == "presets" or k == "track" or k == "layer" or k == "meta"
         end)
     end
 
@@ -237,6 +246,8 @@ function M.show(on_close, tips, edit)
         local function line(row)
             if row.kind == "gap" then
                 return ""
+            elseif row.kind == "meta" then
+                return meta.line(row.field)
             elseif row.kind == "header" then
                 return string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t(row.key)))
             elseif row.kind == "note" then
@@ -440,6 +451,10 @@ function M.show(on_close, tips, edit)
         local row = rows[cursor]
         if not row then return end
         if row.kind == "track" then return close() end
+        if row.kind == "meta" then
+            child = nil
+            return meta.edit(row.field)
+        end
         if row.kind == "presets" then return pick_preset() end
         if not chain then return edit_chain() end
         if row.kind == "chain" then return edit_chain() end
@@ -525,13 +540,8 @@ function M.show(on_close, tips, edit)
     local function save_preset(title)
         child = nil
         if edit then
-            return ui_preset_save.show({
-                heading  = edit.title,
-                chain    = state.opts.tracks,
-                kind     = preset_kind(),
-                preset   = edit.preset,
-                on_saved = drop
-            })
+            if not state.opts.tracks:find("%S") then return notify.show(lang.t("presets_nothing"), true, "warn") end
+            return meta.save({ chain = state.opts.tracks }, drop)
         end
         ui_preset_save.show({
             title = title,
@@ -542,7 +552,7 @@ function M.show(on_close, tips, edit)
 
     local function leave()
         child = nil
-        ui_preset_save.leave(edit, state.opts.tracks, save_preset, drop, cleanup)
+        meta.leave(edit.preset and edit.preset.chain or "", state.opts.tracks, save_preset, drop, cleanup)
     end
 
     close = function()

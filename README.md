@@ -335,7 +335,7 @@ Any character your keyboard types works, letters with diacritics and Cyrillic in
 Go To only takes what a time can contain, a paste keeps just those characters.<br>
 Pasting needs mpv 0.40 or newer.
 
-Shift+Enter only works in inputs that take several lines, the description when [saving a preset](#saving-presets) for now, the rest stay on one line.<br>
+Shift+Enter only works in inputs that take several lines, the description when [editing a preset](#editing-presets) for now, the rest stay on one line.<br>
 Inputs show the current value and a hint on the accepted format below the prompt.<br>
 Once you know your way around, `tips=no` hides the hints under inputs, the descriptions under lists and the configs dir in Settings, and `key_hints=no` hides the Keys at the bottom of lists, inputs and dialogs.<br>
 Submitting an empty input resets to the default where there is one, e.g. the source FPS for FPS or the default path for Path, otherwise it keeps the current value.<br>
@@ -514,37 +514,32 @@ The presets and effects that come with Tachytome are listed under `default`, rea
 
 #### Saving Presets
 
-`n` in the Resolution or Tracks List, or in their Presets lists, saves the chain you have now as a [resolution](#resolution-presets) or [track](#track-presets) preset, without editing any file yourself:
-1. **Name**, checked as you type against that kind's name rules, and it can't be used in the chain itself.
-2. **File**, one of your `.res` or `.trk` files, the one you saved to last listed first, or New file... to type a name for a new one.
-   A file that already has a preset by that name shows `replaces` and its chain, picking it asks before replacing it.
-3. **Description**, optional, written as `#` comment lines above the preset, shown as its [description](#preset-descriptions), filled in with the current one when replacing or editing, clearing it removes it.
-   Shift+Enter starts a new line, each becomes a `# line` and an empty one a bare `#`.
-
-A new preset goes at the end of the file after a blank line, a replaced one is rewritten in place and turned on if it was disabled.<br>
+`n` in the Resolution or Tracks List, or in their Presets lists, saves the chain you have now as a [resolution](#resolution-presets) or [track](#track-presets) preset, asking only for its name, checked as you type, and it can't be used in the chain itself.<br>
+It goes at the end of the file you saved to last, `user.res` or `user.trk` at first, a preset there by that name is replaced after asking.<br>
 Presets used in the chain are saved by name, so the new one follows them when they change.<br>
-Esc goes back a step, Esc on the name goes back to the list `n` was pressed in, and so does saving.
+The file and the [description](#preset-descriptions) are set when [editing](#editing-presets) it.
 
 #### Editing Presets
 
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
-`n` there saves it, asking for the name, empty keeps it, and the description, a new one also for the file, Esc asks to save, discard or keep editing when it changed.<br>
-The preset is rewritten in its own line, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
+Name and Description rows sit on top, a new one also has File, they only change when you pick them, the description takes several lines with Shift+Enter.<br>
+`n` saves right away, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
+The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
 
-For effects `e` and `n` open the Effect Editor, a row per line of the [block](#effects-list), a red `!` marks a line that isn't valid:
+For effects `e` and `n` open the Effect Editor, the same rows on top and a row per line of the [block](#effects-list) below, a red `!` marks a line that isn't valid:
 
-| Keybind      | Action    | Description                                                     |
-|--------------|-----------|-----------------------------------------------------------------|
-| a            | Add       | Add a line after the cursor from a list of atoms and settings.  |
-| Enter        | Edit      | Edit the line's values one by one, checked as you type.         |
-| e            | Type      | Type the whole line, or a `#` comment.                          |
-| d            | Delete    | Delete the line.                                                |
-| Shift+Up/K   | Move Up   | Move the line up.                                               |
-| Shift+Down/J | Move Down | Move the line down.                                             |
-| n            | Save      | Save it like the other presets, it needs at least one atom.     |
-| Esc          | Close     | Close, asking to save, discard or keep editing when it changed. |
+| Keybind      | Action    | Description                                                            |
+|--------------|-----------|------------------------------------------------------------------------|
+| a            | Add       | Add an atom or setting after the cursor, with its default values.      |
+| Enter        | Edit      | Pick one of the line's values to change, or the Name/File/Description. |
+| e            | Type      | Type the whole line, or a `#` comment.                                 |
+| d            | Delete    | Delete the line.                                                       |
+| Shift+Up/K   | Move Up   | Move the line up.                                                      |
+| Shift+Down/J | Move Down | Move the line down.                                                    |
+| n            | Save      | Save it right away, it needs at least one atom.                        |
+| Esc          | Close     | Close, asking to save, discard or keep editing when it changed.        |
 
-The duration is shown first, the default the Effects List starts with, adding a fade, ramp or animation asks for it right after its own values.<br>
+Only values with no default are asked for when adding, like the filter of `video`, a fade, ramp or animation shows the duration row, not set until you set it.<br>
 Values can use `{param}` and the `{d}`, `{st}` and `{duration}` vars, comments and blank lines in the block are kept.
 
 #### Preset Descriptions

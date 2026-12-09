@@ -4,7 +4,7 @@ local file_lines     = require 'src.file_lines'
 local preset_files   = require 'src.preset_files'
 local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
-local ui_preset_save = require 'src.ui_preset_save'
+local ui_preset_edit = require 'src.ui_preset_edit'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
@@ -47,13 +47,26 @@ local function arg_hint(arg)
     return lang.t("effects_hint_" .. (arg.name or arg.type))
 end
 
+local function effect_kind()
+    return {
+        ext        = "eff",
+        block      = true,
+        all        = effects.all,
+        reload     = effects.reload_presets,
+        valid_name = effects.valid_name,
+        name_hint  = lang.t("hint_effect_name")
+    }
+end
+
 function M.show(opts)
     local p       = opts.preset
     local entries = p and read_body(p) or {}
     local indent  = indent_of(entries)
+    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = p, title = opts.title })
     local cursor  = 1
     local sep     = state.opts.menu_path_separator
     local v       = view.new("effect_edit")
+    local rows    = {}
 
     local function texts()
         local out = {}
@@ -63,25 +76,45 @@ function M.show(opts)
         return out
     end
 
+    local was = table.concat(texts(), "\n")
+
+    local function timed()
+        for _, text in ipairs(texts()) do
+            local kind = effect_lines.split(text)
+            if kind and kind.timed then return true end
+        end
+        return false
+    end
+
     local function sync()
-        local real = effect_lines.duration(texts())
+        local want = timed() and not effect_lines.duration(texts())
         for i, e in ipairs(entries) do
             if e.unset then
-                if not real then return end
+                if want then return end
                 table.remove(entries, i)
-                if cursor > i then cursor = cursor - 1 end
                 return
             end
         end
-        if real then return end
-        table.insert(entries, 1, { text = "duration " .. DEFAULT, unset = true })
-        if #entries > 1 then cursor = cursor + 1 end
+        if want then table.insert(entries, 1, { text = "duration " .. DEFAULT, unset = true }) end
     end
 
-    local was = table.concat(texts(), "\n")
+    local function rebuild()
+        local row = rows[cursor]
+        sync()
+        rows = {}
+        for _, field in ipairs(meta.fields()) do rows[#rows + 1] = { field = field } end
+        rows[#rows + 1] = { gap = true }
+        for _, e in ipairs(entries) do rows[#rows + 1] = { entry = e } end
+        if row then
+            for i, r in ipairs(rows) do
+                if (row.field and r.field == row.field) or (row.entry and r.entry == row.entry) then cursor = i end
+            end
+        end
+        if cursor > #rows then cursor = #rows end
+    end
 
     local function navigable()
-        return ui.visible(#entries, function(i) return entries[i].text ~= "" end)
+        return ui.visible(#rows, function(i) return not rows[i].gap and not (rows[i].entry and rows[i].entry.text == "") end)
     end
 
     local function fix_cursor()
@@ -94,40 +127,70 @@ function M.show(opts)
         end
     end
 
+    local function index_of(e)
+        for i, other in ipairs(entries) do
+            if other == e then return i end
+        end
+        return nil
+    end
+
+    local function current()
+        local row = rows[cursor]
+        return row and row.entry, row and row.entry and index_of(row.entry)
+    end
+
+    local function focus(e)
+        rebuild()
+        for i, r in ipairs(rows) do
+            if r.entry == e then cursor = i end
+        end
+    end
+
     local function params()
         return effect_lines.params(texts())
     end
 
     local function invalid()
         local known = params()
-        for i, e in ipairs(entries) do
-            if not e.unset and not effect_lines.check(e.text, known) then return i end
+        for _, e in ipairs(entries) do
+            if not e.unset and not effect_lines.check(e.text, known) then return e end
         end
         return nil
     end
 
+    local function entry_line(e, known)
+        local text = e.text
+        if e.unset then
+            return string.format("\\hduration%s %s", theme.c("dim_text_color"), theme.escape(lang.t("effects_edit_duration_unset", { value = DEFAULT })))
+        end
+        if text == "" then return "" end
+        if text:match("^#") then return string.format("\\h%s%s", theme.c("dim_text_color"), theme.escape(text)) end
+        local kind = effect_lines.split(text)
+        local line = kind and string.format("\\h%s%s%s", theme.escape(kind.key), theme.c("value_color"), theme.escape(text:sub(#kind.key + 1))) or "\\h" .. theme.escape(text)
+        if not effect_lines.check(text, known) then line = string.format("%s\\h\\h%s!", line, theme.c("error_color")) end
+        return line
+    end
+
     local function draw()
-        sync()
+        rebuild()
         fix_cursor()
         local known = params()
-        local body  = ui.list(#entries, cursor, function(i)
-            local text = entries[i].text
-            if entries[i].unset then
-                return string.format("\\hduration%s %s", theme.c("dim_text_color"), theme.escape(lang.t("effects_edit_duration_unset", { value = DEFAULT })))
-            end
-            if text == "" then return "" end
-            if text:match("^#") then return string.format("\\h%s%s", theme.c("dim_text_color"), theme.escape(text)) end
-            local kind = effect_lines.split(text)
-            local ok   = effect_lines.check(text, known)
-            local line = kind and string.format("\\h%s%s%s", theme.escape(kind.key), theme.c("value_color"), theme.escape(text:sub(#kind.key + 1))) or "\\h" .. theme.escape(text)
-            if not ok then line = string.format("%s\\h\\h%s!", line, theme.c("error_color")) end
-            return line
+        local body  = ui.list(#rows, cursor, function(i)
+            local row = rows[i]
+            if row.gap then return "" end
+            if row.field then return meta.line(row.field) end
+            return entry_line(row.entry, known)
         end, 2)
         local head = ui.title(opts.title)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
-        local row   = entries[cursor]
-        local kind  = row and effect_lines.split(row.text)
-        local hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "e", "type" }, { "d", "delete" }, { "n", "save" }, { "Enter", "edit" }, { "Esc", "close" } }
+        local e     = current()
+        local kind  = e and effect_lines.split(e.text)
+        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "n", "save" }, { "Enter", "edit" }, { "Esc", "close" } }
+        if e then
+            hints[#hints + 1] = { "Shift+Up/Down", "move" }
+            hints[#hints + 1] = { "e", "type" }
+            hints[#hints + 1] = { "d", "delete" }
+        end
         if kind then body = body .. ui.tips({ lang.t("effects_line_" .. kind.key) }) end
         v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
@@ -138,24 +201,21 @@ function M.show(opts)
         return table.concat(parts, " " .. sep .. " ")
     end
 
-    local function ask(kind, args, i, done)
+    local function ask_arg(kind, args, i, done)
         local arg = kind.args[i]
-        if not arg then return done(effect_lines.format(kind, args)) end
-        local function next_arg(val)
+        local function set(val)
             args[i] = val ~= "" and val or nil
-            ask(kind, args, i + 1, done)
+            done(args)
         end
         if arg.type == "anchor" then
-            return ui_list.show(title_for(kind, arg), { "start", "end" }, args[i], next_arg)
+            return ui_list.show(title_for(kind, arg), { "start", "end" }, args[i], set)
         end
         if arg.type == "param" then
             local keys = {}
-            for _, e in ipairs(entries) do
-                local key = e.text:match("^param%s+(%S+)%s+%S")
-                if key then keys[#keys + 1] = key end
-            end
+            for key in pairs(params()) do keys[#keys + 1] = key end
+            table.sort(keys)
             if #keys == 0 then return notify.show(lang.t("effects_edit_no_params"), true, "warn") end
-            return ui_list.show(title_for(kind, arg), keys, args[i], next_arg)
+            return ui_list.show(title_for(kind, arg), keys, args[i], set)
         end
         local known = params()
         ui_input.show({
@@ -173,68 +233,50 @@ function M.show(opts)
                 if not effect_lines.check_value(arg, val, known) then
                     notify.show(lang.t("value_invalid", { label = arg_label(arg), value = val }), true, "warn")
                     args[i] = val ~= "" and val or args[i]
-                    return ask(kind, args, i, done)
+                    return ask_arg(kind, args, i, done)
                 end
-                next_arg(val)
+                set(val)
             end
         })
     end
 
-    local function put(at, text, replace)
-        if replace then
-            if entries[at].text == text and not entries[at].unset then return end
-            entries[at] = { text = text }
-        else
-            table.insert(entries, at, { text = text })
+    local function ask_missing(kind, args, done)
+        for i, arg in ipairs(kind.args) do
+            if not args[i] and not arg.optional then
+                return ask_arg(kind, args, i, function(filled) ask_missing(kind, filled, done) end)
+            end
         end
-        cursor = at
+        done(effect_lines.format(kind, args))
     end
 
-    local function ask_duration()
-        local current = effect_lines.duration(texts())
-        local arg     = { type = "duration" }
-        ui_input.show({
-            title     = string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_duration")),
-            text      = current or DEFAULT,
-            hint      = lang.t("effects_hint_effect_duration"),
-            preview   = function(input)
-                local val = trim(input)
-                if effect_lines.check_value(arg, val, {}) then return "" end
-                return lang.t("value_invalid", { label = arg_label(arg), value = val })
-            end,
-            on_submit = function(input)
-                local val = trim(input)
-                if not effect_lines.check_value(arg, val, {}) then
-                    notify.show(lang.t("value_invalid", { label = arg_label(arg), value = val }), true, "warn")
-                    return ask_duration()
-                end
-                local target = nil
-                for i, e in ipairs(entries) do
-                    if e.unset or e.text:match("^duration%s") then target = i end
-                end
-                put(target, "duration " .. val, true)
-            end
-        })
+    local function replace(e, text)
+        local i = index_of(e)
+        if not i or (e.text == text and not e.unset) then return end
+        entries[i] = { text = text }
+        focus(entries[i])
     end
 
     local function add()
-        local at    = entries[cursor] and cursor + 1 or #entries + 1
+        local _, i  = current()
+        local at    = i and i + 1 or #entries + 1
         local items = {}
-        for i, kind in ipairs(effect_lines.kinds) do items[i] = kind.key end
+        for k, kind in ipairs(effect_lines.kinds) do items[k] = kind.key end
         ui_list.show(string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_add")), items, nil, function(key)
             local kind = effect_lines.kind(key)
-            ask(kind, {}, 1, function(text)
-                put(at, text)
-                if kind.timed then ask_duration() end
+            local args = {}
+            for k, arg in ipairs(kind.args) do args[k] = arg.init end
+            ask_missing(kind, args, function(text)
+                table.insert(entries, at, { text = text })
+                focus(entries[at])
             end)
-        end, nil, { describe = function(i) return { lang.t("effects_line_" .. items[i]) } end, action = "add" })
+        end, nil, { describe = function(k) return { lang.t("effects_line_" .. items[k]) } end, action = "add" })
     end
 
-    local function type_line(at, text)
+    local function type_line(e, typed)
         local known = params()
         ui_input.show({
             title       = string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_line")),
-            text        = text,
+            text        = typed or (e and e.text),
             hint        = lang.t("effects_hint_line"),
             allow_space = true,
             preview     = function(input)
@@ -247,42 +289,51 @@ function M.show(opts)
                 if val == "" then return end
                 if not effect_lines.check(val, known) then
                     notify.show(lang.t("effects_edit_bad_line", { line = val }), true, "warn")
-                    return type_line(at, val)
+                    return type_line(e, val)
                 end
-                put(at, val, entries[at] ~= nil and text ~= nil)
+                if e and index_of(e) then return replace(e, val) end
+                entries[#entries + 1] = { text = val }
+                focus(entries[#entries])
             end
         })
     end
 
-    local function edit_line()
-        local e = entries[cursor]
-        if not e then return notify.show(lang.t("effects_edit_empty"), true) end
+    local function edit_row()
+        local row = rows[cursor]
+        if not row then return end
+        if row.field then return meta.edit(row.field) end
+        local e          = row.entry
         local kind, args = effect_lines.split(e.text)
-        if not kind then return type_line(cursor, e.text) end
-        local at = cursor
-        ask(kind, args, 1, function(text) put(at, text, true) end)
+        if not kind then return type_line(e) end
+        local function done(filled) replace(e, effect_lines.format(kind, filled)) end
+        if #kind.args == 1 then return ask_arg(kind, args, 1, done) end
+        local items = {}
+        for k, arg in ipairs(kind.args) do items[k] = arg_label(arg) end
+        ui_list.show(title_for(kind), items, nil, function(_, k)
+            ask_arg(kind, args, k, done)
+        end, nil, { detail = function(k) return theme.escape(args[k] or kind.args[k].default or lang.t("value_none")) end, action = "edit" })
     end
 
     local function type_row()
-        local e = entries[cursor]
-        if not e then return type_line(#entries + 1) end
-        type_line(cursor, e.text)
+        local e = current()
+        if not e then return notify.show(lang.t("effects_edit_pick_line"), true) end
+        type_line(e)
     end
 
     local function delete_line()
-        if not entries[cursor] then return notify.show(lang.t("effects_edit_empty"), true) end
-        if entries[cursor].unset then return notify.show(lang.t("effects_edit_duration_none"), true) end
-        table.remove(entries, cursor)
-        if cursor > #entries then cursor = #entries end
-        if cursor < 1 then cursor = 1 end
+        local e, i = current()
+        if not e then return notify.show(lang.t("effects_edit_pick_line"), true) end
+        if e.unset then return notify.show(lang.t("effects_edit_duration_none"), true) end
+        table.remove(entries, i)
         draw()
     end
 
     local function move_line(delta)
-        local j = cursor + delta
-        if not entries[cursor] or not entries[j] then return end
-        entries[cursor], entries[j] = entries[j], entries[cursor]
-        cursor                      = j
+        local e, i = current()
+        local j    = i and i + delta
+        if not e or not entries[j] then return end
+        entries[i], entries[j] = entries[j], entries[i]
+        focus(e)
         draw()
     end
 
@@ -305,32 +356,19 @@ function M.show(opts)
     local function save()
         local bad = invalid()
         if bad then
-            cursor = bad
-            notify.show(lang.t("effects_edit_bad_line", { line = entries[bad].text }), true, "warn")
+            focus(bad)
+            notify.show(lang.t("effects_edit_bad_line", { line = bad.text }), true, "warn")
             return draw()
         end
         if not effect_lines.has_atom(texts()) then
             notify.show(lang.t("effects_edit_no_atom"), true, "warn")
             return draw()
         end
-        ui_preset_save.show({
-            heading  = opts.title,
-            block    = body_lines(),
-            preset   = p,
-            on_saved = drop,
-            kind     = {
-                ext        = "eff",
-                block      = true,
-                all        = effects.all,
-                reload     = effects.reload_presets,
-                valid_name = effects.valid_name,
-                name_hint  = lang.t("hint_effect_name")
-            }
-        })
+        meta.save({ block = body_lines() }, drop)
     end
 
     local function leave()
-        ui_preset_save.leave({ preset = p, was = was }, table.concat(texts(), "\n"), save, drop, cleanup)
+        meta.leave(was, table.concat(texts(), "\n"), save, drop, cleanup)
     end
 
     v:on_open(function()
@@ -347,7 +385,7 @@ function M.show(opts)
         v:bind("shift+DOWN", "fxe-move-down", function() move_line(1) end, {repeatable = true})
         v:bind("K", "fxe-K", function() move_line(-1) end, {repeatable = true})
         v:bind("J", "fxe-J", function() move_line(1) end, {repeatable = true})
-        v:bind("ENTER", "fxe-enter", edit_line)
+        v:bind("ENTER", "fxe-enter", edit_row)
         v:bind("a", "fxe-a", add)
         v:bind("e", "fxe-e", type_row)
         v:bind("d", "fxe-d", delete_line)

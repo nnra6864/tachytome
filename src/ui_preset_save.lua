@@ -25,12 +25,168 @@ local function comment_lines(desc)
     return out
 end
 
-function M.leave(edit, text, save, discard, close)
-    local was = trim(edit.was or edit.preset and edit.preset.chain or "")
-    local now = trim(text)
-    if now == was then return close() end
-    local none = lang.t("value_none")
-    ui_choice.show(edit.preset and lang.t("presets_unsaved", { name = edit.preset.id }) or lang.t("presets_unsaved_new"), "", {
+local function uses(chain, token)
+    for t in (chain or ""):gmatch("%S+") do
+        if t:lower() == token then return true end
+    end
+    return false
+end
+
+function M.last_file(ext)
+    return last[ext] or preset_files.user
+end
+
+function M.find(kind, file, name)
+    for _, p in ipairs(kind.all()) do
+        if p.file == file and p.name == name then return p end
+    end
+    return nil
+end
+
+function M.description(kind, p)
+    local lines = file_lines.read(preset_files.path(p.file, kind.ext)) or {}
+    if not preset_files.comment_above(lines, p.line, p.last or p.line) then return "" end
+    return table.concat(preset_files.description(lines, p.line, true), "\n")
+end
+
+function M.name_error(kind, input, file, chain, self)
+    local n = trim(input):lower()
+    if n == "" or not kind.valid_name(n) then return lang.t("presets_bad_name", { name = n }) end
+    if uses(chain, n) then return lang.t("presets_self", { name = n }) end
+    if uses(chain, (file .. "/" .. n):lower()) then return lang.t("presets_self", { name = file .. "/" .. n }) end
+    if self and n ~= self and M.find(kind, file, n) then return lang.t("presets_taken", { name = file .. "/" .. n }) end
+    return nil, n
+end
+
+local function definition(o)
+    if not o.block then return { o.name .. " = " .. trim(o.chain) } end
+    local out = { "effect " .. o.name }
+    for _, line in ipairs(o.block) do out[#out + 1] = line end
+    out[#out + 1] = "end"
+    return out
+end
+
+function M.write(o)
+    local kind       = o.kind
+    local file_name  = o.file .. "." .. kind.ext
+    local path       = preset_files.path(o.file, kind.ext)
+    local lines, eol = file_lines.read(path)
+    local def_lines  = definition(o)
+    local existing   = o.preset or o.replace
+    lines            = lines or {}
+    if existing then
+        local first    = existing.line
+        local final    = existing.last or first
+        local old      = lines[first] or ""
+        local def, off = preset_files.definition(old, kind.block)
+        local closed   = not kind.block or (lines[final] and preset_files.strip(lines[final]) == "end")
+        if def ~= existing.name or not closed or (o.preset and off ~= (o.preset.disabled == true)) then
+            notify.show(lang.t("presets_changed", { file = file_name }), true, "warn")
+            kind.reload()
+            return false
+        end
+        if o.preset then def_lines[1] = old:match("^%s*") .. (off and "disabled " or "") .. def_lines[1] .. (old:match("%s+#.*$") or "") end
+        for i = final, first, -1 do table.remove(lines, i) end
+        for i, line in ipairs(def_lines) do table.insert(lines, first + i - 1, line) end
+        if o.desc then
+            final     = first + #def_lines - 1
+            local top = preset_files.comment_above(lines, first, final) or first
+            for i = first - 1, top, -1 do table.remove(lines, i) end
+            if o.desc ~= "" then
+                for i, c in ipairs(comment_lines(o.desc)) do table.insert(lines, top + i - 1, c) end
+            end
+        end
+    else
+        if #lines > 0 and not file_lines.blank(lines[#lines]) then lines[#lines + 1] = "" end
+        if o.desc and o.desc ~= "" then
+            for _, c in ipairs(comment_lines(o.desc)) do lines[#lines + 1] = c end
+        end
+        for _, line in ipairs(def_lines) do lines[#lines + 1] = line end
+    end
+    if not file_lines.write(path, lines, eol) then
+        notify.show(lang.t("presets_write_failed", { file = file_name }), true, "error")
+        return false
+    end
+    if not o.preset then last[kind.ext] = o.file end
+    kind.reload()
+    notify.show(lang.t("presets_saved", { name = o.file .. "/" .. o.name }), true)
+    return true
+end
+
+function M.ask_name(o)
+    ui_input.show({
+        title     = o.title,
+        text      = o.current,
+        hint      = o.kind.name_hint,
+        preview   = function(input)
+            if trim(input) == "" then return "" end
+            return (M.name_error(o.kind, input, o.file, o.chain, o.self)) or ""
+        end,
+        on_submit = function(input)
+            local err, n = M.name_error(o.kind, input, o.file, o.chain, o.self)
+            if err then
+                notify.show(err, true, "warn")
+                return M.ask_name(o)
+            end
+            o.on_name(n)
+        end
+    })
+end
+
+local function file_error(kind, input)
+    local f = trim(input)
+    if f == "" or not preset_files.valid_file(f) then return lang.t("presets_bad_file", { name = f }) end
+    if f:lower() == preset_files.builtin then return lang.t("configs_reserved", { name = f }) end
+    if file_lines.read(preset_files.path(f, kind.ext)) then return lang.t("presets_file_exists", { file = f .. "." .. kind.ext }) end
+    return nil
+end
+
+function M.ask_file(o)
+    local sep   = state.opts.menu_path_separator
+    local files = preset_files.list(o.kind.ext)
+    local seen  = {}
+    for _, f in ipairs(files) do seen[f] = true end
+    if not seen[preset_files.user] then table.insert(files, 1, preset_files.user) end
+    if o.current and not seen[o.current] and o.current ~= preset_files.user then files[#files + 1] = o.current end
+    local count       = #files
+    files[#files + 1] = lang.t("presets_new_file")
+
+    local function ask_new()
+        ui_input.show({
+            title     = string.format("%s %s %s", o.title, sep, lang.t("presets_new_file")),
+            hint      = lang.t("presets_hint_file", { ext = o.kind.ext }),
+            preview   = function(input) return trim(input) ~= "" and file_error(o.kind, input) or "" end,
+            on_submit = function(input)
+                local err = file_error(o.kind, input)
+                if err then
+                    notify.show(err, true, "warn")
+                    return ask_new()
+                end
+                o.on_file(trim(input))
+            end
+        })
+    end
+
+    ui_list.show(o.title, files, o.current, function(val, i)
+        if i > count then return ask_new() end
+        o.on_file(val)
+    end)
+end
+
+function M.ask_desc(o)
+    ui_input.show({
+        title       = o.title,
+        text        = o.current,
+        hint        = lang.t("presets_hint_desc"),
+        allow_space = true,
+        multiline   = true,
+        on_submit   = function(input) o.on_desc(trim(input)) end
+    })
+end
+
+function M.leave(name, changed, lines, save, discard, close)
+    if not changed then return close() end
+    ui_choice.show(name and lang.t("presets_unsaved", { name = name }) or lang.t("presets_unsaved_new"), "", {
         { key = "1", alt = "ENTER", label = lang.t("choice_save") },
         { key = "2", label = lang.t("choice_discard") },
         { key = "3", label = lang.t("choice_cancel") }
@@ -40,210 +196,29 @@ function M.leave(edit, text, save, discard, close)
         elseif idx == 2 then
             discard()
         end
-    end, edit.was and {} or { string.format("%s -> %s", was ~= "" and was or none, now ~= "" and now or none) })
+    end, lines)
 end
 
 function M.show(opts)
-    local kind    = opts.kind
-    local editing = opts.preset
-    local chain   = trim(opts.chain or "")
-    local sep     = state.opts.menu_path_separator
-    local title   = opts.heading or string.format("%s %s %s", opts.title, sep, lang.t("presets_new"))
-    local name    = nil
-    local file    = editing and editing.file
-    local ask_name
-    local ask_file
+    local kind  = opts.kind
+    local chain = trim(opts.chain or "")
+    local file  = M.last_file(kind.ext)
+    if chain == "" then return notify.show(lang.t("presets_nothing"), true, "warn") end
 
-    if chain == "" and not opts.block then
-        return notify.show(lang.t("presets_nothing"), true, "warn")
-    end
-
-    local function uses(token)
-        for t in chain:gmatch("%S+") do
-            if t:lower() == token then return true end
-        end
-        return false
-    end
-
-    local function find(f, n)
-        n = n or name
-        for _, p in ipairs(kind.all()) do
-            if p.file == f and p.name == n then return p end
-        end
-        return nil
-    end
-
-    local function name_error(input)
-        local n = trim(input):lower()
-        if n == "" then return nil end
-        if not kind.valid_name(n) then return lang.t("presets_bad_name", { name = n }) end
-        if uses(n) then return lang.t("presets_self", { name = n }) end
-        if editing and uses((file .. "/" .. n):lower()) then return lang.t("presets_self", { name = file .. "/" .. n }) end
-        if editing and n ~= editing.name and find(file, n) then return lang.t("presets_taken", { name = file .. "/" .. n }) end
-        return nil
-    end
-
-    local function file_error(input)
-        local f = trim(input)
-        if f == "" then return nil end
-        if f:lower() == preset_files.builtin then return lang.t("configs_reserved", { name = f }) end
-        if not preset_files.valid_file(f) then return lang.t("presets_bad_file", { name = f }) end
-        if file_lines.read(preset_files.path(f, kind.ext)) then return lang.t("presets_file_exists", { file = f .. "." .. kind.ext }) end
-        return nil
-    end
-
-    local function definition()
-        if not opts.block then return { name .. " = " .. chain } end
-        local out = { "effect " .. name }
-        for _, line in ipairs(opts.block) do out[#out + 1] = line end
-        out[#out + 1] = "end"
-        return out
-    end
-
-    local function write(desc, existing)
-        local path       = preset_files.path(file, kind.ext)
-        local lines, eol = file_lines.read(path)
-        local def_lines  = definition()
-        lines            = lines or {}
-        if existing then
-            local first    = existing.line
-            local last     = existing.last or first
-            local old      = lines[first] or ""
-            local def, off = preset_files.definition(old, kind.block)
-            local closed   = not kind.block or (lines[last] and preset_files.strip(lines[last]) == "end")
-            if def ~= existing.name or not closed or (editing and off ~= (editing.disabled == true)) then
-                notify.show(lang.t("presets_changed", { file = file .. "." .. kind.ext }), true, "warn")
-                return kind.reload()
+    M.ask_name({
+        title   = string.format("%s %s %s %s %s", opts.title, state.opts.menu_path_separator, lang.t("presets_new"), state.opts.menu_path_separator, lang.t("presets_name")),
+        kind    = kind,
+        file    = file,
+        chain   = chain,
+        on_name = function(name)
+            local existing = M.find(kind, file, name)
+            local function save()
+                M.write({ kind = kind, file = file, name = name, chain = chain, replace = existing })
             end
-            if editing then def_lines[1] = old:match("^%s*") .. (off and "disabled " or "") .. def_lines[1] .. (old:match("%s+#.*$") or "") end
-            for i = last, first, -1 do table.remove(lines, i) end
-            for i, line in ipairs(def_lines) do table.insert(lines, first + i - 1, line) end
-            last      = first + #def_lines - 1
-            local top = preset_files.comment_above(lines, first, last) or first
-            for i = first - 1, top, -1 do table.remove(lines, i) end
-            if desc ~= "" then
-                for i, c in ipairs(comment_lines(desc)) do table.insert(lines, top + i - 1, c) end
-            end
-        else
-            if #lines > 0 and not file_lines.blank(lines[#lines]) then lines[#lines + 1] = "" end
-            if desc ~= "" then
-                for _, c in ipairs(comment_lines(desc)) do lines[#lines + 1] = c end
-            end
-            for _, line in ipairs(def_lines) do lines[#lines + 1] = line end
+            if not existing then return save() end
+            ui_confirm.show(lang.t("presets_replace", { name = file .. "/" .. name }), existing.chain or "", save)
         end
-        if not file_lines.write(path, lines, eol) then
-            return notify.show(lang.t("presets_write_failed", { file = file .. "." .. kind.ext }), true, "error")
-        end
-        if not editing then last[kind.ext] = file end
-        kind.reload()
-        notify.show(lang.t("presets_saved", { name = file .. "/" .. name }), true)
-        if opts.on_saved then opts.on_saved() end
-    end
-
-    local function current_comment(existing)
-        if not existing then return nil end
-        local lines = file_lines.read(preset_files.path(file, kind.ext)) or {}
-        if not preset_files.comment_above(lines, existing.line, existing.last or existing.line) then return nil end
-        return table.concat(preset_files.description(lines, existing.line, true), "\n")
-    end
-
-    local function ask_desc(existing, back)
-        ui_input.show({
-            title       = string.format("%s %s %s", title, sep, lang.t("presets_description")),
-            text        = current_comment(existing),
-            hint        = lang.t("presets_hint_desc"),
-            allow_space = true,
-            multiline   = true,
-            on_cancel   = back,
-            on_submit   = function(input)
-                write(trim(input), existing)
-            end
-        })
-    end
-
-    local function pick_file(f)
-        file = f
-        if uses((f .. "/" .. name):lower()) then
-            notify.show(lang.t("presets_self", { name = f .. "/" .. name }), true, "warn")
-            return ask_file()
-        end
-        local existing = find(f)
-        if not existing then return ask_desc(nil, ask_file) end
-        ui_confirm.show(lang.t("presets_replace", { name = f .. "/" .. name }), existing.chain or "", function()
-            ask_desc(existing, ask_file)
-        end, ask_file)
-    end
-
-    local function ask_new_file()
-        ui_input.show({
-            title     = string.format("%s %s %s", title, sep, lang.t("presets_new_file")),
-            hint      = lang.t("presets_hint_file", { ext = kind.ext }),
-            preview   = function(input) return file_error(input) or "" end,
-            on_cancel = ask_file,
-            on_submit = function(input)
-                local f   = trim(input)
-                local err = f == "" and lang.t("presets_bad_file", { name = f }) or file_error(f)
-                if err then
-                    notify.show(err, true, "warn")
-                    return ask_new_file()
-                end
-                file = f
-                ask_desc(nil, ask_new_file)
-            end
-        })
-    end
-
-    ask_file = function()
-        local existing = preset_files.list(kind.ext)
-        local has_user = false
-        for _, f in ipairs(existing) do
-            if f == preset_files.user then has_user = true end
-        end
-        if not has_user then table.insert(existing, 1, preset_files.user) end
-        local files = {}
-        for _, f in ipairs(existing) do
-            if f == last[kind.ext] then files[1] = f end
-        end
-        for _, f in ipairs(existing) do
-            if f ~= files[1] then files[#files + 1] = f end
-        end
-        local count = #files
-        files[#files + 1] = lang.t("presets_new_file")
-
-        local function detail(i)
-            local p = i <= count and find(files[i])
-            if not p then return "" end
-            return p.chain and lang.t("presets_replaces", { chain = p.chain }) or lang.t("presets_replaces_it")
-        end
-
-        ui_list.show(string.format("%s %s %s", title, sep, lang.t("presets_file")), files, nil, function(val, i)
-            if i > count then return ask_new_file() end
-            pick_file(val)
-        end, ask_name, { detail = detail, action = "save" })
-    end
-
-    ask_name = function()
-        ui_input.show({
-            title     = string.format("%s %s %s", title, sep, lang.t("presets_name")),
-            current   = editing and editing.name,
-            hint      = editing and lang.t("presets_hint_rename") or kind.name_hint,
-            preview   = function(input) return name_error(input) or "" end,
-            on_submit = function(input)
-                local n = trim(input):lower()
-                if n == "" and editing then n = editing.name end
-                local err = n == "" and lang.t("presets_bad_name", { name = n }) or name_error(n)
-                if err then
-                    notify.show(err, true, "warn")
-                    return ask_name()
-                end
-                name = n
-                if editing then return ask_desc(editing, ask_name) end
-                ask_file()
-            end
-        })
-    end
-
-    ask_name()
+    })
 end
 
 return M
