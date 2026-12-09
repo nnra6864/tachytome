@@ -285,14 +285,15 @@ Only Tachytome's own git repo is updated through git, a script dir inside anothe
 
 #### Render Queue
 
-| Keybind | Action        | Description                                                                                |
-|---------|---------------|--------------------------------------------------------------------------------------------|
-| Space   | Pause/Resume  | Pauses or resumes the current render and render queue.<br>Only the queue on Windows.      |
-| p       | Change Path   | Change output path, a failed render keeps it for its retry.<br>Another container [asks first](#containers) if it loses anything, the active render keeps its own. |
-| d       | Delete        | Deletes the item, asks first if it cancels a render or trashes the source.                |
-| r       | Retry         | Retry the failed render with the same settings.                                           |
-| l       | Log           | Shows the failed render's ffmpeg command and its whole error.                             |
-| d       | Dismiss       | Dismisses the failed render and keeps its source.                                         |
+| Keybind       | Action       | Description                                                                                |
+|---------------|--------------|--------------------------------------------------------------------------------------------|
+| Space         | Pause/Resume | Pauses or resumes the current render and render queue.<br>Only the queue on Windows.       |
+| Shift+Up/Down | Move         | Moves a queued render up or down, also K/J.<br>The running render stays first.             |
+| p             | Change Path  | Change output path, a failed render keeps it for its retry.<br>Another container [asks first](#containers) if it loses anything, the active render keeps its own. |
+| d             | Delete       | Deletes the item, asks first if it cancels a render or trashes the source.                 |
+| r             | Retry        | Retry the failed render with the same settings.                                            |
+| l             | Log          | Shows the failed render's ffmpeg command and its whole error.                              |
+| d             | Dismiss      | Dismisses the failed render and keeps its source.                                          |
 
 A failed render stays in the queue marked Failed, with ffmpeg's error shown below the list when it's selected.<br>
 Its source is only trashed once it's retried and finished, dismissing it keeps the source even if another render of it wanted it trashed.<br>

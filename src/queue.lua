@@ -110,6 +110,19 @@ function M.save()
     file_lines.write_json(queue_path, { owner_pid = utils.getpid(), items = items })
 end
 
+function M.move(index, delta)
+    local target = index + delta
+    local job    = M.jobs[index]
+    local other  = M.jobs[target]
+    if not job or not other then return false end
+    local first  = delta > 0 and job or other
+    local second = delta > 0 and other or job
+    if paths.same_path(second.settings.output_file, first.settings.input_file) then return false, first.settings.input_file end
+    M.jobs[index], M.jobs[target] = other, job
+    M.save()
+    return true
+end
+
 function M.build_job(settings)
     settings               = M.copy_settings(settings)
     settings.video_encoder = settings.video_encoder or state.opts.video_encoder

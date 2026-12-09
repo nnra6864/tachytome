@@ -636,6 +636,7 @@ return {
     queue_trashes          = "Trashes {path}",
     queue_active_container = "Can't change the container of the render in progress",
     queue_source_needed    = "Renders queued after this one are cut from {name}, it can't be overwritten before them",
+    queue_move_source      = "{name} can't be overwritten before it's cut",
 
     render_progress           = "Rendering {name}: {percent}%",
     render_started            = "Render started: {name}",

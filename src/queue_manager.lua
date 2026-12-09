@@ -73,7 +73,10 @@ function M.show(on_close)
         end)
         if #vis == 0 then body = search.empty() end
         local row   = #vis > 0 and jobs[cursor] or nil
-        local hints = { { "Up/Down", "navigate" }, { "Space", render.is_paused() and "resume" or "pause" }, { "p", "path" } }
+        local hints = { { "Up/Down", "navigate" } }
+        if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
+        hints[#hints + 1] = { "Space", render.is_paused() and "resume" or "pause" }
+        hints[#hints + 1] = { "p", "path" }
         if row and row.is_failed then
             hints[#hints + 1] = { "r", "retry" }
             hints[#hints + 1] = { "l", "log" }
@@ -221,6 +224,21 @@ function M.show(on_close)
         prompt_change_path()
     end
 
+    local function move_job(delta)
+        if search.filtering() then return end
+        local row = jobs[cursor]
+        if not row or row.is_active or row.is_failed then return end
+        local ok, source = queue.move(row.original_index, delta)
+        if source then
+            local _, name = utils.split_path(source)
+            return notify.show(lang.t("queue_move_source", { name = name }), true, "warn")
+        end
+        if not ok then return end
+        jobs   = rebuild_jobs()
+        cursor = cursor + delta
+        draw()
+    end
+
     local function bind()
         local function move_up() move(-1) end
         local function move_down() move(1) end
@@ -229,6 +247,10 @@ function M.show(on_close)
         v:bind("DOWN", "qm-down", move_down, {repeatable = true})
         v:bind("j", "qm-j", move_down, {repeatable = true})
         v:bind("k", "qm-k", move_up, {repeatable = true})
+        v:bind("shift+UP", "qm-move-up", function() move_job(-1) end, {repeatable = true})
+        v:bind("shift+DOWN", "qm-move-down", function() move_job(1) end, {repeatable = true})
+        v:bind("K", "qm-K", function() move_job(-1) end, {repeatable = true})
+        v:bind("J", "qm-J", function() move_job(1) end, {repeatable = true})
 
         v:bind("SPACE", "qm-space", function()
             render.toggle_pause()

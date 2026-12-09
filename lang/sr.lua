@@ -636,6 +636,7 @@ return {
     queue_trashes          = "Premešta u smeće {path}",
     queue_active_container = "Kontejner renderovanja u toku se ne može promeniti",
     queue_source_needed    = "Renderovanja u redu posle ovog se seku iz {name}, ne može se prepisati pre njih",
+    queue_move_source      = "{name} ne može da se prepiše pre nego što se iseče",
 
     render_progress           = "Renderovanje {name}: {percent}%",
     render_started            = "Renderovanje počelo: {name}",

@@ -5,7 +5,7 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 3 builds on the view stack, items 4-6 on the one job record and the
+Item 3 builds on the view stack, items 4-5 on the one job record and the
 probe split, all from the restructure.
 
 ## Before bumping the version
@@ -57,14 +57,7 @@ Menus are written by hand in the config today.
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 4. Reorder renders in the Render Queue
-- Keys in the Render Queue move the selected queued render up or down,
-  e.g. Shift+Up/Down like the Config Manager. The running render stays
-  first.
-- The new order is saved with the queue, so it survives a restart and
-  recovery.
-
-## 5. Edit renders in the Render Queue
+## 4. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -76,7 +69,7 @@ Menus are written by hand in the config today.
 - Big step, not started. Much easier with the one job record from the
   restructure.
 
-## 6. URL and ytdl sources [?]
+## 5. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.
