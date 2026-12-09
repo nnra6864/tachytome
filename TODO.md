@@ -13,6 +13,13 @@ probe split, all from the restructure.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
+## Later
+- Rework the keymap to be more intuitive, e.g. Enter on the Effects
+  toggle closes the list back to the menu.
+- Shorten config comments, hints and UI strings to the minimum.
+- Picking what a tracks layer keeps with no file loaded, today only `e`
+  types it.
+
 ## 1. Keyframes for effects
 One way to say "this value changes over time", replacing `duration`,
 `anchor`, windows and the special timed atoms in new effects.
