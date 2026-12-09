@@ -607,16 +607,17 @@ return {
     opt_start_out_duration = { name = "Trajanje vraćanja pri otvaranju", "Sekunde vraćanja kada se meni otvori, -1 koristi trajanje vraćanja" },
     opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
 
-    opt_selected_menu       = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
-    opt_menu_path_separator = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Video >" },
-    opt_layer_preview       = {
+    opt_selected_menu        = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
+    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Video >" },
+    opt_file_path_dir_length = { name = "Dužina foldera u putanji", "Koliko slova ostaje od svakog foldera u prikazanim putanjama, 0 za cela imena, npr. 1 daje ~/V/t/test.mkv" },
+    opt_layer_preview        = {
         name = "Pregled sloja",
         "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
         "  uključeno   naslov prikazuje rezultat posle tog sloja",
         "  isključeno  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
     },
-    opt_key_hints           = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
-    opt_tips                = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
+    opt_key_hints            = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
+    opt_tips                 = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
 
     opt_language = {
         name   = "Jezik",

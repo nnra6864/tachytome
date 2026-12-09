@@ -100,7 +100,17 @@ local function path_under(path, dir, windows)
     return rest
 end
 
-function M.display_path(path, input_path)
+function M.shorten_dirs(path, length, windows)
+    local seps       = windows and "/\\" or "/"
+    local head, name = path:match("^(.-)([^" .. seps .. "]*[" .. seps .. "]*)$")
+    head             = head:gsub("[^" .. seps .. "]+", function(part)
+        if windows and part:match("^%a:$") then return part end
+        return fmt.shorten(part, length)
+    end)
+    return head .. name
+end
+
+function M.display_path(path, input_path, full)
     if not path or path == "" then return "" end
     local windows    = platform.get_platform() == "windows"
     local home       = os.getenv(windows and "USERPROFILE" or "HOME")
@@ -114,7 +124,8 @@ function M.display_path(path, input_path)
         if c.rest and fmt.text_len(c.prefix .. c.rest) < fmt.text_len(best) then best = c.prefix .. c.rest end
     end
     if windows then best = best:gsub("/", "\\") end
-    return best
+    if full then return best end
+    return M.shorten_dirs(best, M.dir_length and M.dir_length(), windows)
 end
 
 function M.same_path(a, b)

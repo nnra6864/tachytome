@@ -25,8 +25,6 @@ probe split, all from the restructure.
 - A wiki.
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
-- Path display like shells, full, `~/Vi/ta/test.mkv`, `~/V/t/test.mkv`
-  and so on, picked in the config.
 - Headers nest too deep, shorten them like paths or show only the
   current menu.
 - Recovering unsaved edits to effects, presets and the like.

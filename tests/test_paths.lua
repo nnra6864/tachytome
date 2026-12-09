@@ -35,6 +35,27 @@ t.test("display_path", function()
     t.eq(paths.display_path("/elsewhere/x.mkv"), "/elsewhere/x.mkv")
 end)
 
+t.test("shorten_dirs", function()
+    t.eq(paths.shorten_dirs("~/Videos/tachytome/test.mkv", 0), "~/Videos/tachytome/test.mkv")
+    t.eq(paths.shorten_dirs("~/Videos/tachytome/test.mkv", 2), "~/Vi/ta/test.mkv")
+    t.eq(paths.shorten_dirs("~/Videos/tachytome/test.mkv", 1), "~/V/t/test.mkv")
+    t.eq(paths.shorten_dirs("./Repo/Funny/test.mkv", 1), "./R/F/test.mkv")
+    t.eq(paths.shorten_dirs("/home/.config/mpv/test.mkv", 2), "/ho/.co/mp/test.mkv")
+    t.eq(paths.shorten_dirs("../Čačak/ćevap/test.mkv", 2), "../Ča/će/test.mkv")
+    t.eq(paths.shorten_dirs("test.mkv", 1), "test.mkv")
+    t.eq(paths.shorten_dirs("~/Videos/tachytome/", 1), "~/V/tachytome/")
+    t.eq(paths.shorten_dirs("/a\\bcd/test.mkv", 1), "/a/test.mkv")
+    t.eq(paths.shorten_dirs("C:\\Users\\Videos\\test.mkv", 1, true), "C:\\U\\V\\test.mkv")
+end)
+
+t.test("display_path shortens folders unless full", function()
+    state.opts.file_path_dir_length = 1
+    t.eq(paths.display_path(home .. "/Videos/x.mkv"), "~/V/x.mkv")
+    t.eq(paths.display_path(home .. "/Videos/x.mkv", nil, true), "~/Videos/x.mkv")
+    state.opts.file_path_dir_length = 0
+    t.eq(paths.display_path(home .. "/Videos/x.mkv"), "~/Videos/x.mkv")
+end)
+
 t.test("formatting", function()
     t.eq(fmt.format_bytes(0), "0B")
     t.eq(fmt.format_bytes(1536), "1.50KB")

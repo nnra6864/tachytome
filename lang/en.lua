@@ -607,16 +607,17 @@ return {
     opt_start_out_duration = { name = "Start Out Duration", "Seconds of the fade back when the menu opens, -1 uses the fade back's" },
     opt_start_out_easing   = { name = "Start Out Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
 
-    opt_selected_menu       = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
-    opt_menu_path_separator = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tachytome / Video >" },
-    opt_layer_preview       = {
+    opt_selected_menu        = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
+    opt_menu_path_separator  = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tachytome / Video >" },
+    opt_file_path_dir_length = { name = "File Path Folder Length", "Letters kept of each folder in shown file paths, 0 keeps whole names, e.g. 1 for ~/V/t/test.mkv" },
+    opt_layer_preview        = {
         name = "Layer Preview",
         "Previews the hovered layer in the Resolution and Tracks lists",
         "  on   the title shows the result after the hovered layer",
         "  off  every layer shows its own result, e.g. 1920x1080 -> 960x540"
     },
-    opt_key_hints           = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
-    opt_tips                = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
+    opt_key_hints            = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
+    opt_tips                 = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
 
     opt_language = {
         name   = "Language",

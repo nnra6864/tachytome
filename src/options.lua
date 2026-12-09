@@ -88,6 +88,7 @@ M.ranges = {
     start_stagger               = { min = 0 },
     start_in_duration           = { min = -1 },
     start_out_duration          = { min = -1 },
+    file_path_dir_length        = { min = 0 },
     screenshot_jpeg_quality     = { min = 0, max = 100 },
     screenshot_png_compression  = { min = 0, max = 9 },
     screenshot_png_filter       = { min = 0, max = 5 },

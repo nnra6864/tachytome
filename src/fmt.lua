@@ -4,6 +4,18 @@ function M.text_len(s)
     return select(2, s:gsub("[^\128-\191]", ""))
 end
 
+function M.shorten(name, length)
+    length = math.floor(length or 0)
+    if length < 1 then return name end
+    local dot = name:match("^%.") or ""
+    local out = {}
+    for char in name:sub(#dot + 1):gmatch("[^\128-\191][\128-\191]*") do
+        if #out == length then break end
+        out[#out + 1] = char
+    end
+    return dot .. table.concat(out)
+end
+
 function M.format_bytes(bytes)
     if not bytes or bytes == 0 then return "0B" end
     if bytes < 0 then return "-" .. M.format_bytes(-bytes) end

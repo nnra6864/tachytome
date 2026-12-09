@@ -203,7 +203,7 @@ function M.show(on_close)
         local function prompt_change_path()
             ui_input.show({
                 title       = lang.t("menu_path"),
-                text        = paths.display_path(current_output, q_job.settings.input_file),
+                text        = paths.display_path(current_output, q_job.settings.input_file, true),
                 history     = state.path_history,
                 allow_space = true,
                 preview     = resolve,
