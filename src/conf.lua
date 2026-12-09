@@ -16,7 +16,7 @@ local M = {
 }
 
 local identifier = "tachytome"
-local reserved   = { ["default.conf"] = true, ["user.conf"] = true }
+local reserved   = { ["default.conf"] = true, ["user.conf"] = true, ["tachytome.conf"] = true }
 local defaults   = nil
 local override   = nil
 local origins    = {}
@@ -86,7 +86,7 @@ function M.config_path(name)
 end
 
 function M.order_path()
-    return utils.join_path(mp.command_native({"expand-path", "~~/script-opts"}), "tachytome.conf")
+    return utils.join_path(platform.get_conf_dir(), "tachytome.conf")
 end
 
 local function parse_configs(val, where)

@@ -156,11 +156,11 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `default.eff` is deleted, the effects that come with Tachytome are read from it instead, see [Preset Manager](#preset-manager).<br>
   Effects you added or changed move to `user.eff`, ones you turned on or off become `default/name = on` or `off` lines there.<br>
   Skip keeps `default.eff` as `.bak`.
-- `user.conf` replaces `tachytome.conf` and `default.conf`, the defaults come from Tachytome itself, see [Config](#config).
-- The lines of `tachytome.conf` and every line you uncommented in `default.conf` move to `user.conf`, then both files are deleted.
+- `user.conf` replaces `tachytome.conf` and `default.conf` for options, the defaults come from Tachytome itself, see [Config](#config).
+- The other lines of `tachytome.conf` and every line you uncommented in `default.conf` move to `user.conf`, then `default.conf` is deleted.
 - `default` is dropped from `configs=`, the lines from `default.conf` load before the configs when `default` was the first enabled config, after them otherwise.<br>
   When `default` wasn't enabled, they're moved commented out.
-- The `configs=` line moves to `mpv/script-opts/tachytome.conf`, with `user` where the line was, e.g. `configs=work,user` when your options were below it.<br>
+- `tachytome.conf` keeps only the `configs=` line, with `user` where the line was, e.g. `configs=work,user` when your options were below it.<br>
   When there were options both above and below it, the migration lists them and asks whether `user.conf` loads first or last.
 - Skip also keeps `tachytome.conf` and `default.conf` as `.bak` and starts with an empty `user.conf`.
 
@@ -637,14 +637,14 @@ Replace `t`, `g`, `d` and `s` with keys of your choice, `s` here replaces mpv's 
 
 #### Configs
 
-`mpv/script-opts/tachytome/` can hold more `.conf` files next to `user.conf`, e.g. `work.conf` and `stream.conf`, loaded in the order of the `configs` line in `mpv/script-opts/tachytome.conf`:
+`mpv/script-opts/tachytome/` can hold more `.conf` files next to `user.conf`, e.g. `work.conf` and `stream.conf`, loaded in the order of the `configs` line in `mpv/script-opts/tachytome/tachytome.conf`:
 ```
 configs=work,user,!old,stream
 ```
 
 - Configs are named without `.conf`, later ones override earlier ones.
 - `!name` disables a config while keeping its place in the list.
-- `user` is always loaded, last when it isn't listed, `default` is reserved.
+- `user` is always loaded, last when it isn't listed, `default` and `tachytome` are reserved names.
 - `tachytome.conf` only holds the order, options go in the configs, a `configs` line in a config is ignored with a warning.
 - `.conf` files in the dir that aren't listed show up as disabled.
 - Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes `tachytome.conf` and reloads options and menus.<br>

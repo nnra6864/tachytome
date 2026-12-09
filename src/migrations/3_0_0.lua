@@ -16,7 +16,7 @@ local old_settings = {
     simple  = { "m menu_preset", "c config_manager", "l language", "v version" }
 }
 local stock_eff    = utils.join_path(mp.get_script_directory() or "", "src/migrations/2.0.0/tachytome-effects.conf")
-local old_main     = utils.join_path(platform.get_conf_dir(), "tachytome.conf")
+local old_main     = conf.order_path()
 local preset_exts  = { "res", "trk", "eff" }
 
 local function read_lines(path)
@@ -421,8 +421,27 @@ local function user_lines(plan)
     plan.lines[#plan.lines + 1] = { key = "migrate_user_removed" }
 end
 
+local function order_only(lines)
+    local found = false
+    for _, line in ipairs(lines) do
+        local text = line:match("^%s*(.-)%s*$")
+        if text ~= "" and text:sub(1, 1) ~= "#" then
+            if found or text:sub(1, 8) ~= "configs=" then return false end
+            for entry in text:sub(9):gmatch("[^,]+") do
+                if entry:match("^%s*(.-)%s*$"):gsub("%.conf$", "") == "user" then found = true end
+            end
+            if not found then return false end
+        end
+    end
+    return found
+end
+
+local function has_main()
+    return platform.file_exists(old_main) and not order_only(read_lines(old_main))
+end
+
 function M.detect()
-    return #scan() > 0 or platform.file_exists(old_main) or #preset_plans() > 0
+    return #scan() > 0 or has_main() or #preset_plans() > 0
 end
 
 function M.prepare()
@@ -449,7 +468,7 @@ end
 
 function M.plan()
     local found   = scan()
-    local user    = platform.file_exists(old_main)
+    local user    = has_main()
     local presets = preset_plans()
     if #found == 0 and not user and #presets == 0 then return nil end
 
@@ -511,15 +530,14 @@ function M.apply(plan, choice)
 
     for _, entry in ipairs(plan.presets) do apply_presets(entry) end
 
-    if not plan.user or not platform.file_exists(old_main) then return end
+    if not plan.user or not has_main() then return end
     platform.ensure_dir(platform.get_conf_dir())
     local lines, kept = build_user()
     if plan.migrate_choices then plan.user_first = choice == 1 end
-    if #kept > 0 and not write_lines(conf.order_path(), { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") }) then return end
-    if write_lines(conf.main_path(), lines) then
-        os.remove(old_main)
-        os.remove(conf.default_path())
-    end
+    if not write_lines(conf.main_path(), lines) then return end
+    os.remove(conf.default_path())
+    if #kept == 0 then return os.remove(old_main) end
+    write_lines(old_main, { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") })
 end
 
 function M.skip(plan)
