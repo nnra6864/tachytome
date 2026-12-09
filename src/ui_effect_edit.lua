@@ -94,15 +94,23 @@ function M.show(opts)
     end
 
     local function sync()
-        local want = timed() and not effect_lines.duration(texts())
-        for i, e in ipairs(entries) do
+        local list = texts()
+        local want = {
+            duration = timed() and not effect_lines.duration(list),
+            tracks   = session and effect_lines.has_audio(list) and not effect_lines.tracks(list)
+        }
+        for i = #entries, 1, -1 do
+            local e = entries[i]
             if e.unset then
-                if want then return end
-                table.remove(entries, i)
-                return
+                if want[e.unset] then
+                    want[e.unset] = false
+                else
+                    table.remove(entries, i)
+                end
             end
         end
-        if want then table.insert(entries, 1, { text = "duration " .. DEFAULT, unset = true }) end
+        if want.tracks then table.insert(entries, 1, { text = "tracks", unset = "tracks" }) end
+        if want.duration then table.insert(entries, 1, { text = "duration " .. DEFAULT, unset = "duration" }) end
     end
 
     local function rebuild()
@@ -191,7 +199,8 @@ function M.show(opts)
     local function entry_line(e, known)
         local text = e.text
         if e.unset then
-            return string.format("\\hduration%s %s", theme.c("dim_text_color"), theme.escape(lang.t("effects_edit_duration_unset", { value = DEFAULT })))
+            local note = lang.t("effects_edit_" .. e.unset .. "_unset", { value = DEFAULT })
+            return string.format("\\h%s%s %s", e.unset, theme.c("dim_text_color"), theme.escape(note))
         end
         if text == "" then return "" end
         if text:match("^#") then return string.format("\\h%s%s", theme.c("dim_text_color"), theme.escape(text)) end
@@ -262,7 +271,7 @@ function M.show(opts)
             title       = title_for(kind, arg),
             text        = args[i],
             hint        = arg_hint(arg),
-            allow_space = arg.type == "text" or arg.type == "easing" or arg.type == "keyframes",
+            allow_space = arg.type == "text" or arg.type == "easing" or arg.type == "keyframes" or arg.type == "tracks",
             preview     = function(input)
                 local val = trim(input)
                 if val == "" or effect_lines.check_value(arg, val, known) then return "" end
@@ -363,7 +372,7 @@ function M.show(opts)
     local function delete_line()
         local e, i = current()
         if not e then return notify.show(lang.t("effects_edit_pick_line"), true) end
-        if e.unset then return notify.show(lang.t("effects_edit_duration_none"), true) end
+        if e.unset then return notify.show(lang.t("effects_edit_" .. e.unset .. "_none"), true) end
         table.remove(entries, i)
         draw()
     end

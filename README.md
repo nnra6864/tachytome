@@ -398,7 +398,8 @@ Inputs like the Path prompt use ctrl+k/ctrl+j instead, since plain letters are t
 | Esc     | Cancel | Put the effects back as they were and close.        |
 
 `e` opens the [Effect Editor](#editing-presets) on a copy of the effect, its file stays as it is.<br>
-Esc brings the copy back to the list, `s` saves it as a new effect, deselecting drops it.
+Esc brings the copy back to the list, `s` saves it as a new effect, deselecting drops it.<br>
+An effect with audio shows a `tracks` row in the copy, all tracks until set.
 
 #### Resolution List
 
@@ -1066,6 +1067,7 @@ end
 - `param` values can be changed from the menu, and are used in the effect as `{name}`.
 - `param_label` gives a `param` the name it's prompted with, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
 - `fade`, `vfade`, `afade`, `ramp`, `blur`, `tmix`, `vanimate` and `aanimate` cover the common cases.
+- `tracks "Mic", 2` puts the effect's audio only on those output tracks, by name or position, all without it.
 - Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>
   An easing between two keyframes shapes the change, linear without one, the value holds before the first and after the last, two at the same time jump.
 - Effects written with `anchor` and `duration` keep working.

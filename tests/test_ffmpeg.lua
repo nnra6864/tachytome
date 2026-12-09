@@ -97,6 +97,9 @@ render("resolution_odd", { resolution = resolution.build("1001x1001 fit"), video
 render("effects", { effects = { { name = "fade", params = {} } } })
 render("effects_lossless", { effects = { { name = "fade", params = {} } }, lossless_cut = true })
 render("effects_mix", { effects = { { name = "fade", params = {} } }, tracks = "mix 1,2 \"Both\" at 1" })
+render("effects_tracks", { effects = { { name = "fade", params = {}, lines = { "tracks \"mic\"", "afade 0@start 1@1" } } } })
+render("effects_tracks_all", { effects = { { name = "fade", params = {}, lines = { "tracks 1, \"Mic\"", "afade 0@start 1@1" } } } })
+render("effects_tracks_mix", { effects = { { name = "fade", params = {}, lines = { "tracks \"Both\"", "fade 0@start 1@1" } } }, tracks = "mix 1,2 \"Both\" at 1" })
 render("mark_zero", { mark_in = 0, mark_out = 5 })
 render("bad_tracks", { tracks = "bogus" })
 

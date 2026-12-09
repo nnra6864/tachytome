@@ -705,7 +705,7 @@ t.test("effects edit a session copy, Enter keeps it and Esc drops it", function(
     stub.press("ESC")
     t.eq(state.ui_owner, "effects")
     t.eq(#state.effects, 1)
-    t.eq(state.effects[1].lines[2], "tmix 3")
+    t.eq(state.effects[1].lines[1], "tmix 3")
     stub.press("ENTER")
     t.ok(table.concat(effects.build_filters(effects.snapshot(), 10, 0, { fps = 25 }), ","):find("tmix=frames=3", 1, true), "renders the copy")
 
@@ -717,6 +717,29 @@ t.test("effects edit a session copy, Enter keeps it and Esc drops it", function(
     t.eq(#state.effects[1].lines, #effects.body(effects.preset("fade")) + 2)
     stub.press("ESC")
     t.eq(#state.effects[1].lines, #effects.body(effects.preset("fade")) + 1)
+    t.eq(no_bindings(), {})
+    state.effects = {}
+end)
+
+t.test("a tweak shows its tracks, all until set", function()
+    local ui_effects = require 'src.ui_effects'
+    local lang       = require 'src.lang'
+    state.restore({})
+    state.effects = {}
+    ui_effects.show(function() end)
+    stub.press("DOWN")
+    stub.press("e")
+    t.ok(stub.text():find(lang.t("effects_edit_tracks_unset"), 1, true), "tracks row: " .. stub.text())
+    stub.press("d")
+    t.ok(stub.text():find(lang.t("effects_edit_tracks_unset"), 1, true), "still there")
+    stub.press("ENTER")
+    type_text("\"Mic\", 2")
+    stub.press("ENTER")
+    t.ok(not stub.text():find(lang.t("effects_edit_tracks_unset"), 1, true), "set: " .. stub.text())
+    stub.press("ESC")
+    t.eq(state.effects[1].lines[1], "tracks \"Mic\", 2")
+    t.eq(require('src.effects').resolve(state.effects[1]).tracks, { { name = "Mic" }, { n = 2 } })
+    stub.press("ESC")
     t.eq(no_bindings(), {})
     state.effects = {}
 end)

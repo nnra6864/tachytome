@@ -392,8 +392,38 @@ local function renamed_chain(chain, suffix)
     return (chain:gsub("@(%w+)", "@%1" .. suffix))
 end
 
-local function append_mixes(args, media_info, af_effects)
-    local chain = #af_effects > 0 and table.concat(af_effects, ",") or nil
+local function track_title(media_info, k)
+    local e = media_info.audio_out[k]
+    return media_info.a_titles[k] or (e.kind == "mix" and e.name) or media_info.audio[tracks.leaf(e)].title
+end
+
+local function targets_track(targets, media_info, k)
+    local title = (track_title(media_info, k) or ""):lower()
+    for _, target in ipairs(targets) do
+        if target.n == k or (target.name and target.name:lower() == title) then return true end
+    end
+    return false
+end
+
+local function track_chains(media_info, af_effects, af_tracks, trim)
+    local chains = {}
+    local same   = true
+    for k = 1, #media_info.audio_out do
+        local list = {}
+        for i, f in ipairs(af_effects) do
+            if not af_tracks[i] or targets_track(af_tracks[i], media_info, k) then
+                list[#list + 1] = f
+            else
+                same = false
+            end
+        end
+        if #list > 0 and trim then table.insert(list, 1, trim) end
+        chains[k] = #list > 0 and table.concat(list, ",") or nil
+    end
+    return chains, same
+end
+
+local function append_mixes(args, media_info, chains)
     local out   = media_info.audio_out
     local uses  = {}
     local pads  = {}
@@ -446,12 +476,13 @@ local function append_mixes(args, media_info, af_effects)
         split(l, e)
     end
 
-    for _, e in ipairs(out) do
-        if e.kind == "mix" or chain then need(e) end
+    for k, e in ipairs(out) do
+        if e.kind == "mix" or chains[k] then need(e) end
     end
 
     local maps = {}
     for k, e in ipairs(out) do
+        local chain = chains[k]
         if e.kind == "source" and not chain then
             maps[k] = string.format("0:a:%d", e.n - 1)
         else
@@ -476,8 +507,8 @@ local function append_mixes(args, media_info, af_effects)
     local default = nil
     for k, e in ipairs(out) do
         local meta = media_info.audio[tracks.leaf(e)]
-        local title = media_info.a_titles[k] or (e.kind == "mix" and e.name) or (chain and meta.title)
-        audio_codec_args(args, media_info, k - 1, meta, e.kind == "mix" or chain ~= nil)
+        local title = media_info.a_titles[k] or (e.kind == "mix" and e.name) or (chains[k] and meta.title)
+        audio_codec_args(args, media_info, k - 1, meta, e.kind == "mix" or chains[k] ~= nil)
         if e.kind == "mix" then default = default or k end
         if title then
             table.insert(args, "-metadata:s:a:" .. (k - 1)) table.insert(args, string.format("TITLE=%s", title))
@@ -489,6 +520,7 @@ local function append_mixes(args, media_info, af_effects)
 end
 
 local function append_audio_effects(args, media_info, af_effects)
+    map_source(args, media_info, kept_audio(media_info))
     if not media_info.a_meta then return end
     if #af_effects > 0 then
         table.insert(args, "-af") table.insert(args, table.concat(af_effects, ","))
@@ -515,9 +547,10 @@ function M.build_args(opts, input_file, output_file, creation_time)
 
     local vf_effects = {}
     local af_effects = {}
+    local af_tracks  = {}
     if opts.effects then
         local offset = accurate and opts.mark_in or 0
-        vf_effects, af_effects = effects.build_filters(opts.effects, duration, offset, {
+        vf_effects, af_effects, af_tracks = effects.build_filters(opts.effects, duration, offset, {
             full_range = media_info.full_range,
             fps        = parse_fps(opts.fps_override or media_info.v_fps)
         })
@@ -538,7 +571,8 @@ function M.build_args(opts, input_file, output_file, creation_time)
     end)
     if not fits_video then return nil, video_err end
 
-    local trimmed = accurate and opts.mark_in > 0
+    local trimmed      = accurate and opts.mark_in > 0
+    local chains, same = track_chains(media_info, af_effects, af_tracks, trimmed and "atrim=start=" .. tostring(opts.mark_in) or nil)
     if trimmed then
         if #vf_effects > 0 then table.insert(vf_effects, 1, "trim=start=" .. tostring(opts.mark_in)) end
         if #af_effects > 0 then table.insert(af_effects, 1, "atrim=start=" .. tostring(opts.mark_in)) end
@@ -596,10 +630,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
         if media_info.ext == "avi" and first and first.codec == "h264" then
             table.insert(args, "-bsf:v") table.insert(args, "h264_mp4toannexb")
         end
-        if media_info.has_mix then
-            append_mixes(args, media_info, af_effects)
+        if media_info.has_mix or not same then
+            append_mixes(args, media_info, chains)
         else
-            map_source(args, media_info, kept_audio(media_info))
             append_audio_effects(args, media_info, af_effects)
         end
     else
@@ -630,10 +663,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
             table.insert(args, "-g") table.insert(args, tostring(gop))
         end
 
-        if media_info.has_mix then
-            append_mixes(args, media_info, af_effects)
+        if media_info.has_mix or not same then
+            append_mixes(args, media_info, chains)
         else
-            map_source(args, media_info, kept_audio(media_info))
             append_audio_effects(args, media_info, af_effects)
         end
     end

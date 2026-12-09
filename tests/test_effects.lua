@@ -44,6 +44,13 @@ write("kf.eff", table.concat({
     "    fade 0@start wobbly 1@end",
     "    video noise=alls=[0@start 8@end]",
     "    video negate",
+    "    tracks \"Mic, 2",
+    "end",
+    "",
+    "effect aimed",
+    "    tracks \"Mic\", 2",
+    "    audio volume=2",
+    "    video negate",
     "end",
     "",
     "effect raw",
@@ -71,7 +78,7 @@ t.test("keyframe lines load as they are and bad ones warn", function()
     t.eq(p.atoms[2].args, { "0@start 4@50%", "9" })
     t.eq(p.atoms[3].args, { "volume@v", "volume", "2@1 linear 4@3" })
     t.eq(#effects.preset("broken").atoms, 1)
-    t.eq(keys(), { "warn_invalid_line", "warn_invalid_line" })
+    t.eq(keys(), { "warn_invalid_line", "warn_invalid_line", "warn_invalid_line" })
 end)
 
 t.test("keyframes build one filter, a side of 0 turns off", function()
@@ -96,6 +103,17 @@ t.test("raw filters animate their keyframed options through commands", function(
     t.ok(vf[1]:find("',hue@fx1=h=90:s=0,negate,hue@mine=h=0$"), "named and set to the first value: " .. vf[1])
     t.ok(vf[1]:find("15.0000 [enter] hue@mine h 30", 1, true), "a named filter keeps its name")
     t.eq(af[1], "asendcmd=c='5.0000 [enter] volume@fx2 volume 1;14.0000 [enter] volume@fx2 volume 0',volume@fx2=volume=1:eval=frame")
+end)
+
+t.test("an effect's audio goes to the tracks it names, all without them", function()
+    local vf, af, targets = build("aimed")
+    t.eq(vf, { "negate" })
+    t.eq(af, { "volume=2" })
+    t.eq(targets, { { { name = "Mic" }, { n = 2 } } })
+    _, _, targets = effects.build_filters({ { name = "aimed", params = {}, lines = { "tracks 1", "audio volume=2" } } }, 10, 5, { fps = 25 })
+    t.eq(targets, { { { n = 1 } } })
+    _, _, targets = build("raw")
+    t.eq(targets, {})
 end)
 
 t.test("a session copy builds in place of its preset", function()

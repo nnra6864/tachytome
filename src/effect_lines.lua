@@ -15,6 +15,7 @@ M.kinds = {
     { key = "tmix",        atom = true, args = { { type = "frames", init = "3" } } },
     { key = "vanimate",    atom = true, timed = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from", init = "0" }, { type = "number", name = "to", init = "1" }, { type = "easing", optional = true } } },
     { key = "aanimate",    atom = true, timed = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from", init = "0" }, { type = "number", name = "to", init = "1" }, { type = "easing", optional = true } } },
+    { key = "tracks",      args = { { type = "tracks" } } },
     { key = "anchor",      args = { { type = "anchor", init = "end" } } },
     { key = "duration",    args = { { type = "duration" } } },
     { key = "param",       args = { { type = "word", name = "key" }, { type = "text", name = "default" } } },
@@ -66,6 +67,7 @@ local function split_keyed(kind, rest)
 end
 
 local builtin_vars = { d = true, st = true, duration = true }
+local audio_kinds  = { fade = true, afade = true, aanimate = true, audio = true }
 
 function M.kind(key)
     return by_key[key]
@@ -120,7 +122,7 @@ function M.split(text)
     local args = {}
     if tag then rest = rest:sub(#rest:match("^%[[^%]]+%]%s+") + 1) end
     local last = kind.args[#kind.args]
-    if last.type == "text" then
+    if last.type == "text" or last.type == "tracks" then
         local words = {}
         for w in rest:gmatch("%S+") do words[#words + 1] = w end
         local fixed = #kind.args - 1
@@ -245,6 +247,7 @@ function M.check_value(arg, value, params)
         return n ~= nil and n > 0
     end
     if arg.type == "anchor" then return value == "start" or value == "end" end
+    if arg.type == "tracks" then return M.targets(value) ~= nil end
     if arg.type == "word" then return value:match("^%S+$") ~= nil end
     if arg.name == "raw" then return M.check_raw(value) end
     if arg.type == "param" then return params[value] ~= nil end
@@ -286,6 +289,53 @@ function M.duration(texts)
         if d then return d, i end
     end
     return nil
+end
+
+function M.targets(text)
+    local parts = {}
+    local cur   = ""
+    local quote = false
+    for c in (text or ""):gmatch(".") do
+        if c == "\"" then quote = not quote end
+        if c == "," and not quote then
+            parts[#parts + 1] = cur
+            cur               = ""
+        else
+            cur = cur .. c
+        end
+    end
+    if quote then return nil end
+    parts[#parts + 1] = cur
+
+    local out = {}
+    for _, part in ipairs(parts) do
+        part       = part:match("^%s*(.-)%s*$")
+        local name = part:match("^\"([^\"]+)\"$") or part:match("^[^%s\"]+$")
+        if part:match("^%d+$") then
+            if tonumber(part) < 1 then return nil end
+            out[#out + 1] = { n = tonumber(part) }
+        elseif name then
+            out[#out + 1] = { name = name }
+        else
+            return nil
+        end
+    end
+    return out
+end
+
+function M.tracks(texts)
+    for i = #texts, 1, -1 do
+        if texts[i]:match("^tracks%s") then return texts[i], i end
+    end
+    return nil
+end
+
+function M.has_audio(texts)
+    for _, text in ipairs(texts) do
+        local kind = M.split(text)
+        if kind and audio_kinds[kind.key] then return true end
+    end
+    return false
 end
 
 function M.has_atom(texts)

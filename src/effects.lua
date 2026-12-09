@@ -345,6 +345,7 @@ function M.build_filters(instances, duration, offset, media)
     local ctx = {
         vf         = {},
         af         = {},
+        af_tracks  = {},
         count      = 0,
         full_range = media.full_range,
         frame      = media.fps and 1 / media.fps or 0,
@@ -366,6 +367,7 @@ function M.build_filters(instances, duration, offset, media)
                 vars[prm.key] = inst.params[prm.key] or prm.default
             end
 
+            local first = #ctx.af + 1
             for _, atom in ipairs(p.atoms) do
                 local rel = atom.anchor == "end" and math.max(0, duration - ctx.d) or 0
 
@@ -376,10 +378,11 @@ function M.build_filters(instances, duration, offset, media)
                 for _, raw in ipairs(atom.args) do args[#args + 1] = fill(raw, vars) end
                 atom_builders[atom.type](ctx, args)
             end
+            for i = first, #ctx.af do ctx.af_tracks[i] = p.tracks end
         end
     end
 
-    return ctx.vf, ctx.af
+    return ctx.vf, ctx.af, ctx.af_tracks
 end
 
 local function add_atom(current, atom_type, args, timed)
@@ -492,6 +495,13 @@ local function parse_lines(lines, file, place, states, upsert)
                 elseif (head == "vanimate" or head == "aanimate") and #words >= 5 then
                     local args = effect_lines.arg_list(words, 2, 5)
                     add_atom(current, head, { args[1], args[2], old_keys(current, args[3], args[4], args[5]) }, true)
+                elseif head == "tracks" and #words > 1 then
+                    local targets = effect_lines.targets(content:match("^%s*tracks%s+(.-)%s*$"))
+                    if targets then
+                        current.tracks = targets
+                    else
+                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                    end
                 elseif (head == "video" or head == "audio") and #words > 1 then
                     local raw = content:match("^%s*" .. head .. "%s+(.+)$")
                     if effect_lines.check_raw(raw) then
