@@ -113,8 +113,13 @@ function M.show(opts)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.filtering() and search.empty() or ui.dim(lang.t("presets_none")) end
         local row   = #nav > 0 and rows[cursor]
+        local own   = not (row and row.kind == "preset" and row.preset.file == preset_files.builtin)
         local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" } }
-        if not (row and row.kind == "preset" and row.preset.file == preset_files.builtin) then hints[#hints + 1] = { "d", "delete" } end
+        if kind.edit then
+            if row and row.kind == "preset" and own then hints[#hints + 1] = { "e", "edit" } end
+            hints[#hints + 1] = { "n", "new" }
+        end
+        if own then hints[#hints + 1] = { "d", "delete" } end
         if undo then hints[#hints + 1] = { "u", "undo" } end
         hints[#hints + 1] = { "R", "reset" }
         hints[#hints + 1] = { "/", "search" }
@@ -351,6 +356,18 @@ function M.show(opts)
             local p = selected()
             if p then delete_preset(p) end
         end)
+        if kind.edit then
+            v:bind("e", "presets-e", function()
+                local p = selected()
+                if not p then return end
+                if p.file == preset_files.builtin then
+                    notify.show(lang.t("presets_builtin_edit", { name = full_name(p) }), true, "warn")
+                    return draw()
+                end
+                kind.edit(p)
+            end)
+            v:bind("n", "presets-n", function() kind.edit(nil) end)
+        end
         v:bind("u", "presets-u", undo_delete)
         v:bind("R", "presets-reset", reset)
         v:bind("/", "presets-search", search.start)

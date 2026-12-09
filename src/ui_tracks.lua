@@ -82,8 +82,22 @@ local function summary(text)
     return lang.t("tracks_in_out", { input = #tracks.list("audio"), output = #result.audio })
 end
 
-function M.show(on_close, tips)
-    local v      = view.new("tracks", on_close)
+local function preset_kind()
+    return {
+        ext        = "trk",
+        all        = tracks.all,
+        reload     = tracks.reload,
+        valid_name = tracks.valid_name,
+        name_hint  = lang.t("hint_tracks_save")
+    }
+end
+
+function M.show(on_close, tips, edit)
+    local snap   = edit and state.snapshot()
+    local v      = view.new("tracks", edit and function()
+        state.restore(snap)
+        if on_close then on_close() end
+    end or on_close)
     local kind   = state.opts.tracks_type == "video" and "video" or "audio"
     local cursor = 1
     local rows   = {}
@@ -96,6 +110,7 @@ function M.show(on_close, tips)
     local open_picker
     local open_move
     local pick_preset
+    local close
 
     local function back()
         view.back_to(v)
@@ -103,6 +118,11 @@ function M.show(on_close, tips)
 
     local function cleanup()
         if not v.active then return end
+        child = nil
+        v:close()
+    end
+
+    local function drop()
         child = nil
         v:close()
     end
@@ -251,7 +271,7 @@ function M.show(on_close, tips)
 
         local body = ui.list(#list, at, function(i) return line(list[i]) end)
 
-        local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_" .. kind))
+        local title = string.format("%s %s %s", edit and edit.title or lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_" .. kind))
         local head  = ui.title(title)
         local hints
         if kind == "video" then
@@ -275,6 +295,11 @@ function M.show(on_close, tips)
                 hints[#hints + 1] = { "d", "delete" }
                 hints[#hints + 1] = { "Enter", "edit" }
                 hints[#hints + 1] = { "Esc", "close" }
+            end
+        end
+        if edit then
+            for _, hint in ipairs(hints) do
+                if hint[1] == "n" then hint[2] = "save" end
             end
         end
         v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
@@ -414,7 +439,7 @@ function M.show(on_close, tips)
     local function edit_row()
         local row = rows[cursor]
         if not row then return end
-        if row.kind == "track" then return cleanup() end
+        if row.kind == "track" then return close() end
         if row.kind == "presets" then return pick_preset() end
         if not chain then return edit_chain() end
         if row.kind == "chain" then return edit_chain() end
@@ -499,17 +524,30 @@ function M.show(on_close, tips)
 
     local function save_preset(title)
         child = nil
+        if edit then
+            return ui_preset_save.show({
+                heading  = edit.title,
+                chain    = state.opts.tracks,
+                kind     = preset_kind(),
+                preset   = edit.preset,
+                on_saved = drop
+            })
+        end
         ui_preset_save.show({
             title = title,
             chain = state.opts.tracks,
-            kind  = {
-                ext        = "trk",
-                all        = tracks.all,
-                reload     = tracks.reload,
-                valid_name = tracks.valid_name,
-                name_hint  = lang.t("hint_tracks_save")
-            }
+            kind  = preset_kind()
         })
+    end
+
+    local function leave()
+        child = nil
+        ui_preset_save.leave(edit, state.opts.tracks, save_preset, drop, cleanup)
+    end
+
+    close = function()
+        if edit then return leave() end
+        cleanup()
     end
 
     pick_preset = function()
@@ -533,14 +571,19 @@ function M.show(on_close, tips)
         end
 
         local function manage()
+            local heading = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage"))
             child = nil
             ui_presets.show({
-                title = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
+                title = heading,
                 kind  = {
                     ext    = "trk",
                     all    = tracks.all,
                     reload = function() tracks.reload() end,
-                    detail = function(p) return p.chain end
+                    detail = function(p) return p.chain end,
+                    edit   = function(p)
+                        local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
+                        M.show(nil, tips, { preset = p, title = string.format("%s %s %s", heading, state.opts.menu_path_separator, name) })
+                    end
                 }
             })
         end
@@ -558,7 +601,7 @@ function M.show(on_close, tips)
         end
 
         local _, in_use = load()
-        local keys      = { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
         if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
             state.set("tracks", label)
@@ -901,7 +944,7 @@ function M.show(on_close, tips)
         for n = 1, 10 do
             v:bind(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
         end
-        v:bind("ESC", "tr-esc", cleanup)
+        v:bind("ESC", "tr-esc", close)
     end
 
     v:on_open(function()
@@ -911,13 +954,14 @@ function M.show(on_close, tips)
         focus = nil
     end)
 
-    ui.on_file("tracks", function()
+    ui.on_file(edit and "tracks_preset" or "tracks", function()
         loaded = loaded + 1
         focus  = nil
         if v.active then return refresh() end
         if child then child() end
     end)
 
+    if edit then state.override("tracks", edit.preset and edit.preset.chain or "") end
     view.push(v)
 end
 

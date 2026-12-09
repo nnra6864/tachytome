@@ -41,8 +41,22 @@ local function pad(text, width)
     return theme.escape(text) .. string.rep("\\h", width - fmt.text_len(text))
 end
 
-function M.show(on_close, tips)
-    local v      = view.new("resolution", on_close)
+local function preset_kind()
+    return {
+        ext        = "res",
+        all        = resolution.all,
+        reload     = resolution.reload,
+        valid_name = resolution.valid_name,
+        name_hint  = lang.t("hint_resolution_name")
+    }
+end
+
+function M.show(on_close, tips, edit)
+    local snap   = edit and state.snapshot()
+    local v      = view.new("resolution", edit and function()
+        state.restore(snap)
+        if on_close then on_close() end
+    end or on_close)
     local cursor = 1
     local rows   = {}
     local layers = {}
@@ -60,9 +74,20 @@ function M.show(on_close, tips)
         v:close()
     end
 
+    local function drop()
+        child = nil
+        v:close()
+    end
+
+    local function set_text(text)
+        if edit then return state.override("resolution", text) end
+        M.set_chain(text)
+    end
+
     local function rebuild_rows()
-        layers = resolution.parse(state.opts.resolution) or {}
-        rows   = { { kind = "toggle" }, { kind = "presets" } }
+        layers    = resolution.parse(state.opts.resolution) or {}
+        rows      = edit and { { kind = "presets" } } or { { kind = "toggle" }, { kind = "presets" } }
+        local top = #rows
         if #layers > 0 then
             rows[#rows + 1] = { kind = "gap" }
             rows[#rows + 1] = { kind = "header" }
@@ -71,7 +96,7 @@ function M.show(on_close, tips)
         rows[#rows + 1] = { kind = "gap" }
         rows[#rows + 1] = { kind = "chain" }
         if cursor > #rows then cursor = #rows end
-        if rows[cursor].kind == "gap" or rows[cursor].kind == "header" then cursor = 2 end
+        if rows[cursor].kind == "gap" or rows[cursor].kind == "header" then cursor = top end
     end
 
     local function navigable()
@@ -79,7 +104,7 @@ function M.show(on_close, tips)
     end
 
     local function commit(list)
-        M.set_chain(resolution.format(list))
+        set_text(resolution.format(list))
         rebuild_rows()
     end
 
@@ -150,7 +175,7 @@ function M.show(on_close, tips)
 
         local row     = rows[cursor]
         local summary = err or (source and resolution.describe(state.opts.resolution) or lang.t("no_video"))
-        local head    = ui.title(lang.t("menu_resolution"))
+        local head    = ui.title(edit and edit.title or lang.t("menu_resolution"))
         if o.layer_preview and source and row and row.kind == "layer" then
             local step = steps[row.index]
             local text = step and string.format("%s -> %s", resolution.dims(steps.source), resolution.dims(step)) or err or ""
@@ -163,6 +188,11 @@ function M.show(on_close, tips)
             hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "m", "mode" }, { "s", "scaler" }, { "d", "delete" }, { "Enter", "edit" }, { "Esc", "close" } }
         elseif row and row.kind == "toggle" then
             hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Tab", "toggle" }, { "Enter/Esc", "close" } }
+        end
+        if edit then
+            for _, hint in ipairs(hints) do
+                if hint[1] == "n" then hint[2] = "save" end
+            end
         end
         v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
@@ -227,17 +257,25 @@ function M.show(on_close, tips)
 
     local function save_preset(title)
         child = nil
+        if edit then
+            return ui_preset_save.show({
+                heading  = edit.title,
+                chain    = state.opts.resolution,
+                kind     = preset_kind(),
+                preset   = edit.preset,
+                on_saved = drop
+            })
+        end
         ui_preset_save.show({
             title = title,
             chain = state.opts.resolution,
-            kind  = {
-                ext        = "res",
-                all        = resolution.all,
-                reload     = resolution.reload,
-                valid_name = resolution.valid_name,
-                name_hint  = lang.t("hint_resolution_name")
-            }
+            kind  = preset_kind()
         })
+    end
+
+    local function leave()
+        child = nil
+        ui_preset_save.leave(edit, state.opts.resolution, save_preset, drop, cleanup)
     end
 
     pick_preset = function()
@@ -262,14 +300,19 @@ function M.show(on_close, tips)
         end
 
         local function manage()
+            local heading = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage"))
             child = nil
             ui_presets.show({
-                title = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
+                title = heading,
                 kind  = {
                     ext    = "res",
                     all    = resolution.all,
                     reload = function() resolution.reload() end,
-                    detail = function(p) return p.chain end
+                    detail = function(p) return p.chain end,
+                    edit   = function(p)
+                        local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
+                        M.show(nil, tips, { preset = p, title = string.format("%s %s %s", heading, state.opts.menu_path_separator, name) })
+                    end
                 }
             })
         end
@@ -286,10 +329,10 @@ function M.show(on_close, tips)
         end
 
         local _, in_use = load()
-        local keys      = { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
         if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
-            M.set_chain(label)
+            set_text(label)
             focus = 1
         end, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys, reload = load })
     end
@@ -362,7 +405,7 @@ function M.show(on_close, tips)
         v:bind("p", "res-p", pick_preset)
         v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution")) end)
         v:bind("d", "res-d", delete_layer)
-        v:bind("ESC", "res-esc", cleanup)
+        v:bind("ESC", "res-esc", edit and leave or cleanup)
     end
 
     v:on_open(function()
@@ -376,11 +419,11 @@ function M.show(on_close, tips)
         draw()
     end)
 
-    autocrop.listen("resolution", function()
+    autocrop.listen(edit and "resolution_preset" or "resolution", function()
         if v.active then draw() end
     end)
 
-    ui.on_file("resolution", function()
+    ui.on_file(edit and "resolution_preset" or "resolution", function()
         if v.active then
             rebuild_rows()
             return draw()
@@ -388,6 +431,7 @@ function M.show(on_close, tips)
         if child then child() end
     end)
 
+    if edit then state.override("resolution", edit.preset and edit.preset.chain or "") end
     view.push(v)
 end
 

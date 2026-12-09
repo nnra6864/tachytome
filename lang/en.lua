@@ -202,6 +202,12 @@ return {
     presets_hint_file    = "Saved as <name>.{ext}, no spaces, /, \\, =, # or quotes, and not default",
     presets_hint_desc    = "Optional, written as a comment above the preset",
     presets_hint_keep    = "Optional, empty keeps the comment it has",
+    presets_hint_rename  = "Empty keeps the name it has",
+    presets_builtin_edit = "{name} comes with Tachytome and can't be edited, n makes a new one",
+    presets_edit         = "Edit {name}",
+    presets_taken        = "{name} already exists",
+    presets_unsaved      = "Save the changes to {name}?",
+    presets_unsaved_new  = "Save the new preset?",
 
     tracks_audio      = "Audio",
     tracks_video      = "Video",

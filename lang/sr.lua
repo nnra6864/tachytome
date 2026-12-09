@@ -202,6 +202,12 @@ return {
     presets_hint_file    = "Čuva se kao <ime>.{ext}, bez razmaka, /, \\, =, # i navodnika, i nije default",
     presets_hint_desc    = "Opciono, upisuje se kao komentar iznad preseta",
     presets_hint_keep    = "Opciono, prazno zadržava postojeći komentar",
+    presets_hint_rename  = "Prazno zadržava postojeće ime",
+    presets_builtin_edit = "{name} dolazi uz Tachytome i ne može se menjati, n pravi novi",
+    presets_edit         = "Izmena {name}",
+    presets_taken        = "{name} već postoji",
+    presets_unsaved      = "Sačuvati izmene u {name}?",
+    presets_unsaved_new  = "Sačuvati novi preset?",
 
     tracks_audio      = "Audio",
     tracks_video      = "Video",

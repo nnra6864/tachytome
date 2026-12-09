@@ -483,13 +483,15 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 
 #### Preset Manager
 
-| Keybind | Action | Description                                                  |
-|---------|--------|--------------------------------------------------------------|
-| Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number. |
-| d       | Delete | Delete the preset.                                           |
-| u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.    |
-| R       | Reset  | Go back to what comes with Tachytome, asks first.            |
-| Esc     | Back   | Go back to the list it was opened from.                      |
+| Keybind | Action | Description                                                              |
+|---------|--------|--------------------------------------------------------------------------|
+| Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number.             |
+| e       | Edit   | [Edit](#editing-presets) one of your resolution or track presets.        |
+| n       | New    | Make a new resolution or track preset in the [editor](#editing-presets). |
+| d       | Delete | Delete the preset.                                                       |
+| u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.                |
+| R       | Reset  | Go back to what comes with Tachytome, asks first.                        |
+| Esc     | Back   | Go back to the list it was opened from.                                  |
 
 `m` in the Resolution and Tracks Presets lists and in the Effects List opens it, listing every preset of that kind, the disabled ones too, under the file it's in, each with ON or OFF, and the chain for resolution and track presets.<br>
 It's numbered and searchable like the other lists, searched as `file/name`.<br>
@@ -522,6 +524,12 @@ The presets and effects that come with Tachytome are listed under `default`, rea
 A new preset goes at the end of the file after a blank line, a replaced one is rewritten in place and turned on if it was disabled.<br>
 Presets used in the chain are saved by name, so the new one follows them when they change.<br>
 Esc goes back a step, Esc on the name goes back to the list `n` was pressed in, and so does saving.
+
+#### Editing Presets
+
+`e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
+`n` there saves it, asking for the name, empty keeps it, and the description, a new one also for the file, Esc asks to save, discard or keep editing when it changed.<br>
+The preset is rewritten in its own line, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
 
 #### Preset Descriptions
 

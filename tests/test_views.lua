@@ -438,3 +438,136 @@ t.test("config editor comes back from a picker", function()
     t.eq(closed, 1)
     t.eq(no_bindings(), {})
 end)
+
+local preset_dir = stub.config_home .. "/script-opts/tachytome"
+
+local function write_preset(name, text)
+    os.execute("mkdir -p '" .. preset_dir .. "'")
+    local f = assert(io.open(preset_dir .. "/" .. name, "w"))
+    f:write(text)
+    f:close()
+end
+
+local function read_preset(name)
+    local f = io.open(preset_dir .. "/" .. name)
+    if not f then return nil end
+    local text = f:read("*a")
+    f:close()
+    return text
+end
+
+local function type_text(text)
+    for c in text:gmatch(".") do stub.press(c) end
+end
+
+local function to_preset(all, id)
+    for _, p in ipairs(all()) do
+        if p.id == id then return end
+        stub.press("DOWN")
+    end
+end
+
+t.test("resolution preset edits in place, renames and makes a new one", function()
+    local ui_resolution = require 'src.ui_resolution'
+    local resolution    = require 'src.resolution'
+    write_preset("mine.res", "# Half\nhalf = 0.5x  # small\n")
+    resolution.reload()
+    state.load()
+    local closed = 0
+    ui_resolution.show(function() closed = closed + 1 end)
+    stub.press("p")
+    stub.press("m")
+    t.eq(state.ui_owner, "presets")
+    stub.press("e")
+    t.eq(state.ui_owner, "presets")
+    to_preset(resolution.all, "mine/half")
+    stub.press("e")
+    t.eq(state.ui_owner, "resolution")
+    t.ok(stub.text():find("Edit mine/half", 1, true), "editing: " .. stub.text())
+    t.eq(state.opts.resolution, "0.5x")
+    stub.press("a")
+    type_text("720p")
+    stub.press("ENTER")
+    t.eq(state.opts.resolution, "0.5x 720p")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "dialog")
+    stub.press("3")
+    t.eq(state.ui_owner, "resolution")
+    stub.press("ESC")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "input")
+    type_text("smaller")
+    stub.press("ENTER")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "presets")
+    t.eq(read_preset("mine.res"), "# Half\nsmaller = 0.5x 720p  # small\n")
+    t.eq(state.opts.resolution, state.config.resolution)
+
+    stub.press("n")
+    t.eq(state.ui_owner, "resolution")
+    t.eq(state.opts.resolution, "")
+    stub.press("a")
+    type_text("1080p")
+    stub.press("ENTER")
+    stub.press("n")
+    type_text("big")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "list")
+    stub.press("ENTER")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "presets")
+    t.eq(read_preset("user.res"), "big = 1080p\n")
+    t.eq(state.opts.resolution, state.config.resolution)
+
+    stub.press("ESC")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "resolution")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
+    os.remove(preset_dir .. "/mine.res")
+    os.remove(preset_dir .. "/user.res")
+    resolution.reload()
+    state.load()
+end)
+
+t.test("tracks preset edit discards after asking", function()
+    local ui_tracks = require 'src.ui_tracks'
+    local tracks    = require 'src.tracks'
+    stub.props["track-list"] = {
+        { type = "audio", id = 1, ["ff-index"] = 1, title = "Game" },
+        { type = "audio", id = 2, ["ff-index"] = 2, title = "Mic" },
+        { type = "video", id = 1, ["ff-index"] = 0 }
+    }
+    write_preset("mine.trk", "second = keep 2\n")
+    tracks.reload()
+    state.load()
+    local closed = 0
+    ui_tracks.show(function() closed = closed + 1 end)
+    stub.press("p")
+    stub.press("m")
+    to_preset(tracks.all, "mine/second")
+    stub.press("e")
+    t.eq(state.ui_owner, "tracks")
+    t.eq(state.opts.tracks, "keep 2")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "presets")
+    stub.press("e")
+    stub.press("v")
+    stub.press("TAB")
+    t.ok(state.opts.tracks ~= "keep 2", "changed: " .. state.opts.tracks)
+    stub.press("ESC")
+    t.eq(state.ui_owner, "dialog")
+    stub.press("2")
+    t.eq(state.ui_owner, "presets")
+    t.eq(read_preset("mine.trk"), "second = keep 2\n")
+    t.eq(state.opts.tracks, state.config.tracks)
+    stub.press("ESC")
+    stub.press("ESC")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
+    os.remove(preset_dir .. "/mine.trk")
+    tracks.reload()
+    state.load()
+end)

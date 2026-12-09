@@ -13,18 +13,18 @@ on the one job record and the probe split, all from the restructure.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Preset editors [?]
+## 1. Preset editors
 Effects, resolution and track presets can be picked, toggled, tuned for
 the session and saved, but writing a new one or changing what an existing
 one does means editing its `.eff`, `.res` or `.trk` file by hand.
-- An editor for each kind that creates, edits and deletes presets from
-  the UI, writing the file the way the Preset Manager already does and
-  keeping its comments.
-- Open questions:
-  - effects: build an effect atom by atom from a list with their params,
-    or edit its text with live validation,
-  - whether resolution and track presets need more than the save-as they
-    have now, since their lists already build the chain layer by layer.
+- Everything starts from the Preset Manager, `e` edits, `n` makes a new
+  one, `d` deletes as it does now.
+- Resolution and track presets: done, `e`/`n` open the preset's chain in
+  the Resolution or Tracks List, saving rewrites it in place with a rename
+  and description step.
+- Effects: an atom list, a row per line of the block, atoms added from a
+  list of kinds with their values prompted and checked, raw video/audio
+  filters stay free text, rows can be reordered and deleted.
 
 ## 2. Menu editor [?]
 Menus are written by hand in the config today.
