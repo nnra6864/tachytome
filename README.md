@@ -327,6 +327,7 @@ The log is also saved in the `logs` folder of the [state dir](#recovery), the la
 | ctrl+Backspace, ctrl+w  | Delete Word | Delete the word before the cursor.       |
 | ctrl+Delete             | Delete Word | Delete the word after the cursor.        |
 | ctrl+u                  | Delete All  | Delete everything before the cursor.     |
+| ctrl+l                  | Clear       | Clear the whole input.                   |
 | ctrl+v, ctrl+shift+v    | Paste       | Paste the clipboard at the cursor.       |
 | shift+Insert            | Paste       | Paste the clipboard at the cursor.       |
 | Shift+Enter             | New Line    | Start a new line, where it's allowed.    |
@@ -488,7 +489,7 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 | Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number.             |
 | e       | Edit   | [Edit](#editing-presets) one of your presets or effects.                 |
 | n       | New    | Make a new preset or effect in the [editor](#editing-presets).           |
-| d       | Delete | Delete the preset.                                                       |
+| d       | Delete | Delete the preset, asks first.                                           |
 | u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.                |
 | R       | Reset  | Go back to what comes with Tachytome, asks first.                        |
 | Esc     | Back   | Go back to the list it was opened from.                                  |
@@ -518,8 +519,8 @@ The presets and effects that come with Tachytome are listed under `default`, rea
 1. **Name**, checked as you type against that kind's name rules, and it can't be used in the chain itself.
 2. **File**, one of your `.res` or `.trk` files, the one you saved to last listed first, or New file... to type a name for a new one.
    A file that already has a preset by that name shows `replaces` and its chain, picking it asks before replacing it.
-3. **Description**, optional, written as `#` comment lines above the preset, shown as its [description](#preset-descriptions), replacing keeps the preset's own comment when left empty.
-   Shift+Enter starts a new line, each becomes a `# line` and an empty one a bare `#`, replacing shows the current one line by line.
+3. **Description**, optional, written as `#` comment lines above the preset, shown as its [description](#preset-descriptions), filled in with the current one when replacing or editing, clearing it removes it.
+   Shift+Enter starts a new line, each becomes a `# line` and an empty one a bare `#`.
 
 A new preset goes at the end of the file after a blank line, a replaced one is rewritten in place and turned on if it was disabled.<br>
 Presets used in the chain are saved by name, so the new one follows them when they change.<br>

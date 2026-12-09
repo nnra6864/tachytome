@@ -28,6 +28,7 @@ local function render()
     local hints = { { "Enter", "confirm" }, { "Esc", "cancel" } }
     if #history > 0 then table.insert(hints, 1, { "Up/Down", "history" }) end
     if current_multiline then table.insert(hints, 1, { "Shift+Enter", "new_line" }) end
+    if buffer ~= "" then table.insert(hints, 1, { "Ctrl+L", "clear" }) end
 
     local preview     = current_preview and current_preview(buffer) or ""
     local preview_str = preview ~= "" and string.format("\\N%s%s-> %s%s", theme.f(true), theme.c("value_color"), theme.escape(preview), theme.reset()) or ""

@@ -110,6 +110,7 @@ return {
     key_dismiss      = "dismiss",
     key_page         = "page",
     key_copy         = "copy",
+    key_clear        = "clear",
 
     choice_yes       = "Yes",
     choice_no        = "No",
@@ -232,6 +233,7 @@ return {
     presets_undo_changed = "{file} changed since, can't undo",
     presets_write_failed = "Couldn't write {file}",
     presets_builtin      = "{name} comes with Tachytome and can't be deleted, Tab turns it off",
+    presets_delete       = "Delete {name}?",
     presets_reset        = "Reset to what comes with Tachytome?",
     presets_reset_user   = "Empty {file}",
     presets_reset_all    = "Delete every .{ext} file",
@@ -255,7 +257,6 @@ return {
     presets_replaces     = "replaces {chain}",
     presets_hint_file    = "Saved as <name>.{ext}, no spaces, /, \\, =, # or quotes, and not default",
     presets_hint_desc    = "Optional, written as a comment above the preset",
-    presets_hint_keep    = "Optional, empty keeps the comment it has",
     presets_hint_rename  = "Empty keeps the name it has",
     presets_builtin_edit = "{name} comes with Tachytome and can't be edited, n makes a new one",
     presets_edit         = "Edit {name}",

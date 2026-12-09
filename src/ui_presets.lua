@@ -9,6 +9,7 @@ local theme        = require 'src.theme'
 local lang         = require 'src.lang'
 local ui           = require 'src.ui'
 local ui_choice    = require 'src.ui_choice'
+local ui_confirm   = require 'src.ui_confirm'
 local view         = require 'src.view'
 
 local M = {}
@@ -195,11 +196,7 @@ function M.show(opts)
         end)
     end
 
-    local function delete_preset(p)
-        if p.file == preset_files.builtin then
-            notify.show(lang.t("presets_builtin", { name = full_name(p) }), true, "warn")
-            return draw()
-        end
+    local function remove_preset(p)
         local path, lines, eol = read_preset(p)
         if not path then return end
         local before = {}
@@ -216,6 +213,21 @@ function M.show(opts)
         remember({ { path = path, file = p.file, before = before, after = after, eol = eol } }, lang.t("presets_restored", { name = full_name(p) }))
         notify.show(lang.t(after and "presets_deleted" or "presets_deleted_file", { name = full_name(p), file = file_name(p.file) }), true)
         reload()
+    end
+
+    local function delete_preset(p)
+        if p.file == preset_files.builtin then
+            notify.show(lang.t("presets_builtin", { name = full_name(p) }), true, "warn")
+            return draw()
+        end
+        local path, lines = read_preset(p)
+        if not path then return end
+        local top, last = preset_files.span(lines, p.line, kind.block and p.last or p.line)
+        local shown     = {}
+        for i = top, last do
+            if not file_lines.blank(lines[i]) then shown[#shown + 1] = lines[i] end
+        end
+        ui_confirm.show(lang.t("presets_delete", { name = full_name(p) }), "", function() remove_preset(p) end, nil, shown)
     end
 
     local function undo_delete()

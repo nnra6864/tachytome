@@ -118,10 +118,10 @@ function M.show(opts)
             if editing then def_lines[1] = old:match("^%s*") .. (off and "disabled " or "") .. def_lines[1] .. (old:match("%s+#.*$") or "") end
             for i = last, first, -1 do table.remove(lines, i) end
             for i, line in ipairs(def_lines) do table.insert(lines, first + i - 1, line) end
+            last      = first + #def_lines - 1
+            local top = preset_files.comment_above(lines, first, last) or first
+            for i = first - 1, top, -1 do table.remove(lines, i) end
             if desc ~= "" then
-                last      = first + #def_lines - 1
-                local top = preset_files.comment_above(lines, first, last) or first
-                for i = first - 1, top, -1 do table.remove(lines, i) end
                 for i, c in ipairs(comment_lines(desc)) do table.insert(lines, top + i - 1, c) end
             end
         else
@@ -150,8 +150,8 @@ function M.show(opts)
     local function ask_desc(existing, back)
         ui_input.show({
             title       = string.format("%s %s %s", title, sep, lang.t("presets_description")),
-            current     = current_comment(existing),
-            hint        = lang.t(existing and "presets_hint_keep" or "presets_hint_desc"),
+            text        = current_comment(existing),
+            hint        = lang.t("presets_hint_desc"),
             allow_space = true,
             multiline   = true,
             on_cancel   = back,

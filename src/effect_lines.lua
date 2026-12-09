@@ -3,6 +3,8 @@ local easing = require 'src.easing'
 local M = {}
 
 M.kinds = {
+    { key = "video",       atom = true, args = { { type = "text", name = "raw" } } },
+    { key = "audio",       atom = true, args = { { type = "text", name = "raw" } } },
     { key = "fade",        atom = true, args = { { type = "easing", optional = true } } },
     { key = "vfade",       atom = true, args = { { type = "easing", optional = true } } },
     { key = "afade",       atom = true, args = { { type = "easing", optional = true } } },
@@ -11,8 +13,6 @@ M.kinds = {
     { key = "tmix",        atom = true, args = { { type = "frames" } } },
     { key = "vanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
     { key = "aanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
-    { key = "video",       atom = true, args = { { type = "text", name = "raw" } } },
-    { key = "audio",       atom = true, args = { { type = "text", name = "raw" } } },
     { key = "anchor",      args = { { type = "anchor" } } },
     { key = "duration",    args = { { type = "duration" } } },
     { key = "param",       args = { { type = "word", name = "key" }, { type = "text", name = "default" } } },

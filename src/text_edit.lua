@@ -96,6 +96,7 @@ local bindings = {
     { key = "ctrl+BS",    name = "word-bs",    fn = M.delete_word },
     { key = "ctrl+w",     name = "ctrl-w",     fn = M.delete_word },
     { key = "ctrl+u",     name = "ctrl-u",     fn = M.delete_to_start },
+    { key = "ctrl+l",     name = "clear",      fn = function() return "", 0 end },
     { key = "DEL",        name = "del",        fn = M.delete },
     { key = "KP_DEL",     name = "kp-del",     fn = M.delete },
     { key = "ctrl+DEL",   name = "word-del",   fn = M.delete_word_right }

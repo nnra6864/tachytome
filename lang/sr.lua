@@ -110,6 +110,7 @@ return {
     key_dismiss      = "odbaci",
     key_page         = "strana",
     key_copy         = "kopiraj",
+    key_clear        = "očisti",
 
     choice_yes       = "Da",
     choice_no        = "Ne",
@@ -232,6 +233,7 @@ return {
     presets_undo_changed = "{file} je izmenjen u međuvremenu, poništavanje nije moguće",
     presets_write_failed = "Upis u {file} nije uspeo",
     presets_builtin      = "{name} dolazi uz Tachytome i ne može se obrisati, Tab ga isključuje",
+    presets_delete       = "Obrisati {name}?",
     presets_reset        = "Vratiti na ono što dolazi uz Tachytome?",
     presets_reset_user   = "Isprazni {file}",
     presets_reset_all    = "Obriši sve .{ext} datoteke",
@@ -255,7 +257,6 @@ return {
     presets_replaces     = "zamenjuje {chain}",
     presets_hint_file    = "Čuva se kao <ime>.{ext}, bez razmaka, /, \\, =, # i navodnika, i nije default",
     presets_hint_desc    = "Opciono, upisuje se kao komentar iznad preseta",
-    presets_hint_keep    = "Opciono, prazno zadržava postojeći komentar",
     presets_hint_rename  = "Prazno zadržava postojeće ime",
     presets_builtin_edit = "{name} dolazi uz Tachytome i ne može se menjati, n pravi novi",
     presets_edit         = "Izmena {name}",
