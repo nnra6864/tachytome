@@ -539,8 +539,17 @@ For effects `e` and `n` open the Effect Editor, the same rows on top and a row p
 | n            | Save      | Save it right away, it needs at least one atom.                        |
 | Esc          | Close     | Close, asking to save, discard or keep editing when it changed.        |
 
-Only values with no default are asked for when adding, like the filter of `video`, a fade, ramp or animation shows the duration row, not set until you set it.<br>
+Only values with no default are asked for when adding, like the filter of `video`, fades, ramps and animations come with keyframes, older lines written with `duration` show its row.<br>
 Values can use `{param}` and the `{d}`, `{st}` and `{duration}` vars, comments and blank lines in the block are kept.
+
+Enter on keyframes opens them, a row per keyframe and the curve between each two:
+
+| Keybind | Action | Description                                                                |
+|---------|--------|----------------------------------------------------------------------------|
+| Enter   | Edit   | Change the keyframe's value or time, or pick the curve, `e` types one.     |
+| a       | Add    | Add a keyframe after the cursor at a time you type, with the same value.   |
+| d       | Delete | Delete the keyframe, or reset the curve to linear.                         |
+| Esc     | Back   | Back to the Effect Editor, with the line changed.                          |
 
 #### Preset Descriptions
 

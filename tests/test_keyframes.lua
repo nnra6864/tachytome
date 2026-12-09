@@ -77,3 +77,18 @@ t.test("keyframe values hold outside and follow the curve between", function()
     near(segs[3].fn(0.5), 0.25, "segment curve")
     t.eq(#keyframes.segments(off), 1)
 end)
+
+t.test("keyframes split into rows to edit and join back", function()
+    local rows = keyframes.split("0@start bezier(0.2, 0, 0.4, 1) 1@{in}   1@-{out} 0@end")
+    t.eq(rows, {
+        { value = "0", time = "start", curve = "bezier(0.2, 0, 0.4, 1)" },
+        { value = "1", time = "{in}" },
+        { value = "1", time = "-{out}" },
+        { value = "0", time = "end" }
+    })
+    t.eq(keyframes.join(rows), "0@start bezier(0.2, 0, 0.4, 1) 1@{in} 1@-{out} 0@end")
+    t.eq(keyframes.split("0@start wobbly 1@end"), nil)
+    t.ok(keyframes.check_value("{amt}") and not keyframes.check_value("x"), "values")
+    t.ok(keyframes.check_time("-{out}") and keyframes.check_time("50%") and not keyframes.check_time("later"), "times")
+    t.ok(keyframes.check_curve("ease_in_quad") and not keyframes.check_curve("wobbly"), "curves")
+end)

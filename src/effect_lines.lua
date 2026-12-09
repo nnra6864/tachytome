@@ -25,23 +25,29 @@ M.kinds = {
 local by_key = {}
 for _, k in ipairs(M.kinds) do by_key[k.key] = k end
 
-local keys_arg   = { type = "keyframes" }
-local angle_arg  = { type = "number", name = "angle", optional = true, default = "0" }
-local keyed_fade = { keyframes = 1, args = { keys_arg } }
+local function keys_arg(init)
+    return { type = "keyframes", init = init }
+end
+
+local fade_keys = keys_arg("0@start 1@0.5 1@-0.5 0@end")
+local angle_arg = { type = "number", name = "angle", optional = true, default = "0" }
 
 local keyed = {
-    fade     = keyed_fade,
-    vfade    = keyed_fade,
-    afade    = keyed_fade,
-    ramp     = { keyframes = 1, args = { keys_arg, angle_arg } },
-    vanimate = { keyframes = 3, args = { by_key.vanimate.args[1], by_key.vanimate.args[2], keys_arg } },
-    aanimate = { keyframes = 3, args = { by_key.aanimate.args[1], by_key.aanimate.args[2], keys_arg } }
+    fade     = { keyframes = 1, args = { fade_keys } },
+    vfade    = { keyframes = 1, args = { fade_keys } },
+    afade    = { keyframes = 1, args = { fade_keys } },
+    ramp     = { keyframes = 1, args = { keys_arg("20@start 0@0.5"), angle_arg } },
+    vanimate = { keyframes = 3, args = { by_key.vanimate.args[1], by_key.vanimate.args[2], keys_arg("0@start 1@end") } },
+    aanimate = { keyframes = 3, args = { by_key.aanimate.args[1], by_key.aanimate.args[2], keys_arg("0@start 1@end") } }
 }
 
 local keyed_kinds = {}
 for key, spec in pairs(keyed) do
     keyed_kinds[key] = { key = key, atom = true, keyframes = spec.keyframes, args = spec.args }
 end
+
+M.add_kinds = {}
+for _, k in ipairs(M.kinds) do M.add_kinds[#M.add_kinds + 1] = keyed_kinds[k.key] or k end
 
 local function split_keyed(kind, rest)
     local spec   = keyed_kinds[kind.key]
@@ -63,6 +69,10 @@ local builtin_vars = { d = true, st = true, duration = true }
 
 function M.kind(key)
     return by_key[key]
+end
+
+function M.add_kind(key)
+    return keyed_kinds[key] or by_key[key]
 end
 
 function M.valid_name(name)
@@ -247,6 +257,16 @@ function M.params(texts)
         local key = text:match("^param%s+(%S+)%s+%S")
         if key then out[key] = true end
     end
+    return out
+end
+
+function M.curve_params(texts)
+    local out = {}
+    for _, text in ipairs(texts) do
+        local key, default = text:match("^param%s+(%S+)%s+(.-)%s*$")
+        if key and easing.parse(default) then out[#out + 1] = key end
+    end
+    table.sort(out)
     return out
 end
 

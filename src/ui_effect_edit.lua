@@ -4,6 +4,7 @@ local file_lines     = require 'src.file_lines'
 local preset_files   = require 'src.preset_files'
 local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
+local ui_keyframes   = require 'src.ui_keyframes'
 local ui_preset_edit = require 'src.ui_preset_edit'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
@@ -217,6 +218,15 @@ function M.show(opts)
             if #keys == 0 then return notify.show(lang.t("effects_edit_no_params"), true, "warn") end
             return ui_list.show(title_for(kind, arg), keys, args[i], set)
         end
+        if arg.type == "keyframes" then
+            return ui_keyframes.show({
+                title        = title_for(kind, arg),
+                text         = args[i] or arg.init,
+                params       = params(),
+                curve_params = effect_lines.curve_params(texts()),
+                on_done      = set
+            })
+        end
         local known = params()
         ui_input.show({
             title       = title_for(kind, arg),
@@ -260,9 +270,9 @@ function M.show(opts)
         local _, i  = current()
         local at    = i and i + 1 or #entries + 1
         local items = {}
-        for k, kind in ipairs(effect_lines.kinds) do items[k] = kind.key end
+        for k, kind in ipairs(effect_lines.add_kinds) do items[k] = kind.key end
         ui_list.show(string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_add")), items, nil, function(key)
-            local kind = effect_lines.kind(key)
+            local kind = effect_lines.add_kind(key)
             local args = {}
             for k, arg in ipairs(kind.args) do args[k] = arg.init end
             ask_missing(kind, args, function(text)

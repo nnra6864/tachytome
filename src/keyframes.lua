@@ -80,6 +80,41 @@ function M.parse(text)
     return keys
 end
 
+function M.check_value(text)
+    return parse_value(text) ~= nil
+end
+
+function M.check_time(text)
+    return parse_time(text) ~= nil
+end
+
+function M.check_curve(text)
+    return parse_curve(text) ~= nil
+end
+
+function M.split(text)
+    if not M.parse(text) then return nil end
+    local out = {}
+    for _, tok in ipairs(M.tokens(text)) do
+        if M.is_keyframe(tok) then
+            local v, t = tok:match("^(.-)@(.+)$")
+            out[#out + 1] = { value = v, time = t }
+        else
+            out[#out].curve = tok
+        end
+    end
+    return out
+end
+
+function M.join(rows)
+    local parts = {}
+    for i, row in ipairs(rows) do
+        parts[#parts + 1] = row.value .. "@" .. row.time
+        if row.curve and rows[i + 1] then parts[#parts + 1] = row.curve end
+    end
+    return table.concat(parts, " ")
+end
+
 function M.params(keys)
     local out = {}
     for _, k in ipairs(keys) do
