@@ -317,20 +317,19 @@ The log is also saved in the `logs` folder of the [state dir](#recovery), the la
 
 #### Text Inputs (Path, Quality, Go To etc.)
 
-| Keybind                 | Action      | Description                              |
-|-------------------------|-------------|------------------------------------------|
-| Left/Right              | Move        | Move the cursor by one character.        |
-| ctrl+Left/ctrl+Right    | Move Word   | Move the cursor by one word.             |
-| Home/End, ctrl+a/ctrl+e | Start/End   | Jump to the start or end of the text.    |
-| Backspace               | Delete      | Delete the character before the cursor.  |
-| Delete                  | Delete      | Delete the character after the cursor.   |
-| ctrl+Backspace, ctrl+w  | Delete Word | Delete the word before the cursor.       |
-| ctrl+Delete             | Delete Word | Delete the word after the cursor.        |
-| ctrl+u                  | Delete All  | Delete everything before the cursor.     |
-| ctrl+l                  | Clear       | Clear the whole input.                   |
-| ctrl+v, ctrl+shift+v    | Paste       | Paste the clipboard at the cursor.       |
-| shift+Insert            | Paste       | Paste the clipboard at the cursor.       |
-| Shift+Enter             | New Line    | Start a new line, where it's allowed.    |
+| Keybind                 | Action      | Description                                                                |
+|-------------------------|-------------|----------------------------------------------------------------------------|
+| Left/Right              | Move        | Move the cursor by one character.                                          |
+| ctrl+Left/ctrl+Right    | Move Word   | Move the cursor by one word.                                               |
+| Home/End, ctrl+a/ctrl+e | Start/End   | Jump to the start or end of the text.                                      |
+| Backspace               | Delete      | Delete the character before the cursor.                                    |
+| Delete                  | Delete      | Delete the character after the cursor.                                     |
+| ctrl+Backspace, ctrl+w  | Delete Word | Delete the word before the cursor.                                         |
+| ctrl+Delete             | Delete Word | Delete the word after the cursor.                                          |
+| ctrl+u                  | Delete All  | Delete everything before the cursor, the whole input when it's at the end. |
+| ctrl+v, ctrl+shift+v    | Paste       | Paste the clipboard at the cursor.                                         |
+| shift+Insert            | Paste       | Paste the clipboard at the cursor.                                         |
+| Shift+Enter             | New Line    | Start a new line, where it's allowed.                                      |
 
 Any character your keyboard types works, letters with diacritics and Cyrillic included, and so does the numpad, its Enter too.<br>
 Go To only takes what a time can contain, a paste keeps just those characters.<br>

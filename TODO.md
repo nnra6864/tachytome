@@ -5,7 +5,7 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 1 builds on the view stack, items 2-4 on the one job record and the
+Item 3 builds on the view stack, items 4-6 on the one job record and the
 probe split, all from the restructure.
 
 ## Before bumping the version
@@ -13,20 +13,32 @@ probe split, all from the restructure.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Menu editor [?]
+## 1. Effect labels from language files
+- An effect's `label` and `param_label` can name a key from the language
+  files instead of the text, so the effects that come with Tachytome, and
+  anyone's own, are translated in `lang/*.lua` like the rest of the UI.
+- `label [sr] ...` keeps working.
+
+## 2. Target tracks with effects
+- An effect, or one of its audio atoms, can optionally target some output
+  audio tracks, all of them by default.
+- Needs a filter chain per output track, built after the tracks chain so
+  mixes and moves are already applied.
+
+## 3. Menu editor [?]
 Menus are written by hand in the config today.
 - An editor in the UI for menus: binds, submenus, labels, hiding, and the
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 2. Reorder renders in the Render Queue
+## 4. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
   e.g. Shift+Up/Down like the Config Manager. The running render stays
   first.
 - The new order is saved with the queue, so it survives a restart and
   recovery.
 
-## 3. Edit renders in the Render Queue
+## 5. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -38,7 +50,7 @@ Menus are written by hand in the config today.
 - Big step, not started. Much easier with the one job record from the
   restructure.
 
-## 4. URL and ytdl sources [?]
+## 6. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

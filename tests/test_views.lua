@@ -675,7 +675,7 @@ t.test("preset manager asks before deleting, descriptions come prefilled and cle
     stub.press("n")
     stub.press("ENTER")
     t.ok(stub.text():find("Half", 1, true), "description prefilled: " .. stub.text())
-    stub.press("ctrl+l")
+    stub.press("ctrl+u")
     stub.press("ENTER")
     t.eq(read_preset("mine.res"), "half = 0.5x\n\nquarter = 0.25x\n")
     stub.press("DOWN")
