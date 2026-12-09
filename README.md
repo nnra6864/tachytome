@@ -486,8 +486,8 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 | Keybind | Action | Description                                                              |
 |---------|--------|--------------------------------------------------------------------------|
 | Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number.             |
-| e       | Edit   | [Edit](#editing-presets) one of your resolution or track presets.        |
-| n       | New    | Make a new resolution or track preset in the [editor](#editing-presets). |
+| e       | Edit   | [Edit](#editing-presets) one of your presets or effects.                 |
+| n       | New    | Make a new preset or effect in the [editor](#editing-presets).           |
 | d       | Delete | Delete the preset.                                                       |
 | u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.                |
 | R       | Reset  | Go back to what comes with Tachytome, asks first.                        |
@@ -530,6 +530,21 @@ Esc goes back a step, Esc on the name goes back to the list `n` was pressed in, 
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
 `n` there saves it, asking for the name, empty keeps it, and the description, a new one also for the file, Esc asks to save, discard or keep editing when it changed.<br>
 The preset is rewritten in its own line, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
+
+For effects `e` and `n` open the Effect Editor, a row per line of the [block](#effects-list), a red `!` marks a line that isn't valid:
+
+| Keybind      | Action    | Description                                                     |
+|--------------|-----------|-----------------------------------------------------------------|
+| a            | Add       | Add a line after the cursor from a list of atoms and settings.  |
+| Enter        | Edit      | Edit the line's values one by one, checked as you type.         |
+| e            | Type      | Type the whole line, or a `#` comment.                          |
+| d            | Delete    | Delete the line.                                                |
+| Shift+Up/K   | Move Up   | Move the line up.                                               |
+| Shift+Down/J | Move Down | Move the line down.                                             |
+| n            | Save      | Save it like the other presets, it needs at least one atom.     |
+| Esc          | Close     | Close, asking to save, discard or keep editing when it changed. |
+
+Values can use `{param}` and the `{d}`, `{st}` and `{duration}` vars, comments and blank lines in the block are kept.
 
 #### Preset Descriptions
 

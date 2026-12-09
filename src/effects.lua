@@ -4,6 +4,7 @@ local easing       = require 'src.easing'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
 local file_lines   = require 'src.file_lines'
+local effect_lines = require 'src.effect_lines'
 
 local M = {}
 
@@ -286,29 +287,6 @@ function M.build_filters(instances, duration, offset, media)
     return ctx.vf, ctx.af
 end
 
-local function join_parens(words, first)
-    local out = words[first]
-    if not out then return nil, first end
-    local i = first
-    while out:find("(", 1, true) and not out:match("%)$") and i < #words do
-        i   = i + 1
-        out = out .. " " .. words[i]
-    end
-    return out, i
-end
-
-local function arg_list(words, first, max)
-    local args = {}
-    local i    = first
-    while i <= #words and #args < max do
-        local val
-        val, i = join_parens(words, i)
-        args[#args + 1] = val
-        i = i + 1
-    end
-    return args
-end
-
 local function add_atom(current, atom_type, args)
     current.atoms[#current.atoms + 1] = { type = atom_type, args = args, anchor = current.anchor }
 end
@@ -383,13 +361,13 @@ local function parse_effects_file(path, file, states, upsert)
                 elseif (head == "vfade" or head == "afade") then
                     add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.-)%s*$") })
                 elseif head == "ramp" and #words >= 3 then
-                    add_atom(current, "ramp", arg_list(words, 2, 4))
+                    add_atom(current, "ramp", effect_lines.arg_list(words, 2, 4))
                 elseif head == "blur" and #words >= 2 then
-                    add_atom(current, "blur", arg_list(words, 2, 2))
+                    add_atom(current, "blur", effect_lines.arg_list(words, 2, 2))
                 elseif head == "tmix" and #words >= 2 then
-                    add_atom(current, "tmix", arg_list(words, 2, 1))
+                    add_atom(current, "tmix", effect_lines.arg_list(words, 2, 1))
                 elseif (head == "vanimate" or head == "aanimate") and #words >= 5 then
-                    add_atom(current, head, arg_list(words, 2, 5))
+                    add_atom(current, head, effect_lines.arg_list(words, 2, 5))
                 elseif (head == "video" or head == "audio") and #words > 1 then
                     add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.+)$") })
                 else
@@ -459,6 +437,10 @@ function M.reload_presets()
         if M.preset(inst.name) then kept[#kept + 1] = inst end
     end
     state.effects = kept
+end
+
+function M.valid_name(name)
+    return effect_lines.valid_name(name)
 end
 
 function M.title(p)

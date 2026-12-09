@@ -1,0 +1,165 @@
+local easing = require 'src.easing'
+
+local M = {}
+
+M.kinds = {
+    { key = "fade",        atom = true, args = { { type = "easing", optional = true } } },
+    { key = "vfade",       atom = true, args = { { type = "easing", optional = true } } },
+    { key = "afade",       atom = true, args = { { type = "easing", optional = true } } },
+    { key = "ramp",        atom = true, args = { { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "number", name = "angle", optional = true, default = "0" }, { type = "easing", optional = true } } },
+    { key = "blur",        atom = true, args = { { type = "number", name = "amount" }, { type = "number", name = "angle", optional = true, default = "0" } } },
+    { key = "tmix",        atom = true, args = { { type = "frames" } } },
+    { key = "vanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
+    { key = "aanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
+    { key = "video",       atom = true, args = { { type = "text", name = "raw" } } },
+    { key = "audio",       atom = true, args = { { type = "text", name = "raw" } } },
+    { key = "anchor",      args = { { type = "anchor" } } },
+    { key = "duration",    args = { { type = "duration" } } },
+    { key = "param",       args = { { type = "word", name = "key" }, { type = "text", name = "default" } } },
+    { key = "param_label", args = { { type = "param" }, { type = "text", name = "label" } } },
+    { key = "label",       args = { { type = "text", name = "title" } } }
+}
+
+local by_key = {}
+for _, k in ipairs(M.kinds) do by_key[k.key] = k end
+
+local builtin_vars = { d = true, st = true, duration = true }
+
+function M.kind(key)
+    return by_key[key]
+end
+
+function M.valid_name(name)
+    return name:match("^[^%s/=#,\"]+$") ~= nil
+end
+
+function M.join_parens(words, first)
+    local out = words[first]
+    if not out then return nil, first end
+    local i = first
+    while out:find("(", 1, true) and not out:match("%)$") and i < #words do
+        i   = i + 1
+        out = out .. " " .. words[i]
+    end
+    return out, i
+end
+
+function M.arg_list(words, first, max)
+    local args = {}
+    local i    = first
+    while i <= #words and #args < max do
+        local val
+        val, i = M.join_parens(words, i)
+        args[#args + 1] = val
+        i = i + 1
+    end
+    return args
+end
+
+function M.split(text)
+    local head = text:match("^(%S+)")
+    local kind = head and by_key[head]
+    if not kind then return nil end
+    local rest = text:match("^%S+%s+(.-)%s*$") or ""
+    local tag  = kind.key == "param_label" and rest:match("^(%[[^%]]+%])%s+")
+    local args = {}
+    if tag then rest = rest:sub(#rest:match("^%[[^%]]+%]%s+") + 1) end
+    local last = kind.args[#kind.args]
+    if last.type == "text" then
+        local words = {}
+        for w in rest:gmatch("%S+") do words[#words + 1] = w end
+        local fixed = #kind.args - 1
+        for i = 1, fixed do args[i] = words[i] end
+        local tail = rest
+        for _ = 1, fixed do tail = tail:match("^%S+%s*(.*)$") or "" end
+        if tail ~= "" then args[#kind.args] = tag and tag .. " " .. tail or tail end
+    elseif kind.args[1].type == "easing" then
+        if rest ~= "" then args[1] = rest end
+    else
+        local words = {}
+        for w in rest:gmatch("%S+") do words[#words + 1] = w end
+        args = M.arg_list(words, 1, #kind.args)
+    end
+    return kind, args
+end
+
+function M.format(kind, args)
+    local parts = { kind.key }
+    local count = 0
+    local tag   = kind.key == "param_label" and args[2] and args[2]:match("^(%[[^%]]+%])%s+")
+    if tag then
+        parts[2] = tag
+        args     = { args[1], args[2]:sub(#args[2]:match("^%[[^%]]+%]%s+") + 1) }
+    end
+    for i, a in ipairs(kind.args) do
+        if args[i] and args[i] ~= "" then count = i end
+        if not a.optional and not args[i] then count = math.max(count, i) end
+    end
+    for i = 1, count do
+        local val = args[i]
+        if not val or val == "" then val = kind.args[i].default or "" end
+        parts[#parts + 1] = val
+    end
+    return table.concat(parts, " ")
+end
+
+local function has_var(value)
+    return value:find("{[%w_]+}") ~= nil
+end
+
+local function unknown_var(value, params)
+    for key in value:gmatch("{([%w_]+)}") do
+        if not builtin_vars[key] and not params[key] then return key end
+    end
+    return nil
+end
+
+function M.check_value(arg, value, params)
+    value = value or ""
+    if value == "" then return arg.optional end
+    local var = unknown_var(value, params)
+    if var then return false, var end
+    if arg.type == "easing" then return easing.parse(value) ~= nil or has_var(value) end
+    if arg.type == "number" then return tonumber(value) ~= nil or has_var(value) end
+    if arg.type == "frames" then
+        local n = tonumber(value)
+        return (n ~= nil and n >= 2 and n == math.floor(n)) or has_var(value)
+    end
+    if arg.type == "duration" then
+        local n = tonumber(value)
+        return n ~= nil and n > 0
+    end
+    if arg.type == "anchor" then return value == "start" or value == "end" end
+    if arg.type == "word" then return value:match("^%S+$") ~= nil end
+    if arg.type == "param" then return params[value] ~= nil end
+    return true
+end
+
+function M.params(texts)
+    local out = {}
+    for _, text in ipairs(texts) do
+        local key = text:match("^param%s+(%S+)%s+%S")
+        if key then out[key] = true end
+    end
+    return out
+end
+
+function M.check(text, params)
+    if text == "" or text:match("^#") then return true end
+    local kind, args = M.split(text)
+    if not kind then return false end
+    for i, arg in ipairs(kind.args) do
+        if not M.check_value(arg, args[i], params) then return false, i end
+    end
+    return true
+end
+
+function M.has_atom(texts)
+    for _, text in ipairs(texts) do
+        local kind = M.split(text)
+        if kind and kind.atom then return true end
+    end
+    return false
+end
+
+return M

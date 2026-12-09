@@ -26,7 +26,7 @@ local function comment_lines(desc)
 end
 
 function M.leave(edit, text, save, discard, close)
-    local was = trim(edit.preset and edit.preset.chain or "")
+    local was = trim(edit.was or edit.preset and edit.preset.chain or "")
     local now = trim(text)
     if now == was then return close() end
     local none = lang.t("value_none")
@@ -40,7 +40,7 @@ function M.leave(edit, text, save, discard, close)
         elseif idx == 2 then
             discard()
         end
-    end, { string.format("%s -> %s", was ~= "" and was or none, now ~= "" and now or none) })
+    end, edit.was and {} or { string.format("%s -> %s", was ~= "" and was or none, now ~= "" and now or none) })
 end
 
 function M.show(opts)
@@ -54,7 +54,7 @@ function M.show(opts)
     local ask_name
     local ask_file
 
-    if chain == "" then
+    if chain == "" and not opts.block then
         return notify.show(lang.t("presets_nothing"), true, "warn")
     end
 
@@ -92,23 +92,36 @@ function M.show(opts)
         return nil
     end
 
+    local function definition()
+        if not opts.block then return { name .. " = " .. chain } end
+        local out = { "effect " .. name }
+        for _, line in ipairs(opts.block) do out[#out + 1] = line end
+        out[#out + 1] = "end"
+        return out
+    end
+
     local function write(desc, existing)
         local path       = preset_files.path(file, kind.ext)
         local lines, eol = file_lines.read(path)
-        local line       = name .. " = " .. chain
+        local def_lines  = definition()
         lines            = lines or {}
         if existing then
-            local old      = lines[existing.line] or ""
-            local def, off = preset_files.definition(old, false)
-            if def ~= existing.name or (editing and off ~= (editing.disabled == true)) then
+            local first    = existing.line
+            local last     = existing.last or first
+            local old      = lines[first] or ""
+            local def, off = preset_files.definition(old, kind.block)
+            local closed   = not kind.block or (lines[last] and preset_files.strip(lines[last]) == "end")
+            if def ~= existing.name or not closed or (editing and off ~= (editing.disabled == true)) then
                 notify.show(lang.t("presets_changed", { file = file .. "." .. kind.ext }), true, "warn")
                 return kind.reload()
             end
-            if editing then line = old:match("^%s*") .. (off and "disabled " or "") .. line .. (old:match("%s+#.*$") or "") end
-            lines[existing.line] = line
+            if editing then def_lines[1] = old:match("^%s*") .. (off and "disabled " or "") .. def_lines[1] .. (old:match("%s+#.*$") or "") end
+            for i = last, first, -1 do table.remove(lines, i) end
+            for i, line in ipairs(def_lines) do table.insert(lines, first + i - 1, line) end
             if desc ~= "" then
-                local top = preset_files.comment_above(lines, existing.line, existing.line) or existing.line
-                for i = existing.line - 1, top, -1 do table.remove(lines, i) end
+                last      = first + #def_lines - 1
+                local top = preset_files.comment_above(lines, first, last) or first
+                for i = first - 1, top, -1 do table.remove(lines, i) end
                 for i, c in ipairs(comment_lines(desc)) do table.insert(lines, top + i - 1, c) end
             end
         else
@@ -116,7 +129,7 @@ function M.show(opts)
             if desc ~= "" then
                 for _, c in ipairs(comment_lines(desc)) do lines[#lines + 1] = c end
             end
-            lines[#lines + 1] = line
+            for _, line in ipairs(def_lines) do lines[#lines + 1] = line end
         end
         if not file_lines.write(path, lines, eol) then
             return notify.show(lang.t("presets_write_failed", { file = file .. "." .. kind.ext }), true, "error")
@@ -130,7 +143,7 @@ function M.show(opts)
     local function current_comment(existing)
         if not existing then return nil end
         local lines = file_lines.read(preset_files.path(file, kind.ext)) or {}
-        if not preset_files.comment_above(lines, existing.line, existing.line) then return nil end
+        if not preset_files.comment_above(lines, existing.line, existing.last or existing.line) then return nil end
         return table.concat(preset_files.description(lines, existing.line, true), "\n")
     end
 
@@ -156,7 +169,7 @@ function M.show(opts)
         end
         local existing = find(f)
         if not existing then return ask_desc(nil, ask_file) end
-        ui_confirm.show(lang.t("presets_replace", { name = f .. "/" .. name }), existing.chain, function()
+        ui_confirm.show(lang.t("presets_replace", { name = f .. "/" .. name }), existing.chain or "", function()
             ask_desc(existing, ask_file)
         end, ask_file)
     end
@@ -199,7 +212,8 @@ function M.show(opts)
 
         local function detail(i)
             local p = i <= count and find(files[i])
-            return p and lang.t("presets_replaces", { chain = p.chain }) or ""
+            if not p then return "" end
+            return p.chain and lang.t("presets_replaces", { chain = p.chain }) or lang.t("presets_replaces_it")
         end
 
         ui_list.show(string.format("%s %s %s", title, sep, lang.t("presets_file")), files, nil, function(val, i)

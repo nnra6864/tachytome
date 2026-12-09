@@ -5,41 +5,28 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Items 1-2 build on the view stack and the preset store factory, items 3-5
-on the one job record and the probe split, all from the restructure.
+Item 1 builds on the view stack, items 2-4 on the one job record and the
+probe split, all from the restructure.
 
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Preset editors
-Effects, resolution and track presets can be picked, toggled, tuned for
-the session and saved, but writing a new one or changing what an existing
-one does means editing its `.eff`, `.res` or `.trk` file by hand.
-- Everything starts from the Preset Manager, `e` edits, `n` makes a new
-  one, `d` deletes as it does now.
-- Resolution and track presets: done, `e`/`n` open the preset's chain in
-  the Resolution or Tracks List, saving rewrites it in place with a rename
-  and description step.
-- Effects: an atom list, a row per line of the block, atoms added from a
-  list of kinds with their values prompted and checked, raw video/audio
-  filters stay free text, rows can be reordered and deleted.
-
-## 2. Menu editor [?]
+## 1. Menu editor [?]
 Menus are written by hand in the config today.
 - An editor in the UI for menus: binds, submenus, labels, hiding, and the
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 3. Reorder renders in the Render Queue
+## 2. Reorder renders in the Render Queue
 - Keys in the Render Queue move the selected queued render up or down,
   e.g. Shift+Up/Down like the Config Manager. The running render stays
   first.
 - The new order is saved with the queue, so it survives a restart and
   recovery.
 
-## 4. Edit renders in the Render Queue
+## 3. Edit renders in the Render Queue
 - A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
   the selected queued or failed render: marks, quality, encoder, effects,
   tracks, path and everything else.
@@ -51,7 +38,7 @@ Menus are written by hand in the config today.
 - Big step, not started. Much easier with the one job record from the
   restructure.
 
-## 5. URL and ytdl sources [?]
+## 4. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

@@ -1,14 +1,15 @@
-local effects      = require 'src.effects'
-local ui_input     = require 'src.ui_input'
-local ui_presets   = require 'src.ui_presets'
-local preset_files = require 'src.preset_files'
-local list_search  = require 'src.list_search'
-local state        = require 'src.state'
-local notify       = require 'src.notify'
-local theme        = require 'src.theme'
-local lang         = require 'src.lang'
-local ui           = require 'src.ui'
-local view         = require 'src.view'
+local effects        = require 'src.effects'
+local ui_input       = require 'src.ui_input'
+local ui_presets     = require 'src.ui_presets'
+local ui_effect_edit = require 'src.ui_effect_edit'
+local preset_files   = require 'src.preset_files'
+local list_search    = require 'src.list_search'
+local state          = require 'src.state'
+local notify         = require 'src.notify'
+local theme          = require 'src.theme'
+local lang           = require 'src.lang'
+local ui             = require 'src.ui'
+local view           = require 'src.view'
 
 local M = {}
 
@@ -255,14 +256,19 @@ function M.show(on_close, tips)
         end)
 
         v:bind("m", "fx-m", function()
+            local heading = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage"))
             ui_presets.show({
-                title = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage")),
+                title = heading,
                 kind  = {
                     ext    = "eff",
                     block  = true,
                     all    = effects.all,
                     reload = effects.reload_presets,
-                    label  = effects.title
+                    label  = effects.title,
+                    edit   = function(p)
+                        local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
+                        ui_effect_edit.show({ preset = p, title = string.format("%s %s %s", heading, state.opts.menu_path_separator, name) })
+                    end
                 }
             })
         end)
