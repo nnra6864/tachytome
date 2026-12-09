@@ -223,6 +223,50 @@ function M.parse(text)
     return parse(text, 0)
 end
 
+function M.rename_refs(text, forms)
+    local tokens = tokenize(text)
+    if not tokens then return text end
+
+    local function inside(i)
+        return tokens[i] and not forms[tokens[i]:lower()] and not starts_layer(tokens[i])
+    end
+
+    local out  = {}
+    local done = 1
+    local from = 1
+    local i    = 1
+
+    local function find(n)
+        local s, e
+        for k = from, n do
+            s, e = text:find(tokens[k], done, true)
+            done = e + 1
+        end
+        from = n + 1
+        return s, e
+    end
+
+    local copied = 1
+    while i <= #tokens do
+        local word = tokens[i]:lower()
+        local new  = forms[word]
+        i          = i + 1
+        if new then
+            local s, e    = find(i - 1)
+            out[#out + 1] = text:sub(copied, s - 1) .. new
+            copied        = e + 1
+        elseif word == "rename" then
+            while inside(i) do i = i + 2 end
+        elseif word == "move" then
+            while inside(i) do i = i + 3 end
+        elseif word == "mix" then
+            while inside(i) do i = i + (tokens[i]:lower() == "at" and 2 or 1) end
+        end
+    end
+    out[#out + 1] = text:sub(copied)
+    return table.concat(out)
+end
+
 function M.valid_name(name)
     return plain_word(name) and not name:find("[=/]")
 end

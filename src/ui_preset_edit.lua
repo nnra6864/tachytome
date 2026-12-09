@@ -1,6 +1,9 @@
 local ui_preset_save = require 'src.ui_preset_save'
 local ui_confirm     = require 'src.ui_confirm'
+local ui_choice      = require 'src.ui_choice'
+local preset_refs    = require 'src.preset_refs'
 local state          = require 'src.state'
+local notify         = require 'src.notify'
 local theme          = require 'src.theme'
 local lang           = require 'src.lang'
 
@@ -103,7 +106,7 @@ function M.new(opts)
         end
         local replace = not p and ui_preset_save.find(kind, e.file, e.name)
         local function write()
-            local ok = ui_preset_save.write({
+            return ui_preset_save.write({
                 kind    = kind,
                 file    = e.file,
                 name    = e.name,
@@ -113,10 +116,38 @@ function M.new(opts)
                 preset  = p,
                 replace = replace or nil
             })
-            if ok then done() end
         end
-        if not replace then return write() end
-        ui_confirm.show(lang.t("presets_replace", { name = e.file .. "/" .. e.name }), replace.chain or "", write)
+        local function finish()
+            if write() then done() end
+        end
+        local refs = p and e.name ~= p.name and preset_refs.collect(kind, p, e.name) or {}
+        if #refs > 0 then
+            local lines = {}
+            for i, ref in ipairs(refs) do lines[i] = ref.where end
+            return ui_choice.show(lang.t("presets_rename_refs", { name = p.id }), "", {
+                { key = "1", alt = "ENTER", label = lang.t("choice_update_uses") },
+                { key = "2", label = lang.t("choice_rename_only") },
+                { key = "3", label = lang.t("choice_cancel") }
+            }, 3, function(idx)
+                if idx == 2 then return finish() end
+                if idx ~= 1 or not write() then return end
+                local count  = 0
+                local failed = nil
+                for _, ref in ipairs(refs) do
+                    if ref.apply() then
+                        count = count + 1
+                    else
+                        failed = ref.file
+                    end
+                end
+                kind.reload()
+                done()
+                if failed then return notify.show(lang.t("presets_write_failed", { file = failed }), true, "error") end
+                notify.show(lang.t("presets_refs_updated", { count = count }), true)
+            end, lines)
+        end
+        if not replace then return finish() end
+        ui_confirm.show(lang.t("presets_replace", { name = e.file .. "/" .. e.name }), replace.chain or "", finish)
     end
 
     return e

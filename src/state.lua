@@ -109,6 +109,8 @@ local exclusive = {
     resolution_enabled = { "lossless_cut" }
 }
 
+local tracked = setmetatable({}, { __mode = "k" })
+
 local function copy(t)
     local out = {}
     for k, v in pairs(t) do out[k] = v end
@@ -161,8 +163,31 @@ function M.normalize()
     if M.opts.effects_enabled or M.opts.resolution_enabled then put("lossless_cut", false) end
 end
 
+function M.track(values)
+    tracked[values] = true
+    return values
+end
+
 function M.snapshot()
-    return copy(M.session)
+    return M.track(copy(M.session))
+end
+
+function M.uses(key, rewrite)
+    local function hit(val) return val ~= nil and rewrite(val) ~= val end
+    collectgarbage()
+    if hit(M.opts[key]) then return true end
+    for values in pairs(tracked) do
+        if hit(values[key] or M.config[key]) then return true end
+    end
+    return false
+end
+
+function M.rewrite(key, rewrite)
+    local lists = { M.config, M.session, M.opts }
+    for values in pairs(tracked) do lists[#lists + 1] = values end
+    for _, values in ipairs(lists) do
+        if values[key] then values[key] = rewrite(values[key]) end
+    end
 end
 
 function M.restore(snap)

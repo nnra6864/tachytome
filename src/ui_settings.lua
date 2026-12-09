@@ -34,7 +34,7 @@ end
 local function snapshot()
     return {
         session = state.snapshot(),
-        opts    = copy(state.opts),
+        opts    = state.track(copy(state.opts)),
         effects = copy(state.effects)
     }
 end

@@ -17,13 +17,8 @@ function M.show(on_close, tips)
     local cursor = 1
     local rows   = {}
     local descs  = {}
-    local saved  = { session = state.snapshot(), effects = {} }
+    local saved  = { session = state.snapshot(), effects = effects.track(effects.snapshot()) }
     local search
-    for i, inst in ipairs(state.effects) do
-        local params = {}
-        for k, v in pairs(inst.params) do params[k] = v end
-        saved.effects[i] = { name = inst.name, params = params, lines = inst.lines }
-    end
 
     local function cleanup()
         v:close()

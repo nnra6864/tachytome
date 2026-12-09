@@ -531,7 +531,8 @@ The file and the [description](#preset-descriptions) are set when [editing](#edi
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
 Name and Description rows sit on top, a new one also has File, they only change when you pick them, the description takes several lines with Shift+Enter.<br>
 `n` saves right away, `s` in the Effect Editor, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
-The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
+The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.<br>
+Renaming a preset asks to update what uses it.
 
 For effects `e` and `n` open the Effect Editor, the same rows on top and a row per line of the [block](#effects-list) below, a red `!` marks a line that isn't valid:
 

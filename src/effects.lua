@@ -541,7 +541,28 @@ local function parse_effects_file(path, file, states, upsert)
     parse_lines(lines, file, function(n) return string.format("%s.eff:%d", file, n) end, states, upsert)
 end
 
-local copies = {}
+local copies  = {}
+local tracked = setmetatable({}, { __mode = "k" })
+
+function M.track(list)
+    tracked[list] = true
+    return list
+end
+
+function M.rename(list, from, to)
+    local lists = { list }
+    for other in pairs(tracked) do lists[#lists + 1] = other end
+    for _, instances in ipairs(lists) do
+        for _, inst in ipairs(instances) do
+            if inst.name == from then inst.name = to end
+        end
+    end
+    local kept = {}
+    for _, inst in ipairs(list) do
+        if M.preset(inst.name) then kept[#kept + 1] = inst end
+    end
+    state.effects = kept
+end
 
 function M.resolve(inst)
     local p = M.preset(inst.name)

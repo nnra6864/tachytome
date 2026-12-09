@@ -143,6 +143,10 @@ function M.keeps_aspect(layer)
     return layer.kind == "scale" or layer.kind == "width" or layer.kind == "height" or layer.kind == "short"
 end
 
+function M.rename_refs(text, forms)
+    return (text:gsub("%S+", function(token) return forms[token:lower()] end))
+end
+
 function M.expand(layers, i)
     local layer = layers[i]
     if not layer or layer.kind ~= "preset" then return nil end
