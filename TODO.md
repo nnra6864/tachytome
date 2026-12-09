@@ -12,13 +12,26 @@ probe split, all from the restructure.
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
+- Low priority: sharing settings as a code with the version in it, maybe
+  through a small server.
 
 ## Later
-- Rework the keymap to be more intuitive, e.g. Enter on the Effects
-  toggle closes the list back to the menu.
-- Shorten config comments, hints and UI strings to the minimum.
+- Rework the keymap to be consistent and intuitive, e.g. `s` saves
+  everywhere, scaling in the Resolution List moves off it, and Enter on
+  the Effects toggle closes the list back to the menu.
+- Shorten config comments, hints and UI strings to the minimum, and
+  generalize strings so fewer, clearer ones are shared; details go in the
+  wiki.
+- A wiki.
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
+- Path display like shells, full, `~/Vi/ta/test.mkv`, `~/V/t/test.mkv`
+  and so on, picked in the config.
+- Headers nest too deep, shorten them like paths or show only the
+  current menu.
+- Recovering unsaved edits to effects, presets and the like.
+- Investigate the video maybe jumping to the mark in when changing the
+  path, unconfirmed.
 
 ## 1. Keyframes for effects
 One way to say "this value changes over time", replacing `duration`,
