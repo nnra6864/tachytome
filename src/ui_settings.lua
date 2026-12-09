@@ -150,12 +150,9 @@ function M.show(name, enabled, pickers, on_close)
         touched = {}
     end
 
-    local open
-
     local function save(after)
         if not conf.save_options(name, values) then
-            notify.show(lang.t("settings_save_failed", { name = name }), true, "error")
-            return open()
+            return notify.show(lang.t("settings_save_failed", { name = name }), true, "error")
         end
         own    = conf.file_options(name)
         values = {}
@@ -163,7 +160,7 @@ function M.show(name, enabled, pickers, on_close)
         local function keep()
             start   = snapshot()
             touched = {}
-            after()
+            if after then after() end
         end
         if enabled then return keep() end
         ui_choice.show(lang.t("settings_enable", { name = name }), paths.display_path(conf.main_path()), {
@@ -182,265 +179,246 @@ function M.show(name, enabled, pickers, on_close)
                 return keep()
             end
             revert()
-            after()
+            if after then after() end
         end)
     end
 
-    open = function()
-        local v     = view.new("settings")
-        local query = ""
-        local search
+    local v     = view.new("settings", on_close)
+    local query = ""
+    local search
 
-        v:open()
+    local function finish()
+        v:close()
+    end
 
-        local function teardown()
-            v:hide()
+    local function rank(key, query)
+        if list_search.found(options.name(key), query) or list_search.found(key, query) then return 1 end
+        if list_search.found(section_text(key), query) then return 2 end
+        local val = value(key) or conf.format(effective[key])
+        if val ~= "" and (list_search.found(val, query) or list_search.found(shown(key, val), query)) then return 3 end
+    end
+
+    local function visible()
+        local query = search.query()
+        if query == "" then return ui.visible(#keys, function() return true end) end
+        local tiers = { {}, {}, {} }
+        for i, key in ipairs(keys) do
+            local tier = rank(key, query)
+            if tier then tiers[tier][#tiers[tier] + 1] = i end
         end
-
-        local function finish()
-            if on_close then on_close() end
+        local out = {}
+        for _, tier in ipairs(tiers) do
+            for _, i in ipairs(tier) do out[#out + 1] = i end
         end
+        return out
+    end
 
-        local function rank(key, query)
-            if list_search.found(options.name(key), query) or list_search.found(key, query) then return 1 end
-            if list_search.found(section_text(key), query) then return 2 end
-            local val = value(key) or conf.format(effective[key])
-            if val ~= "" and (list_search.found(val, query) or list_search.found(shown(key, val), query)) then return 3 end
+    local function matches(query)
+        local found = visible()
+        local exact = nil
+        for _, i in ipairs(found) do
+            if options.name(keys[i]):lower() == query or keys[i] == query then exact = i end
         end
+        return found, exact
+    end
 
-        local function visible()
-            local query = search.query()
-            if query == "" then return ui.visible(#keys, function() return true end) end
-            local tiers = { {}, {}, {} }
-            for i, key in ipairs(keys) do
-                local tier = rank(key, query)
-                if tier then tiers[tier][#tiers[tier] + 1] = i end
+    local function rows(vis)
+        local out = {}
+        local at  = 0
+        local last
+        for _, i in ipairs(vis) do
+            local id = conf.section(keys[i])
+            if id and id ~= last then
+                if #out > 0 then out[#out + 1] = { gap = true } end
+                out[#out + 1] = { heading = options.section(keys[i]) }
             end
-            local out = {}
-            for _, tier in ipairs(tiers) do
-                for _, i in ipairs(tier) do out[#out + 1] = i end
-            end
-            return out
+            last          = id
+            out[#out + 1] = { index = i }
+            if i == cursor then at = #out end
+        end
+        return out, at
+    end
+
+    local function heading_text(label)
+        return string.format("%s%s%s%s", theme.b(true), theme.c("text_color"), theme.escape(label), theme.b(false))
+    end
+
+    local function row_text(key, hovered)
+        local val = value(key)
+        local eff = conf.format(effective[key])
+        if not val then
+            return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(options.name(key)), options.value_text(key, eff))
+        end
+        local mark = values[key] ~= nil and "*" or ""
+        local over = eff ~= val and string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("settings_overridden", { value = shown(key, eff) }))) or ""
+        return string.format("%s%s %s%s", theme.escape(options.name(key)), mark, options.value_text(key, val), over)
+    end
+
+    local function draw()
+        if not v.active then return end
+        local vis = visible()
+        if #vis > 0 and (ui.position(vis, cursor) == 0 or search.query() ~= query and search.query() ~= "") then cursor = vis[1] end
+        query = search.query()
+        local tips = {}
+        for i, key in ipairs(keys) do
+            tips[i] = { key }
+            for _, line in ipairs(options.describe(key, effective.video_encoder)) do tips[i][#tips[i] + 1] = line end
+        end
+        local list, at = rows(vis)
+        local body     = ui.list(#list, at, function(k)
+            local row = list[k]
+            if row.gap then return "" end
+            if row.heading then return heading_text(row.heading) end
+            return row_text(keys[row.index], row.index == cursor)
+        end, ui.tip_lines(tips))
+        if #vis == 0 then
+            body = search.empty()
+        else
+            body = body .. ui.tips(tips[cursor])
         end
 
-        local function matches(query)
-            local found = visible()
-            local exact = nil
-            for _, i in ipairs(found) do
-                if options.name(keys[i]):lower() == query or keys[i] == query then exact = i end
-            end
-            return found, exact
+        local title   = lang.t("config_editor", { name = name .. ".conf" })
+        local section = #vis > 0 and options.section(keys[cursor])
+        if section then title = string.format("%s %s %s", title, state.opts.menu_path_separator, section) end
+        title = title .. (dirty() and " *" or "")
+        local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "r", "reset" }, { "R", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
+        v:render(search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+    end
+
+    local function move_cursor(delta)
+        cursor = ui.step(visible(), cursor, delta)
+        draw()
+    end
+
+    local function changed(key, val)
+        set(key, val)
+        apply_live()
+    end
+
+    local function edit()
+        if #visible() == 0 then return end
+        local key   = keys[cursor]
+        local label = options.name(key)
+        local cur   = value(key) or conf.format(effective[key])
+        local tips  = lang.lines("opt_" .. key)
+        if type(conf.default(key)) == "boolean" then
+            changed(key, conf.format(cur ~= "yes"))
+            return draw()
         end
 
-        local function rows(vis)
-            local out = {}
-            local at  = 0
-            local last
-            for _, i in ipairs(vis) do
-                local id = conf.section(keys[i])
-                if id and id ~= last then
-                    if #out > 0 then out[#out + 1] = { gap = true } end
-                    out[#out + 1] = { heading = options.section(keys[i]) }
+        if pickers[key] then
+            local before = session.values()
+            local snap   = snapshot()
+            return pickers[key](function()
+                local after = session.values()
+                restore(snap)
+                for k, v in pairs(after) do
+                    if known[k] and v ~= before[k] then set(k, v) end
                 end
-                last          = id
-                out[#out + 1] = { index = i }
-                if i == cursor then at = #out end
-            end
-            return out, at
+                apply_live()
+            end, tips)
         end
-
-        local function heading_text(label)
-            return string.format("%s%s%s%s", theme.b(true), theme.c("text_color"), theme.escape(label), theme.b(false))
-        end
-
-        local function row_text(key, hovered)
-            local val = value(key)
-            local eff = conf.format(effective[key])
-            if not val then
-                return string.format("%s%s %s", hovered and "" or theme.c("dim_text_color"), theme.escape(options.name(key)), options.value_text(key, eff))
-            end
-            local mark = values[key] ~= nil and "*" or ""
-            local over = eff ~= val and string.format(" %s%s", theme.c("warning_color"), theme.escape(lang.t("settings_overridden", { value = shown(key, eff) }))) or ""
-            return string.format("%s%s %s%s", theme.escape(options.name(key)), mark, options.value_text(key, val), over)
-        end
-
-        local function draw()
-            if not v.active then return end
-            local vis = visible()
-            if #vis > 0 and (ui.position(vis, cursor) == 0 or search.query() ~= query and search.query() ~= "") then cursor = vis[1] end
-            query = search.query()
-            local tips = {}
-            for i, key in ipairs(keys) do
-                tips[i] = { key }
-                for _, line in ipairs(options.describe(key, effective.video_encoder)) do tips[i][#tips[i] + 1] = line end
-            end
-            local list, at = rows(vis)
-            local body     = ui.list(#list, at, function(k)
-                local row = list[k]
-                if row.gap then return "" end
-                if row.heading then return heading_text(row.heading) end
-                return row_text(keys[row.index], row.index == cursor)
-            end, ui.tip_lines(tips))
-            if #vis == 0 then
-                body = search.empty()
-            else
-                body = body .. ui.tips(tips[cursor])
-            end
-
-            local title   = lang.t("config_editor", { name = name .. ".conf" })
-            local section = #vis > 0 and options.section(keys[cursor])
-            if section then title = string.format("%s %s %s", title, state.opts.menu_path_separator, section) end
-            title = title .. (dirty() and " *" or "")
-            local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "r", "reset" }, { "R", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
-            v:render(search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
-        end
-
-        local function move_cursor(delta)
-            cursor = ui.step(visible(), cursor, delta)
-            draw()
-        end
-
-        local function changed(key, val)
-            set(key, val)
-            apply_live()
-        end
-
-        local function edit()
-            if #visible() == 0 then return end
-            local key   = keys[cursor]
-            local label = options.name(key)
-            local cur   = value(key) or conf.format(effective[key])
-            local tips  = lang.lines("opt_" .. key)
-            if type(conf.default(key)) == "boolean" then
-                changed(key, conf.format(cur ~= "yes"))
-                return draw()
-            end
-
-            teardown()
-            if pickers[key] then
-                local before = session.values()
-                local snap   = snapshot()
-                return pickers[key](function()
-                    local after = session.values()
-                    restore(snap)
-                    for k, v in pairs(after) do
-                        if known[k] and v ~= before[k] then set(k, v) end
+        local function type_value()
+            ui_input.show({
+                title       = label,
+                current     = cur,
+                hint        = options.hint(key),
+                tips        = tips,
+                allow_space = true,
+                on_submit   = function(input)
+                    local conv       = conf.parse_value(key, input)
+                    local ok, reason = options.valid(key, input, effective.video_encoder)
+                    if conv == nil then
+                        notify.show(lang.t("value_invalid", { label = label, value = input }), true, "warn")
+                    elseif not ok then
+                        notify.show(lang.t("value_invalid_reason", { label = label, value = input, reason = reason }), true, "warn")
+                    else
+                        changed(key, conf.format(conv))
                     end
-                    apply_live()
-                    open()
-                end, tips)
-            end
-            local function type_value()
-                ui_input.show({
-                    title       = label,
-                    current     = cur,
-                    hint        = options.hint(key),
-                    tips        = tips,
-                    allow_space = true,
-                    on_cancel   = open,
-                    on_submit   = function(input)
-                        local conv       = conf.parse_value(key, input)
-                        local ok, reason = options.valid(key, input, effective.video_encoder)
-                        if conv == nil then
-                            notify.show(lang.t("value_invalid", { label = label, value = input }), true, "warn")
-                        elseif not ok then
-                            notify.show(lang.t("value_invalid_reason", { label = label, value = input, reason = reason }), true, "warn")
-                        else
-                            changed(key, conf.format(conv))
-                        end
-                        open()
-                    end
-                })
-            end
-
-            local list = options.choices(key)
-            if not list then return type_value() end
-            ui_list.show(label, list, cur, function(val)
-                changed(key, val)
-                open()
-            end, open, {
-                keys  = options.typed(key) and { { "e", "edit", type_value, any = true } } or nil,
-                label = function(val) return options.value_name(key, val) end,
-                tips  = tips
+                end
             })
         end
 
-        local function reset()
-            if #visible() == 0 then return end
-            if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = options.name(keys[cursor]), name = name .. ".conf" }), true) end
-            changed(keys[cursor], false)
-            draw()
-        end
-
-        local function reset_all()
-            local lines = {}
-            for _, key in ipairs(keys) do
-                if value(key) then lines[#lines + 1] = change_line(key, value(key), nil, base(key)) end
-            end
-            if #lines == 0 then return notify.show(lang.t("settings_nothing_to_reset", { name = name .. ".conf" }), true) end
-            teardown()
-            ui_confirm.show(lang.t("settings_reset_all", { name = name .. ".conf" }), "", function()
-                for _, key in ipairs(keys) do
-                    if value(key) then set(key, false) end
-                end
-                apply_live()
-                open()
-            end, open, lines)
-        end
-
-        local function load_current()
-            local pending, lines = loads(value, inherited, live)
-            if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" }), true) end
-            teardown()
-            ui_confirm.show(lang.t("settings_load", { name = name .. ".conf" }), "", function()
-                for _, p in ipairs(pending) do set(p.key, p.val) end
-                apply_live()
-                notify.show(lang.t("settings_loaded", { count = #pending }))
-                open()
-            end, open, lines)
-        end
-
-        local function changes()
-            local out = {}
-            for _, key in ipairs(keys) do
-                if values[key] ~= nil then out[#out + 1] = change_line(key, own[key], values[key] or nil, base(key)) end
-            end
-            return out
-        end
-
-        local function close()
-            if search.filtering() then return search.clear() end
-            teardown()
-            if not dirty() then return finish() end
-            ui_choice.show(lang.t("settings_unsaved", { name = name .. ".conf" }), "", {
-                { key = "1", alt = "ENTER", label = lang.t("choice_save") },
-                { key = "2", label = lang.t("choice_discard") },
-                { key = "3", label = lang.t("choice_cancel") }
-            }, 3, function(idx)
-                if idx == 1 then
-                    save(finish)
-                elseif idx == 2 then
-                    values = {}
-                    revert()
-                    finish()
-                else
-                    open()
-                end
-            end, changes())
-        end
-
-        search = list_search.new({
-            prefix  = "set",
-            matches = matches,
-            redraw  = draw,
-            move    = move_cursor,
-            pick    = function(i)
-                cursor = i
-                edit()
-            end
+        local list = options.choices(key)
+        if not list then return type_value() end
+        ui_list.show(label, list, cur, function(val)
+            changed(key, val)
+        end, nil, {
+            keys  = options.typed(key) and { { "e", "edit", type_value, any = true } } or nil,
+            label = function(val) return options.value_name(key, val) end,
+            tips  = tips
         })
-        v:on_hide(search.close)
+    end
 
+    local function reset()
+        if #visible() == 0 then return end
+        if not value(keys[cursor]) then return notify.show(lang.t("settings_not_set", { key = options.name(keys[cursor]), name = name .. ".conf" }), true) end
+        changed(keys[cursor], false)
+        draw()
+    end
+
+    local function reset_all()
+        local lines = {}
+        for _, key in ipairs(keys) do
+            if value(key) then lines[#lines + 1] = change_line(key, value(key), nil, base(key)) end
+        end
+        if #lines == 0 then return notify.show(lang.t("settings_nothing_to_reset", { name = name .. ".conf" }), true) end
+        ui_confirm.show(lang.t("settings_reset_all", { name = name .. ".conf" }), "", function()
+            for _, key in ipairs(keys) do
+                if value(key) then set(key, false) end
+            end
+            apply_live()
+        end, nil, lines)
+    end
+
+    local function load_current()
+        local pending, lines = loads(value, inherited, live)
+        if #pending == 0 then return notify.show(lang.t("settings_nothing_to_load", { name = name .. ".conf" }), true) end
+        ui_confirm.show(lang.t("settings_load", { name = name .. ".conf" }), "", function()
+            for _, p in ipairs(pending) do set(p.key, p.val) end
+            apply_live()
+            notify.show(lang.t("settings_loaded", { count = #pending }))
+        end, nil, lines)
+    end
+
+    local function changes()
+        local out = {}
+        for _, key in ipairs(keys) do
+            if values[key] ~= nil then out[#out + 1] = change_line(key, own[key], values[key] or nil, base(key)) end
+        end
+        return out
+    end
+
+    local function close()
+        if search.filtering() then return search.clear() end
+        if not dirty() then return finish() end
+        ui_choice.show(lang.t("settings_unsaved", { name = name .. ".conf" }), "", {
+            { key = "1", alt = "ENTER", label = lang.t("choice_save") },
+            { key = "2", label = lang.t("choice_discard") },
+            { key = "3", label = lang.t("choice_cancel") }
+        }, 3, function(idx)
+            if idx == 1 then
+                save(finish)
+            elseif idx == 2 then
+                values = {}
+                revert()
+                finish()
+            end
+        end, changes())
+    end
+
+    search = list_search.new({
+        prefix  = "set",
+        matches = matches,
+        redraw  = draw,
+        move    = move_cursor,
+        pick    = function(i)
+            cursor = i
+            edit()
+        end
+    })
+    v:on_hide(search.close)
+    v:on_open(function()
         v:bind("UP", "set-up", function() move_cursor(-1) end, {repeatable = true})
         v:bind("DOWN", "set-down", function() move_cursor(1) end, {repeatable = true})
         v:bind("j", "set-j", function() move_cursor(1) end, {repeatable = true})
@@ -451,15 +429,13 @@ function M.show(name, enabled, pickers, on_close)
         v:bind("l", "set-load", load_current)
         v:bind("s", "set-save", function()
             if not dirty() then return notify.show(lang.t("settings_nothing_to_save", { name = name .. ".conf" }), true) end
-            teardown()
-            ui_confirm.show(lang.t("settings_save", { name = name .. ".conf" }), "", function() save(open) end, open, changes())
+            ui_confirm.show(lang.t("settings_save", { name = name .. ".conf" }), "", save, nil, changes())
         end)
         v:bind("/", "set-search", search.start)
         v:bind("ESC", "set-esc", close)
         draw()
-    end
-
-    open()
+    end)
+    view.push(v)
 end
 
 return M

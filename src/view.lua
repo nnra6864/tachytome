@@ -4,8 +4,17 @@ local ui    = require 'src.ui'
 
 local M = {}
 
+local stack = {}
+
 local View = {}
 View.__index = View
+
+local function index_of(v)
+    for i, entry in ipairs(stack) do
+        if entry == v then return i end
+    end
+    return nil
+end
 
 function M.new(owner, on_close)
     return setmetatable({
@@ -13,15 +22,42 @@ function M.new(owner, on_close)
         on_close = on_close,
         ov       = mp.create_osd_overlay("ass-events"),
         names    = {},
+        opens    = {},
         hooks    = {},
         active   = false
     }, View)
+end
+
+function M.push(v)
+    local top = stack[#stack]
+    if top == v then return v:open() end
+    if top and top.active then top:hide() end
+    stack[#stack + 1] = v
+    v:open()
+end
+
+function M.top()
+    return stack[#stack]
+end
+
+function M.back_to(v)
+    if not index_of(v) then return end
+    while stack[#stack] ~= v do table.remove(stack):hide() end
+    if not v.active then v:open() end
 end
 
 function View:open()
     ui.clear_osd()
     self.active    = true
     state.ui_owner = self.owner
+    for _, fn in ipairs(self.opens) do
+        if not self.active then return end
+        fn()
+    end
+end
+
+function View:on_open(fn)
+    self.opens[#self.opens + 1] = fn
 end
 
 function View:bind(key, name, fn, opts)
@@ -34,6 +70,7 @@ function View:on_hide(fn)
 end
 
 function View:render(data)
+    if not self.active then return end
     self.ov.data = data
     self.ov:update()
 end
@@ -49,8 +86,15 @@ function View:hide()
     return true
 end
 
-function View:close()
-    if self:hide() and self.on_close then self.on_close() end
+function View:close(fn)
+    local at    = index_of(self)
+    local shown = self:hide()
+    if not (at or shown) then return end
+    if at then table.remove(stack, at) end
+    fn = fn or self.on_close
+    if fn then fn() end
+    local top = stack[#stack]
+    if top and not top.active then top:open() end
 end
 
 return M

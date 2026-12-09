@@ -233,20 +233,8 @@ function M.show(opts)
         reload()
     end
 
-    local bind
-
-    local function teardown()
-        v:hide()
-    end
-
     local function cleanup()
         v:close()
-    end
-
-    local function resume()
-        v:open()
-        bind()
-        reload()
     end
 
     local function remove_files(files)
@@ -259,10 +247,8 @@ function M.show(opts)
             entries[#entries + 1] = { path = path, file = file, before = lines or {}, eol = eol }
             names[#names + 1]     = file_name(file)
         end
-        resume()
         remember(entries, lang.t("presets_reset_undone"))
         notify.show(lang.t("presets_reset_done", { list = table.concat(names, ", ") }), true)
-        draw()
     end
 
     local function reset_lines(files)
@@ -310,12 +296,9 @@ function M.show(opts)
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
         for i, choice in ipairs(choices) do choice.key = tostring(i) end
         choices[1].alt = "ENTER"
-        local lines = reset_lines(files)
-        teardown()
         ui_choice.show(lang.t("presets_reset"), "", choices, #choices, function(idx)
-            if actions[idx] then return actions[idx]() end
-            resume()
-        end, lines)
+            if actions[idx] then actions[idx]() end
+        end, reset_lines(files))
     end
 
     local function move(delta)
@@ -344,7 +327,7 @@ function M.show(opts)
         search.close()
     end)
 
-    bind = function()
+    local function bind()
         local function move_up() move(-1) end
         local function move_down() move(1) end
 
@@ -377,10 +360,15 @@ function M.show(opts)
         end)
     end
 
-    rebuild()
-    v:open()
-    bind()
-    draw()
+    local opened = false
+    v:on_open(function()
+        bind()
+        if opened then return reload() end
+        opened = true
+        rebuild()
+        draw()
+    end)
+    view.push(v)
 end
 
 return M

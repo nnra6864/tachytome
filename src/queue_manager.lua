@@ -47,10 +47,6 @@ function M.show(on_close)
     local jobs          = {}
     local search
 
-    local function teardown()
-        v:hide()
-    end
-
     local function cleanup()
         v:close()
     end
@@ -138,8 +134,6 @@ function M.show(on_close)
         end
     end
 
-    local open_ui
-
     local function change_path_selected()
         local sel = jobs[cursor]
         if not sel then return end
@@ -148,8 +142,6 @@ function M.show(on_close)
         if not q_job or not q_job.settings.output_file then return end
 
         local current_output = q_job.settings.output_file
-
-        teardown()
 
         local function apply_change_path(input, new_output)
             local target_dir, fname = utils.split_path(new_output)
@@ -183,26 +175,16 @@ function M.show(on_close)
         local function change_to(input, new_output)
             if read_later(new_output) then
                 local _, name = utils.split_path(new_output)
-                notify.show(lang.t("queue_source_needed", { name = name }), true, "warn")
-                return open_ui()
+                return notify.show(lang.t("queue_source_needed", { name = name }), true, "warn")
             end
-            if ext_of(new_output) == ext_of(current_output) then
-                apply_change_path(input, new_output)
-                return open_ui()
-            end
-            if q_job == queue.active then
-                notify.show(lang.t("queue_active_container"), true, "warn")
-                return open_ui()
-            end
+            if ext_of(new_output) == ext_of(current_output) then return apply_change_path(input, new_output) end
+            if q_job == queue.active then return notify.show(lang.t("queue_active_container"), true, "warn") end
             local _, fname       = utils.split_path(new_output)
             local settings       = queue.copy_settings(q_job.settings)
             settings.output_file = new_output
             settings.final_name  = fname
             queue.build_job_async(settings, function(job, err)
-                if not job then
-                    notify.show(err, true, "error")
-                    return open_ui()
-                end
+                if not job then return notify.show(err, true, "error") end
                 render.confirm_losses(job, function()
                     for i, j in ipairs(queue.jobs) do
                         if j == q_job then
@@ -211,8 +193,7 @@ function M.show(on_close)
                         end
                     end
                     apply_change_path(input, new_output)
-                    open_ui()
-                end, open_ui)
+                end)
             end)
         end
 
@@ -223,17 +204,16 @@ function M.show(on_close)
                 history     = state.path_history,
                 allow_space = true,
                 preview     = resolve,
-                on_cancel   = open_ui,
                 on_submit   = function(input)
                     local new_output = input ~= "" and resolve(input) or ""
-                    if new_output == "" or new_output == current_output then return open_ui() end
+                    if new_output == "" or new_output == current_output then return end
 
                     if not queue.is_path_in_use(new_output) then return change_to(input, new_output) end
 
                     local _, new_name = utils.split_path(new_output)
                     render.show_exists(q_job.settings.input_file, new_output, prompt_change_path, function()
                         change_to(input, new_output)
-                    end, open_ui)
+                    end)
                 end
             })
         end
@@ -260,16 +240,6 @@ function M.show(on_close)
                 draw()
             end
         end)
-
-        local function after_delete()
-            jobs = rebuild_jobs()
-            if #jobs == 0 then
-                if on_close then on_close() end
-            else
-                if cursor > #jobs then cursor = #jobs end
-                open_ui()
-            end
-        end
 
         local function delete_selected()
             local job = jobs[cursor]
@@ -302,14 +272,10 @@ function M.show(on_close)
                 return draw()
             end
 
-            teardown()
             local title = lang.t("queue_remove_confirm")
             if job.is_active then title = lang.t("queue_cancel_confirm") end
             if job.is_failed then title = lang.t("queue_dismiss_confirm") end
-            ui_confirm.show(title, job.title, function()
-                remove()
-                after_delete()
-            end, open_ui, lines)
+            ui_confirm.show(title, job.title, remove, nil, lines)
         end
 
         v:bind("d", "qm-d", delete_selected)
@@ -329,8 +295,7 @@ function M.show(on_close)
         v:bind("l", "qm-log", function()
             local row = jobs[cursor]
             if not (row and row.is_failed) then return end
-            teardown()
-            ui_log.show(row.title, row.rec.log or {}, row.rec.log_file, open_ui)
+            ui_log.show(row.title, row.rec.log or {}, row.rec.log_file)
         end)
 
         v:bind("/", "qm-search", search.start)
@@ -341,21 +306,20 @@ function M.show(on_close)
         end)
     end
 
-    open_ui = function()
+    v:on_open(function()
         jobs = rebuild_jobs()
-        if #jobs == 0 then
-            if on_close then on_close() end
-            return notify.show(lang.t("queue_empty"), true, "info")
-        end
+        if #jobs == 0 then return v:close() end
         if cursor > #jobs then cursor = #jobs end
-
-        v:open()
         refresh_timer = mp.add_periodic_timer(0.2, refresh)
         bind()
         draw()
-    end
+    end)
 
-    open_ui()
+    if #rebuild_jobs() == 0 then
+        if on_close then on_close() end
+        return notify.show(lang.t("queue_empty"), true, "info")
+    end
+    view.push(v)
 end
 
 return M

@@ -25,10 +25,6 @@ function M.show(on_close, tips)
         saved.effects[i] = { name = inst.name, params = params }
     end
 
-    local function teardown()
-        v:hide()
-    end
-
     local function cleanup()
         v:close()
     end
@@ -131,7 +127,6 @@ function M.show(on_close, tips)
         notify.show(lang.t("value_set", { label = lang.t("menu_effects"), value = lang.t(enabled and "value_on" or "value_off") }))
     end
 
-    local open_ui
     local prompt_params
 
     local function apply_instance(name, params)
@@ -162,8 +157,7 @@ function M.show(on_close, tips)
 
         if idx > #prompts then
             apply_instance(p.id, params)
-            open_ui()
-            return
+            return draw()
         end
 
         local pr = prompts[idx]
@@ -171,7 +165,6 @@ function M.show(on_close, tips)
             title     = string.format("%s %s %s", effects.title(p), state.opts.menu_path_separator, pr.label),
             current   = pr.default,
             hint      = pr.hint,
-            on_cancel = open_ui,
             on_submit = function(input)
                 if input == "" then input = tostring(pr.default) end
                 local num     = tonumber(input)
@@ -191,7 +184,6 @@ function M.show(on_close, tips)
                     prompt_params(p, params, idx + 1)
                 else
                     notify.show(lang.t("value_invalid", { label = pr.label, value = input }), true, "warn")
-                    open_ui()
                 end
             end
         })
@@ -216,7 +208,6 @@ function M.show(on_close, tips)
         if inst then
             for k, val in pairs(inst.params) do params[k] = val end
         end
-        teardown()
         prompt_params(p, params, 1)
     end
 
@@ -264,11 +255,9 @@ function M.show(on_close, tips)
         end)
 
         v:bind("m", "fx-m", function()
-            teardown()
             ui_presets.show({
-                title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage")),
-                on_close = open_ui,
-                kind     = {
+                title = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage")),
+                kind  = {
                     ext    = "eff",
                     block  = true,
                     all    = effects.all,
@@ -285,16 +274,13 @@ function M.show(on_close, tips)
         end)
     end
 
-    open_ui = function()
+    v:on_open(function()
         rebuild_rows()
         if cursor > #rows then cursor = #rows end
-
-        v:open()
         bind()
         draw()
-    end
-
-    open_ui()
+    end)
+    view.push(v)
 end
 
 return M

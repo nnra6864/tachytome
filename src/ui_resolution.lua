@@ -48,11 +48,10 @@ function M.show(on_close, tips)
     local layers = {}
     local focus  = nil
     local child  = nil
-    local open_ui
     local pick_preset
 
-    local function teardown()
-        v:hide()
+    local function back()
+        view.back_to(v)
     end
 
     local function cleanup()
@@ -169,7 +168,6 @@ function M.show(on_close, tips)
     end
 
     local function prompt(title, current, allow_empty, compose)
-        teardown()
         child = ui_input.refresh
         ui_input.show({
             title       = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, title),
@@ -178,10 +176,7 @@ function M.show(on_close, tips)
             tips        = tips,
             history     = resolution.history,
             allow_space = true,
-            on_cancel   = function()
-                focus = nil
-                open_ui()
-            end,
+            on_cancel   = function() focus = nil end,
             preview     = function(input)
                 local parsed, bad = resolution.parse(input)
                 if not parsed then return resolution.unknown(bad) end
@@ -195,7 +190,6 @@ function M.show(on_close, tips)
                     resolution.remember(input)
                     commit(compose(parsed))
                 end
-                open_ui()
             end
         })
     end
@@ -231,14 +225,12 @@ function M.show(on_close, tips)
         end)
     end
 
-    local function save_preset(title, back)
-        teardown()
+    local function save_preset(title)
         child = nil
         ui_preset_save.show({
-            title   = title,
-            chain   = state.opts.resolution,
-            on_done = back,
-            kind    = {
+            title = title,
+            chain = state.opts.resolution,
+            kind  = {
                 ext        = "res",
                 all        = resolution.all,
                 reload     = resolution.reload,
@@ -249,26 +241,31 @@ function M.show(on_close, tips)
     end
 
     pick_preset = function()
-        local row    = rows[cursor]
-        local at     = (row and row.kind == "layer") and row.index + 1 or #layers + 1
-        local list   = resolution.presets()
-        local descs  = preset_files.descriptions(list, "res")
-        local source = resolution.source()
-        local in_use = active_preset()
-        local items  = {}
-        local width  = 0
-        for i, p in ipairs(list) do
-            items[i] = p.label
-            width    = math.max(width, fmt.text_len(p.chain))
-        end
+        local row   = rows[cursor]
+        local at    = (row and row.kind == "layer") and row.index + 1 or #layers + 1
         local title = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_presets"))
+        local list, descs, source, items, width
+
+        local function load()
+            list   = resolution.presets()
+            descs  = preset_files.descriptions(list, "res")
+            source = resolution.source()
+            items  = {}
+            width  = 0
+            child  = back
+            for i, p in ipairs(list) do
+                items[i] = p.label
+                width    = math.max(width, fmt.text_len(p.chain))
+            end
+            local in_use = active_preset()
+            return items, in_use and in_use.label
+        end
 
         local function manage()
             child = nil
             ui_presets.show({
-                title    = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
-                on_close = pick_preset,
-                kind     = {
+                title = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
+                kind  = {
                     ext    = "res",
                     all    = resolution.all,
                     reload = function() resolution.reload() end,
@@ -286,18 +283,15 @@ function M.show(on_close, tips)
         local function add(label)
             focus = at
             commit(splice(layers, at, 0, resolution.parse(label) or {}))
-            open_ui()
         end
 
-        local keys = { { "m", "manage", manage, any = true }, { "n", "save_as", function() save_preset(title, pick_preset) end, any = true } }
+        local _, in_use = load()
+        local keys      = { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
         if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
-        teardown()
-        child = ui_list.cancel
-        ui_list.show(title, items, in_use and in_use.label, function(label)
+        ui_list.show(title, items, in_use, function(label)
             M.set_chain(label)
             focus = 1
-            open_ui()
-        end, open_ui, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys })
+        end, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys, reload = load })
     end
 
     local function pick_option(key, options, default)
@@ -311,13 +305,11 @@ function M.show(on_close, tips)
         for _, opt in ipairs(options) do items[#items + 1] = opt end
         local title    = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_" .. key))
 
-        teardown()
-        child = ui_list.cancel
+        child = back
         ui_list.show(title, items, layer[key] or fallback, function(val)
             layer[key] = val ~= fallback and val or nil
             commit(layers)
-            open_ui()
-        end, open_ui)
+        end)
     end
 
     local function pick_mode()
@@ -368,22 +360,21 @@ function M.show(on_close, tips)
         v:bind("m", "res-m", pick_mode)
         v:bind("s", "res-s", pick_scaler)
         v:bind("p", "res-p", pick_preset)
-        v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution"), open_ui) end)
+        v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution")) end)
         v:bind("d", "res-d", delete_layer)
         v:bind("ESC", "res-esc", cleanup)
     end
 
-    open_ui = function()
+    v:on_open(function()
         rebuild_rows()
         for i, row in ipairs(rows) do
             if focus and row.kind == "layer" and row.index == focus then cursor = i end
         end
         focus = nil
         child = nil
-        v:open()
         bind()
         draw()
-    end
+    end)
 
     autocrop.listen("resolution", function()
         if v.active then draw() end
@@ -397,7 +388,7 @@ function M.show(on_close, tips)
         if child then child() end
     end)
 
-    open_ui()
+    view.push(v)
 end
 
 return M

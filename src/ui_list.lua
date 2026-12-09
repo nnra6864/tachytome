@@ -8,16 +8,10 @@ local view        = require 'src.view'
 
 local M = {}
 
-local current = nil
-
-function M.cancel()
-    if current then current() end
-end
-
 function M.show(title, items, current_val, on_select, on_cancel, opts)
     opts = opts or {}
 
-    local v         = view.new("list", on_cancel)
+    local v         = view.new("list")
     local cursor    = 1
     local keys      = opts.keys or {}
     local width     = 0
@@ -26,15 +20,6 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     local search
     local pick
 
-    if opts.label then
-        labels = {}
-        for i, item in ipairs(items) do labels[i] = opts.label(item) end
-    end
-
-    if opts.detail then
-        for _, label in ipairs(labels) do width = math.max(width, fmt.text_len(label)) end
-    end
-
     for i, item in ipairs(items) do
         if item == current_val then
             cursor = i
@@ -42,14 +27,16 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
         end
     end
 
-    local function teardown()
-        current = nil
-        v:hide()
-    end
-
-    local function cleanup()
-        current = nil
-        v:close()
+    local function load()
+        labels = items
+        width  = 0
+        if opts.label then
+            labels = {}
+            for i, item in ipairs(items) do labels[i] = opts.label(item) end
+        end
+        if opts.detail then
+            for _, label in ipairs(labels) do width = math.max(width, fmt.text_len(label)) end
+        end
     end
 
     local function visible()
@@ -91,8 +78,9 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     pick = function(i)
         local val = items[i]
         if val == nil then return end
-        teardown()
-        if on_select then on_select(val, i) end
+        v:close(function()
+            if on_select then on_select(val, i) end
+        end)
     end
 
     search = list_search.new({
@@ -105,36 +93,45 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
 
     local function escape()
         if search.filtering() then return search.clear() end
-        cleanup()
+        v:close(on_cancel)
     end
-    current = cleanup
-    v:on_hide(search.close)
-    v:open()
 
-    v:bind("UP", "list-up", function() move(-1) end, {repeatable = true})
-    v:bind("DOWN", "list-down", function() move(1) end, {repeatable = true})
-    v:bind("j", "list-j", function() move(1) end, {repeatable = true})
-    v:bind("k", "list-k", function() move(-1) end, {repeatable = true})
-    v:bind("ENTER", "list-enter", function()
-        if #visible() > 0 then pick(cursor) end
+    local opened = false
+    v:on_hide(search.close)
+    v:on_open(function()
+        if opened and opts.reload then
+            items, current_val = opts.reload()
+            load()
+        end
+        opened = true
+
+        v:bind("UP", "list-up", function() move(-1) end, {repeatable = true})
+        v:bind("DOWN", "list-down", function() move(1) end, {repeatable = true})
+        v:bind("j", "list-j", function() move(1) end, {repeatable = true})
+        v:bind("k", "list-k", function() move(-1) end, {repeatable = true})
+        v:bind("ENTER", "list-enter", function()
+            if #visible() > 0 then pick(cursor) end
+        end)
+        for n = 1, 10 do
+            v:bind(ui.number_key(n), "list-" .. n, function()
+                local i = visible()[n]
+                if i then pick(i) end
+            end)
+        end
+        for _, key in ipairs(keys) do
+            v:bind(key[1], "list-key-" .. key[1], function()
+                if #visible() == 0 and not key.any then return end
+                local i = cursor
+                if key.stay then return key[3](items[i], i) end
+                v:close(function() key[3](items[i], i) end)
+            end)
+        end
+        v:bind("/", "list-search", search.start)
+        v:bind("ESC", "list-esc", escape)
+        draw()
     end)
-    for n = 1, 10 do
-        v:bind(ui.number_key(n), "list-" .. n, function()
-            local i = visible()[n]
-            if i then pick(i) end
-        end)
-    end
-    for _, key in ipairs(keys) do
-        v:bind(key[1], "list-key-" .. key[1], function()
-            if #visible() == 0 and not key.any then return end
-            local i = cursor
-            teardown()
-            key[3](items[i], i)
-        end)
-    end
-    v:bind("/", "list-search", search.start)
-    v:bind("ESC", "list-esc", escape)
-    draw()
+    load()
+    view.push(v)
 end
 
 return M

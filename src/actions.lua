@@ -630,10 +630,7 @@ function M.select_configs(on_reload, on_complete)
         if on_complete then on_complete() end
     end, on_complete, function(list, row)
         if list then apply_configs(list, on_reload) end
-        ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), function()
-            if on_reload then on_reload() end
-            M.select_configs(on_reload, on_complete)
-        end)
+        ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), on_reload)
     end, function(list) apply_configs(list, on_reload) end)
 end
 

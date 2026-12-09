@@ -38,13 +38,16 @@ local function render()
     v:render(string.format("%s%s%s%s%s", line, theme.reset(), err, ui.rows(rows), ui.tooltip(hints)))
 end
 
-local function cleanup()
+local function cleanup(after)
     if not (v and v.active) then return end
-    v:hide()
-    if current_callback then
-        local ok, err = pcall(current_callback)
-        if not ok then mp.msg.error(err) end
-    end
+    local callback = current_callback
+    v:close(function()
+        if callback then
+            local ok, err = pcall(callback)
+            if not ok then mp.msg.error(err) end
+        end
+        if after then after() end
+    end)
 end
 
 local function seek_to(seconds, relative, exact)
@@ -221,8 +224,7 @@ function M.check_marks()
 end
 
 local function run_option(opt)
-    cleanup()
-    opt.action()
+    cleanup(opt.action)
 end
 
 function M.show(on_complete, options, place)
@@ -237,7 +239,6 @@ function M.show(on_complete, options, place)
         edit.remove_layers(layers)
         edit.remove_bindings("goto")
     end)
-    v:open()
     input            = ""
     cursor           = 0
     current_error    = nil
@@ -249,24 +250,27 @@ function M.show(on_complete, options, place)
         current_options[#current_options + 1] = { key = opt.key, label = opt.label, val = opt.get_val(), action = opt.action }
     end
 
-    render()
+    v:on_open(function()
+        render()
 
-    edit.add_bindings("goto", apply_edit, function(text)
-        return (text:lower():gsub(".", function(c) return key_mappings[c] and c or "" end))
+        edit.add_bindings("goto", apply_edit, function(text)
+            return (text:lower():gsub(".", function(c) return key_mappings[c] and c or "" end))
+        end)
+        v:bind("ENTER", "goto-enter", parse_and_apply)
+        v:bind("KP_ENTER", "goto-kp-enter", parse_and_apply)
+        v:bind("ESC", "goto-esc", function() cleanup() end)
+
+        for key, char in pairs(key_mappings) do
+            v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true})
+        end
+        for key, char in pairs(edit.keypad) do
+            if key_mappings[char] then v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true}) end
+        end
+        for _, opt in ipairs(current_options) do
+            v:bind(opt.key, "goto-opt-" .. opt.key, function() run_option(opt) end)
+        end
     end)
-    v:bind("ENTER", "goto-enter", parse_and_apply)
-    v:bind("KP_ENTER", "goto-kp-enter", parse_and_apply)
-    v:bind("ESC", "goto-esc", cleanup)
-
-    for key, char in pairs(key_mappings) do
-        v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true})
-    end
-    for key, char in pairs(edit.keypad) do
-        if key_mappings[char] then v:bind(key, "goto-char-" .. key, function() add_char(char) end, {repeatable=true}) end
-    end
-    for _, opt in ipairs(current_options) do
-        v:bind(opt.key, "goto-opt-" .. opt.key, function() run_option(opt) end)
-    end
+    view.push(v)
 end
 
 return M

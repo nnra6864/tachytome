@@ -19,21 +19,16 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
     local v   = view.new("dialog")
     local top = 1
     lines     = lines or {}
-    v:open()
 
-    local rows = {}
+    local rows  = {}
+    local binds = {}
     for i, choice in ipairs(choices) do
         local keys = {}
         if choice.alt then keys[#keys + 1] = choice.alt end
         if i == esc_index then keys[#keys + 1] = "ESC" end
         keys[#keys + 1] = choice.key
         rows[i] = { keys = table.concat(keys, ","), label = choice.label }
-        for _, key in ipairs(keys) do
-            v:bind(key, "choice-" .. key, function()
-                v:hide()
-                if on_pick then on_pick(i) end
-            end)
-        end
+        for _, key in ipairs(keys) do binds[#binds + 1] = { key = key, index = i } end
     end
 
     local body_lines = {}
@@ -58,13 +53,23 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
         draw()
     end
 
-    if scroll then
-        v:bind("UP", "choice-up", function() move(-1) end, {repeatable = true})
-        v:bind("DOWN", "choice-down", function() move(1) end, {repeatable = true})
-        v:bind("k", "choice-k", function() move(-1) end, {repeatable = true})
-        v:bind("j", "choice-j", function() move(1) end, {repeatable = true})
-    end
-    draw()
+    v:on_open(function()
+        for _, b in ipairs(binds) do
+            v:bind(b.key, "choice-" .. b.key, function()
+                v:close(function()
+                    if on_pick then on_pick(b.index) end
+                end)
+            end)
+        end
+        if scroll then
+            v:bind("UP", "choice-up", function() move(-1) end, {repeatable = true})
+            v:bind("DOWN", "choice-down", function() move(1) end, {repeatable = true})
+            v:bind("k", "choice-k", function() move(-1) end, {repeatable = true})
+            v:bind("j", "choice-j", function() move(1) end, {repeatable = true})
+        end
+        draw()
+    end)
+    view.push(v)
 end
 
 function M.show_exists(display_name, on_rename, on_overwrite, on_cancel, title, lines)

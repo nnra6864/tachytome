@@ -34,13 +34,9 @@ function M.show(opts)
     local ask_name
     local ask_file
 
-    local function done()
-        if opts.on_done then opts.on_done() end
-    end
 
     if chain == "" then
-        notify.show(lang.t("presets_nothing"), true, "warn")
-        return done()
+        return notify.show(lang.t("presets_nothing"), true, "warn")
     end
 
     local function uses(token)
@@ -82,8 +78,7 @@ function M.show(opts)
         if existing then
             if preset_files.definition(lines[existing.line] or "", false) ~= name then
                 notify.show(lang.t("presets_changed", { file = file .. "." .. kind.ext }), true, "warn")
-                kind.reload()
-                return done()
+                return kind.reload()
             end
             lines[existing.line] = line
             if desc ~= "" then
@@ -99,13 +94,11 @@ function M.show(opts)
             lines[#lines + 1] = line
         end
         if not file_lines.write(path, lines, eol) then
-            notify.show(lang.t("presets_write_failed", { file = file .. "." .. kind.ext }), true, "error")
-            return done()
+            return notify.show(lang.t("presets_write_failed", { file = file .. "." .. kind.ext }), true, "error")
         end
         last[kind.ext] = file
         kind.reload()
         notify.show(lang.t("presets_saved", { name = file .. "/" .. name }), true)
-        done()
     end
 
     local function current_comment(existing)
@@ -194,7 +187,6 @@ function M.show(opts)
             title     = string.format("%s %s %s", title, sep, lang.t("presets_name")),
             hint      = kind.name_hint,
             preview   = function(input) return name_error(input) or "" end,
-            on_cancel = done,
             on_submit = function(input)
                 local n   = trim(input):lower()
                 local err = n == "" and lang.t("presets_bad_name", { name = n }) or name_error(n)

@@ -93,13 +93,12 @@ function M.show(on_close, tips)
     local focus  = nil
     local loaded = 0
     local child  = nil
-    local open_ui
     local open_picker
     local open_move
     local pick_preset
 
-    local function teardown()
-        v:hide()
+    local function back()
+        view.back_to(v)
     end
 
     local function cleanup()
@@ -301,15 +300,12 @@ function M.show(on_close, tips)
         save()
     end
 
-    local function prompt(title, current, hint, history, compose, submit, back)
+    local function prompt(title, current, hint, history, compose, submit, after)
         local file = loaded
-        local to   = back or open_ui
-        back       = function()
-            if file ~= loaded then return open_ui() end
-            to()
+        local function done()
+            if file == loaded and after then after() end
         end
-        teardown()
-        child = ui_input.cancel
+        child = back
         ui_input.show({
             title       = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, title),
             current     = current,
@@ -317,14 +313,14 @@ function M.show(on_close, tips)
             tips        = history == tracks.history and tips or nil,
             history     = history,
             allow_space = true,
-            on_cancel   = back,
+            on_cancel   = done,
             preview     = function(input)
                 local text, cerr = compose(input)
                 if not text then return cerr or "" end
                 return summary(text)
             end,
             on_submit   = function(input)
-                if file ~= loaded then return open_ui() end
+                if file ~= loaded then return end
                 local text, bad = compose(input)
                 if not text then
                     notify.show(bad or lang.t("tracks_unknown", { token = input }), true, "warn")
@@ -332,7 +328,7 @@ function M.show(on_close, tips)
                     if submit then submit(input) end
                     state.set("tracks", text)
                 end
-                back()
+                done()
             end
         })
     end
@@ -358,7 +354,7 @@ function M.show(on_close, tips)
         end, tracks.remember)
     end
 
-    local function edit_mix(i, field, back)
+    local function edit_mix(i, field)
         local layer = chain.layers[i]
         if layer.op ~= "mix" then return end
         local is_name = field == "name"
@@ -376,15 +372,15 @@ function M.show(on_close, tips)
             end
             local text = tracks.format(copy)
             return tracks.parse(text) and text or nil
-        end, is_name and tracks.remember_name or nil, back)
+        end, is_name and tracks.remember_name or nil)
     end
 
-    local function rename(entry, back)
+    local function rename(entry)
         local current = entry.kind == "mix" and entry.name or entry.title or ""
         local hint    = lang.t(entry.kind == "mix" and "hint_tracks_name" or "hint_tracks_title")
         prompt(lang.t("tracks_rename", { name = track_label(entry, entry.n and tracks.list("audio")[entry.n]) }), current, hint, tracks.names, function(input)
             return tracks.rename_text(entry, input)
-        end, tracks.remember_name, back)
+        end, tracks.remember_name)
     end
 
     local function rename_row()
@@ -437,8 +433,7 @@ function M.show(on_close, tips)
         local items = { "mix", "keep", "drop", "move", lang.t("tracks_type") }
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_add"))
         local before = state.opts.tracks
-        teardown()
-        child = ui_list.cancel
+        child = back
         ui_list.show(title, items, nil, function(op)
             if op == lang.t("tracks_type") then
                 return prompt(lang.t("tracks_add"), "", lang.t("hint_tracks"), tracks.history, function(input)
@@ -454,7 +449,7 @@ function M.show(on_close, tips)
             if op == "drop" then layer.list = { { kind = "none" } } end
             commit(splice(chain.layers, at, 0, { layer }))
             open_picker(at, before)
-        end, open_ui)
+        end)
     end
 
     local function layer_row()
@@ -502,14 +497,12 @@ function M.show(on_close, tips)
         refresh()
     end
 
-    local function save_preset(title, back)
-        teardown()
+    local function save_preset(title)
         child = nil
         ui_preset_save.show({
-            title   = title,
-            chain   = state.opts.tracks,
-            on_done = back,
-            kind    = {
+            title = title,
+            chain = state.opts.tracks,
+            kind  = {
                 ext        = "trk",
                 all        = tracks.all,
                 reload     = tracks.reload,
@@ -520,25 +513,30 @@ function M.show(on_close, tips)
     end
 
     pick_preset = function()
-        local row    = rows[cursor]
-        local at     = chain and (row and row.kind == "layer" and row.index + 1 or #chain.layers + 1)
-        local list   = tracks.presets()
-        local descs  = preset_files.descriptions(list, "trk")
-        local in_use = active_preset()
-        local items  = {}
-        local width  = 0
-        for i, p in ipairs(list) do
-            items[i] = p.label
-            width    = math.max(width, fmt.text_len(p.chain))
-        end
+        local row   = rows[cursor]
+        local at    = chain and (row and row.kind == "layer" and row.index + 1 or #chain.layers + 1)
         local title = string.format("%s %s %s", lang.t("menu_tracks"), state.opts.menu_path_separator, lang.t("tracks_presets"))
+        local list, descs, items, width
+
+        local function load()
+            list  = tracks.presets()
+            descs = preset_files.descriptions(list, "trk")
+            items = {}
+            width = 0
+            child = back
+            for i, p in ipairs(list) do
+                items[i] = p.label
+                width    = math.max(width, fmt.text_len(p.chain))
+            end
+            local in_use = active_preset()
+            return items, in_use and in_use.label
+        end
 
         local function manage()
             child = nil
             ui_presets.show({
-                title    = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
-                on_close = pick_preset,
-                kind     = {
+                title = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage")),
+                kind  = {
                     ext    = "trk",
                     all    = tracks.all,
                     reload = function() tracks.reload() end,
@@ -555,52 +553,51 @@ function M.show(on_close, tips)
             local text = layers_text(label, at, 0)
             if text then
                 state.set("tracks", text)
-                focus        = { kind = "layer", index = at }
+                focus = { kind = "layer", index = at }
             end
-            open_ui()
         end
 
-        local keys = { { "m", "manage", manage, any = true }, { "n", "save_as", function() save_preset(title, pick_preset) end, any = true } }
+        local _, in_use = load()
+        local keys      = { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
         if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
-        teardown()
-        child = ui_list.cancel
-        ui_list.show(title, items, in_use and in_use.label, function(label)
+        ui_list.show(title, items, in_use, function(label)
             state.set("tracks", label)
-            focus        = { kind = "layer", index = 1 }
-            open_ui()
-        end, open_ui, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys })
+            focus = { kind = "layer", index = 1 }
+        end, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys, reload = load })
     end
 
     open_picker = function(index, before)
         local restore = before or state.opts.tracks
-        teardown()
-        rebuild()
-        local audio          = tracks.list("audio")
-        local present, names = tracks.run(chain.layers, #audio, index)
-        local pv             = view.new("tracks")
-        local pcursor        = 1
-        local layer          = chain.layers[index]
-        local is_mix         = layer.op == "mix"
-        local exclude        = is_mix and tracks.excludes(layer.list)
-        local set            = {}
-        local flags          = {}
-        present              = present or {}
-        if not layer.list then
-            for _, e in ipairs(present) do set[e] = true end
-        elseif exclude or tracks.excludes(layer.list) or not names then
-            set = names and tracks.resolve(layer.list, present, names) or {}
-        else
-            local rest = {}
-            for _, item in ipairs(layer.list) do
-                if item.kind == "mixes" or item.kind == "sources" then
-                    flags[item.kind] = true
-                else
-                    rest[#rest + 1] = item
+        local pv      = view.new("tracks")
+        local pcursor = 1
+        local audio, present, names, layer, is_mix, exclude, set, flags
+
+        local function load()
+            rebuild()
+            audio          = tracks.list("audio")
+            present, names = tracks.run(chain.layers, #audio, index)
+            layer          = chain.layers[index]
+            is_mix         = layer.op == "mix"
+            exclude        = is_mix and tracks.excludes(layer.list)
+            set            = {}
+            flags          = {}
+            present        = present or {}
+            if not layer.list then
+                for _, e in ipairs(present) do set[e] = true end
+            elseif exclude or tracks.excludes(layer.list) or not names then
+                set = names and tracks.resolve(layer.list, present, names) or {}
+            else
+                local rest = {}
+                for _, item in ipairs(layer.list) do
+                    if item.kind == "mixes" or item.kind == "sources" then
+                        flags[item.kind] = true
+                    else
+                        rest[#rest + 1] = item
+                    end
                 end
+                set = #rest > 0 and tracks.resolve(rest, present, names) or {}
             end
-            set = #rest > 0 and tracks.resolve(rest, present, names) or {}
         end
-        pv:open()
 
         local function groups()
             local out  = {}
@@ -625,20 +622,11 @@ function M.show(on_close, tips)
             return true
         end
 
-        local function hide()
-            pv:hide()
-        end
-
         local function close(keep)
-            hide()
-            if not keep then state.set("tracks", restore) end
-            if keep and before then focus = { kind = "layer", index = index } end
-            open_ui()
-        end
-
-        child = function()
-            hide()
-            open_ui()
+            pv:close(function()
+                if not keep then state.set("tracks", restore) end
+                if keep and before then focus = { kind = "layer", index = index } end
+            end)
         end
 
         local function write()
@@ -708,78 +696,76 @@ function M.show(on_close, tips)
             draw_picker()
         end
 
-        pv:bind("UP", "trp-up", function() move(-1) end, {repeatable = true})
-        pv:bind("DOWN", "trp-down", function() move(1) end, {repeatable = true})
-        pv:bind("k", "trp-k", function() move(-1) end, {repeatable = true})
-        pv:bind("j", "trp-j", function() move(1) end, {repeatable = true})
-        pv:bind("TAB", "trp-tab", function() flip(pcursor) end)
-        pv:bind("ENTER", "trp-enter", function() close(true) end)
-        pv:bind("r", "trp-r", function()
-            if not is_mix then return end
-            local back = function() open_picker(index, restore) end
-            local _, _, steps = tracks.run(chain.layers, #audio, index + 1)
-            local mix         = steps and steps[index] and added(steps[index], steps[index - 1])
-            hide()
-            if mix then return rename(mix, back) end
-            edit_mix(index, "name", back)
-        end)
-        pv:bind("o", "trp-o", function()
-            if not is_mix then return end
-            hide()
-            edit_mix(index, "position", function() open_picker(index, restore) end)
-        end)
-        pv:bind("m", "trp-m", function()
-            if not is_mix then return end
-            for _, e in ipairs(present) do
-                if flags[tracks.group_of(e)] then set[e] = true end
+        pv:on_open(function()
+            load()
+            child   = back
+            pcursor = math.min(pcursor, math.max(#present + #groups(), 1))
+
+            pv:bind("UP", "trp-up", function() move(-1) end, {repeatable = true})
+            pv:bind("DOWN", "trp-down", function() move(1) end, {repeatable = true})
+            pv:bind("k", "trp-k", function() move(-1) end, {repeatable = true})
+            pv:bind("j", "trp-j", function() move(1) end, {repeatable = true})
+            pv:bind("TAB", "trp-tab", function() flip(pcursor) end)
+            pv:bind("ENTER", "trp-enter", function() close(true) end)
+            pv:bind("r", "trp-r", function()
+                if not is_mix then return end
+                local _, _, steps = tracks.run(chain.layers, #audio, index + 1)
+                local mix         = steps and steps[index] and added(steps[index], steps[index - 1])
+                if mix then return rename(mix) end
+                edit_mix(index, "name")
+            end)
+            pv:bind("o", "trp-o", function()
+                if is_mix then edit_mix(index, "position") end
+            end)
+            pv:bind("m", "trp-m", function()
+                if not is_mix then return end
+                for _, e in ipairs(present) do
+                    if flags[tracks.group_of(e)] then set[e] = true end
+                end
+                flags   = {}
+                exclude = not exclude
+                pcursor = math.min(pcursor, math.max(#present, 1))
+                write()
+                draw_picker()
+            end)
+            for n = 1, 10 do
+                pv:bind(ui.number_key(n), "trp-" .. n, function()
+                    if present[n] then flip(n) end
+                end)
             end
-            flags   = {}
-            exclude = not exclude
-            pcursor = math.min(pcursor, math.max(#present, 1))
-            write()
+            pv:bind("ESC", "trp-esc", function() close(false) end)
             draw_picker()
         end)
-        for n = 1, 10 do
-            pv:bind(ui.number_key(n), "trp-" .. n, function()
-                if present[n] then flip(n) end
-            end)
-        end
-        pv:bind("ESC", "trp-esc", function() close(false) end)
-        draw_picker()
+        view.push(pv)
     end
 
-    open_move = function(index, before, exists, picked)
+    open_move = function(index, before, exists)
         local restore = before or state.opts.tracks
-        teardown()
-        rebuild()
-        local audio        = tracks.list("audio")
-        local input, names = tracks.run(chain.layers, #audio, index)
-        local mv           = view.new("tracks")
-        local mcursor      = 1
-        input              = input or {}
-        mv:open()
+        local mv      = view.new("tracks")
+        local mcursor = 1
+        local picked  = nil
+        local audio, input, names
 
         local function output()
             if not exists then return input end
             local _, _, steps = tracks.run(chain.layers, #audio, index + 1)
             return steps and steps[index] or input
         end
-        if picked then mcursor = tracks.position(output(), picked) or 1 end
 
-        local function hide()
-            mv:hide()
+        local function load()
+            rebuild()
+            audio        = tracks.list("audio")
+            input, names = tracks.run(chain.layers, #audio, index)
+            input        = input or {}
+            if picked then mcursor = tracks.position(output(), picked) or 1 end
+            picked = nil
         end
 
         local function close(keep)
-            hide()
-            if not keep then state.set("tracks", restore) end
-            if keep and exists then focus = { kind = "layer", index = index } end
-            open_ui()
-        end
-
-        child = function()
-            hide()
-            open_ui()
+            mv:close(function()
+                if not keep then state.set("tracks", restore) end
+                if keep and exists then focus = { kind = "layer", index = index } end
+            end)
         end
 
         local function draw_move()
@@ -819,13 +805,15 @@ function M.show(on_close, tips)
             local k       = tracks.pair_index(layer, input, names, entry)
             local current = k and tostring(layer.pairs[k].at) or ""
             local after   = exists
-            hide()
             prompt(lang.t("tracks_move", { name = track_label(entry, audio[entry.n]) }), current, lang.t("hint_tracks_move"), nil, function(text)
                 return build(entry, text)
             end, function(text)
                 local _, _, has = build(entry, text)
                 after           = has
-            end, function() open_move(index, restore, after, entry) end)
+            end, function()
+                exists = after
+                picked = entry
+            end)
         end
 
         local function step(delta)
@@ -843,22 +831,30 @@ function M.show(on_close, tips)
             local text, _, has = build(entry, tostring(n))
             if not text then return end
             state.set("tracks", text)
-            hide()
-            open_move(index, restore, has, entry)
+            exists = has
+            picked = entry
+            load()
+            draw_move()
         end
 
-        mv:bind("UP", "trm-up", function() step(-1) end, {repeatable = true})
-        mv:bind("DOWN", "trm-down", function() step(1) end, {repeatable = true})
-        mv:bind("k", "trm-k", function() step(-1) end, {repeatable = true})
-        mv:bind("j", "trm-j", function() step(1) end, {repeatable = true})
-        mv:bind("shift+UP", "trm-move-up", function() shift(-1) end, {repeatable = true})
-        mv:bind("shift+DOWN", "trm-move-down", function() shift(1) end, {repeatable = true})
-        mv:bind("K", "trm-K", function() shift(-1) end, {repeatable = true})
-        mv:bind("J", "trm-J", function() shift(1) end, {repeatable = true})
-        mv:bind("o", "trm-o", position)
-        mv:bind("ENTER", "trm-enter", function() close(true) end)
-        mv:bind("ESC", "trm-esc", function() close(false) end)
-        draw_move()
+        mv:on_open(function()
+            load()
+            child = back
+
+            mv:bind("UP", "trm-up", function() step(-1) end, {repeatable = true})
+            mv:bind("DOWN", "trm-down", function() step(1) end, {repeatable = true})
+            mv:bind("k", "trm-k", function() step(-1) end, {repeatable = true})
+            mv:bind("j", "trm-j", function() step(1) end, {repeatable = true})
+            mv:bind("shift+UP", "trm-move-up", function() shift(-1) end, {repeatable = true})
+            mv:bind("shift+DOWN", "trm-move-down", function() shift(1) end, {repeatable = true})
+            mv:bind("K", "trm-K", function() shift(-1) end, {repeatable = true})
+            mv:bind("J", "trm-J", function() shift(1) end, {repeatable = true})
+            mv:bind("o", "trm-o", position)
+            mv:bind("ENTER", "trm-enter", function() close(true) end)
+            mv:bind("ESC", "trm-esc", function() close(false) end)
+            draw_move()
+        end)
+        view.push(mv)
     end
 
     local function bind()
@@ -894,14 +890,13 @@ function M.show(on_close, tips)
                     for k, r in ipairs(tracks.rows("audio") or {}) do
                         if tracks.same_entry(r.entry, entry) then focus = { kind = "track", k = k } end
                     end
-                    open_ui()
                 end)
             end
             local i = layer_row()
             if i then edit_mix(i, "position") end
         end)
         v:bind("p", "tr-p", pick_preset)
-        v:bind("n", "tr-n", function() save_preset(lang.t("menu_tracks"), open_ui) end)
+        v:bind("n", "tr-n", function() save_preset(lang.t("menu_tracks")) end)
         v:bind("d", "tr-d", delete_layer)
         for n = 1, 10 do
             v:bind(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
@@ -909,13 +904,12 @@ function M.show(on_close, tips)
         v:bind("ESC", "tr-esc", cleanup)
     end
 
-    open_ui = function()
+    v:on_open(function()
         child = nil
-        v:open()
         bind()
         refresh(focus)
         focus = nil
-    end
+    end)
 
     ui.on_file("tracks", function()
         loaded = loaded + 1
@@ -924,7 +918,7 @@ function M.show(on_close, tips)
         if child then child() end
     end)
 
-    open_ui()
+    view.push(v)
 end
 
 return M

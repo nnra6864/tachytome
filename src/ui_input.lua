@@ -42,23 +42,22 @@ local function active()
     return v ~= nil and v.active
 end
 
+local function finish(fn, res)
+    v:close(function()
+        if not fn then return end
+        local ok, err = pcall(fn, res)
+        if not ok then mp.msg.error(err) end
+    end)
+end
+
 local function cancel()
     if not active() then return end
-    v:hide()
-    if current_cancel_callback then
-        local ok, err = pcall(current_cancel_callback)
-        if not ok then mp.msg.error(err) end
-    end
+    finish(current_cancel_callback)
 end
 
 local function confirm()
     if not active() then return end
-    local res = buffer
-    v:hide()
-    if current_callback then
-        local ok, err = pcall(current_callback, res)
-        if not ok then mp.msg.error(err) end
-    end
+    finish(current_callback, buffer)
 end
 
 local function apply_edit(fn)
@@ -106,7 +105,6 @@ function M.show(opts)
         edit.remove_bindings("osd-input")
         edit.remove_char_bindings("osd-input")
     end)
-    v:open()
     current_title           = opts.title or ""
     current_value           = opts.current and tostring(opts.current) or ""
     current_callback        = opts.on_submit
@@ -122,26 +120,25 @@ function M.show(opts)
     history_idx  = #history + 1
     draft_buffer = buffer
 
-    render()
+    v:on_open(function()
+        render()
 
-    edit.add_bindings("osd-input", apply_edit, function(text)
-        if not current_multiline then text = text:gsub("\n", " ") end
-        if not opts.allow_space then text = text:gsub(" ", "") end
-        return text
+        edit.add_bindings("osd-input", apply_edit, function(text)
+            if not current_multiline then text = text:gsub("\n", " ") end
+            if not opts.allow_space then text = text:gsub(" ", "") end
+            return text
+        end)
+        v:bind("ENTER", "osd-input-enter", confirm)
+        v:bind("KP_ENTER", "osd-input-kp-enter", confirm)
+        if current_multiline then v:bind("shift+ENTER", "osd-input-newline", function() add_char("\n") end, {repeatable=true}) end
+        v:bind("ESC", "osd-input-esc", cancel)
+        v:bind("UP", "osd-input-up", history_up, {repeatable=true})
+        v:bind("DOWN", "osd-input-down", history_down, {repeatable=true})
+        v:bind("ctrl+j", "osd-input-cj", history_down, {repeatable=true})
+        v:bind("ctrl+k", "osd-input-ck", history_up, {repeatable=true})
+        edit.add_char_bindings("osd-input", add_char, opts.allow_space)
     end)
-    v:bind("ENTER", "osd-input-enter", confirm)
-    v:bind("KP_ENTER", "osd-input-kp-enter", confirm)
-    if current_multiline then v:bind("shift+ENTER", "osd-input-newline", function() add_char("\n") end, {repeatable=true}) end
-    v:bind("ESC", "osd-input-esc", cancel)
-    v:bind("UP", "osd-input-up", history_up, {repeatable=true})
-    v:bind("DOWN", "osd-input-down", history_down, {repeatable=true})
-    v:bind("ctrl+j", "osd-input-cj", history_down, {repeatable=true})
-    v:bind("ctrl+k", "osd-input-ck", history_up, {repeatable=true})
-    edit.add_char_bindings("osd-input", add_char, opts.allow_space)
-end
-
-function M.cancel()
-    cancel()
+    view.push(v)
 end
 
 function M.refresh()

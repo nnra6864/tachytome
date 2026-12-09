@@ -251,7 +251,10 @@ t.test("config manager opens new, edits and closes", function()
     local ui_configs = require 'src.ui_configs'
     local conf       = require 'src.conf'
     local closed, edited = 0, nil
-    ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end, function(_, row) edited = row.name end)
+    ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end, function(_, row)
+        edited = row.name
+        require('src.ui_log').show("Edit", { row.name }, nil)
+    end)
     t.eq(state.ui_owner, "configs")
     t.ok(stub.text():find("tachytome", 1, true), stub.text())
     stub.press("n")
@@ -260,12 +263,13 @@ t.test("config manager opens new, edits and closes", function()
     t.eq(state.ui_owner, "configs")
     stub.press("ENTER")
     t.eq(edited, conf.configs[1].name)
-    t.eq(state.ui_owner, nil)
-    t.eq(no_bindings(), {})
-
-    ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "log")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "configs")
+    t.eq(closed, 0)
     stub.press("ESC")
     t.eq(closed, 1)
+    t.eq(state.ui_owner, nil)
     t.eq(no_bindings(), {})
 end)
 
@@ -330,4 +334,107 @@ t.test("tracks adds a mix through the picker, moves and closes", function()
     t.eq(no_bindings(), {})
     t.ok(not stub.text():find("Game", 1, true), "tracks screen gone")
     state.load()
+end)
+
+t.test("view stack reopens the screen under a closed one", function()
+    local ui_list = require 'src.ui_list'
+    local view    = require 'src.view'
+    local picked  = {}
+    local function inner()
+        ui_list.show("Inner", { "x", "y" }, nil, function(val) picked[#picked + 1] = val end)
+    end
+    ui_list.show("Outer", { "a", "b" }, nil, function(val) picked[#picked + 1] = val end, nil, {
+        keys = { { "s", "stay", inner, stay = true }, { "o", "open", inner } }
+    })
+    stub.press("s")
+    t.ok(stub.text():find("Inner", 1, true) and not stub.text():find("Outer", 1, true), stub.text())
+    stub.press("ESC")
+    t.ok(stub.text():find("Outer", 1, true), "outer back: " .. stub.text())
+    stub.press("s")
+    stub.press("ENTER")
+    t.eq(picked, { "x" })
+    t.ok(stub.text():find("Outer", 1, true), "outer back after a pick: " .. stub.text())
+    stub.press("o")
+    t.ok(stub.text():find("Inner", 1, true), "inner opened: " .. stub.text())
+    stub.press("ESC")
+    t.eq(state.ui_owner, nil)
+    t.eq(view.top(), nil)
+    t.eq(no_bindings(), {})
+
+    local outer = view.new("outer")
+    outer:on_open(function() outer:render("outer") end)
+    view.push(outer)
+    ui_list.show("Inner", { "x" }, nil, function()
+        ui_list.show("Next", { "z" }, nil, nil)
+    end)
+    stub.press("ENTER")
+    t.ok(stub.text():find("Next", 1, true) and not stub.text():find("outer", 1, true), "callback opened the next screen: " .. stub.text())
+    view.back_to(outer)
+    t.ok(stub.text():find("outer", 1, true) and not stub.text():find("Next", 1, true), "back to outer: " .. stub.text())
+    t.eq(view.top(), outer)
+    outer:close()
+    t.eq(view.top(), nil)
+    t.eq(no_bindings(), {})
+end)
+
+t.test("resolution returns through the preset list and on file change", function()
+    local ui_resolution = require 'src.ui_resolution'
+    state.load()
+    local closed = 0
+    ui_resolution.show(function() closed = closed + 1 end)
+    stub.press("p")
+    t.eq(state.ui_owner, "list")
+    stub.press("m")
+    t.eq(state.ui_owner, "presets")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "list")
+    require('src.ui').file_loaded()
+    t.eq(state.ui_owner, "resolution")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
+    state.load()
+end)
+
+t.test("tracks picker comes back after renaming its mix", function()
+    local ui_tracks = require 'src.ui_tracks'
+    stub.props["track-list"] = {
+        { type = "audio", id = 1, ["ff-index"] = 1, title = "Game" },
+        { type = "audio", id = 2, ["ff-index"] = 2, title = "Mic" },
+        { type = "video", id = 1, ["ff-index"] = 0 }
+    }
+    state.load()
+    local closed = 0
+    ui_tracks.show(function() closed = closed + 1 end)
+    stub.press("a")
+    stub.press("ENTER")
+    t.ok(stub.text():find("All sources", 1, true), "picker shown: " .. stub.text())
+    stub.press("r")
+    t.eq(state.ui_owner, "input")
+    stub.press("ESC")
+    t.ok(stub.text():find("All sources", 1, true), "picker back: " .. stub.text())
+    stub.press("ENTER")
+    t.ok(not stub.text():find("All sources", 1, true), "picker closed: " .. stub.text())
+    t.ok(state.opts.tracks ~= state.config.tracks, "mix kept: " .. tostring(state.opts.tracks))
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
+    state.load()
+end)
+
+t.test("config editor comes back from a picker", function()
+    local ui_settings = require 'src.ui_settings'
+    local actions     = require 'src.actions'
+    local closed      = 0
+    state.load()
+    ui_settings.show("tachytome", true, { video_encoder = actions.select_encoder }, function() closed = closed + 1 end)
+    stub.press("/")
+    for c in ("video_encoder"):gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "list")
+    stub.press("ESC")
+    t.eq(state.ui_owner, "settings")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    t.eq(no_bindings(), {})
 end)

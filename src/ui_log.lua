@@ -35,7 +35,6 @@ function M.show(title, lines, path, on_close)
     local v     = view.new("log", on_close)
     local shown = wrap(lines)
     local top   = 1
-    v:open()
 
     local function draw()
         local last = math.min(#shown, top + visible_lines - 1)
@@ -62,17 +61,20 @@ function M.show(title, lines, path, on_close)
         end
     end
 
-    v:bind("UP", "log-up", function() move(-1) end, {repeatable = true})
-    v:bind("DOWN", "log-down", function() move(1) end, {repeatable = true})
-    v:bind("k", "log-k", function() move(-1) end, {repeatable = true})
-    v:bind("j", "log-j", function() move(1) end, {repeatable = true})
-    v:bind("PGUP", "log-pgup", function() move(-visible_lines) end, {repeatable = true})
-    v:bind("PGDWN", "log-pgdwn", function() move(visible_lines) end, {repeatable = true})
-    v:bind("HOME", "log-home", function() move(-#shown) end)
-    v:bind("END", "log-end", function() move(#shown) end)
-    v:bind("c", "log-copy", copy)
-    v:bind("ESC", "log-esc", function() v:close() end)
-    draw()
+    v:on_open(function()
+        v:bind("UP", "log-up", function() move(-1) end, {repeatable = true})
+        v:bind("DOWN", "log-down", function() move(1) end, {repeatable = true})
+        v:bind("k", "log-k", function() move(-1) end, {repeatable = true})
+        v:bind("j", "log-j", function() move(1) end, {repeatable = true})
+        v:bind("PGUP", "log-pgup", function() move(-visible_lines) end, {repeatable = true})
+        v:bind("PGDWN", "log-pgdwn", function() move(visible_lines) end, {repeatable = true})
+        v:bind("HOME", "log-home", function() move(-#shown) end)
+        v:bind("END", "log-end", function() move(#shown) end)
+        v:bind("c", "log-copy", copy)
+        v:bind("ESC", "log-esc", function() v:close() end)
+        draw()
+    end)
+    view.push(v)
 end
 
 return M
