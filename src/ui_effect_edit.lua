@@ -216,7 +216,7 @@ function M.show(opts)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local e     = current()
         local kind  = e and effect_lines.split(e.text)
-        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "n", session and "save_as" or "save" }, { "Enter", "edit" }, { "Esc", session and "apply" or "close" } }
+        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "s", session and "save_as" or "save" }, { "Enter", "edit" }, { "Esc", session and "apply" or "close" } }
         if e then
             hints[#hints + 1] = { "Shift+Up/Down", "move" }
             hints[#hints + 1] = { "e", "type" }
@@ -445,7 +445,7 @@ function M.show(opts)
         v:bind("a", "fxe-a", add)
         v:bind("e", "fxe-e", type_row)
         v:bind("d", "fxe-d", delete_line)
-        v:bind("n", "fxe-n", save)
+        v:bind("s", "fxe-s", save)
         v:bind("ESC", "fxe-esc", leave)
         draw()
     end)

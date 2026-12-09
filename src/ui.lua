@@ -74,7 +74,7 @@ function M.tooltip(hints)
     local groups = { {}, {}, {} }
     for i, hint in ipairs(hints) do
         local key  = hint[1]:match("^[^/]+")
-        local row  = key_rank[key] and 3 or nav_rank[hint[2]] and 1 or 2
+        local row  = key_rank[key] and 2 or nav_rank[hint[2]] and 1 or 3
         local rank = key_rank[key] or nav_rank[hint[2]] or action_rank[hint[2]] or 100
         local list = groups[row]
         list[#list + 1] = { rank = rank, i = i, text = lang.t("key_hint", { keys = hint[1], action = lang.t("key_" .. hint[2]) }) }

@@ -398,7 +398,7 @@ Inputs like the Path prompt use ctrl+k/ctrl+j instead, since plain letters are t
 | Esc     | Cancel | Put the effects back as they were and close.        |
 
 `e` opens the [Effect Editor](#editing-presets) on a copy of the effect, its file stays as it is.<br>
-Esc brings the copy back to the list, `n` saves it as a new effect, deselecting drops it.
+Esc brings the copy back to the list, `s` saves it as a new effect, deselecting drops it.
 
 #### Resolution List
 
@@ -526,7 +526,7 @@ The file and the [description](#preset-descriptions) are set when [editing](#edi
 
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
 Name and Description rows sit on top, a new one also has File, they only change when you pick them, the description takes several lines with Shift+Enter.<br>
-`n` saves right away, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
+`n` saves right away, `s` in the Effect Editor, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
 The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.
 
 For effects `e` and `n` open the Effect Editor, the same rows on top and a row per line of the [block](#effects-list) below, a red `!` marks a line that isn't valid:
@@ -539,7 +539,7 @@ For effects `e` and `n` open the Effect Editor, the same rows on top and a row p
 | d            | Delete    | Delete the line.                                                       |
 | Shift+Up/K   | Move Up   | Move the line up.                                                      |
 | Shift+Down/J | Move Down | Move the line down.                                                    |
-| n            | Save      | Save it right away, it needs at least one atom.                        |
+| s            | Save      | Save it right away, it needs at least one atom.                        |
 | Esc          | Close     | Close, asking to save, discard or keep editing when it changed.        |
 
 Only values with no default are asked for when adding, like the filter of `video`, fades, ramps and animations come with keyframes, older lines written with `duration` show its row.<br>
