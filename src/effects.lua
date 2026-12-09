@@ -420,8 +420,10 @@ local function finish_effect(current, upsert)
         by_key[prm.key] = prm
     end
     for _, pl in ipairs(current.param_labels) do
-        if by_key[pl.key] then
-            by_key[pl.key].labels[pl.tag] = pl.text
+        local prm = by_key[pl.key]
+        if prm then
+            if pl.tag == "" then prm.label_key = pl.ref end
+            if pl.text ~= "" then prm.labels[pl.tag] = pl.text end
         else
             notify.config("eff", "warn_unknown_param", { name = current.name, key = pl.key, where = pl.where })
         end
@@ -453,12 +455,20 @@ local function parse_lines(lines, file, place, states, upsert)
                     current = nil
                 elseif head == "label" and #words > 1 then
                     local tag, text = lang.tag(content:match("^%s*label%s+(.+)$"))
-                    current.labels[tag or ""] = text
+                    if tag then
+                        current.labels[tag] = text
+                    else
+                        local ref, rest = lang.label_text(text)
+                        current.label_key = ref
+                        if rest ~= "" then current.labels[""] = rest end
+                    end
                 elseif head == "param_label" and #words > 2 then
                     local tag, rest = lang.tag(content:match("^%s*param_label%s+(.+)$"))
                     local key, text = rest:match("^(%S+)%s+(.+)$")
                     if key then
-                        current.param_labels[#current.param_labels + 1] = { key = key, tag = tag or "", text = text, where = where }
+                        local ref = nil
+                        if not tag then ref, text = lang.label_text(text) end
+                        current.param_labels[#current.param_labels + 1] = { key = key, tag = tag or "", text = text, ref = ref, where = where }
                     else
                         notify.config("eff", "warn_invalid_line", { where = where, line = content })
                     end
@@ -641,7 +651,7 @@ function M.body(p)
 end
 
 function M.title(p)
-    return lang.choose(p.labels)
+    return lang.label(p.labels, p.label_key)
 end
 
 function M.label(name)

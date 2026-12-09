@@ -1,6 +1,7 @@
 local easing      = require 'src.easing'
 local keyframes   = require 'src.keyframes'
 local filter_opts = require 'src.filter_opts'
+local lang        = require 'src.lang'
 
 local M = {}
 
@@ -260,6 +261,23 @@ function M.params(texts)
         local key = text:match("^param%s+(%S+)%s+%S")
         if key then out[key] = true end
     end
+    return out
+end
+
+function M.param_labels(texts)
+    local by_param = {}
+    for _, text in ipairs(texts) do
+        local kind, args = M.split(text)
+        if kind and kind.key == "param_label" and args[1] and args[2] then
+            local entry     = by_param[args[1]] or { labels = { [""] = args[1] } }
+            local tag, rest = lang.tag(args[2])
+            if not tag then entry.key, rest = lang.label_text(args[2]) end
+            if rest ~= "" then entry.labels[tag or ""] = rest end
+            by_param[args[1]] = entry
+        end
+    end
+    local out = {}
+    for param, entry in pairs(by_param) do out[param] = lang.label(entry.labels, entry.key) end
     return out
 end
 

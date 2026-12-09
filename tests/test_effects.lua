@@ -128,3 +128,75 @@ end)
 os.remove(dir .. "/kf.eff")
 warnings.clear("eff")
 effects.reload_presets()
+
+local lang  = require 'src.lang'
+local state = require 'src.state'
+local lines = require 'src.effect_lines'
+
+local function in_language(code, fn)
+    local was = state.opts.language
+    state.override("language", code)
+    lang.load()
+    fn()
+    state.override("language", was)
+    lang.load()
+end
+
+local labelled = {
+    "effect keyed_label",
+    "    label @effect_fade Fallback",
+    "    label [de] Blende",
+    "    param a 1",
+    "    param b 1",
+    "    param c 1",
+    "    param d 1",
+    "    param_label a @param_in Fallback",
+    "    param_label b @nothing Fallback",
+    "    param_label c @@home",
+    "    param_label d @param_in",
+    "    param_label [de] d Ein",
+    "    video negate",
+    "end",
+    "effect missing_label",
+    "    label @nothing Fallback",
+    "    video negate",
+    "end",
+    "effect at_label",
+    "    label @@x",
+    "    video negate",
+    "end"
+}
+
+t.test("labels and param labels name language keys", function()
+    write("labels.eff", table.concat(labelled, "\n") .. "\n")
+    effects.reload_presets()
+    in_language("sr", function()
+        t.eq(effects.label("keyed_label"), "Pretapanje")
+        t.eq(effects.label("missing_label"), "Fallback")
+        t.eq(effects.label("at_label"), "@x")
+        t.eq(effects.label("fade"), "Pretapanje")
+        t.eq(lines.param_labels({
+            "param_label a @param_in Fallback",
+            "param_label b @nothing Fallback",
+            "param_label c @@home",
+            "param_label d @param_in",
+            "param_label [de] d Ein"
+        }), { a = "Pojavljivanje (s)", b = "Fallback", c = "@home", d = "Pojavljivanje (s)" })
+        local prm = effects.preset("keyed_label").params[1]
+        t.eq(lang.label(prm.labels, prm.label_key), "Pojavljivanje (s)")
+    end)
+    in_language("de", function()
+        t.eq(effects.label("keyed_label"), "Blende")
+        t.eq(lines.param_labels({ "param_label d @param_in", "param_label [de] d Ein" }), { d = "Ein" })
+    end)
+    os.remove(dir .. "/labels.eff")
+    effects.reload_presets()
+end)
+
+t.test("label keys round-trip through the editor", function()
+    for _, text in ipairs({ "label @effect_fade Fade", "param_label in @param_in Fade In (s)" }) do
+        local kind, args = lines.split(text)
+        t.eq(lines.format(kind, args), text)
+        t.ok(lines.check(text, { ["in"] = true }), text)
+    end
+end)

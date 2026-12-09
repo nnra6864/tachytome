@@ -196,7 +196,7 @@ function M.show(opts)
         return " " .. table.concat(out, " ")
     end
 
-    local function entry_line(e, known)
+    local function entry_line(e, known, labels)
         local text = e.text
         if e.unset then
             local note = lang.t("effects_edit_" .. e.unset .. "_unset", { value = DEFAULT })
@@ -208,18 +208,22 @@ function M.show(opts)
         local rest       = kind and (kind.keyframes and keyed_value(kind, args) or theme.escape(text:sub(#kind.key + 1)))
         local line       = kind and string.format("\\h%s%s%s", theme.escape(kind.key), theme.c("value_color"), rest) or "\\h" .. theme.escape(text)
         if not effect_lines.check(text, known) then line = string.format("%s\\h\\h%s!", line, theme.c("error_color")) end
+        local param = kind and kind.key == "param" and args[1]
+        local label = param and labels[param]
+        if label and label ~= param then line = string.format("%s\\h\\h%s%s", line, theme.c("dim_text_color"), theme.escape(label)) end
         return line
     end
 
     local function draw()
         rebuild()
         fix_cursor()
-        local known = params()
-        local body  = ui.list(#rows, cursor, function(i)
+        local known  = params()
+        local labels = effect_lines.param_labels(texts())
+        local body   = ui.list(#rows, cursor, function(i)
             local row = rows[i]
             if row.gap then return "" end
             if row.field then return meta.line(row.field) end
-            return entry_line(row.entry, known)
+            return entry_line(row.entry, known, labels)
         end, 2)
         local head = ui.title(opts.title)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end

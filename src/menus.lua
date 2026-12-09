@@ -2,6 +2,7 @@ local state    = require 'src.state'
 local conf     = require 'src.conf'
 local notify   = require 'src.notify'
 local warnings = require 'src.warnings'
+local lang     = require 'src.lang'
 
 local M = {}
 
@@ -22,12 +23,8 @@ end
 
 local function parse_label(text)
     if text == "" then return nil end
-    if text:sub(1, 2) == "@@" then return { text = text:sub(2) } end
-    if text:sub(1, 1) == "@" then
-        local key, rest = text:match("^@(%S*)%s*(.-)$")
-        return { key = key, text = rest }
-    end
-    return { text = text }
+    local key, rest = lang.label_text(text)
+    return { key = key, text = rest }
 end
 
 local function parse_entry(line, where)

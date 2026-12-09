@@ -579,8 +579,9 @@ vertical = 1080x1920 cover
   vertical = 1080x1920 cover
   ```
   The code is a language file's name, e.g. `sr`, an `[sr]` also matches `sr-RS`, without any lines above the first one `[en]` is used, or the first block.
-- An effect's name works the same way, a `label [code]` line next to its `label`, e.g. `label [sr] Pretapanje`, and so do the names its values are prompted with, `param_label [sr] curve Kriva`.
-- The presets and effects that come with Tachytome carry these for every language Tachytome has.
+- An effect's name works the same way, a `label [code]` line next to its `label`, e.g. `label [sr] Pretapanje`, and so do the names of its params, `param_label [sr] curve Kriva`.<br>
+`label @key <text>` and `param_label <key> @key <text>` name a language-file key, `<text>` is the fallback, same as menu labels.
+- The presets that come with Tachytome carry these for every language Tachytome has, its effects are named from the language files.
 
 #### Settings
 
@@ -1069,7 +1070,7 @@ end
 ```
 
 - `param` values can be changed from the menu, and are used in the effect as `{name}`.
-- `param_label` gives a `param` the name it's prompted with, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
+- `param_label` gives a `param` the name shown next to it in the Effect Editor, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
 - `fade`, `vfade`, `afade`, `ramp`, `blur`, `tmix`, `vanimate` and `aanimate` cover the common cases.
 - `tracks "Mic", 2` puts the effect's audio only on those output tracks, by name or position, all without it.
 - Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>

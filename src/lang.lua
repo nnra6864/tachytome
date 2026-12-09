@@ -158,6 +158,20 @@ function M.choose(by_tag)
     return by_tag.en or select(2, next(by_tag))
 end
 
+function M.label_text(text)
+    if text:sub(1, 2) == "@@" then return nil, text:sub(2) end
+    if text:sub(1, 1) == "@" then return text:match("^@(%S*)%s*(.-)$") end
+    return nil, text
+end
+
+function M.label(by_tag, key)
+    for tag, val in pairs(by_tag) do
+        if tag ~= "" and current(tag) then return val end
+    end
+    if key and M.has(key) then return M.t(key) end
+    return M.choose(by_tag)
+end
+
 function M.pick(lines)
     local blocks = { [""] = {} }
     local order  = {}
