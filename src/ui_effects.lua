@@ -23,7 +23,7 @@ function M.show(on_close, tips)
     for i, inst in ipairs(state.effects) do
         local params = {}
         for k, v in pairs(inst.params) do params[k] = v end
-        saved.effects[i] = { name = inst.name, params = params }
+        saved.effects[i] = { name = inst.name, params = params, lines = inst.lines }
     end
 
     local function cleanup()
@@ -107,7 +107,10 @@ function M.show(on_close, tips)
         if #vis == 0 then body = search.empty() end
         local row   = #nav > 0 and rows[cursor]
         local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" } }
-        if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
+        if row and row.kind == "preset" then
+            hints[#hints + 1] = { "e", "edit" }
+            hints[#hints + 1] = { "t", "tweak" }
+        end
         hints[#hints + 1] = { "m", "manage" }
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Enter", "apply" }
@@ -209,7 +212,25 @@ function M.show(on_close, tips)
         if inst then
             for k, val in pairs(inst.params) do params[k] = val end
         end
-        prompt_params(p, params, 1)
+        prompt_params(inst and effects.resolve(inst) or p, params, 1)
+    end
+
+    local function tweak_preset(p)
+        local inst  = effects.instance(p.id)
+        local lines = inst and inst.lines or effects.body(p)
+        local name  = lang.t("effects_tweak_title", { name = effects.title(p) })
+        ui_effect_edit.show({
+            preset   = p,
+            lines    = lines,
+            title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, name),
+            on_apply = function(texts)
+                if not effects.instance(p.id) then
+                    state.effects[#state.effects + 1] = { name = p.id, params = {} }
+                    notify.show(lang.t("effects_added", { name = effects.title(p) }))
+                end
+                effects.instance(p.id).lines = texts
+            end
+        })
     end
 
     local function move(delta)
@@ -253,6 +274,11 @@ function M.show(on_close, tips)
         v:bind("e", "fx-e", function()
             local row = rows[cursor]
             if row and row.kind == "preset" then edit_preset(row.preset) end
+        end)
+
+        v:bind("t", "fx-t", function()
+            local row = rows[cursor]
+            if row and row.kind == "preset" then tweak_preset(row.preset) end
         end)
 
         v:bind("m", "fx-m", function()

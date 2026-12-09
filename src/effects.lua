@@ -336,7 +336,7 @@ function M.snapshot()
     for _, inst in ipairs(state.effects) do
         local params = {}
         for k, v in pairs(inst.params) do params[k] = v end
-        copy[#copy + 1] = { name = inst.name, params = params }
+        copy[#copy + 1] = { name = inst.name, params = params, lines = inst.lines }
     end
     return copy
 end
@@ -357,7 +357,7 @@ function M.build_filters(instances, duration, offset, media)
     }
 
     for _, inst in ipairs(instances) do
-        local p = M.preset(inst.name)
+        local p = M.resolve(inst)
         if p then
             ctx.effect = p.id
             ctx.d      = math.min(tonumber(inst.params.d) or p.d or 0, duration)
@@ -433,13 +433,10 @@ local function finish_effect(current, upsert)
     upsert(current)
 end
 
-local function parse_effects_file(path, file, states, upsert)
-    local lines = file_lines.read(path)
-    if not lines then return end
-
+local function parse_lines(lines, file, place, states, upsert)
     local current = nil
     for n, line in ipairs(lines) do
-        local where   = string.format("%s.eff:%d", file, n)
+        local where   = place(n)
         local content = preset_files.strip(line)
         local state_name, on = nil, nil
         if not current then state_name, on = preset_files.state(content, file) end
@@ -532,6 +529,32 @@ local function parse_effects_file(path, file, states, upsert)
     if current then notify.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
 end
 
+local function parse_effects_file(path, file, states, upsert)
+    local lines = file_lines.read(path)
+    if not lines then return end
+    parse_lines(lines, file, function(n) return string.format("%s.eff:%d", file, n) end, states, upsert)
+end
+
+local copies = {}
+
+function M.resolve(inst)
+    local p = M.preset(inst.name)
+    if not p or not inst.lines then return p end
+    local key = p.id .. "\n" .. table.concat(inst.lines, "\n")
+    if copies[key] == nil then
+        local block = { "effect " .. p.name }
+        for _, line in ipairs(inst.lines) do block[#block + 1] = line end
+        block[#block + 1] = "end"
+        local found = false
+        parse_lines(block, p.file, function(n) return string.format("%s:%d", p.id, n - 1) end, {}, function(copy)
+            copy.id = p.id
+            found   = copy
+        end)
+        copies[key] = found
+    end
+    return copies[key] or nil
+end
+
 local function seed_from_opts()
     local names = {}
     local raw   = state.opts.effects_presets or ""
@@ -577,6 +600,17 @@ end
 
 function M.valid_name(name)
     return effect_lines.valid_name(name)
+end
+
+function M.body(p)
+    local lines = file_lines.read(preset_files.path(p.file, "eff")) or {}
+    local out   = {}
+    for i = p.line + 1, (p.last or p.line + 1) - 1 do
+        local raw     = lines[i] or ""
+        local content = preset_files.strip(raw)
+        out[#out + 1] = content ~= "" and content or raw:match("^%s*(.-)%s*$")
+    end
+    return out
 end
 
 function M.title(p)

@@ -60,10 +60,15 @@ local function effect_kind()
 end
 
 function M.show(opts)
+    local session = opts.lines ~= nil
     local p       = opts.preset
     local entries = p and read_body(p) or {}
+    if session then
+        entries = {}
+        for _, text in ipairs(opts.lines) do entries[#entries + 1] = { text = text } end
+    end
     local indent  = indent_of(entries)
-    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = p, title = opts.title })
+    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = not session and p or nil, title = opts.title })
     local cursor  = 1
     local sep     = state.opts.menu_path_separator
     local v       = view.new("effect_edit")
@@ -103,8 +108,10 @@ function M.show(opts)
         local row = rows[cursor]
         sync()
         rows = {}
-        for _, field in ipairs(meta.fields()) do rows[#rows + 1] = { field = field } end
-        rows[#rows + 1] = { gap = true }
+        if not session then
+            for _, field in ipairs(meta.fields()) do rows[#rows + 1] = { field = field } end
+            rows[#rows + 1] = { gap = true }
+        end
         for _, e in ipairs(entries) do rows[#rows + 1] = { entry = e } end
         if row then
             for i, r in ipairs(rows) do
@@ -186,7 +193,7 @@ function M.show(opts)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local e     = current()
         local kind  = e and effect_lines.split(e.text)
-        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "n", "save" }, { "Enter", "edit" }, { "Esc", "close" } }
+        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "n", session and "save_as" or "save" }, { "Enter", "edit" }, { "Esc", session and "apply" or "close" } }
         if e then
             hints[#hints + 1] = { "Shift+Up/Down", "move" }
             hints[#hints + 1] = { "e", "type" }
@@ -363,21 +370,37 @@ function M.show(opts)
         if v.active then v:close() end
     end
 
-    local function save()
+    local function usable()
         local bad = invalid()
         if bad then
             focus(bad)
             notify.show(lang.t("effects_edit_bad_line", { line = bad.text }), true, "warn")
-            return draw()
+            draw()
+            return false
         end
         if not effect_lines.has_atom(texts()) then
             notify.show(lang.t("effects_edit_no_atom"), true, "warn")
-            return draw()
+            draw()
+            return false
         end
-        meta.save({ block = body_lines() }, drop)
+        return true
+    end
+
+    local function save()
+        if not usable() then return end
+        meta.save({ block = body_lines() }, session and draw or drop)
+    end
+
+    local function apply()
+        local now = table.concat(texts(), "\n")
+        if now ~= was and not usable() then return end
+        v:close(function()
+            if now ~= was then opts.on_apply(texts()) end
+        end)
     end
 
     local function leave()
+        if session then return apply() end
         meta.leave(was, table.concat(texts(), "\n"), save, drop, cleanup)
     end
 

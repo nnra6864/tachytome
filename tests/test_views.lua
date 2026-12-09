@@ -688,6 +688,42 @@ t.test("effect editor adds atoms with defaults, edits one value and saves in pla
     effects.reload_presets()
 end)
 
+t.test("effects tweak a session copy, Enter keeps it and Esc drops it", function()
+    local ui_effects = require 'src.ui_effects'
+    local effects    = require 'src.effects'
+    local function add_tmix()
+        stub.press("a")
+        stub.press("/")
+        type_text("tmix")
+        stub.press("ENTER")
+    end
+    state.restore({})
+    state.effects = {}
+    ui_effects.show(function() end)
+    stub.press("DOWN")
+    stub.press("t")
+    t.eq(state.ui_owner, "effect_edit")
+    t.ok(not stub.text():find(require('src.lang').t("presets_name"), 1, true), "no name row: " .. stub.text())
+    add_tmix()
+    stub.press("ESC")
+    t.eq(state.ui_owner, "effects")
+    t.eq(#state.effects, 1)
+    t.eq(state.effects[1].lines[2], "tmix 3")
+    stub.press("ENTER")
+    t.ok(table.concat(effects.build_filters(effects.snapshot(), 10, 0, { fps = 25 }), ","):find("tmix=frames=3", 1, true), "renders the copy")
+
+    ui_effects.show(function() end)
+    stub.press("DOWN")
+    stub.press("t")
+    add_tmix()
+    stub.press("ESC")
+    t.eq(#state.effects[1].lines, #effects.body(effects.preset("fade")) + 2)
+    stub.press("ESC")
+    t.eq(#state.effects[1].lines, #effects.body(effects.preset("fade")) + 1)
+    t.eq(no_bindings(), {})
+    state.effects = {}
+end)
+
 t.test("keyframes are added, retimed, curved and deleted", function()
     local ui_keyframes = require 'src.ui_keyframes'
     local got          = nil

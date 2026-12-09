@@ -98,6 +98,15 @@ t.test("raw filters animate their keyframed options through commands", function(
     t.eq(af[1], "asendcmd=c='5.0000 [enter] volume@fx2 volume 1;14.0000 [enter] volume@fx2 volume 0',volume@fx2=volume=1:eval=frame")
 end)
 
+t.test("a session copy builds in place of its preset", function()
+    local inst = { name = "keyed", params = {}, lines = { "param in 0", "param out 1", "tmix 3" } }
+    local vf   = effects.build_filters({ inst }, 10, 5, { fps = 25 })
+    t.eq(vf, { "tmix=frames=3" })
+    t.eq(effects.resolve(inst).id, "kf/keyed")
+    t.eq(effects.resolve({ name = "keyed", params = {}, lines = { "label Empty" } }), nil)
+    t.eq(effects.body(effects.preset("old"))[1], "duration 2")
+end)
+
 os.remove(dir .. "/kf.eff")
 warnings.clear("eff")
 effects.reload_presets()
