@@ -25,8 +25,6 @@ probe split, all from the restructure.
 - A wiki.
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
-- Headers nest too deep, shorten them like paths or show only the
-  current menu.
 - Recovering unsaved edits to effects, presets and the like.
 - Investigate the video maybe jumping to the mark in when changing the
   path, unconfirmed.

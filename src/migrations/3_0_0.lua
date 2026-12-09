@@ -127,7 +127,7 @@ local function port_settings(found, menus)
     end
 end
 
-local function scan()
+local function scan(separator)
     local dir, files = conf_files()
     local found      = {}
     local menus      = {}
@@ -139,6 +139,7 @@ local function scan()
         local actions = {}
         local renamed = {}
         local blocks  = {}
+        local padded  = false
         local menu    = nil
         local depth   = 0
         for i, line in ipairs(lines) do
@@ -148,6 +149,9 @@ local function scan()
             if key and old_keys[key] then
                 opts[key]       = line:sub(eq + 1)
                 rows[#rows + 1] = i
+            elseif separator and key == "menu_path_separator" and line:sub(eq + 1) ~= "/" then
+                actions[i] = key .. "= " .. line:sub(eq + 1) .. " "
+                padded     = true
             elseif depth == 0 and text:find("^menu%s+[^%s{]+%s*{$") then
                 local id  = text:match("^menu%s+([^%s{]+)")
                 menu      = menus[id] or { blocks = {} }
@@ -175,7 +179,7 @@ local function scan()
                 end
             end
         end
-        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, blocks = blocks, settings = {}, ported = {} }
+        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, blocks = blocks, settings = {}, ported = {}, padded = padded }
     end
     for _, menu in pairs(menus) do
         for _, block in ipairs(menu.blocks) do block.base = menu.base end
@@ -184,7 +188,7 @@ local function scan()
     port_settings(found, menus)
     local out = {}
     for _, f in ipairs(found) do
-        if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 then out[#out + 1] = f end
+        if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 or f.padded then out[#out + 1] = f end
     end
     return out
 end
@@ -467,7 +471,7 @@ local function preset_lines(plan)
 end
 
 function M.plan()
-    local found   = scan()
+    local found   = scan(true)
     local user    = has_main()
     local presets = preset_plans()
     if #found == 0 and not user and #presets == 0 then return nil end
@@ -476,7 +480,9 @@ function M.plan()
     local tracks  = {}
     local renamed = {}
     local ported  = {}
+    local padded  = {}
     for _, f in ipairs(found) do
+        if f.padded then padded[#padded + 1] = f.name end
         if #f.rows > 0 then tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, f.chain) end
         for _, entry in ipairs(f.renamed) do renamed[#renamed + 1] = entry end
         for _, entry in ipairs(f.ported) do ported[#ported + 1] = entry end
@@ -487,6 +493,7 @@ function M.plan()
     end
     if #renamed > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_actions", list = renamed } end
     if #ported > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_settings", list = ported } end
+    if #padded > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_separator", list = padded } end
     if user then user_lines(plan) end
     if #presets > 0 then preset_lines(plan) end
     if user then
@@ -501,9 +508,12 @@ function M.plan()
     elseif #ported > 0 then
         plan.done    = "migrate_settings_done"
         plan.skipped = "migrate_settings_skipped"
-    else
+    elseif #renamed > 0 then
         plan.done    = "migrate_actions_done"
         plan.skipped = "migrate_actions_skipped"
+    else
+        plan.done    = "migrate_separator_done"
+        plan.skipped = "migrate_separator_skipped"
     end
     return plan
 end

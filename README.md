@@ -151,6 +151,7 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `combined_audio_name` moves into the mix, `Combined` when it wasn't set, so the track keeps its old title, e.g. `mix "Voice"`, and Combined Only becomes `keep @mixes`.
 - Interrupted render queues are converted too, Skip leaves the old options in place, where they're ignored with a warning.
 - The `configs` menu action is renamed to `config_manager` in your menus.
+- Headers lose the spaces around `menu_path_separator`, one you set yourself gets them added.
 - Settings is no longer a submenu, `s-s` in `default` and `S` in `simple` open it directly.<br>
   A menu built on either that changes their Settings submenu, e.g. `s-s settings { m none }`, gets the 2.0.0 Settings items back at the top of that block, so it stays as it was.
 - `default.eff` is deleted, the effects that come with Tachytome are read from it instead, see [Preset Manager](#preset-manager).<br>
@@ -201,7 +202,7 @@ Screenshot works any time, the menu or a list being open doesn't end up in it.
 
 The `default` menu groups related items into the Video and Audio submenus.<br>
 Keys like `s-i` are pressed one after another, `s` then `i`.<br>
-Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tachytome / Video >`.<br>
+Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tac/Video >`.<br>
 The `simple` menu keeps every item on a single level, switch to it with `selected_menu=simple`, in [Settings](#settings) or your config.
 
 | Keybind | Action            | Description                                                                                  |
@@ -743,7 +744,7 @@ menu mine {
 - The key opens the submenu, Esc goes back to the parent.
 - The id names the submenu, e.g. `video`, so it can be patched and [translated](#translations) through `submenu_<id>`.
 - An optional label after the id, e.g. `Options`, replaces the translation, use `@key Fallback` to keep it translatable.
-- Submenus nest, the menu title shows the path, e.g. `< Tachytome / Options / Extras >`, joined with `menu_path_separator`.
+- Submenus nest, the menu title shows the path, e.g. `< Tac/Opt/Extras >`, joined with `menu_path_separator`, all but the last cut to `menu_path_dir_length` letters, in other headers too.
 - Submenus without any bound items are dropped from the list.
 - `show quality fps resolution` inside a submenu shows those values on its row, e.g. `Video > 35 · 60 fps · 1920x1080`, menu items or any option work, a lone `show` clears it.
 

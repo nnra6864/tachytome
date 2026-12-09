@@ -608,8 +608,9 @@ return {
     opt_start_out_easing   = { name = "Start Out Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
 
     opt_selected_menu        = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
-    opt_menu_path_separator  = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tachytome / Video >" },
-    opt_file_path_dir_length = { name = "File Path Folder Length", "Letters kept of each folder in shown file paths, 0 keeps whole names, e.g. 1 for ~/V/t/test.mkv" },
+    opt_menu_path_separator  = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tac/Video >" },
+    opt_menu_path_dir_length = { name = "Menu Path Dir Length", "Letters kept of each menu in headers but the last, 0 keeps whole names, e.g. 3 for < Tac/Video >" },
+    opt_file_path_dir_length = { name = "File Path Dir Length", "Letters kept of each folder in shown file paths, 0 keeps whole names, e.g. 1 for ~/V/t/test.mkv" },
     opt_layer_preview        = {
         name = "Layer Preview",
         "Previews the hovered layer in the Resolution and Tracks lists",
@@ -788,6 +789,10 @@ return {
     migrate_settings         = "Settings is no longer a submenu, these menus change it and keep the 2.0.0 one: {list}",
     migrate_settings_done    = "Menus keep the 2.0.0 Settings submenu",
     migrate_settings_skipped = "Menus left as they are, their Settings changes replace Settings with a submenu of only those items",
+
+    migrate_separator         = "Menu Path Separator gets a space on each side, so headers look the same: {list}",
+    migrate_separator_done    = "Menu Path Separator padded with spaces",
+    migrate_separator_skipped = "Menu Path Separator left as it is, headers have no spaces around it",
 
     migrate_presets_intro   = "Presets and effects that come with Tachytome are read from it now, removing {list}",
     migrate_presets_moved   = "Your own or changed ones, moved: {list}",

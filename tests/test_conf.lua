@@ -95,3 +95,22 @@ t.test("the 3.0.0 migration leaves an order file alone and takes a 2.0.0 one", f
     os.remove(dir .. "/tachytome/work.conf")
     write(dir .. "/tachytome/tachytome.conf", "")
 end)
+
+t.test("the 3.0.0 migration pads a separator you set with spaces", function()
+    local step = require 'src.migrations.3_0_0'
+    write(dir .. "/tachytome/tachytome.conf", "configs=user\n")
+    write(dir .. "/tachytome/user.conf", "menu_path_separator=/\n")
+    t.eq(step.plan(), nil)
+    write(dir .. "/tachytome/user.conf", "menu_path_separator=>\n")
+    t.eq(step.detect(), false)
+    local plan = step.plan()
+    t.eq(plan.lines, { { key = "migrate_separator", list = { "user.conf" } } })
+    t.eq(plan.done, "migrate_separator_done")
+    step.apply(plan)
+    t.eq(read(dir .. "/tachytome/user.conf"), "menu_path_separator= > \n")
+    local opts = { menu_path_separator = "/" }
+    conf.read_options(opts)
+    t.eq(opts.menu_path_separator, " > ")
+    write(dir .. "/tachytome/user.conf", "")
+    write(dir .. "/tachytome/tachytome.conf", "")
+end)

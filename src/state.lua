@@ -82,6 +82,7 @@ local M = {
         start_out_duration            = 0.75,
         start_out_easing              = "ease_out_cubic",
         menu_path_separator           = "/",
+        menu_path_dir_length          = 3,
         file_path_dir_length          = 0,
         layer_preview                 = true,
         key_hints                     = true,

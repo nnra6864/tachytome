@@ -22,7 +22,9 @@ end
 
 function M.header(title)
     if type(title) ~= "table" then return title end
-    return table.concat(title, " " .. state.opts.menu_path_separator .. " ")
+    local out = {}
+    for i, part in ipairs(title) do out[i] = i < #title and fmt.shorten(part, state.opts.menu_path_dir_length) or part end
+    return table.concat(out, state.opts.menu_path_separator)
 end
 
 function M.sub(title, ...)

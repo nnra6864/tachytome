@@ -608,8 +608,9 @@ return {
     opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
 
     opt_selected_menu        = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
-    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tachytome / Video >" },
-    opt_file_path_dir_length = { name = "Dužina foldera u putanji", "Koliko slova ostaje od svakog foldera u prikazanim putanjama, 0 za cela imena, npr. 1 daje ~/V/t/test.mkv" },
+    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tac/Video >" },
+    opt_menu_path_dir_length = { name = "Dužina foldera u putanji menija", "Koliko slova ostaje od svakog menija u naslovu osim poslednjeg, 0 za cela imena, npr. 3 daje < Tac/Video >" },
+    opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla", "Koliko slova ostaje od svakog foldera u prikazanim putanjama, 0 za cela imena, npr. 1 daje ~/V/t/test.mkv" },
     opt_layer_preview        = {
         name = "Pregled sloja",
         "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
@@ -788,6 +789,10 @@ return {
     migrate_settings         = "Podešavanja više nisu podmeni, ovi meniji ih menjaju i zadržavaju onaj iz 2.0.0: {list}",
     migrate_settings_done    = "Meniji zadržavaju podmeni Podešavanja iz 2.0.0",
     migrate_settings_skipped = "Meniji su ostavljeni kakvi jesu, njihove izmene Podešavanja ih zamenjuju podmenijem sa samo tim stavkama",
+
+    migrate_separator         = "Razdvajač putanje menija dobija razmak sa obe strane, da naslovi izgledaju isto: {list}",
+    migrate_separator_done    = "Razdvajač putanje menija je dobio razmake",
+    migrate_separator_skipped = "Razdvajač putanje menija je ostao kakav jeste, naslovi nemaju razmake oko njega",
 
     migrate_presets_intro   = "Preseti i efekti koji dolaze uz Tachytome se sada čitaju iz njega, brišu se {list}",
     migrate_presets_moved   = "Vaši ili izmenjeni, premešteni: {list}",
