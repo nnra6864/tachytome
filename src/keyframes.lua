@@ -1,5 +1,4 @@
-local easing       = require 'src.easing'
-local effect_lines = require 'src.effect_lines'
+local easing = require 'src.easing'
 
 local M = {}
 
@@ -44,8 +43,11 @@ function M.tokens(text)
     local out = {}
     local i   = 1
     while i <= #words do
-        local tok
-        tok, i = effect_lines.join_parens(words, i)
+        local tok = words[i]
+        while tok:find("(", 1, true) and not tok:match("%)$") and i < #words do
+            i   = i + 1
+            tok = tok .. " " .. words[i]
+        end
         out[#out + 1] = tok
         i = i + 1
     end

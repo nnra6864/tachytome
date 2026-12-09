@@ -1,4 +1,5 @@
-local easing = require 'src.easing'
+local easing    = require 'src.easing'
+local keyframes = require 'src.keyframes'
 
 local M = {}
 
@@ -22,6 +23,40 @@ M.kinds = {
 
 local by_key = {}
 for _, k in ipairs(M.kinds) do by_key[k.key] = k end
+
+local keys_arg   = { type = "keyframes" }
+local angle_arg  = { type = "number", name = "angle", optional = true, default = "0" }
+local keyed_fade = { keyframes = 1, args = { keys_arg } }
+
+local keyed = {
+    fade     = keyed_fade,
+    vfade    = keyed_fade,
+    afade    = keyed_fade,
+    ramp     = { keyframes = 1, args = { keys_arg, angle_arg } },
+    vanimate = { keyframes = 3, args = { by_key.vanimate.args[1], by_key.vanimate.args[2], keys_arg } },
+    aanimate = { keyframes = 3, args = { by_key.aanimate.args[1], by_key.aanimate.args[2], keys_arg } }
+}
+
+local keyed_kinds = {}
+for key, spec in pairs(keyed) do
+    keyed_kinds[key] = { key = key, atom = true, keyframes = spec.keyframes, args = spec.args }
+end
+
+local function split_keyed(kind, rest)
+    local spec   = keyed_kinds[kind.key]
+    local tokens = keyframes.tokens(rest)
+    local first  = spec.keyframes
+    if not tokens[first] or not keyframes.is_keyframe(tokens[first]) then return nil end
+    local last = first
+    for i = first, #tokens do
+        if keyframes.is_keyframe(tokens[i]) then last = i end
+    end
+    local args = {}
+    for i = 1, first - 1 do args[i] = tokens[i] end
+    args[first] = table.concat(tokens, " ", first, last)
+    for i = last + 1, #tokens do args[#args + 1] = tokens[i] end
+    return spec, args
+end
 
 local builtin_vars = { d = true, st = true, duration = true }
 
@@ -56,11 +91,20 @@ function M.arg_list(words, first, max)
     return args
 end
 
+function M.keyed(text)
+    local kind = M.split(text)
+    return kind ~= nil and kind.keyframes ~= nil
+end
+
 function M.split(text)
     local head = text:match("^(%S+)")
     local kind = head and by_key[head]
     if not kind then return nil end
     local rest = text:match("^%S+%s+(.-)%s*$") or ""
+    if keyed_kinds[kind.key] then
+        local spec, args = split_keyed(kind, rest)
+        if spec then return spec, args end
+    end
     local tag  = kind.key == "param_label" and rest:match("^(%[[^%]]+%])%s+")
     local args = {}
     if tag then rest = rest:sub(#rest:match("^%[[^%]]+%]%s+") + 1) end
@@ -120,6 +164,7 @@ function M.check_value(arg, value, params)
     local var = unknown_var(value, params)
     if var then return false, var end
     if arg.type == "easing" then return easing.parse(value) ~= nil or has_var(value) end
+    if arg.type == "keyframes" then return keyframes.parse(value) ~= nil end
     if arg.type == "number" then return tonumber(value) ~= nil or has_var(value) end
     if arg.type == "frames" then
         local n = tonumber(value)

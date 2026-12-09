@@ -222,7 +222,7 @@ function M.show(opts)
             title       = title_for(kind, arg),
             text        = args[i],
             hint        = arg_hint(arg),
-            allow_space = arg.type == "text" or arg.type == "easing",
+            allow_space = arg.type == "text" or arg.type == "easing" or arg.type == "keyframes",
             preview     = function(input)
                 local val = trim(input)
                 if val == "" or effect_lines.check_value(arg, val, known) then return "" end

@@ -1036,27 +1036,27 @@ You can find those with every option explained [here](./tachytome-effects.conf).
 ```
 effect blur_fade
     label Blur Fade
-    duration 0.5
+    param in 0.5
+    param_label in Fade In (s)
+    param out 0.5
+    param_label out Fade Out (s)
     param blur 200
     param_label blur Blur
     param curve ease_out_expo
     param_label curve Curve
     param_label [sr] curve Kriva
 
-    anchor start
-    ramp {blur} 0 0 {curve}
-    fade {curve}
-
-    anchor end
-    ramp 0 {blur} 0 {curve}
-    fade {curve}
+    ramp {blur}@start {curve} 0@{in}   0@-{out} {curve} {blur}@end
+    fade 0@start {curve} 1@{in}   1@-{out} {curve} 0@end
 end
 ```
 
-- `anchor` picks whether the following lines apply to the start or the end of the clip.
-- `duration` and `param` values can be changed from the menu, and are used in the effect as `{name}`.
+- `param` values can be changed from the menu, and are used in the effect as `{name}`.
 - `param_label` gives a `param` the name it's prompted with, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
 - `fade`, `vfade`, `afade`, `ramp`, `blur`, `tmix`, `vanimate` and `aanimate` cover the common cases.
+- Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>
+  An easing between two keyframes shapes the change, linear without one, the value holds before the first and after the last, two at the same time jump.
+- Effects written with `anchor` and `duration` keep working.
 - `video` and `audio` accept raw ffmpeg filters for everything else.
 - Easings follow [easings.net](https://easings.net) in snake_case, custom curves can be made with `bezier(x1, y1, x2, y2)`.
 

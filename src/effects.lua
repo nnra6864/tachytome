@@ -5,6 +5,7 @@ local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
 local file_lines   = require 'src.file_lines'
 local effect_lines = require 'src.effect_lines'
+local keyframes    = require 'src.keyframes'
 
 local M = {}
 
@@ -20,51 +21,50 @@ local MAX_TMIX     = 1023
 
 local store = nil
 
-local timed_atoms = {
-    vfade    = true,
-    afade    = true,
-    ramp     = true,
-    vanimate = true,
-    aanimate = true
-}
-
-
-local function curve_fn(ctx, name)
-    if not name or name == "" then return nil end
-    local fn = easing.parse(name)
-    if fn then return fn end
-    notify.show(lang.t("warn_unknown_easing", { where = ctx.effect, value = name }), false, "warn")
-    return easing.parse("linear")
-end
-
 local function next_name(ctx)
     ctx.count = ctx.count + 1
     return "fx" .. ctx.count
 end
 
-local function make_tween(ctx, from, to, curve)
-    return {
-        fn   = curve or easing.parse("linear"),
-        from = from,
-        to   = to,
-        st   = ctx.st,
-        d    = ctx.d
-    }
-end
-
-local function numeric_tween(ctx, from, to, curve)
-    local a = tonumber(from)
-    local b = tonumber(to)
-    if a and b and ctx.d > 0 then return make_tween(ctx, a, b, curve_fn(ctx, curve)) end
-    notify.show(lang.t("effects_numeric", { name = ctx.effect }), false, "warn")
-    return nil
+local function clamp(v, lo, hi)
+    if lo and v < lo then return lo end
+    if hi and v > hi then return hi end
+    return v
 end
 
 local function tween_value(tw, u)
-    local v = tw.from + (tw.to - tw.from) * tw.fn(u)
-    if tw.min and v < tw.min then return tw.min end
-    if tw.max and v > tw.max then return tw.max end
-    return v
+    return clamp(tw.from + (tw.to - tw.from) * tw.fn(u), tw.min, tw.max)
+end
+
+local function track(ctx, text, lo, hi)
+    local keys, bad = keyframes.parse(text)
+    local points    = nil
+    if keys then points, bad = keyframes.resolve(keys, ctx.duration) end
+    if not points then
+        notify.show(lang.t("effects_keyframe", { name = ctx.effect, value = bad }), false, "warn")
+        return nil
+    end
+    local segs = {}
+    for i = 1, #points - 1 do
+        local a = points[i]
+        local b = points[i + 1]
+        segs[#segs + 1] = {
+            st   = ctx.offset + a.t,
+            d    = b.t - a.t,
+            from = clamp(a.v, lo, hi),
+            to   = clamp(b.v, lo, hi),
+            fn   = a.fn or easing.parse("linear"),
+            min  = lo,
+            max  = hi
+        }
+    end
+    return {
+        init  = clamp(points[1].v, lo, hi),
+        first = ctx.offset + points[1].t,
+        segs  = segs,
+        start = ctx.offset,
+        stop  = ctx.offset + ctx.duration
+    }
 end
 
 local function tween_cmds(tw, target, option)
@@ -81,12 +81,51 @@ local function tween_cmds(tw, target, option)
     return table.concat(cmds, ";")
 end
 
-local function tween_enable(tw, idle)
+local function track_cmds(tr, target, option)
+    local cmds = {}
+    for _, seg in ipairs(tr.segs) do
+        if seg.from ~= seg.to then
+            if seg.d > 0 then
+                cmds[#cmds + 1] = tween_cmds(seg, target, option)
+            else
+                cmds[#cmds + 1] = string.format("%.4f [enter] %s %s %.6g", seg.st, target, option, seg.to)
+            end
+        end
+    end
+    return table.concat(cmds, ";")
+end
+
+local function track_enable(tr, idle)
+    local spans = {}
+    local function add(a, b)
+        if b <= a then return end
+        local last = spans[#spans]
+        if last and last.b >= a then
+            last.b = math.max(last.b, b)
+        else
+            spans[#spans + 1] = { a = a, b = b }
+        end
+    end
+    local at    = tr.start
+    local value = tr.init
+    for _, seg in ipairs(tr.segs) do
+        if value ~= idle then add(at, seg.st) end
+        if seg.from ~= idle or seg.to ~= idle then add(seg.st, seg.st + seg.d) end
+        at    = seg.st + seg.d
+        value = seg.to
+    end
+    if value ~= idle then add(at, tr.stop) end
+    if #spans == 0 then return nil end
+
     local parts = {}
-    if tw.from == idle then parts[#parts + 1] = string.format("gte(t,%.4f)", tw.st) end
-    if tw.to == idle then parts[#parts + 1] = string.format("lt(t,%.4f)", tw.st + tw.d) end
-    if #parts == 0 then return "" end
-    return string.format(":enable='%s'", table.concat(parts, "*"))
+    for _, span in ipairs(spans) do
+        local conds = {}
+        if span.a > tr.start then conds[#conds + 1] = string.format("gte(t,%.4f)", span.a) end
+        if span.b < tr.stop then conds[#conds + 1] = string.format("lt(t,%.4f)", span.b) end
+        if #conds == 0 then return "" end
+        parts[#parts + 1] = table.concat(conds, "*")
+    end
+    return string.format(":enable='%s'", table.concat(parts, "+"))
 end
 
 local function blur_filter(name, angle, amount)
@@ -106,6 +145,11 @@ local function gain_exprs(gain, full_range)
         string.format("(val-(maxval+minval)/2)*%.4f+(maxval+minval)/2", gain)
 end
 
+local function gain_enter(t, gain, target, full_range)
+    local y, c = gain_exprs(gain, full_range)
+    return string.format("%.4f [enter] %s y %s,[enter] %s u %s,[enter] %s v %s", t, target, y, target, c, target, c)
+end
+
 local function gain_cmds(tw, target, full_range)
     local n    = math.max(1, math.min(MAX_GAINS, math.ceil(tw.d * GAIN_RATE)))
     local cmds = {}
@@ -113,63 +157,74 @@ local function gain_cmds(tw, target, full_range)
     for i = 1, n do
         local gain = tween_value(tw, i / n)
         if i == n or math.abs(gain - last) >= GAIN_STEP then
-            local y, c = gain_exprs(gain, full_range)
-            cmds[#cmds + 1] = string.format("%.4f [enter] %s y %s,[enter] %s u %s,[enter] %s v %s",
-                tw.st + i * tw.d / n, target, y, target, c, target, c)
+            cmds[#cmds + 1] = gain_enter(tw.st + i * tw.d / n, gain, target, full_range)
             last = gain
         end
     end
     return table.concat(cmds, ";")
 end
 
-local function fade_tween(ctx, curve)
-    local from = ctx.dir == "in" and 0 or 1
-    local tw   = make_tween(ctx, from, 1 - from, curve)
-    tw.min     = 0
-    return tw
+local function hold_black(ctx, tr)
+    for _, seg in ipairs(tr.segs) do
+        if seg.d > 0 and seg.from ~= seg.to and (seg.from == 0 or seg.to == 0) then
+            local hold = math.min(ctx.frame * BLACK_FRAMES, seg.d / 2)
+            seg.d = seg.d - hold
+            if seg.from == 0 then seg.st = seg.st + hold end
+        end
+    end
 end
 
-local function hold_black(ctx, tw)
-    local hold = math.min(ctx.frame * BLACK_FRAMES, tw.d / 2)
-    tw.d = tw.d - hold
-    if ctx.dir == "in" then tw.st = tw.st + hold end
+local function with_cmds(filter, cmds, prefix)
+    if cmds == "" then return filter end
+    return string.format("%s=c='%s',%s", prefix, cmds, filter)
 end
 
 local atom_builders = {}
 
 function atom_builders.vfade(ctx, args)
-    local tw     = fade_tween(ctx, curve_fn(ctx, args[1]))
-    local name   = next_name(ctx)
-    local target = "lutyuv@" .. name
-    local y, c   = gain_exprs(tw.from, ctx.full_range)
-    hold_black(ctx, tw)
-    ctx.vf[#ctx.vf + 1] = string.format("sendcmd=c='%s',%s=y=%s:u=%s:v=%s%s",
-        gain_cmds(tw, target, ctx.full_range), target, y, c, c, tween_enable(tw, 1))
+    local tr = track(ctx, args[1], 0)
+    if not tr then return end
+    hold_black(ctx, tr)
+    local enable = track_enable(tr, 1)
+    if not enable then return end
+
+    local target = "lutyuv@" .. next_name(ctx)
+    local y, c   = gain_exprs(tr.init, ctx.full_range)
+    local cmds   = {}
+    for _, seg in ipairs(tr.segs) do
+        if seg.from ~= seg.to then
+            if seg.d > 0 then
+                cmds[#cmds + 1] = gain_cmds(seg, target, ctx.full_range)
+            else
+                cmds[#cmds + 1] = gain_enter(seg.st, seg.to, target, ctx.full_range)
+            end
+        end
+    end
+    ctx.vf[#ctx.vf + 1] = with_cmds(string.format("%s=y=%s:u=%s:v=%s%s", target, y, c, c, enable),
+        table.concat(cmds, ";"), "sendcmd")
 end
 
 function atom_builders.afade(ctx, args)
-    local curve = curve_fn(ctx, args[1])
-    if not curve then
-        ctx.af[#ctx.af + 1] = string.format("afade=t=%s:st=%.3f:d=%.3f:curve=qsin", ctx.dir, ctx.st, ctx.d)
-        return
-    end
-    local tw     = fade_tween(ctx, curve)
+    local tr = track(ctx, args[1], 0)
+    if not tr then return end
+    local enable = track_enable(tr, 1)
+    if not enable then return end
+
     local target = "volume@" .. next_name(ctx)
-    ctx.af[#ctx.af + 1] = string.format("asetnsamples=n=%d:p=0,asendcmd=c='%s',%s=%.6g%s",
-        AUDIO_CHUNK, tween_cmds(tw, target, "volume"), target, tw.from, tween_enable(tw, 1))
+    local cmds   = track_cmds(tr, target, "volume")
+    local filter = with_cmds(string.format("%s=%.6g%s", target, tr.init, enable), cmds, "asendcmd")
+    if cmds ~= "" then filter = string.format("asetnsamples=n=%d:p=0,%s", AUDIO_CHUNK, filter) end
+    ctx.af[#ctx.af + 1] = filter
 end
 
 function atom_builders.ramp(ctx, args)
-    local tw = numeric_tween(ctx, args[1], args[2], args[4])
-    if not tw then return end
-    tw.from = math.max(0, math.min(MAX_BLUR, tw.from))
-    tw.to   = math.max(0, math.min(MAX_BLUR, tw.to))
-    tw.min  = 0
-    tw.max  = MAX_BLUR
+    local tr = track(ctx, args[1], 0, MAX_BLUR)
+    if not tr then return end
+    local enable = track_enable(tr, 0)
+    if not enable then return end
 
-    local filter, target, option = blur_filter(next_name(ctx), tonumber(args[3]) or 0, tw.from)
-    ctx.vf[#ctx.vf + 1] = string.format("sendcmd=c='%s',%s%s",
-        tween_cmds(tw, target, option), filter, tween_enable(tw, 0))
+    local filter, target, option = blur_filter(next_name(ctx), tonumber(args[2]) or 0, tr.init)
+    ctx.vf[#ctx.vf + 1] = with_cmds(filter .. enable, track_cmds(tr, target, option), "sendcmd")
 end
 
 function atom_builders.blur(ctx, args)
@@ -189,14 +244,24 @@ function atom_builders.tmix(ctx, args)
     end
 end
 
+local function animate_cmds(ctx, args)
+    local tr = track(ctx, args[3])
+    if not tr then return nil end
+    local cmds = track_cmds(tr, args[1], args[2])
+    if tr.first <= tr.start then return cmds end
+    local hold = string.format("%.4f [enter] %s %s %.6g", tr.start, args[1], args[2], tr.init)
+    if cmds == "" then return hold end
+    return hold .. ";" .. cmds
+end
+
 function atom_builders.vanimate(ctx, args)
-    local tw = numeric_tween(ctx, args[3], args[4], args[5])
-    if tw then ctx.vf[#ctx.vf + 1] = string.format("sendcmd=c='%s'", tween_cmds(tw, args[1], args[2])) end
+    local cmds = animate_cmds(ctx, args)
+    if cmds and cmds ~= "" then ctx.vf[#ctx.vf + 1] = string.format("sendcmd=c='%s'", cmds) end
 end
 
 function atom_builders.aanimate(ctx, args)
-    local tw = numeric_tween(ctx, args[3], args[4], args[5])
-    if tw then ctx.af[#ctx.af + 1] = string.format("asendcmd=c='%s'", tween_cmds(tw, args[1], args[2])) end
+    local cmds = animate_cmds(ctx, args)
+    if cmds and cmds ~= "" then ctx.af[#ctx.af + 1] = string.format("asendcmd=c='%s'", cmds) end
 end
 
 function atom_builders.video(ctx, args)
@@ -253,7 +318,9 @@ function M.build_filters(instances, duration, offset, media)
         af         = {},
         count      = 0,
         full_range = media.full_range,
-        frame      = media.fps and 1 / media.fps or 0
+        frame      = media.fps and 1 / media.fps or 0,
+        duration   = duration,
+        offset     = offset
     }
 
     for _, inst in ipairs(instances) do
@@ -274,7 +341,6 @@ function M.build_filters(instances, duration, offset, media)
                 local rel = atom.anchor == "end" and math.max(0, duration - ctx.d) or 0
 
                 ctx.st  = offset + rel
-                ctx.dir = atom.anchor == "end" and "out" or "in"
                 vars.st = string.format("%.3f", ctx.st)
 
                 local args = {}
@@ -287,8 +353,28 @@ function M.build_filters(instances, duration, offset, media)
     return ctx.vf, ctx.af
 end
 
-local function add_atom(current, atom_type, args)
-    current.atoms[#current.atoms + 1] = { type = atom_type, args = args, anchor = current.anchor }
+local function add_atom(current, atom_type, args, timed)
+    current.atoms[#current.atoms + 1] = { type = atom_type, args = args, anchor = current.anchor, timed = timed }
+end
+
+local function old_keys(current, from, to, curve)
+    local first = from .. "@start"
+    local last  = to .. "@{d}"
+    if current.anchor == "end" then
+        first = from .. "@-{d}"
+        last  = to .. "@end"
+    end
+    if curve and curve ~= "" then return first .. " " .. curve .. " " .. last end
+    return first .. " " .. last
+end
+
+local function add_old_fade(current, atom_type, curve)
+    local from = current.anchor == "end" and "1" or "0"
+    local to   = current.anchor == "end" and "0" or "1"
+    if atom_type == "afade" and not curve then
+        curve = current.anchor == "end" and "ease_in_sine" or "ease_out_sine"
+    end
+    add_atom(current, atom_type, { old_keys(current, from, to, curve) }, true)
 end
 
 local function finish_effect(current, upsert)
@@ -309,7 +395,7 @@ local function finish_effect(current, upsert)
         end
     end
     for _, atom in ipairs(current.atoms) do
-        if timed_atoms[atom.type] then current.d = current.d or 1 end
+        if atom.timed then current.d = current.d or 1 end
     end
     upsert(current)
 end
@@ -354,20 +440,32 @@ local function parse_effects_file(path, file, states, upsert)
                 elseif head == "param" and words[2] and words[3] then
                     local val = content:match("^%s*param%s+%S+%s+(.-)%s*$")
                     current.params[#current.params + 1] = { key = words[2], default = tonumber(val) or val }
+                elseif effect_lines.keyed(content) then
+                    local kind, args = effect_lines.split(content)
+                    if not keyframes.parse(args[kind.keyframes]) then
+                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                    elseif head == "fade" then
+                        add_atom(current, "vfade", args)
+                        add_atom(current, "afade", args)
+                    else
+                        add_atom(current, head, args)
+                    end
                 elseif head == "fade" then
                     local curve = content:match("^%s*fade%s+(.-)%s*$")
-                    add_atom(current, "vfade", { curve })
-                    add_atom(current, "afade", { curve })
+                    add_old_fade(current, "vfade", curve)
+                    add_old_fade(current, "afade", curve)
                 elseif (head == "vfade" or head == "afade") then
-                    add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.-)%s*$") })
+                    add_old_fade(current, head, content:match("^%s*" .. head .. "%s+(.-)%s*$"))
                 elseif head == "ramp" and #words >= 3 then
-                    add_atom(current, "ramp", effect_lines.arg_list(words, 2, 4))
+                    local args = effect_lines.arg_list(words, 2, 4)
+                    add_atom(current, "ramp", { old_keys(current, args[1], args[2], args[4]), args[3] }, true)
                 elseif head == "blur" and #words >= 2 then
                     add_atom(current, "blur", effect_lines.arg_list(words, 2, 2))
                 elseif head == "tmix" and #words >= 2 then
                     add_atom(current, "tmix", effect_lines.arg_list(words, 2, 1))
                 elseif (head == "vanimate" or head == "aanimate") and #words >= 5 then
-                    add_atom(current, head, effect_lines.arg_list(words, 2, 5))
+                    local args = effect_lines.arg_list(words, 2, 5)
+                    add_atom(current, head, { args[1], args[2], old_keys(current, args[3], args[4], args[5]) }, true)
                 elseif (head == "video" or head == "audio") and #words > 1 then
                     add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.+)$") })
                 else
