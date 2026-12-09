@@ -545,6 +545,7 @@ For effects `e` and `n` open the Effect Editor, a row per line of the [block](#e
 | n            | Save      | Save it like the other presets, it needs at least one atom.     |
 | Esc          | Close     | Close, asking to save, discard or keep editing when it changed. |
 
+The duration is shown first, the default the Effects List starts with, adding a fade, ramp or animation asks for it right after its own values.<br>
 Values can use `{param}` and the `{d}`, `{st}` and `{duration}` vars, comments and blank lines in the block are kept.
 
 #### Preset Descriptions

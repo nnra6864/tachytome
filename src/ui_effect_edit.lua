@@ -14,7 +14,8 @@ local view           = require 'src.view'
 
 local M = {}
 
-local INDENT = "    "
+local INDENT  = "    "
+local DEFAULT = "1"
 
 local function trim(text)
     return text:match("^%s*(.-)%s*$")
@@ -56,8 +57,25 @@ function M.show(opts)
 
     local function texts()
         local out = {}
-        for i, e in ipairs(entries) do out[i] = e.text end
+        for _, e in ipairs(entries) do
+            if not e.unset then out[#out + 1] = e.text end
+        end
         return out
+    end
+
+    local function sync()
+        local real = effect_lines.duration(texts())
+        for i, e in ipairs(entries) do
+            if e.unset then
+                if not real then return end
+                table.remove(entries, i)
+                if cursor > i then cursor = cursor - 1 end
+                return
+            end
+        end
+        if real then return end
+        table.insert(entries, 1, { text = "duration " .. DEFAULT, unset = true })
+        if #entries > 1 then cursor = cursor + 1 end
     end
 
     local was = table.concat(texts(), "\n")
@@ -83,16 +101,20 @@ function M.show(opts)
     local function invalid()
         local known = params()
         for i, e in ipairs(entries) do
-            if not effect_lines.check(e.text, known) then return i end
+            if not e.unset and not effect_lines.check(e.text, known) then return i end
         end
         return nil
     end
 
     local function draw()
+        sync()
         fix_cursor()
         local known = params()
         local body  = ui.list(#entries, cursor, function(i)
             local text = entries[i].text
+            if entries[i].unset then
+                return string.format("\\hduration%s %s", theme.c("dim_text_color"), theme.escape(lang.t("effects_edit_duration_unset", { value = DEFAULT })))
+            end
             if text == "" then return "" end
             if text:match("^#") then return string.format("\\h%s%s", theme.c("dim_text_color"), theme.escape(text)) end
             local kind = effect_lines.split(text)
@@ -101,7 +123,6 @@ function M.show(opts)
             if not ok then line = string.format("%s\\h\\h%s!", line, theme.c("error_color")) end
             return line
         end, 2)
-        if #entries == 0 then body = ui.dim(lang.t("effects_edit_empty")) end
         local head = ui.title(opts.title)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local row   = entries[cursor]
@@ -161,12 +182,39 @@ function M.show(opts)
 
     local function put(at, text, replace)
         if replace then
-            if entries[at].text == text then return end
+            if entries[at].text == text and not entries[at].unset then return end
             entries[at] = { text = text }
         else
             table.insert(entries, at, { text = text })
         end
         cursor = at
+    end
+
+    local function ask_duration()
+        local current = effect_lines.duration(texts())
+        local arg     = { type = "duration" }
+        ui_input.show({
+            title     = string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_duration")),
+            text      = current or DEFAULT,
+            hint      = lang.t("effects_hint_effect_duration"),
+            preview   = function(input)
+                local val = trim(input)
+                if effect_lines.check_value(arg, val, {}) then return "" end
+                return lang.t("value_invalid", { label = arg_label(arg), value = val })
+            end,
+            on_submit = function(input)
+                local val = trim(input)
+                if not effect_lines.check_value(arg, val, {}) then
+                    notify.show(lang.t("value_invalid", { label = arg_label(arg), value = val }), true, "warn")
+                    return ask_duration()
+                end
+                local target = nil
+                for i, e in ipairs(entries) do
+                    if e.unset or e.text:match("^duration%s") then target = i end
+                end
+                put(target, "duration " .. val, true)
+            end
+        })
     end
 
     local function add()
@@ -175,7 +223,10 @@ function M.show(opts)
         for i, kind in ipairs(effect_lines.kinds) do items[i] = kind.key end
         ui_list.show(string.format("%s %s %s", opts.title, sep, lang.t("effects_edit_add")), items, nil, function(key)
             local kind = effect_lines.kind(key)
-            ask(kind, {}, 1, function(text) put(at, text) end)
+            ask(kind, {}, 1, function(text)
+                put(at, text)
+                if kind.timed then ask_duration() end
+            end)
         end, nil, { describe = function(i) return { lang.t("effects_line_" .. items[i]) } end, action = "add" })
     end
 
@@ -220,6 +271,7 @@ function M.show(opts)
 
     local function delete_line()
         if not entries[cursor] then return notify.show(lang.t("effects_edit_empty"), true) end
+        if entries[cursor].unset then return notify.show(lang.t("effects_edit_duration_none"), true) end
         table.remove(entries, cursor)
         if cursor > #entries then cursor = #entries end
         if cursor < 1 then cursor = 1 end
@@ -236,7 +288,9 @@ function M.show(opts)
 
     local function body_lines()
         local out = {}
-        for i, e in ipairs(entries) do out[i] = e.raw or (e.text == "" and "" or indent .. e.text) end
+        for _, e in ipairs(entries) do
+            if not e.unset then out[#out + 1] = e.raw or (e.text == "" and "" or indent .. e.text) end
+        end
         return out
     end
 

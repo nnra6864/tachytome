@@ -5,14 +5,14 @@ local M = {}
 M.kinds = {
     { key = "video",       atom = true, args = { { type = "text", name = "raw" } } },
     { key = "audio",       atom = true, args = { { type = "text", name = "raw" } } },
-    { key = "fade",        atom = true, args = { { type = "easing", optional = true } } },
-    { key = "vfade",       atom = true, args = { { type = "easing", optional = true } } },
-    { key = "afade",       atom = true, args = { { type = "easing", optional = true } } },
-    { key = "ramp",        atom = true, args = { { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "number", name = "angle", optional = true, default = "0" }, { type = "easing", optional = true } } },
+    { key = "fade",        atom = true, timed = true, args = { { type = "easing", optional = true } } },
+    { key = "vfade",       atom = true, timed = true, args = { { type = "easing", optional = true } } },
+    { key = "afade",       atom = true, timed = true, args = { { type = "easing", optional = true } } },
+    { key = "ramp",        atom = true, timed = true, args = { { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "number", name = "angle", optional = true, default = "0" }, { type = "easing", optional = true } } },
     { key = "blur",        atom = true, args = { { type = "number", name = "amount" }, { type = "number", name = "angle", optional = true, default = "0" } } },
     { key = "tmix",        atom = true, args = { { type = "frames" } } },
-    { key = "vanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
-    { key = "aanimate",    atom = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
+    { key = "vanimate",    atom = true, timed = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
+    { key = "aanimate",    atom = true, timed = true, args = { { type = "word", name = "filter" }, { type = "word", name = "option" }, { type = "number", name = "from" }, { type = "number", name = "to" }, { type = "easing", optional = true } } },
     { key = "anchor",      args = { { type = "anchor" } } },
     { key = "duration",    args = { { type = "duration" } } },
     { key = "param",       args = { { type = "word", name = "key" }, { type = "text", name = "default" } } },
@@ -152,6 +152,14 @@ function M.check(text, params)
         if not M.check_value(arg, args[i], params) then return false, i end
     end
     return true
+end
+
+function M.duration(texts)
+    for i = #texts, 1, -1 do
+        local d = texts[i]:match("^duration%s+(%S+)$")
+        if d then return d, i end
+    end
+    return nil
 end
 
 function M.has_atom(texts)
