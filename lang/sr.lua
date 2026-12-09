@@ -200,7 +200,7 @@ return {
     effects_hint_amount         = "Broj ili {param}",
     effects_hint_filter         = "Filter koji prima komande, imenujte ga da biste ga gađali, npr. gblur@soft",
     effects_hint_option         = "Opcija filtera koja se animira, npr. sigma",
-    effects_hint_raw            = "ffmpeg filter, npr. negate, {param}, {d}, {st} i {duration} se popunjavaju",
+    effects_hint_raw            = "ffmpeg filter, npr. negate, {param}, {d}, {st} i {duration} se popunjavaju, hue=s=[0@start 1@2] animira opciju koja može da se menja dok se pušta",
     effects_hint_key            = "Jedna reč, koristi se kao {key} u redovima",
     effects_hint_default        = "Broj, kriva ili tekst, traži se kad se efekat menja u listi efekata",
     effects_hint_label          = "Ime pod kojim se traži parametar, [sr] ispred za jedan jezik",

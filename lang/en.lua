@@ -200,7 +200,7 @@ return {
     effects_hint_amount         = "A number or a {param}",
     effects_hint_filter         = "A filter that accepts commands, name it to target it, e.g. gblur@soft",
     effects_hint_option         = "The filter's option to animate, e.g. sigma",
-    effects_hint_raw            = "An ffmpeg filter, e.g. negate, {param}, {d}, {st} and {duration} are filled in",
+    effects_hint_raw            = "An ffmpeg filter, e.g. negate, {param}, {d}, {st} and {duration} are filled in, hue=s=[0@start 1@2] animates an option that can change while playing",
     effects_hint_key            = "One word, used as {key} in the lines",
     effects_hint_default        = "Number, easing or text, prompted when the effect is edited in the Effects List",
     effects_hint_label          = "Name the param is prompted with, [sr] in front for one language",

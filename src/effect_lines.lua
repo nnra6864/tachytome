@@ -1,5 +1,6 @@
-local easing    = require 'src.easing'
-local keyframes = require 'src.keyframes'
+local easing      = require 'src.easing'
+local keyframes   = require 'src.keyframes'
+local filter_opts = require 'src.filter_opts'
 
 local M = {}
 
@@ -147,6 +148,65 @@ function M.format(kind, args)
     return table.concat(parts, " ")
 end
 
+local function segments(text)
+    local out   = {}
+    local depth = 0
+    local quote = false
+    local first = 1
+    for i = 1, #text do
+        local c = text:sub(i, i)
+        if c == "'" then
+            quote = not quote
+        elseif not quote and c == "[" then
+            depth = depth + 1
+        elseif not quote and c == "]" then
+            depth = math.max(0, depth - 1)
+        elseif not quote and depth == 0 and (c == "," or c == ";") then
+            out[#out + 1] = { first = first, last = i - 1 }
+            first = i + 1
+        end
+    end
+    out[#out + 1] = { first = first, last = #text }
+    return out
+end
+
+function M.raw_keys(text)
+    local found = {}
+    for n, seg in ipairs(segments(text)) do
+        local part = text:sub(seg.first, seg.last)
+        local base = seg.first - 1
+        local lead, filter, id, args = part:match("^(%s*)([%w_]+)@?([%w_]*)=()")
+        if filter then
+            for at, option, keys, stop in part:gmatch("()([%w_]+)=%[([^%]]*@[^%]]*)%]()") do
+                if at == args or part:sub(at - 1, at - 1) == ":" then
+                    found[#found + 1] = {
+                        segment  = n,
+                        filter   = filter,
+                        id       = id ~= "" and id or nil,
+                        option   = option,
+                        keys     = keys,
+                        name_end = base + #lead + #filter,
+                        first    = base + at + #option + 1,
+                        last     = base + stop - 1
+                    }
+                end
+            end
+        end
+    end
+    local total = 0
+    for _ in text:gmatch("%[[^%]]*@[^%]]*%]") do total = total + 1 end
+    return found, total == #found
+end
+
+function M.check_raw(text)
+    local found, all = M.raw_keys(text)
+    if not all then return false end
+    for _, f in ipairs(found) do
+        if not keyframes.parse(f.keys) or not filter_opts.runtime(f.filter, f.option) then return false end
+    end
+    return true
+end
+
 local function has_var(value)
     return value:find("{[%w_]+}") ~= nil
 end
@@ -176,6 +236,7 @@ function M.check_value(arg, value, params)
     end
     if arg.type == "anchor" then return value == "start" or value == "end" end
     if arg.type == "word" then return value:match("^%S+$") ~= nil end
+    if arg.name == "raw" then return M.check_raw(value) end
     if arg.type == "param" then return params[value] ~= nil end
     return true
 end

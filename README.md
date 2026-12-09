@@ -1057,7 +1057,7 @@ end
 - Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>
   An easing between two keyframes shapes the change, linear without one, the value holds before the first and after the last, two at the same time jump.
 - Effects written with `anchor` and `duration` keep working.
-- `video` and `audio` accept raw ffmpeg filters for everything else.
+- `video` and `audio` accept raw ffmpeg filters for everything else, `[keyframes]` animates a `name=` option ffmpeg can change while playing, e.g. `hue=s=[0@start 1@2]`.
 - Easings follow [easings.net](https://easings.net) in snake_case, custom curves can be made with `bezier(x1, y1, x2, y2)`.
 
 ### Path

@@ -244,14 +244,45 @@ function atom_builders.tmix(ctx, args)
     end
 end
 
+local function keyed_cmds(tr, target, option)
+    local cmds = track_cmds(tr, target, option)
+    if tr.first <= tr.start then return cmds end
+    local hold = string.format("%.4f [enter] %s %s %.6g", tr.start, target, option, tr.init)
+    if cmds == "" then return hold end
+    return hold .. ";" .. cmds
+end
+
 local function animate_cmds(ctx, args)
     local tr = track(ctx, args[3])
     if not tr then return nil end
-    local cmds = track_cmds(tr, args[1], args[2])
-    if tr.first <= tr.start then return cmds end
-    local hold = string.format("%.4f [enter] %s %s %.6g", tr.start, args[1], args[2], tr.init)
-    if cmds == "" then return hold end
-    return hold .. ";" .. cmds
+    return keyed_cmds(tr, args[1], args[2])
+end
+
+local function raw_filter(ctx, text, sender)
+    local found = effect_lines.raw_keys(text)
+    if #found == 0 then return text end
+    local pieces = {}
+    local cmds   = {}
+    local ids    = {}
+    local pos    = 1
+    for _, f in ipairs(found) do
+        local tr = track(ctx, f.keys)
+        if not tr then return nil end
+        local id = f.id or ids[f.segment]
+        if not id then
+            id                  = next_name(ctx)
+            ids[f.segment]      = id
+            pieces[#pieces + 1] = text:sub(pos, f.name_end) .. "@" .. id
+            pos                 = f.name_end + 1
+        end
+        pieces[#pieces + 1] = text:sub(pos, f.first - 1) .. string.format("%.6g", tr.init)
+        pos                 = f.last + 1
+
+        local c = keyed_cmds(tr, f.filter .. "@" .. id, f.option)
+        if c ~= "" then cmds[#cmds + 1] = c end
+    end
+    pieces[#pieces + 1] = text:sub(pos)
+    return with_cmds(table.concat(pieces), table.concat(cmds, ";"), sender)
 end
 
 function atom_builders.vanimate(ctx, args)
@@ -265,11 +296,13 @@ function atom_builders.aanimate(ctx, args)
 end
 
 function atom_builders.video(ctx, args)
-    ctx.vf[#ctx.vf + 1] = args[1]
+    local filter = raw_filter(ctx, args[1], "sendcmd")
+    if filter then ctx.vf[#ctx.vf + 1] = filter end
 end
 
 function atom_builders.audio(ctx, args)
-    ctx.af[#ctx.af + 1] = args[1]
+    local filter = raw_filter(ctx, args[1], "asendcmd")
+    if filter then ctx.af[#ctx.af + 1] = filter end
 end
 
 local function fill(template, vars)
@@ -467,7 +500,12 @@ local function parse_effects_file(path, file, states, upsert)
                     local args = effect_lines.arg_list(words, 2, 5)
                     add_atom(current, head, { args[1], args[2], old_keys(current, args[3], args[4], args[5]) }, true)
                 elseif (head == "video" or head == "audio") and #words > 1 then
-                    add_atom(current, head, { content:match("^%s*" .. head .. "%s+(.+)$") })
+                    local raw = content:match("^%s*" .. head .. "%s+(.+)$")
+                    if effect_lines.check_raw(raw) then
+                        add_atom(current, head, { raw })
+                    else
+                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                    end
                 else
                     notify.config("eff", "warn_invalid_line", { where = where, line = content })
                 end
