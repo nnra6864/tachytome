@@ -211,7 +211,7 @@ function M.show(on_close, tips, edit)
     local function prompt(title, current, allow_empty, compose)
         child = ui_input.refresh
         ui_input.show({
-            title       = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, title),
+            title       = ui.sub(lang.t("menu_resolution"), title),
             current     = current,
             hint        = lang.t("hint_resolution"),
             tips        = tips,
@@ -290,7 +290,7 @@ function M.show(on_close, tips, edit)
     pick_preset = function()
         local row   = rows[cursor]
         local at    = (row and row.kind == "layer") and row.index + 1 or #layers + 1
-        local title = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_presets"))
+        local title = ui.sub(lang.t("menu_resolution"), lang.t("resolution_presets"))
         local list, descs, source, items, width
 
         local function load()
@@ -309,7 +309,7 @@ function M.show(on_close, tips, edit)
         end
 
         local function manage()
-            local heading = string.format("%s %s %s", title, state.opts.menu_path_separator, lang.t("presets_manage"))
+            local heading = ui.sub(title, lang.t("presets_manage"))
             child = nil
             ui_presets.show({
                 title = heading,
@@ -320,7 +320,7 @@ function M.show(on_close, tips, edit)
                     detail = function(p) return p.chain end,
                     edit   = function(p)
                         local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
-                        M.show(nil, tips, { preset = p, title = string.format("%s %s %s", heading, state.opts.menu_path_separator, name) })
+                        M.show(nil, tips, { preset = p, title = ui.sub(heading, name) })
                     end
                 }
             })
@@ -355,7 +355,7 @@ function M.show(on_close, tips, edit)
         local fallback = lang.t("resolution_default", { value = default })
         local items    = { fallback }
         for _, opt in ipairs(options) do items[#items + 1] = opt end
-        local title    = string.format("%s %s %s", lang.t("menu_resolution"), state.opts.menu_path_separator, lang.t("resolution_" .. key))
+        local title    = ui.sub(lang.t("menu_resolution"), lang.t("resolution_" .. key))
 
         child = back
         ui_list.show(title, items, layer[key] or fallback, function(val)

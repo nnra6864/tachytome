@@ -123,7 +123,7 @@ function M.new(opts)
         local head = ui.title(text)
         if not typing and query == "" then return head end
         if typing then
-            local hidden = theme.b(true) .. theme.escape(text) .. theme.b(false) .. "\\N" .. prompt
+            local hidden = theme.b(true) .. theme.escape(ui.header(text)) .. theme.b(false) .. "\\N" .. prompt
             edit.render(layers, theme.align(7) .. theme.f(), hidden, query, pos)
         end
         return string.format("%s\\N%s%s%s%s%s%s", head, theme.f(), theme.c("text_color"), prompt, theme.c("value_color"), theme.escape(query), theme.reset())

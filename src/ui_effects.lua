@@ -151,7 +151,7 @@ function M.show(on_close, tips)
         ui_effect_edit.show({
             preset   = p,
             lines    = lines,
-            title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, effects.title(p)),
+            title    = ui.sub(lang.t("menu_effects"), effects.title(p)),
             on_apply = function(texts)
                 if not effects.instance(p.id) then
                     state.effects[#state.effects + 1] = { name = p.id, params = {} }
@@ -206,7 +206,7 @@ function M.show(on_close, tips)
         end)
 
         v:bind("m", "fx-m", function()
-            local heading = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, lang.t("presets_manage"))
+            local heading = ui.sub(lang.t("menu_effects"), lang.t("presets_manage"))
             ui_presets.show({
                 title = heading,
                 kind  = {
@@ -217,7 +217,7 @@ function M.show(on_close, tips)
                     label  = effects.title,
                     edit   = function(p)
                         local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
-                        ui_effect_edit.show({ preset = p, title = string.format("%s %s %s", heading, state.opts.menu_path_separator, name) })
+                        ui_effect_edit.show({ preset = p, title = ui.sub(heading, name) })
                     end
                 }
             })

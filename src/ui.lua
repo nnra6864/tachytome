@@ -20,8 +20,20 @@ function M.clear_osd()
     mp.osd_message("", 0)
 end
 
-function M.title(text)
-    return string.format("%s%s%s%s%s%s", theme.align(7), theme.f(), theme.b(true), theme.c("text_color"), theme.escape(text), theme.b(false))
+function M.header(title)
+    if type(title) ~= "table" then return title end
+    return table.concat(title, " " .. state.opts.menu_path_separator .. " ")
+end
+
+function M.sub(title, ...)
+    local out = {}
+    for _, part in ipairs(type(title) == "table" and title or { title }) do out[#out + 1] = part end
+    for _, part in ipairs({ ... }) do out[#out + 1] = part end
+    return out
+end
+
+function M.title(title)
+    return string.format("%s%s%s%s%s%s", theme.align(7), theme.f(), theme.b(true), theme.c("text_color"), theme.escape(M.header(title)), theme.b(false))
 end
 
 function M.dim(text)

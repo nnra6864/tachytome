@@ -2,7 +2,6 @@ local keyframes = require 'src.keyframes'
 local easing    = require 'src.easing'
 local ui_input  = require 'src.ui_input'
 local ui_list   = require 'src.ui_list'
-local state     = require 'src.state'
 local notify    = require 'src.notify'
 local theme     = require 'src.theme'
 local lang      = require 'src.lang'
@@ -26,7 +25,6 @@ function M.show(opts)
     local keys   = keyframes.split(opts.text) or { { value = "0", time = "start" } }
     local was    = keyframes.join(keys)
     local params = opts.params or {}
-    local sep    = state.opts.menu_path_separator
     local cursor = 1
     local v      = view.new("keyframes")
 
@@ -68,7 +66,7 @@ function M.show(opts)
             return check(val) and not unknown_var(val, params)
         end
         ui_input.show({
-            title       = string.format("%s %s %s", opts.title, sep, label),
+            title       = ui.sub(opts.title, label),
             text        = current,
             hint        = hint,
             allow_space = true,
@@ -114,7 +112,7 @@ function M.show(opts)
         local items = {}
         for _, key in ipairs(opts.curve_params or {}) do items[#items + 1] = "{" .. key .. "}" end
         for _, name in ipairs(easing.names) do items[#items + 1] = name end
-        ui_list.show(string.format("%s %s %s", opts.title, sep, lang.t("effects_kf_curve")), items, keys[i].curve or "linear", function(val)
+        ui_list.show(ui.sub(opts.title, lang.t("effects_kf_curve")), items, keys[i].curve or "linear", function(val)
             set_curve(i, val)
         end, nil, { keys = { { "e", "type", function() type_curve(i) end, any = true } } })
     end
@@ -124,7 +122,7 @@ function M.show(opts)
         if not i then return end
         if on_curve then return pick_curve(i) end
         local items = { lang.t("effects_kf_value"), lang.t("effects_kf_time") }
-        ui_list.show(string.format("%s %s %s@%s", opts.title, sep, keys[i].value, keys[i].time), items, nil, function(_, k)
+        ui_list.show(ui.sub(opts.title, keys[i].value .. "@" .. keys[i].time), items, nil, function(_, k)
             if k == 1 then return ask_value(i) end
             ask_time(i, function(val) keys[i].time = val end)
         end, nil, { detail = function(k) return theme.escape(k == 1 and keys[i].value or keys[i].time) end, action = "edit" })

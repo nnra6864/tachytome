@@ -524,10 +524,9 @@ end
 
 local function draw(cached)
     if not cached then values = {} end
-    local title = " < " .. theme.escape(lang.t("menu_title"))
-    for _, row in ipairs(path) do
-        title = title .. " " .. theme.escape(state.opts.menu_path_separator) .. " " .. theme.escape(row_label(row))
-    end
+    local parts = { lang.t("menu_title") }
+    for _, row in ipairs(path) do parts[#parts + 1] = row_label(row) end
+    local title = " < " .. theme.escape(ui.header(parts))
     local text = string.format("%s%s%s%s%s > %s\\N\\N", theme.align(7), theme.f(), theme.b(true), theme.c("text_color"), title, theme.b(false))
     local max_key_len   = 0
     local max_label_len = 0
