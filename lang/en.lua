@@ -72,6 +72,7 @@ return {
     key_select       = "select",
     key_toggle       = "toggle",
     key_edit         = "edit",
+    key_expand       = "expand",
     key_move         = "move",
     key_delete       = "delete",
     key_pause        = "pause",

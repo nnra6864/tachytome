@@ -304,6 +304,7 @@ function M.show(on_close, tips, edit)
                 end
                 hints[#hints + 1] = { "v", "video" }
                 hints[#hints + 1] = { "d", "delete" }
+                if layer.op == "preset" then hints[#hints + 1] = { "x", "expand" } end
                 hints[#hints + 1] = { "Enter", "edit" }
                 hints[#hints + 1] = { "Esc", "close" }
             end
@@ -504,6 +505,13 @@ function M.show(on_close, tips, edit)
         table.remove(chain.layers, i)
         save()
         refresh()
+    end
+
+    local function expand_layer()
+        local i = layer_row()
+        if not i or not tracks.expand(chain, i) then return end
+        save()
+        refresh({ kind = "layer", index = i })
     end
 
     local function move_layer(delta)
@@ -951,6 +959,7 @@ function M.show(on_close, tips, edit)
         v:bind("p", "tr-p", pick_preset)
         v:bind("n", "tr-n", function() save_preset(lang.t("menu_tracks")) end)
         v:bind("d", "tr-d", delete_layer)
+        v:bind("x", "tr-x", expand_layer)
         for n = 1, 10 do
             v:bind(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
         end

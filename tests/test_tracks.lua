@@ -67,3 +67,30 @@ t.test("rename_text and move_text", function()
     t.eq(tracks.move_text(tracks.rows("audio")[3].entry, "1"), "move 3 at 1 drop 3")
     state.set("tracks", "")
 end)
+
+local function presets(ext, text)
+    local dir  = t.stub.config_home .. "/script-opts/tachytome"
+    local path = dir .. "/expand." .. ext
+    os.execute("mkdir -p '" .. dir .. "'")
+    local f = assert(io.open(path, "w"))
+    f:write(text)
+    f:close()
+    return path
+end
+
+t.test("expand keeps the preset's video, one level", function()
+    local path = presets("trk", "nest = keep 1\nquiet = drop 2 nest video none\nother = video 1\n")
+    tracks.reload()
+    local function expand(text, i)
+        local chain = tracks.parse(text)
+        t.ok(tracks.expand(chain, i), text)
+        return tracks.format(chain)
+    end
+    t.eq(expand("quiet", 1), "drop 2 nest video none")
+    t.eq(expand("keep 1 quiet video 1", 2), "keep 1 drop 2 nest video 1")
+    t.eq(expand("quiet other", 1), "drop 2 nest other")
+    t.eq(expand("other quiet", 2), "other drop 2 nest video none")
+    t.eq(tracks.expand(tracks.parse("keep 1"), 1), false)
+    os.remove(path)
+    tracks.reload()
+end)

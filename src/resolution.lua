@@ -143,6 +143,22 @@ function M.keeps_aspect(layer)
     return layer.kind == "scale" or layer.kind == "width" or layer.kind == "height" or layer.kind == "short"
 end
 
+function M.expand(layers, i)
+    local layer = layers[i]
+    if not layer or layer.kind ~= "preset" then return nil end
+    local out = {}
+    for k = 1, i - 1 do out[#out + 1] = layers[k] end
+    for _, inner in ipairs(layer.layers) do
+        if inner.kind ~= "auto" then
+            if layer.mode and not M.keeps_aspect(inner) then inner.mode = layer.mode end
+            if layer.scaler then inner.scaler = layer.scaler end
+        end
+        out[#out + 1] = inner
+    end
+    for k = i + 1, #layers do out[#out + 1] = layers[k] end
+    return out
+end
+
 function M.step(encoder)
     local e = encoders.find(encoder)
     return e and e.odd_sizes and 1 or 2

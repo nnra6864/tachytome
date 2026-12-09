@@ -284,6 +284,25 @@ function M.format(chain)
     return table.concat(parts, " ")
 end
 
+local function preset_video(layer)
+    if layer.op ~= "preset" then return nil end
+    local inner = M.parse(layer.chain)
+    return inner and (inner.video or inner.preset_video)
+end
+
+function M.expand(chain, i)
+    local layer = chain.layers[i]
+    if not layer or layer.op ~= "preset" then return false end
+    local video = not chain.video and preset_video(layer)
+    for k = i + 1, #chain.layers do
+        if preset_video(chain.layers[k]) then video = nil end
+    end
+    table.remove(chain.layers, i)
+    for k, inner in ipairs(layer.layers) do table.insert(chain.layers, i + k - 1, inner) end
+    if video then chain.video = video end
+    return true
+end
+
 local function filter(list, keep)
     local out = {}
     for _, e in ipairs(list) do

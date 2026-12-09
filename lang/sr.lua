@@ -72,6 +72,7 @@ return {
     key_select       = "izaberi",
     key_toggle       = "uključi",
     key_edit         = "izmeni",
+    key_expand       = "raspakuj",
     key_move         = "pomeri",
     key_delete       = "obriši",
     key_pause        = "pauza",

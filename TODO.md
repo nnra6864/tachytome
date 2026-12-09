@@ -38,9 +38,7 @@ probe split, all from the restructure.
 - Installing effects and presets others share, like sharing settings as
   a code.
 
-## 1. Expand nested presets, rename keeps references
-- A key on a preset layer in the Resolution and Tracks Lists replaces it
-  with the preset's own layers, one level, in your copy of the chain.
+## 1. Rename keeps references
 - Renaming a preset lists what uses it by name, other presets,
   `resolution=`/`tracks=` in configs, `effects_presets`, and asks to
   update them in one dialog.

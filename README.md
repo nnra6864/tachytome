@@ -414,6 +414,7 @@ An effect with audio shows a `tracks` row in the copy, all tracks until set.
 | m            | Mode      | Pick the layer's mode from a list, Default follows `resolution_mode`.    |
 | s            | Scaler    | Pick the layer's scaler from a list, Default follows the scaler options. |
 | d            | Delete    | Delete the layer.                                                        |
+| x            | Expand    | Replaces the preset with its own layers.                                 |
 | Shift+Up/K   | Move Up   | Move the layer up, before the one above.                                 |
 | Shift+Down/J | Move Down | Move the layer down, after the one below.                                |
 | Esc          | Close     | Close the list.                                                          |
@@ -443,6 +444,7 @@ Layers added with `a`, or with `a` in the Presets list, get the cursor.
 | r            | Rename    | Rename the track or mix, empty restores its own name.                    |
 | o            | Position  | Move the track to a position, or set the mix's output position.          |
 | d            | Delete    | Delete the layer.                                                        |
+| x            | Expand    | Replaces the preset with its own layers.                                 |
 | Shift+Up/K   | Move Up   | Move the layer or track up, before the one above.                        |
 | Shift+Down/J | Move Down | Move the layer or track down, after the one below.                       |
 | v            | Video     | Show the video tracks.                                                   |

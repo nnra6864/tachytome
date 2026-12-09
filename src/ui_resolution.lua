@@ -196,6 +196,7 @@ function M.show(on_close, tips, edit)
         local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Enter", "edit" }, { "Esc", "close" } }
         if row and row.kind == "layer" then
             hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "m", "mode" }, { "s", "scaler" }, { "d", "delete" }, { "Enter", "edit" }, { "Esc", "close" } }
+            if layers[row.index].kind == "preset" then table.insert(hints, #hints - 1, { "x", "expand" }) end
         elseif row and row.kind == "toggle" then
             hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Tab", "toggle" }, { "Enter/Esc", "close" } }
         end
@@ -380,6 +381,15 @@ function M.show(on_close, tips, edit)
         draw()
     end
 
+    local function expand_layer()
+        local row = rows[cursor]
+        if not row or row.kind ~= "layer" then return end
+        local out = resolution.expand(layers, row.index)
+        if not out then return end
+        commit(out)
+        draw()
+    end
+
     local function move_layer(delta)
         local row = rows[cursor]
         if not row or row.kind ~= "layer" then return end
@@ -413,6 +423,7 @@ function M.show(on_close, tips, edit)
         v:bind("p", "res-p", pick_preset)
         v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution")) end)
         v:bind("d", "res-d", delete_layer)
+        v:bind("x", "res-x", expand_layer)
         v:bind("ESC", "res-esc", edit and leave or cleanup)
     end
 

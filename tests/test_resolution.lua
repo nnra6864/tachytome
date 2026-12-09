@@ -26,3 +26,26 @@ t.test("step", function()
     t.eq(resolution.step("h265"), 2)
     t.eq(resolution.step("AV1"), 1)
 end)
+
+local function presets(ext, text)
+    local dir  = t.stub.config_home .. "/script-opts/tachytome"
+    local path = dir .. "/expand." .. ext
+    os.execute("mkdir -p '" .. dir .. "'")
+    local f = assert(io.open(path, "w"))
+    f:write(text)
+    f:close()
+    return path
+end
+
+t.test("expand carries the layer's mode and scaler, one level", function()
+    local path = presets("res", "boxed = auto 720p 1:1 crop halfres\n")
+    resolution.reload()
+    local layers = resolution.parse("boxed cover bicubic 480p")
+    t.eq(resolution.expand(layers, 2), nil)
+    local out = resolution.expand(layers, 1)
+    t.eq(resolution.format(out), "auto 720p bicubic 1:1 cover bicubic halfres cover bicubic 480p")
+    t.eq(out[4].kind, "preset")
+    t.eq(resolution.format(resolution.expand(resolution.parse("boxed"), 1)), "auto 720p 1:1 crop halfres")
+    os.remove(path)
+    resolution.reload()
+end)
