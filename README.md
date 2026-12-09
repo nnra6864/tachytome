@@ -392,15 +392,13 @@ Inputs like the Path prompt use ctrl+k/ctrl+j instead, since plain letters are t
 | Keybind | Action | Description                                         |
 |---------|--------|-----------------------------------------------------|
 | Tab     | Toggle | Select or deselect the preset, or toggle Effects.   |
-| e       | Edit   | Edit the duration and params of the preset.         |
-| t       | Tweak  | Change the effect's lines for this session.         |
+| e       | Edit   | Edit the effect for this session.                   |
 | m       | Manage | Open the [Preset Manager](#preset-manager).         |
 | Enter   | Apply  | Keep the changes and close the list.                |
 | Esc     | Cancel | Put the effects back as they were and close.        |
 
-`t` opens the [Effect Editor](#editing-presets) on a copy of the effect, selecting it, without touching its file.<br>
-Esc there takes the copy back to the list, `n` saves it as a new effect, and renders queued with it keep the copy.<br>
-Deselecting the effect drops the copy.
+`e` opens the [Effect Editor](#editing-presets) on a copy of the effect, its file stays as it is.<br>
+Esc brings the copy back to the list, `n` saves it as a new effect, deselecting drops it.
 
 #### Resolution List
 
@@ -552,7 +550,7 @@ Enter on keyframes opens them, a row per keyframe and the curve between each two
 | Keybind | Action | Description                                                                |
 |---------|--------|----------------------------------------------------------------------------|
 | Enter   | Edit   | Change the keyframe's value or time, or pick the curve, `e` types one.     |
-| a       | Add    | Add a keyframe after the cursor at a time you type, with the same value.   |
+| a       | Add    | Add a keyframe after the cursor, typed as `value@time`.                    |
 | d       | Delete | Delete the keyframe, or reset the curve to linear.                         |
 | Esc     | Back   | Back to the Effect Editor, with the line changed.                          |
 

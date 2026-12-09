@@ -1,5 +1,4 @@
 local effects        = require 'src.effects'
-local ui_input       = require 'src.ui_input'
 local ui_presets     = require 'src.ui_presets'
 local ui_effect_edit = require 'src.ui_effect_edit'
 local preset_files   = require 'src.preset_files'
@@ -107,10 +106,7 @@ function M.show(on_close, tips)
         if #vis == 0 then body = search.empty() end
         local row   = #nav > 0 and rows[cursor]
         local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" } }
-        if row and row.kind == "preset" then
-            hints[#hints + 1] = { "e", "edit" }
-            hints[#hints + 1] = { "t", "tweak" }
-        end
+        if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
         hints[#hints + 1] = { "m", "manage" }
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Enter", "apply" }
@@ -131,8 +127,6 @@ function M.show(on_close, tips)
         notify.show(lang.t("value_set", { label = lang.t("menu_effects"), value = lang.t(enabled and "value_on" or "value_off") }))
     end
 
-    local prompt_params
-
     local function apply_instance(name, params)
         local inst = effects.instance(name)
         if inst then
@@ -141,56 +135,6 @@ function M.show(on_close, tips)
             state.effects[#state.effects + 1] = { name = name, params = params }
         end
         notify.show(lang.t("effects_added", { name = effects.label(name) }))
-    end
-
-    prompt_params = function(p, params, idx)
-        local prompts = {}
-        if p.d then prompts[#prompts + 1] = { key = "d", label = lang.t("effects_duration"), default = params.d or p.d } end
-        if p.params then
-            for _, prm in ipairs(p.params) do
-                local curve = effects.is_curve(prm.default)
-                prompts[#prompts + 1] = {
-                    key     = prm.key,
-                    label   = lang.choose(prm.labels),
-                    hint    = curve and lang.t("hint_easing") or nil,
-                    curve   = curve,
-                    default = params[prm.key] or prm.default
-                }
-            end
-        end
-
-        if idx > #prompts then
-            apply_instance(p.id, params)
-            return draw()
-        end
-
-        local pr = prompts[idx]
-        ui_input.show({
-            title     = string.format("%s %s %s", effects.title(p), state.opts.menu_path_separator, pr.label),
-            current   = pr.default,
-            hint      = pr.hint,
-            on_submit = function(input)
-                if input == "" then input = tostring(pr.default) end
-                local num     = tonumber(input)
-                local numeric = type(pr.default) == "number"
-                local ok      = false
-                if pr.key == "d" then
-                    ok = num ~= nil and num > 0
-                elseif pr.curve then
-                    ok = effects.is_curve(input)
-                elseif numeric then
-                    ok = num ~= nil
-                else
-                    ok = input ~= ""
-                end
-                if ok then
-                    params[pr.key] = numeric and num or input
-                    prompt_params(p, params, idx + 1)
-                else
-                    notify.show(lang.t("value_invalid", { label = pr.label, value = input }), true, "warn")
-                end
-            end
-        })
     end
 
     local function toggle_preset(p)
@@ -207,22 +151,12 @@ function M.show(on_close, tips)
     end
 
     local function edit_preset(p)
-        local inst   = effects.instance(p.id)
-        local params = {}
-        if inst then
-            for k, val in pairs(inst.params) do params[k] = val end
-        end
-        prompt_params(inst and effects.resolve(inst) or p, params, 1)
-    end
-
-    local function tweak_preset(p)
         local inst  = effects.instance(p.id)
         local lines = inst and inst.lines or effects.body(p)
-        local name  = lang.t("effects_tweak_title", { name = effects.title(p) })
         ui_effect_edit.show({
             preset   = p,
             lines    = lines,
-            title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, name),
+            title    = string.format("%s %s %s", lang.t("menu_effects"), state.opts.menu_path_separator, effects.title(p)),
             on_apply = function(texts)
                 if not effects.instance(p.id) then
                     state.effects[#state.effects + 1] = { name = p.id, params = {} }
@@ -274,11 +208,6 @@ function M.show(on_close, tips)
         v:bind("e", "fx-e", function()
             local row = rows[cursor]
             if row and row.kind == "preset" then edit_preset(row.preset) end
-        end)
-
-        v:bind("t", "fx-t", function()
-            local row = rows[cursor]
-            if row and row.kind == "preset" then tweak_preset(row.preset) end
         end)
 
         v:bind("m", "fx-m", function()

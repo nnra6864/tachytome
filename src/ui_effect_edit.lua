@@ -5,6 +5,7 @@ local preset_files   = require 'src.preset_files'
 local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
 local ui_keyframes   = require 'src.ui_keyframes'
+local keyframes      = require 'src.keyframes'
 local ui_preset_edit = require 'src.ui_preset_edit'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
@@ -166,6 +167,27 @@ function M.show(opts)
         return nil
     end
 
+    local function keyed_value(kind, args)
+        local rows = keyframes.split(args[kind.keyframes] or "")
+        if not rows then return nil end
+        local dim   = theme.c("dim_text_color")
+        local value = theme.c("value_color")
+        local parts = {}
+        for i, row in ipairs(rows) do
+            local curve = i > 1 and rows[i - 1].curve
+            local text  = theme.escape(row.value .. "@" .. row.time)
+            if curve then text = string.format("%s(%s) %s%s", dim, theme.escape(curve), value, text) end
+            parts[#parts + 1] = text
+        end
+        local out = {}
+        for i = 1, kind.keyframes - 1 do out[#out + 1] = theme.escape(args[i] or "") end
+        out[#out + 1] = table.concat(parts, string.format(" %s|%s ", dim, value))
+        for i = kind.keyframes + 1, #kind.args do
+            if args[i] then out[#out + 1] = theme.escape(args[i]) end
+        end
+        return " " .. table.concat(out, " ")
+    end
+
     local function entry_line(e, known)
         local text = e.text
         if e.unset then
@@ -173,8 +195,9 @@ function M.show(opts)
         end
         if text == "" then return "" end
         if text:match("^#") then return string.format("\\h%s%s", theme.c("dim_text_color"), theme.escape(text)) end
-        local kind = effect_lines.split(text)
-        local line = kind and string.format("\\h%s%s%s", theme.escape(kind.key), theme.c("value_color"), theme.escape(text:sub(#kind.key + 1))) or "\\h" .. theme.escape(text)
+        local kind, args = effect_lines.split(text)
+        local rest       = kind and (kind.keyframes and keyed_value(kind, args) or theme.escape(text:sub(#kind.key + 1)))
+        local line       = kind and string.format("\\h%s%s%s", theme.escape(kind.key), theme.c("value_color"), rest) or "\\h" .. theme.escape(text)
         if not effect_lines.check(text, known) then line = string.format("%s\\h\\h%s!", line, theme.c("error_color")) end
         return line
     end

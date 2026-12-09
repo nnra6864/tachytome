@@ -341,10 +341,6 @@ function M.snapshot()
     return copy
 end
 
-function M.is_curve(value)
-    return easing.parse(value) ~= nil
-end
-
 function M.build_filters(instances, duration, offset, media)
     local ctx = {
         vf         = {},

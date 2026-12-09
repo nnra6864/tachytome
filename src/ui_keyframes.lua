@@ -96,7 +96,7 @@ function M.show(opts)
     end
 
     local function ask_time(i, done)
-        ask(lang.t("effects_kf_time"), lang.t("effects_hint_kf_time"), keys[i] and keys[i].time, keyframes.check_time, done)
+        ask(lang.t("effects_kf_time"), lang.t("effects_hint_kf_time"), keys[i].time, keyframes.check_time, done)
     end
 
     local function set_curve(i, curve)
@@ -130,10 +130,16 @@ function M.show(opts)
         end, nil, { detail = function(k) return theme.escape(k == 1 and keys[i].value or keys[i].time) end, action = "edit" })
     end
 
+    local function check_key(text)
+        local value, time = text:match("^([^@%s]+)@(%S+)$")
+        return value ~= nil and keyframes.check_value(value) and keyframes.check_time(time)
+    end
+
     local function add()
         local i = selected() or #keys
-        ask_time(nil, function(val)
-            table.insert(keys, i + 1, { value = keys[i].value, time = val })
+        ask(lang.t("effects_kf_new"), lang.t("effects_hint_kf_new"), keys[i].value .. "@", check_key, function(val)
+            local value, time = val:match("^(.-)@(.+)$")
+            table.insert(keys, i + 1, { value = value, time = time })
             cursor = 2 * (i + 1) - 1
         end)
     end
