@@ -32,6 +32,11 @@ probe split, all from the restructure.
 - Recovering unsaved edits to effects, presets and the like.
 - Investigate the video maybe jumping to the mark in when changing the
   path, unconfirmed.
+- Users' own translation files for effects, presets and the like, found
+  by a naming convention, so community effects translate without
+  `label [code]` lines.
+- Installing effects and presets others share, like sharing settings as
+  a code.
 
 ## 1. Expand nested presets, rename keeps references
 - A key on a preset layer in the Resolution and Tracks Lists replaces it
