@@ -181,7 +181,7 @@ function M.show(opts)
         end
         local out = {}
         for i = 1, kind.keyframes - 1 do out[#out + 1] = theme.escape(args[i] or "") end
-        out[#out + 1] = table.concat(parts, string.format(" %s|%s ", dim, value))
+        out[#out + 1] = table.concat(parts, string.format("%s,%s ", dim, value))
         for i = kind.keyframes + 1, #kind.args do
             if args[i] then out[#out + 1] = theme.escape(args[i]) end
         end
