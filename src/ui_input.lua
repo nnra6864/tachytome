@@ -33,9 +33,9 @@ local function render()
     local preview     = current_preview and current_preview(buffer) or ""
     local preview_str = preview ~= "" and string.format("\\N%s%s-> %s%s", theme.f(true), theme.c("value_color"), theme.escape(preview), theme.reset()) or ""
     local current_str = current_value ~= "" and ui.dim(lang.t("value_current", { value = current_value })):gsub("\n", "\\N") or ""
-    local hint_str    = ui.tip(current_hint) .. ui.tips(current_tips)
-    local rest        = current_str .. hint_str
-    if preview_str ~= "" and rest ~= "" then rest = ui.gap() .. rest end
+    local rest        = current_str .. ui.tip(current_hint)
+    if rest ~= "" then rest = ui.gap() .. rest end
+    rest = rest .. ui.tips(current_tips)
 
     local line = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), ui.header(v:path(current_title)) .. " > ", buffer, cursor)
     v:render(string.format("%s%s%s%s%s", line, theme.reset(), preview_str, rest, ui.tooltip(hints)))
