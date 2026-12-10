@@ -7,6 +7,7 @@ local ui_list        = require 'src.ui_list'
 local ui_keyframes   = require 'src.ui_keyframes'
 local keyframes      = require 'src.keyframes'
 local ui_preset_edit = require 'src.ui_preset_edit'
+local list_search    = require 'src.list_search'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
 local lang           = require 'src.lang'
@@ -72,6 +73,7 @@ function M.show(opts)
     local cursor  = 1
     local v       = view.new("effect_edit")
     local rows    = {}
+    local search
 
     local function texts()
         local out = {}
@@ -128,8 +130,24 @@ function M.show(opts)
         if cursor > #rows then cursor = #rows end
     end
 
+    local function labels()
+        local out = {}
+        for i, row in ipairs(rows) do out[i] = row.field and meta.text(row.field) or row.entry and (row.entry.unset or row.entry.text) or "" end
+        return out
+    end
+
+    local function visible()
+        if not search.filtering() then return ui.visible(#rows, function() return true end) end
+        local names = labels()
+        return ui.visible(#rows, function(i) return search.keep(names[i]) end)
+    end
+
     local function navigable()
-        return ui.visible(#rows, function(i) return not rows[i].gap and not (rows[i].entry and rows[i].entry.text == "") end)
+        local out = {}
+        for _, i in ipairs(visible()) do
+            if not rows[i].gap and not (rows[i].entry and rows[i].entry.text == "") then out[#out + 1] = i end
+        end
+        return out
     end
 
     local function fix_cursor()
@@ -217,24 +235,27 @@ function M.show(opts)
         fix_cursor()
         local known  = params()
         local labels = effect_lines.param_labels(texts())
-        local body   = ui.list(#rows, cursor, function(i)
-            local row = rows[i]
+        local vis    = visible()
+        local body   = ui.list(#vis, ui.position(vis, cursor), function(k)
+            local row = rows[vis[k]]
             if row.gap then return "" end
             if row.field then return meta.line(row.field) end
             return entry_line(row.entry, known, labels)
         end, 2)
-        local head = ui.title(v:path(opts.title))
+        if #vis == 0 then body = search.empty() end
+        local head = search.title(v:path(opts.title))
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local e     = current()
         local kind  = e and effect_lines.split(e.text)
         local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "s", session and "save_as" or "save" }, { "Enter", "edit" }, { "Esc", session and "apply" or "close" } }
         if e then
-            hints[#hints + 1] = { "Shift+Up/Down", "move" }
+            if not search.filtering() then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
             hints[#hints + 1] = { "e", "type" }
             hints[#hints + 1] = { "d", "delete" }
         end
-        if kind then body = body .. ui.tips({ lang.t("effects_line_" .. kind.key) }) end
-        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        hints[#hints + 1] = { "/", "search" }
+        if kind and #vis > 0 then body = body .. ui.tips({ lang.t("effects_line_" .. kind.key) }) end
+        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function title_for(kind, arg)
@@ -378,6 +399,7 @@ function M.show(opts)
     end
 
     local function move_line(delta)
+        if search.filtering() then return end
         local e, i = current()
         local j    = i and i + delta
         if not e or not entries[j] then return end
@@ -436,11 +458,24 @@ function M.show(opts)
         meta.leave(was, table.concat(texts(), "\n"), save, drop, cleanup)
     end
 
-    v:on_open(function()
-        local function move(delta)
-            cursor = ui.step(navigable(), cursor, delta)
+    local function move(delta)
+        cursor = ui.step(navigable(), cursor, delta)
+        draw()
+    end
+
+    search = list_search.new({
+        prefix = "fxe",
+        labels = labels,
+        redraw = draw,
+        move   = move,
+        pick   = function(i)
+            cursor = i
             draw()
         end
+    })
+    v:on_hide(search.close)
+
+    v:on_open(function()
 
         v:bind("UP", "fxe-up", function() move(-1) end, {repeatable = true})
         v:bind("DOWN", "fxe-down", function() move(1) end, {repeatable = true})
@@ -455,7 +490,11 @@ function M.show(opts)
         v:bind("e", "fxe-e", type_row)
         v:bind("d", "fxe-d", delete_line)
         v:bind("s", "fxe-s", save)
-        v:bind("ESC", "fxe-esc", leave)
+        v:bind("/", "fxe-search", search.start)
+        v:bind("ESC", "fxe-esc", function()
+            if search.filtering() then return search.clear() end
+            leave()
+        end)
         draw()
     end)
     view.push(v)

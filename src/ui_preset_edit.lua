@@ -37,17 +37,21 @@ function M.new(opts)
         return { "name", "file", "desc" }
     end
 
+    local function value(field)
+        if field == "name" then return e.name end
+        if field == "file" then return e.file .. "." .. kind.ext end
+        if e.desc ~= "" then return e.desc:match("^[^\n]*") .. (e.desc:find("\n") and " ..." or "") end
+        return nil
+    end
+
     function e.line(field)
-        local value = nil
-        if field == "name" then
-            value = e.name
-        elseif field == "file" then
-            value = e.file .. "." .. kind.ext
-        elseif e.desc ~= "" then
-            value = e.desc:match("^[^\n]*") .. (e.desc:find("\n") and " ..." or "")
-        end
-        local shown = value and theme.c("value_color") .. theme.escape(value) or theme.c("dim_text_color") .. theme.escape(lang.t("presets_not_set"))
+        local shown = value(field)
+        shown       = shown and theme.c("value_color") .. theme.escape(shown) or theme.c("dim_text_color") .. theme.escape(lang.t("presets_not_set"))
         return string.format("%s > %s", theme.escape(lang.t(labels[field])), shown)
+    end
+
+    function e.text(field)
+        return string.format("%s %s", lang.t(labels[field]), value(field) or "")
     end
 
     function e.edit(field)

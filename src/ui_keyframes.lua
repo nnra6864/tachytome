@@ -1,12 +1,13 @@
-local keyframes = require 'src.keyframes'
-local easing    = require 'src.easing'
-local ui_input  = require 'src.ui_input'
-local ui_list   = require 'src.ui_list'
-local notify    = require 'src.notify'
-local theme     = require 'src.theme'
-local lang      = require 'src.lang'
-local ui        = require 'src.ui'
-local view      = require 'src.view'
+local keyframes   = require 'src.keyframes'
+local easing      = require 'src.easing'
+local ui_input    = require 'src.ui_input'
+local ui_list     = require 'src.ui_list'
+local list_search = require 'src.list_search'
+local notify      = require 'src.notify'
+local theme       = require 'src.theme'
+local lang        = require 'src.lang'
+local ui          = require 'src.ui'
+local view        = require 'src.view'
 
 local M = {}
 
@@ -27,6 +28,7 @@ function M.show(opts)
     local params = opts.params or {}
     local cursor = 1
     local v      = view.new("keyframes")
+    local search
 
     local function rows()
         local out = {}
@@ -37,6 +39,19 @@ function M.show(opts)
         return out
     end
 
+    local function labels()
+        local out = {}
+        for i, row in ipairs(rows()) do
+            out[i] = row.curve and (keys[row.curve].curve or "linear") or keys[row.key].value .. "@" .. keys[row.key].time
+        end
+        return out
+    end
+
+    local function visible()
+        local names = labels()
+        return ui.visible(#names, function(i) return search.keep(names[i]) end)
+    end
+
     local function selected()
         local row = rows()[cursor]
         if not row then return nil end
@@ -45,9 +60,11 @@ function M.show(opts)
 
     local function draw()
         local list = rows()
+        local vis  = visible()
         if cursor > #list then cursor = #list end
-        local body = ui.list(#list, cursor, function(i)
-            local row = list[i]
+        if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
+        local body = ui.list(#vis, ui.position(vis, cursor), function(k)
+            local row = list[vis[k]]
             if row.curve then
                 local curve = keys[row.curve].curve
                 return string.format("\\h\\h\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(curve or "linear"))
@@ -55,10 +72,14 @@ function M.show(opts)
             local k = keys[row.key]
             return string.format("\\h%s%s%s@%s", theme.c("value_color"), theme.escape(k.value), theme.c("text_color"), theme.escape(k.time))
         end, 2)
-        local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" }, { "d", "delete" }, { "Esc", "back" } }
+        local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" }, { "d", "delete" }, { "/", "search" }, { "Esc", "back" } }
         local _, on_curve = selected()
-        body = body .. ui.tips({ lang.t(on_curve and "effects_kf_curve_tip" or "effects_kf_key_tip") })
-        v:render(ui.title(v:path(opts.title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        if #vis == 0 then
+            body = search.empty()
+        else
+            body = body .. ui.tips({ lang.t(on_curve and "effects_kf_curve_tip" or "effects_kf_key_tip") })
+        end
+        v:render(search.title(v:path(opts.title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function ask(label, hint, current, check, done)
@@ -163,12 +184,28 @@ function M.show(opts)
         end)
     end
 
-    v:on_open(function()
-        local function move(delta)
-            local list = rows()
-            cursor     = math.max(1, math.min(#list, cursor + delta))
+    local function move(delta)
+        if search.filtering() then
+            cursor = ui.step(visible(), cursor, delta)
+        else
+            cursor = math.max(1, math.min(#rows(), cursor + delta))
+        end
+        draw()
+    end
+
+    search = list_search.new({
+        prefix = "kf",
+        labels = labels,
+        redraw = draw,
+        move   = move,
+        pick   = function(i)
+            cursor = i
             draw()
         end
+    })
+    v:on_hide(search.close)
+
+    v:on_open(function()
 
         v:bind("UP", "kf-up", function() move(-1) end, {repeatable = true})
         v:bind("DOWN", "kf-down", function() move(1) end, {repeatable = true})
@@ -177,7 +214,11 @@ function M.show(opts)
         v:bind("ENTER", "kf-enter", edit)
         v:bind("a", "kf-a", add)
         v:bind("d", "kf-d", delete)
-        v:bind("ESC", "kf-esc", leave)
+        v:bind("/", "kf-search", search.start)
+        v:bind("ESC", "kf-esc", function()
+            if search.filtering() then return search.clear() end
+            leave()
+        end)
         draw()
     end)
     view.push(v)

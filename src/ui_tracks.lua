@@ -6,6 +6,7 @@ local ui_presets     = require 'src.ui_presets'
 local ui_preset_save = require 'src.ui_preset_save'
 local ui_preset_edit = require 'src.ui_preset_edit'
 local preset_files   = require 'src.preset_files'
+local list_search    = require 'src.list_search'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
@@ -113,6 +114,7 @@ function M.show(on_close, tips, edit)
     local open_move
     local pick_preset
     local close
+    local search
 
     local function back()
         view.back_to(v)
@@ -180,11 +182,39 @@ function M.show(on_close, tips, edit)
         if cursor < 1 then cursor = 1 end
     end
 
+    local function row_texts()
+        local out = {}
+        for i, row in ipairs(rows) do
+            local text = ""
+            if row.kind == "meta" then
+                text = meta.text(row.field)
+            elseif row.kind == "chain" then
+                text = lang.t("tracks_chain") .. " " .. (chain and tracks.format(chain) or state.opts.tracks)
+            elseif row.kind == "presets" then
+                text = lang.t("tracks_presets")
+            elseif row.kind == "track" then
+                text = track_label(row.row.entry, row.row.track) .. " " .. track_details(row.row.entry, row.row.track)
+            elseif row.kind == "layer" then
+                text = tracks.layer_text(chain.layers[row.index])
+            end
+            out[i] = text
+        end
+        return out
+    end
+
+    local function visible()
+        if not search.filtering() then return ui.visible(#rows, function() return true end) end
+        local texts = row_texts()
+        return ui.visible(#rows, function(i) return search.keep(texts[i]) end)
+    end
+
     local function navigable()
-        return ui.visible(#rows, function(i)
+        local out = {}
+        for _, i in ipairs(visible()) do
             local k = rows[i].kind
-            return k == "chain" or k == "presets" or k == "track" or k == "layer" or k == "meta"
-        end)
+            if k == "chain" or k == "presets" or k == "track" or k == "layer" or k == "meta" then out[#out + 1] = i end
+        end
+        return out
     end
 
     local function fix_cursor()
@@ -194,7 +224,7 @@ function M.show(on_close, tips, edit)
 
     local function preview()
         local row = rows[cursor]
-        return state.opts.layer_preview and row and row.kind == "layer" and row or nil
+        return state.opts.layer_preview and not search.filtering() and row and row.kind == "layer" and row or nil
     end
 
     local function preview_rows(row)
@@ -210,7 +240,12 @@ function M.show(on_close, tips, edit)
 
     local function displayed()
         local row = preview()
-        if not row then return rows, cursor end
+        if not row then
+            local vis = visible()
+            local out = {}
+            for k, i in ipairs(vis) do out[k] = rows[i] end
+            return out, ui.position(vis, cursor)
+        end
         local list = preview_rows(row)
         if rows[1].key ~= "tracks_picks" then list[#list + 1] = { kind = "gap" } end
         for _, r in ipairs(rows) do
@@ -231,6 +266,7 @@ function M.show(on_close, tips, edit)
     end
 
     local function draw()
+        fix_cursor()
         local list, at = displayed()
         local widths   = { track = 0, layer = 0, out = 0 }
         for _, row in ipairs(list) do
@@ -281,9 +317,10 @@ function M.show(on_close, tips, edit)
         end
 
         local body = ui.list(#list, at, function(i) return line(list[i]) end)
+        if #list == 0 and #rows > 0 then body = search.empty() end
 
         local title = { edit and edit.title or lang.t("menu_tracks"), lang.t("tracks_" .. kind) }
-        local head  = ui.title(v:path(title))
+        local head  = search.title(v:path(title))
         local hints
         if kind == "video" then
             if #rows == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_video")), theme.reset()) end
@@ -314,7 +351,13 @@ function M.show(on_close, tips, edit)
                 if hint[1] == "s" then hint[2] = "save" end
             end
         end
-        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        if search.filtering() then
+            for h = #hints, 1, -1 do
+                if hints[h][2] == "move" then table.remove(hints, h) end
+            end
+        end
+        table.insert(hints, #hints, { "/", "search" })
+        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function same_row(a, b)
@@ -515,6 +558,7 @@ function M.show(on_close, tips, edit)
     end
 
     local function move_layer(delta)
+        if search.filtering() then return end
         local row = rows[cursor]
         if kind == "audio" and row and row.kind == "track" then
             local n = row.k + delta
@@ -542,6 +586,7 @@ function M.show(on_close, tips, edit)
         if to == kind then return end
         kind   = to
         cursor = 1
+        search.close()
         refresh()
     end
 
@@ -961,8 +1006,27 @@ function M.show(on_close, tips, edit)
         for n = 1, 10 do
             v:bind(ui.number_key(n), "tr-" .. n, function() toggle_track(n) end)
         end
-        v:bind("ESC", "tr-esc", close)
+        v:bind("/", "tr-search", search.start)
+        v:bind("ESC", "tr-esc", function()
+            if search.filtering() then return search.clear() end
+            close()
+        end)
     end
+
+    search = list_search.new({
+        prefix = "tr",
+        labels = row_texts,
+        redraw = draw,
+        move   = function(delta)
+            cursor = ui.step(navigable(), cursor, delta)
+            draw()
+        end,
+        pick   = function(i)
+            cursor = i
+            draw()
+        end
+    })
+    v:on_hide(search.close)
 
     v:on_open(function()
         child = nil

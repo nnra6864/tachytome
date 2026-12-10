@@ -11,6 +11,7 @@ local ui             = require 'src.ui'
 local ui_input       = require 'src.ui_input'
 local ui_list        = require 'src.ui_list'
 local ui_preset_save = require 'src.ui_preset_save'
+local list_search    = require 'src.list_search'
 local view           = require 'src.view'
 
 local M = {}
@@ -56,6 +57,7 @@ function M.show(opts)
     local v          = view.new("menu_edit")
     local rows       = {}
     local key_width  = 0
+    local search
 
     local function level()
         return levels[#levels]
@@ -144,8 +146,39 @@ function M.show(opts)
         if lv.cursor > #rows then lv.cursor = #rows end
     end
 
+    local function row_text(row, depth)
+        if row.field then return lang.t("menu_edit_" .. row.field) end
+        if row.virtual then return row.virtual end
+        if not row.node then return "" end
+        local node = row.node
+        local kind = menu_doc.kind(node, depth)
+        if kind == "block" then return menu_doc.name(node) or node.text end
+        if kind == "blank" then return lang.t("menu_edit_separator") end
+        if kind == "comment" then return node.line end
+        if kind == "show" then return lang.t("menu_edit_show") .. " " .. node.text end
+        local f = (kind == "submenu" and menus.split_submenu(node.text)) or (kind == "entry" and menus.split(node.text))
+        if not f then return node.text or node.line or "" end
+        return string.format("%s %s", f.seq, custom_label(f.label) or action_label(f.action))
+    end
+
+    local function labels()
+        local out = {}
+        for i, row in ipairs(rows) do out[i] = row_text(row, level().depth) end
+        return out
+    end
+
+    local function visible()
+        if not search.filtering() then return ui.visible(#rows, function() return true end) end
+        local names = labels()
+        return ui.visible(#rows, function(i) return search.keep(names[i]) end)
+    end
+
     local function navigable()
-        return ui.visible(#rows, function(i) return not rows[i].gap end)
+        local out = {}
+        for _, i in ipairs(visible()) do
+            if not rows[i].gap then out[#out + 1] = i end
+        end
+        return out
     end
 
     local function fix_cursor()
@@ -274,21 +307,24 @@ function M.show(opts)
             local keys = row.node and lv.depth > 0 and shown_keys(row.node)
             if keys then key_width = math.max(key_width, fmt.text_len(keys)) end
         end
-        local body = ui.list(#rows, lv.cursor, function(i)
-            local row = rows[i]
+        local vis  = visible()
+        local body = ui.list(#vis, ui.position(vis, lv.cursor), function(k)
+            local row = rows[vis[k]]
             if row.gap then return "" end
             if row.field then return field_text(row.field) end
             if row.virtual then return dim(row.virtual) .. "\\h\\h" .. dim(lang.t("menu_edit_from_base", { base = menu_doc.base(doc) })) end
             return node_text(row.node, lv.depth)
         end, 2)
-        local row   = rows[lv.cursor]
+        if #vis == 0 then body = search.empty() end
+        local row   = #vis > 0 and rows[lv.cursor] or nil
         local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" } }
         if row and row.node then
-            hints[#hints + 1] = { "Shift+Up/Down", "move" }
+            if not search.filtering() then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
             if lv.depth > 0 then hints[#hints + 1] = { "e", "type" } end
             hints[#hints + 1] = { "d", "delete" }
         end
         hints[#hints + 1] = { "s", "save" }
+        hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", lv.depth > 0 and "back" or "close" }
         local tips = nil
         if row and row.virtual then
@@ -297,11 +333,12 @@ function M.show(opts)
             tips = { lang.t("menu_edit_tip_patch", { base = menu_doc.base(doc) }) }
         end
         if tips then body = body .. ui.tips(tips) end
-        v:render(ui.title(v:path(title())) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        v:render(search.title(v:path(title())) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function push(node, depth)
         levels[#levels + 1] = { node = node, depth = depth, cursor = 1 }
+        search.close()
         draw()
     end
 
@@ -598,6 +635,7 @@ function M.show(opts)
     end
 
     local function move_row(delta)
+        if search.filtering() then return end
         local node = current()
         if not node then return end
         local nodes = siblings()
@@ -645,12 +683,25 @@ function M.show(opts)
         ui_preset_save.leave(file, text_now() ~= was, {}, save, function() v:close() end, function() v:close() end)
     end
 
-    v:on_open(function()
-        local function move(delta)
-            local lv  = level()
-            lv.cursor = ui.step(navigable(), lv.cursor, delta)
+    local function move(delta)
+        local lv  = level()
+        lv.cursor = ui.step(navigable(), lv.cursor, delta)
+        draw()
+    end
+
+    search = list_search.new({
+        prefix = "mne",
+        labels = labels,
+        redraw = draw,
+        move   = move,
+        pick   = function(i)
+            level().cursor = i
             draw()
         end
+    })
+    v:on_hide(search.close)
+
+    v:on_open(function()
 
         v:bind("UP", "mne-up", function() move(-1) end, {repeatable = true})
         v:bind("DOWN", "mne-down", function() move(1) end, {repeatable = true})
@@ -665,7 +716,11 @@ function M.show(opts)
         v:bind("e", "mne-e", type_row)
         v:bind("d", "mne-d", delete_row)
         v:bind("s", "mne-s", save)
-        v:bind("ESC", "mne-esc", leave)
+        v:bind("/", "mne-search", search.start)
+        v:bind("ESC", "mne-esc", function()
+            if search.filtering() then return search.clear() end
+            leave()
+        end)
         draw()
     end)
     view.push(v)

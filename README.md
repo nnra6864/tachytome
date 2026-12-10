@@ -387,10 +387,9 @@ Search opens a `/` line under the list title, the list stays and hides what does
 - Up/Down stop typing and move through the matches.
 - Esc while typing, or on the kept matches, clears the search and shows the whole list again.
 
-Selecting a match picks it, edits the option in the Config Editor, toggles the effect, config or a preset in the Preset Manager, uses the resolution or track preset, or moves to the render.<br>
-Configs can't be moved until the search is cleared.<br>
+Selecting a match picks it, edits the option in the Config Editor, toggles the effect, config or a preset in the Preset Manager, uses the resolution or track preset, or moves to the render or row.<br>
+Rows can't be moved until the search is cleared.<br>
 Effects are searched as `file/name`, so `/default` lists one file's effects and `/fade` picks `fade`.<br>
-The Resolution and Tracks Lists have no search, their rows are your own few layers and tracks, their Presets lists do.<br>
 Inputs like the Path prompt use ctrl+k/ctrl+j instead, since plain letters are typed into the input.
 
 #### Effects List

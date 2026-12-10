@@ -7,6 +7,7 @@ local ui_presets     = require 'src.ui_presets'
 local ui_preset_save = require 'src.ui_preset_save'
 local ui_preset_edit = require 'src.ui_preset_edit'
 local preset_files   = require 'src.preset_files'
+local list_search    = require 'src.list_search'
 local state          = require 'src.state'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
@@ -69,6 +70,7 @@ function M.show(on_close, tips, edit)
     local focus  = nil
     local child  = nil
     local pick_preset
+    local search
 
     local function back()
         view.back_to(v)
@@ -107,21 +109,52 @@ function M.show(on_close, tips, edit)
         if rows[cursor].kind == "gap" or rows[cursor].kind == "header" then cursor = top end
     end
 
-    local function navigable()
-        return ui.visible(#rows, function(i) return rows[i].kind ~= "gap" and rows[i].kind ~= "header" end)
-    end
-
-    local function commit(list)
-        set_text(resolution.format(list))
-        rebuild_rows()
-    end
-
     local function active_preset()
         local current = state.opts.resolution:lower():match("^%s*(.-)%s*$")
         for _, p in ipairs(resolution.presets()) do
             if current == p.label:lower() or current == p.id:lower() then return p end
         end
         return nil
+    end
+
+    local function labels()
+        local out = {}
+        for i, row in ipairs(rows) do
+            local text = ""
+            if row.kind == "toggle" then
+                text = lang.t("menu_resolution")
+            elseif row.kind == "meta" then
+                text = meta.text(row.field)
+            elseif row.kind == "presets" then
+                local in_use = active_preset()
+                text         = lang.t("resolution_presets") .. (in_use and " " .. in_use.label or "")
+            elseif row.kind == "chain" then
+                text = lang.t("resolution_chain") .. " " .. state.opts.resolution
+            elseif row.kind == "layer" then
+                text = resolution.layer_text(layers[row.index])
+            end
+            out[i] = text
+        end
+        return out
+    end
+
+    local function visible()
+        if not search.filtering() then return ui.visible(#rows, function() return true end) end
+        local names = labels()
+        return ui.visible(#rows, function(i) return search.keep(names[i]) end)
+    end
+
+    local function navigable()
+        local out = {}
+        for _, i in ipairs(visible()) do
+            if rows[i].kind ~= "gap" and rows[i].kind ~= "header" then out[#out + 1] = i end
+        end
+        return out
+    end
+
+    local function commit(list)
+        set_text(resolution.format(list))
+        rebuild_rows()
     end
 
     local function draw()
@@ -143,8 +176,11 @@ function M.show(on_close, tips, edit)
             cells[i] = cell
         end
 
-        local body = ui.list(#rows, cursor, function(i)
-            local row = rows[i]
+        local vis = visible()
+        local nav = navigable()
+        if #nav > 0 and ui.position(nav, cursor) == 0 then cursor = nav[1] end
+        local body = ui.list(#vis, ui.position(vis, cursor), function(k)
+            local row = rows[vis[k]]
             if row.kind == "gap" then
                 return ""
             elseif row.kind == "header" then
@@ -182,10 +218,11 @@ function M.show(on_close, tips, edit)
             end
             return string.format("\\h%s\\h\\h%s\\h\\h%s\\h\\h%s", pad(cell[1], width[1]), mode, sc, sizes)
         end)
+        if #vis == 0 then body = search.empty() end
 
-        local row     = rows[cursor]
+        local row     = #nav > 0 and rows[cursor] or nil
         local summary = err or (source and resolution.describe(state.opts.resolution) or lang.t("no_video"))
-        local head    = ui.title(v:path(edit and edit.title or lang.t("menu_resolution")))
+        local head    = search.title(v:path(edit and edit.title or lang.t("menu_resolution")))
         if o.layer_preview and source and row and row.kind == "layer" then
             local step = steps[row.index]
             local text = step and string.format("%s -> %s", resolution.dims(steps.source), resolution.dims(step)) or err or ""
@@ -205,7 +242,13 @@ function M.show(on_close, tips, edit)
                 if hint[1] == "s" then hint[2] = "save" end
             end
         end
-        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        if search.filtering() then
+            for h = #hints, 1, -1 do
+                if hints[h][2] == "move" then table.remove(hints, h) end
+            end
+        end
+        table.insert(hints, #hints, { "/", "search" })
+        v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function prompt(title, current, allow_empty, compose)
@@ -390,7 +433,7 @@ function M.show(on_close, tips, edit)
 
     local function move_layer(delta)
         local row = rows[cursor]
-        if not row or row.kind ~= "layer" then return end
+        if search.filtering() or not row or row.kind ~= "layer" then return end
         local i, j = row.index, row.index + delta
         if not layers[j] then return end
         layers[i], layers[j] = layers[j], layers[i]
@@ -422,8 +465,28 @@ function M.show(on_close, tips, edit)
         v:bind("s", "res-s", save_preset)
         v:bind("d", "res-d", delete_layer)
         v:bind("x", "res-x", expand_layer)
-        v:bind("ESC", "res-esc", edit and leave or cleanup)
+        v:bind("/", "res-search", search.start)
+        v:bind("ESC", "res-esc", function()
+            if search.filtering() then return search.clear() end
+            if edit then return leave() end
+            cleanup()
+        end)
     end
+
+    search = list_search.new({
+        prefix = "res",
+        labels = labels,
+        redraw = draw,
+        move   = function(delta)
+            cursor = ui.step(navigable(), cursor, delta)
+            draw()
+        end,
+        pick   = function(i)
+            cursor = i
+            draw()
+        end
+    })
+    v:on_hide(search.close)
 
     v:on_open(function()
         rebuild_rows()
