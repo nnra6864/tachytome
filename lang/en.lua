@@ -686,7 +686,7 @@ return {
     edit_open_failed    = "Could not open {name}",
     edit_file_changed   = "Another file was opened, edit cancelled",
 
-    render_progress           = "Rendering {name}: {percent}%",
+    render_progress           = "Rendering {name}: {progress}",
     render_started            = "Render started: {name}",
     render_paused             = "Render paused: {name}",
     render_resumed            = "Render resumed: {name}",

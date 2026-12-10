@@ -103,6 +103,12 @@ function M.read_progress(content, runtime)
     return percent, eta
 end
 
+function M.progress_text(runtime)
+    if not runtime.percent then return nil end
+    if runtime.eta then return lang.t("queue_progress_eta", { percent = runtime.percent, eta = fmt.format_duration(runtime.eta) }) end
+    return lang.t("queue_progress", { percent = runtime.percent })
+end
+
 function M.cancel_render()
     mp.osd_message("", 0)
 
@@ -227,7 +233,7 @@ function M.process_queue()
         return (queue.total_jobs > 1) and string.format("[%d/%d] ", queue.current_job_num, queue.total_jobs) or ""
     end
 
-    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, percent = 0 }))
+    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, progress = lang.t("queue_progress", { percent = 0 }) }))
     progress_overlay:update()
 
     notify.show(lang.t("render_started", { name = settings.final_name }), true)
@@ -252,7 +258,7 @@ function M.process_queue()
                 if percent then
                     runtime.percent = percent
                     runtime.eta     = eta
-                    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, percent = percent }))
+                    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, progress = theme.escape(M.progress_text(runtime)) }))
                     progress_overlay:update()
                 end
             end

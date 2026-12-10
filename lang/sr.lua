@@ -686,7 +686,7 @@ return {
     edit_open_failed    = "{name} ne može da se otvori",
     edit_file_changed   = "Otvorena je druga datoteka, izmene su otkazane",
 
-    render_progress           = "Renderovanje {name}: {percent}%",
+    render_progress           = "Renderovanje {name}: {progress}",
     render_started            = "Renderovanje počelo: {name}",
     render_paused             = "Renderovanje pauzirano: {name}",
     render_resumed            = "Renderovanje nastavljeno: {name}",
