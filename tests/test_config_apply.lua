@@ -25,7 +25,7 @@ end
 
 t.test("names lists every config but user", function()
     setup()
-    t.eq(config_apply.names(), { "share", "crop", "theme" })
+    t.eq(config_apply.names(), { "sharing", "share", "crop", "theme" })
 end)
 
 t.test("apply sets only output options for the session", function()
@@ -52,6 +52,18 @@ t.test("later configs stack on earlier ones and invalid values are skipped", fun
     t.eq(state.opts.video_encoder, "h264")
     t.eq(state.opts.lossless_cut, false)
     t.eq(state.opts.preset, options.fallback("preset", "h264"))
+end)
+
+t.test("built-in presets apply and a config of yours with the same name replaces them", function()
+    setup()
+    t.eq(config_apply.is_builtin("sharing"), true)
+    t.eq(config_apply.values("sharing"), { { key = "container", val = "mp4" }, { key = "quality", val = "50" } })
+    write(dir .. "/sharing.conf", "quality=45\n")
+    state.load()
+    t.eq(config_apply.is_builtin("sharing"), false)
+    t.eq(config_apply.names(), { "share", "crop", "sharing", "theme" })
+    t.eq(config_apply.values("sharing"), { { key = "quality", val = "45" } })
+    os.remove(dir .. "/sharing.conf")
 end)
 
 t.test("a config with only UI options applies nothing", function()

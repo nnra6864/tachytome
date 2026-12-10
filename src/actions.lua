@@ -628,7 +628,13 @@ function M.select_presets(on_complete)
         end
         if next(applied) then return notify.show(lang.t("presets_applied", { name = name })) end
         if #invalid == 0 then notify.show(lang.t("presets_no_apply", { name = name }), true) end
-    end, on_complete, { stay = true, action = "apply", empty = lang.t("presets_none"), describe = describe })
+    end, on_complete, {
+        stay     = true,
+        action   = "apply",
+        empty    = lang.t("presets_none"),
+        describe = describe,
+        detail   = function(i) return config_apply.is_builtin(names[i]) and lang.t("menus_comes_with") or "" end
+    })
 end
 
 local function apply_configs(list, on_reload)

@@ -878,7 +878,8 @@ configs=work,user,!old,stream
 
 #### Presets
 
-`P` in the menu lists your [configs](#configs) but `user`, enabled or not, hovering one shows what it sets.<br>
+`P` in the menu lists the presets in [`presets`](./presets), e.g. `sharing` with quality 50 and mp4, then your [configs](#configs) but `user`, enabled or not, hovering one shows what it sets.<br>
+A config of yours named like a built-in preset replaces it.<br>
 Enter or 0-9 applies it on top of the current options, the list stays open to stack more, later ones win.<br>
 Only Output, Video, Audio, Resolution, Tracks, Effects and Screenshot options apply, the rest are skipped.<br>
 It lasts the session like a change from the menu, Load Current in the [Config Editor](#config-editor) saves it.<br>

@@ -1,3 +1,5 @@
+local mp      = require 'mp'
+local utils   = require 'mp.utils'
 local conf    = require 'src.conf'
 local options = require 'src.options'
 local effects = require 'src.effects'
@@ -17,8 +19,28 @@ local sections = {
 
 local dependent = { "quality", "preset" }
 
+local function builtin_dir()
+    return utils.join_path(mp.get_script_directory() or "", "presets")
+end
+
+local function own(name)
+    for _, c in ipairs(conf.configs) do
+        if c.name == name and c.exists then return true end
+    end
+    return false
+end
+
+function M.is_builtin(name)
+    return not own(name) and utils.file_info(utils.join_path(builtin_dir(), name .. ".conf")) ~= nil
+end
+
 function M.names()
     local out = {}
+    for _, file in ipairs(utils.readdir(builtin_dir(), "files") or {}) do
+        local name = file:match("^(.+)%.conf$")
+        if name and not own(name) then out[#out + 1] = name end
+    end
+    table.sort(out)
     for _, c in ipairs(conf.configs) do
         if c.exists and c.name ~= "user" then out[#out + 1] = c.name end
     end
@@ -26,7 +48,8 @@ function M.names()
 end
 
 function M.values(name)
-    local vals = conf.file_options(name)
+    local path = M.is_builtin(name) and utils.join_path(builtin_dir(), name .. ".conf") or conf.config_path(name)
+    local vals = conf.path_options(path)
     local out  = {}
     for _, key in ipairs(conf.keys()) do
         if vals[key] and sections[conf.section(key)] then out[#out + 1] = { key = key, val = vals[key] } end

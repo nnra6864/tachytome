@@ -361,15 +361,19 @@ function M.section(key)
     return builtin_sections[key] or nil
 end
 
-function M.file_options(name)
+function M.path_options(path)
     local vals = {}
-    for _, row in ipairs(option_rows(read_lines(M.config_path(name)))) do
+    for _, row in ipairs(option_rows(read_lines(path))) do
         if row.key ~= "configs" and M.default(row.key) ~= nil then
             local conv    = M.parse_value(row.key, row.val)
             vals[row.key] = conv == nil and row.val or M.format(conv)
         end
     end
     return vals
+end
+
+function M.file_options(name)
+    return M.path_options(M.config_path(name))
 end
 
 local function remove_option(lines, key)
