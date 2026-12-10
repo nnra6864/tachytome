@@ -976,6 +976,20 @@ video {
 Actions are named after menu items in snake_case, e.g. `mark_in`, `goto`, `render_queue`, `trash_source_now`.<br>
 See the [`default`](./menus/default.menu) menu for the full list, plus `menu_preset`, `language` and `version`, which switch the menu, language and version and save it to `user.conf`.
 
+#### Packs
+
+A pack is a dir in `~~/script-opts/tachytome/packs/`, e.g. a cloned repo or a submodule, holding `.eff`, `.res`, `.trk` and `.menu` files and its own `lang/<code>.lua`:
+```
+packs/nnra/
+  fades.eff
+  vertical.res
+  lang/sr.lua
+```
+- Its presets are named `pack/file/name`, e.g. `nnra/fades/blur_in`, and listed under `pack/file`, a bare name picks your own files first, then packs, then the built-ins.
+- Its menus are named `pack/name`, e.g. `nnra/mine`.
+- Its `lang/` keys add to Tachytome's, your own `lang/` wins over them, see [Translations](#translations).
+- A `pack.conf` with `min_version=3.0.0` skips the pack on older Tachytome versions, with a warning.
+
 #### Translations
 
 Every UI string comes from a language file in the [`lang`](./lang) dir, e.g. `lang/en.lua`.<br>
@@ -1008,7 +1022,7 @@ return {
 - Each option in the Config Editor is one `opt_<option>` entry, its `name` and the lines of its description, e.g. `opt_font_size = { name = "Font Size", "Font size" }`, and their groups are `section_<group>`, e.g. `section_input_cursor`.
 - Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`. Only what's shown changes, configs keep the English value.
 - A missing name, description or value falls back to English, then to the option's key or value as written in the config.
-- Presets and effects you share can carry their own translations, see [Preset Descriptions](#preset-descriptions).
+- Presets and effects you share can carry their own translations in a [pack](#packs), see [Preset Descriptions](#preset-descriptions).
 - Your own language files go in `~~/script-opts/tachytome/lang/`, e.g. `lang/sr.lua`, their keys add to and override Tachytome's, and updates leave them alone.
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.
 - To add a language, copy `lang/en.lua` to `~~/script-opts/tachytome/lang/<code>.lua` and translate the text.

@@ -2,6 +2,7 @@ local mp       = require 'mp'
 local utils    = require 'mp.utils'
 local platform = require 'src.platform'
 local state    = require 'src.state'
+local packs    = require 'src.packs'
 
 local M = {
     code = "en"
@@ -27,16 +28,22 @@ local function read_file(dir, code, quiet)
 end
 
 local function load_file(code)
-    local base = read_file(lang_dir, code, true)
-    local user = read_file(user_dir(), code, true)
-    if not base and not user then
-        mp.msg.warn("Failed to load language '" .. code .. "': no lang/" .. code .. ".lua")
-        return nil
+    local dirs = packs.lang_dirs()
+    table.insert(dirs, 1, lang_dir)
+    dirs[#dirs + 1] = user_dir()
+
+    local out   = {}
+    local found = false
+    for _, dir in ipairs(dirs) do
+        local tbl = read_file(dir, code, true)
+        if tbl then
+            found = true
+            for k, v in pairs(tbl) do out[k] = v end
+        end
     end
-    local out = {}
-    for k, v in pairs(base or {}) do out[k] = v end
-    for k, v in pairs(user or {}) do out[k] = v end
-    return out
+    if found then return out end
+    mp.msg.warn("Failed to load language '" .. code .. "': no lang/" .. code .. ".lua")
+    return nil
 end
 
 function M.available()

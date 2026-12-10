@@ -30,6 +30,7 @@ local function load()
     local screenshot   = require 'src.screenshot'
     local config_apply = require 'src.config_apply'
     local queue_edit   = require 'src.queue_edit'
+    local packs        = require 'src.packs'
 
     local os_name = platform.name
     local trash_ok, trash_path = platform.check_trash(os_name)
@@ -73,6 +74,7 @@ local function load()
 
     local function reload()
         state.load()
+        packs.check()
         config_apply.reapply()
         effects.reload()
         resolution.reload()

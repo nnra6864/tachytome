@@ -853,5 +853,6 @@ return {
     warn_menu_loop         = "Menu '{name}' opens itself, skipping",
     warn_menu_action_name  = "Menu '{menu}': '{name}' is an action, it can't name a menu",
     warn_menu_no_root      = "Menu '{name}' has no '{root}' block, using default",
-    warn_menu_builtin_name = "{name} is named like a built-in menu, not read"
+    warn_menu_builtin_name = "{name} is named like a built-in menu, not read",
+    warn_pack_version      = "Pack {name} needs Tachytome {version}, skipping"
 }

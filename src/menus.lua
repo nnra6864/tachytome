@@ -6,6 +6,7 @@ local file_lines = require 'src.file_lines'
 local notify     = require 'src.notify'
 local warnings   = require 'src.warnings'
 local lang       = require 'src.lang'
+local packs      = require 'src.packs'
 
 local M = {
     root        = "tachytome",
@@ -361,6 +362,7 @@ end
 
 function M.path(name)
     if builtins[name] then return M.builtin_path(name) end
+    if packs.split(name) then return packs.path(name, M.ext) end
     return utils.join_path(platform.get_conf_dir(), name .. "." .. M.ext)
 end
 
@@ -423,6 +425,13 @@ function M.load()
             layouts[name]     = layout
             builtins[name]    = true
             order[#order + 1] = name
+        end
+    end
+    for _, src in ipairs(packs.files(M.ext)) do
+        local layout = parse_file(src.file, src.path, false)
+        if layout then
+            layouts[src.file] = layout
+            order[#order + 1] = src.file
         end
     end
     local dir = platform.get_conf_dir()

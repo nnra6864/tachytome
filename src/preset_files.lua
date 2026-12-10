@@ -5,6 +5,7 @@ local file_lines = require 'src.file_lines'
 local notify     = require 'src.notify'
 local lang       = require 'src.lang'
 local warnings   = require 'src.warnings'
+local packs      = require 'src.packs'
 
 local M = {
     builtin = "default",
@@ -23,6 +24,7 @@ end
 
 function M.path(file, ext)
     if file == M.builtin then return M.builtin_path(ext) end
+    if packs.split(file) then return packs.path(file, ext) end
     return utils.join_path(platform.get_conf_dir(), file .. "." .. ext)
 end
 
@@ -38,6 +40,7 @@ end
 
 function M.sources(ext)
     local out = { { file = M.builtin, path = M.builtin_path(ext) } }
+    for _, src in ipairs(packs.files(ext)) do out[#out + 1] = src end
     for _, file in ipairs(M.list(ext)) do out[#out + 1] = { file = file, path = M.path(file, ext) } end
     return out
 end

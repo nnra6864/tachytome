@@ -853,5 +853,6 @@ return {
     warn_menu_loop         = "Meni '{name}' otvara sam sebe, preskače se",
     warn_menu_action_name  = "Meni '{menu}': '{name}' je akcija, ne može biti ime menija",
     warn_menu_no_root      = "Meni '{name}' nema blok '{root}', koristi se podrazumevani",
-    warn_menu_builtin_name = "{name} se zove kao ugrađen meni, ne čita se"
+    warn_menu_builtin_name = "{name} se zove kao ugrađen meni, ne čita se",
+    warn_pack_version      = "Paket {name} traži Tachytome {version}, preskačem"
 }
