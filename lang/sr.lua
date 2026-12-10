@@ -219,7 +219,7 @@ return {
     effects_hint_to             = "Broj ili {param}",
     effects_hint_angle          = "Opciono, 0 je x, 90 je y, ostalo dijagonalno",
     effects_hint_amount         = "Broj ili {param}",
-    effects_hint_filter         = "Filter koji prima komande, imenujte ga, npr. gblur@soft",
+    effects_hint_filter         = "Prima komande, imenujte ga, npr. gblur@soft",
     effects_hint_option         = "Opcija filtera koja se animira, npr. sigma",
     effects_hint_raw            = "ffmpeg filter, npr. negate ili hue=s=[0@start 1@2]",
     effects_hint_key            = "Jedna reč, koristi se kao {key} u redovima",
@@ -241,7 +241,7 @@ return {
     effects_kf_curve_tip        = "Oblikuje promenu između ključnih kadrova, d vraća linearno",
     effects_hint_kf_value       = "Broj ili {param}",
     effects_hint_kf_time        = "Sekunde, -0.5 pre kraja, start, end, 50% ili {param}",
-    effects_hint_kf_curve       = "Ublažavanje, npr. ease_out_expo, bezier(0.22, 1, 0.36, 1) ili {param}",
+    effects_hint_kf_curve       = "npr. ease_out_expo, bezier(0.22, 1, 0.36, 1) ili {param}",
     effects_hint_kf_new         = "vrednost@vreme, npr. 1@0.5",
 
     effects_line_fade        = "Pretapanje slike i zvuka, 0 je crno i tiho, 1 netaknuto",
@@ -270,8 +270,8 @@ return {
     presets_restored     = "Vraćen {name}",
     presets_changed      = "{file} je izmenjen van Tachytome-a, ponovo učitan",
     presets_undo_changed = "{file} je izmenjen u međuvremenu, poništavanje nije moguće",
-    presets_builtin      = "{name} dolazi uz Tachytome i ne može se obrisati, Tab ga isključuje",
-    presets_reset        = "Vratiti na ono što dolazi uz Tachytome?",
+    presets_builtin      = "{name} je ugrađen, Tab ga isključuje",
+    presets_reset        = "Vratiti na ugrađene?",
     presets_reset_user   = "Isprazni {file}",
     presets_reset_all    = "Obriši sve .{ext} datoteke",
     presets_reset_done   = "Obrisano {list}, u za poništavanje",
@@ -289,7 +289,7 @@ return {
     presets_replace      = "Zameniti {name}?",
     presets_hint_file    = "Bez .{ext}, bez razmaka, /, \\, =, # i navodnika",
     presets_hint_desc    = "Opciono, komentar iznad preseta",
-    presets_builtin_edit = "{name} dolazi uz Tachytome i ne može se menjati, n pravi novi",
+    presets_builtin_edit = "{name} je ugrađen, n pravi novi",
     presets_edit         = "Izmena {name}",
     presets_unsaved      = "Sačuvati izmene u {name}?",
     presets_unsaved_new  = "Sačuvati novi preset?",
@@ -362,12 +362,12 @@ return {
     configs_reset_list   = "Konfiguracije:",
     configs_sets_none    = "Ne postavlja nijednu opciju",
 
-    menus_comes_with   = "dolazi uz Tachytome",
+    menus_comes_with   = "ugrađen",
     menus_base         = "osnova {base}",
-    menus_builtin      = "{name} dolazi uz Tachytome i ne može da se menja, n pravi kopiju",
+    menus_builtin      = "{name} je ugrađen, n pravi kopiju",
     menus_hint_name    = "Bez .menu, bez razmaka, /, \\, =, #, \" i zagrada",
     menus_bad_name     = "{name} ne može biti ime menija",
-    menus_builtin_name = "{name} dolazi uz Tachytome",
+    menus_builtin_name = "{name} je ugrađen",
     menus_new          = "Novi meni od {name}",
 
     menu_edit_base        = "Osnova",
@@ -390,7 +390,7 @@ return {
     menu_edit_bad_show    = "{name} nema vrednost",
     menu_edit_hint_keys   = "npr. q, Q, ctrl+q, ENTER ili v-e",
     menu_edit_hint_name   = "npr. video",
-    menu_edit_hint_label  = "Prazno koristi ime stavke, @ključ Tekst za prevod",
+    menu_edit_hint_label  = "Prazno koristi ime stavke, @ključ Tekst prevodi",
     menu_edit_hint_line   = "<tasteri> <akcija> [natpis], show <imena>, # komentar, prazno za razdvajač",
     menu_edit_hint_show   = "Imena stavki ili opcija, npr. quality fps",
 
@@ -663,7 +663,7 @@ return {
     render_exists_source      = "To je izvorna datoteka",
     render_bad_video          = "{container} ne može da sadrži {codec} video, koristite mkv ili drugi enkoder",
     render_losses_title       = "Svejedno renderovati?",
-    render_overwrite_trash    = "Prepisivanje šalje staru datoteku u smeće kad se renderovanje završi",
+    render_overwrite_trash    = "Stara datoteka ide u smeće kad se renderuje",
     render_source_overwritten = "Renderovanje u redu prepisuje {name}, iz nje se ne mogu dodati nova renderovanja",
 
     loss_unsupported  = "Nije podržano u {container}:",
@@ -681,9 +681,9 @@ return {
     screenshot_saved             = "Snimak ekrana je kopiran, sačuvan u {path}",
     screenshot_failed            = "Snimanje ekrana kao {format} nije uspelo, mpv-u možda fali njegov enkoder",
     screenshot_copy_failed       = "Kopiranje snimka ekrana nije uspelo",
-    screenshot_copy_failed_saved = "Kopiranje snimka ekrana nije uspelo, sačuvan je u {path}",
-    screenshot_no_tool           = "Kopiranje snimka ekrana nije uspelo, instaliraj wl-clipboard ili xclip",
-    screenshot_no_tool_saved     = "Kopiranje snimka ekrana nije uspelo, instaliraj wl-clipboard ili xclip, sačuvan je u {path}",
+    screenshot_copy_failed_saved = "Kopiranje nije uspelo, sačuvano u {path}",
+    screenshot_no_tool           = "Kopiranje nije uspelo, instalirajte wl-clipboard ili xclip",
+    screenshot_no_tool_saved     = "Kopiranje nije uspelo, instalirajte wl-clipboard ili xclip, sačuvano u {path}",
 
     log_lines       = "Redovi {from}-{to} od {count}",
     log_copied      = "Zapis je kopiran",
@@ -770,10 +770,10 @@ return {
     migrate_settings_done    = "Meniji zadržavaju podmeni Podešavanja iz 2.0.0",
     migrate_settings_skipped = "Meniji su ostavljeni kakvi jesu, njihove izmene Podešavanja ih zamenjuju podmenijem sa samo tim stavkama",
 
-    migrate_presets_intro   = "Preseti i efekti koji dolaze uz Tachytome se sada čitaju iz njega, brišu se {list}",
+    migrate_presets_intro   = "Ugrađeni preseti i efekti se sada čitaju iz Tachytome-a, brišu se {list}",
     migrate_presets_moved   = "Vaši ili izmenjeni, premešteni: {list}",
     migrate_presets_states  = "Uključeni ili isključeni kao kod vas: {list}",
-    migrate_presets_nothing = "Isti su kao oni koji dolaze uz Tachytome, nema šta da se zadrži",
+    migrate_presets_nothing = "Isti su kao ugrađeni, nema šta da se zadrži",
     migrate_presets_done    = "Vaši preseti i efekti su premešteni u user datoteke",
 
     migrate_menu_files    = "Meniji se premeštaju iz konfiguracija u svoje datoteke: {list}",
@@ -814,7 +814,7 @@ return {
     warn_configs_twice     = "{where}: configs je već postavljen, zanemaruje se",
     warn_unclosed          = "'{name}' u {where} nikad nije zatvoren",
     warn_redefined         = "'{name}' ponovo definisan u {where}, važi poslednji",
-    warn_not_builtin       = "{where}: {name} nije preset koji dolazi uz Tachytome",
+    warn_not_builtin       = "{where}: {name} nije ugrađen preset",
     warn_empty             = "'{name}' u {where} je prazan, preskače se",
     warn_unknown_easing    = "{where}: nepoznato ublažavanje '{value}', koristi se linearno",
     warn_unknown_param     = "{where}: '{name}' nema parametar '{key}'",
@@ -829,5 +829,5 @@ return {
     warn_menu_loop         = "Meni '{name}' otvara sam sebe, preskače se",
     warn_menu_action_name  = "Meni '{menu}': '{name}' je akcija, ne može biti ime menija",
     warn_menu_no_root      = "Meni '{name}' nema blok '{root}', koristi se podrazumevani",
-    warn_menu_builtin_name = "{name} se zove kao meni koji dolazi uz Tachytome, ne čita se"
+    warn_menu_builtin_name = "{name} se zove kao ugrađen meni, ne čita se"
 }

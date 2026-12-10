@@ -219,7 +219,7 @@ return {
     effects_hint_to             = "A number or a {param}",
     effects_hint_angle          = "Optional, 0 is x, 90 is y, the rest diagonal",
     effects_hint_amount         = "A number or a {param}",
-    effects_hint_filter         = "A filter that takes commands, name it to target it, e.g. gblur@soft",
+    effects_hint_filter         = "Takes commands, name it to target it, e.g. gblur@soft",
     effects_hint_option         = "The filter's option to animate, e.g. sigma",
     effects_hint_raw            = "An ffmpeg filter, e.g. negate or hue=s=[0@start 1@2]",
     effects_hint_key            = "One word, used as {key} in the lines",
@@ -241,7 +241,7 @@ return {
     effects_kf_curve_tip        = "Shapes the change between its keyframes, d resets it to linear",
     effects_hint_kf_value       = "A number or a {param}",
     effects_hint_kf_time        = "Seconds, -0.5 before the end, start, end, 50% or a {param}",
-    effects_hint_kf_curve       = "An easing, e.g. ease_out_expo, bezier(0.22, 1, 0.36, 1) or a {param}",
+    effects_hint_kf_curve       = "e.g. ease_out_expo, bezier(0.22, 1, 0.36, 1) or a {param}",
     effects_hint_kf_new         = "value@time, e.g. 1@0.5",
 
     effects_line_fade        = "Video and audio fade, 0 is black and silent, 1 untouched",
@@ -270,8 +270,8 @@ return {
     presets_restored     = "Restored {name}",
     presets_changed      = "{file} changed outside Tachytome, reloaded it",
     presets_undo_changed = "{file} changed since, can't undo",
-    presets_builtin      = "{name} comes with Tachytome and can't be deleted, Tab turns it off",
-    presets_reset        = "Reset to what comes with Tachytome?",
+    presets_builtin      = "{name} is built in, Tab turns it off",
+    presets_reset        = "Reset to the built-in ones?",
     presets_reset_user   = "Empty {file}",
     presets_reset_all    = "Delete every .{ext} file",
     presets_reset_done   = "Deleted {list}, u to undo",
@@ -289,7 +289,7 @@ return {
     presets_replace      = "Replace {name}?",
     presets_hint_file    = "Without .{ext}, no spaces, /, \\, =, # or quotes",
     presets_hint_desc    = "Optional, a comment above the preset",
-    presets_builtin_edit = "{name} comes with Tachytome and can't be edited, n makes a new one",
+    presets_builtin_edit = "{name} is built in, n makes a new one",
     presets_edit         = "Edit {name}",
     presets_unsaved      = "Save the changes to {name}?",
     presets_unsaved_new  = "Save the new preset?",
@@ -362,12 +362,12 @@ return {
     configs_reset_list   = "Configs:",
     configs_sets_none    = "Sets no options",
 
-    menus_comes_with   = "comes with Tachytome",
+    menus_comes_with   = "built in",
     menus_base         = "base {base}",
-    menus_builtin      = "{name} comes with Tachytome and can't be changed, n makes a copy",
+    menus_builtin      = "{name} is built in, n makes a copy",
     menus_hint_name    = "Without .menu, no spaces, /, \\, =, #, \" or braces",
     menus_bad_name     = "{name} can't be a menu name",
-    menus_builtin_name = "{name} comes with Tachytome",
+    menus_builtin_name = "{name} is built in",
     menus_new          = "New Menu from {name}",
 
     menu_edit_base        = "Base",
@@ -390,7 +390,7 @@ return {
     menu_edit_bad_show    = "{name} has no value",
     menu_edit_hint_keys   = "e.g. q, Q, ctrl+q, ENTER or v-e",
     menu_edit_hint_name   = "e.g. video",
-    menu_edit_hint_label  = "Empty uses the item's own name, @key Text for a translation",
+    menu_edit_hint_label  = "Empty uses the item's name, @key Text translates",
     menu_edit_hint_line   = "<keys> <action> [label], show <names>, # comment, empty for a separator",
     menu_edit_hint_show   = "Item or option names, e.g. quality fps",
 
@@ -663,7 +663,7 @@ return {
     render_exists_source      = "That's the source file",
     render_bad_video          = "{container} can't hold {codec} video, use mkv or another encoder",
     render_losses_title       = "Render anyway?",
-    render_overwrite_trash    = "Overwrite moves the old file to the trash once the render finishes",
+    render_overwrite_trash    = "The old file goes to the trash once it renders",
     render_source_overwritten = "A queued render overwrites {name}, no more renders can be added from it",
 
     loss_unsupported  = "Unsupported in {container}:",
@@ -681,9 +681,9 @@ return {
     screenshot_saved             = "Copied the screenshot, saved to {path}",
     screenshot_failed            = "Couldn't take a {format} screenshot, mpv may lack its encoder",
     screenshot_copy_failed       = "Couldn't copy the screenshot",
-    screenshot_copy_failed_saved = "Couldn't copy the screenshot, it's saved to {path}",
-    screenshot_no_tool           = "Couldn't copy the screenshot, install wl-clipboard or xclip",
-    screenshot_no_tool_saved     = "Couldn't copy the screenshot, install wl-clipboard or xclip, it's saved to {path}",
+    screenshot_copy_failed_saved = "Couldn't copy, saved to {path}",
+    screenshot_no_tool           = "Couldn't copy, install wl-clipboard or xclip",
+    screenshot_no_tool_saved     = "Couldn't copy, install wl-clipboard or xclip, saved to {path}",
 
     log_lines       = "Lines {from}-{to} of {count}",
     log_copied      = "Copied the log",
@@ -770,10 +770,10 @@ return {
     migrate_settings_done    = "Menus keep the 2.0.0 Settings submenu",
     migrate_settings_skipped = "Menus left as they are, their Settings changes replace Settings with a submenu of only those items",
 
-    migrate_presets_intro   = "Presets and effects that come with Tachytome are read from it now, removing {list}",
+    migrate_presets_intro   = "Built-in presets and effects are read from Tachytome now, removing {list}",
     migrate_presets_moved   = "Your own or changed ones, moved: {list}",
     migrate_presets_states  = "Turned on or off as you had them: {list}",
-    migrate_presets_nothing = "They match the ones that come with Tachytome, nothing to keep",
+    migrate_presets_nothing = "They match the built-in ones, nothing to keep",
     migrate_presets_done    = "Your presets and effects moved to user files",
 
     migrate_menu_files    = "Menus move from the configs to their own files: {list}",
@@ -814,7 +814,7 @@ return {
     warn_configs_twice     = "{where}: configs already set, ignoring",
     warn_unclosed          = "'{name}' at {where} is never closed",
     warn_redefined         = "'{name}' redefined at {where}, the last one wins",
-    warn_not_builtin       = "{where}: {name} isn't a preset that comes with Tachytome",
+    warn_not_builtin       = "{where}: {name} isn't a built-in preset",
     warn_empty             = "'{name}' at {where} is empty, skipping",
     warn_unknown_easing    = "{where}: unknown easing '{value}', using linear",
     warn_unknown_param     = "{where}: '{name}' has no param '{key}'",
@@ -829,5 +829,5 @@ return {
     warn_menu_loop         = "Menu '{name}' opens itself, skipping",
     warn_menu_action_name  = "Menu '{menu}': '{name}' is an action, it can't name a menu",
     warn_menu_no_root      = "Menu '{name}' has no '{root}' block, using default",
-    warn_menu_builtin_name = "{name} is named like a menu that comes with Tachytome, not read"
+    warn_menu_builtin_name = "{name} is named like a built-in menu, not read"
 }
