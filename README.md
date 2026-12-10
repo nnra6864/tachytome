@@ -240,7 +240,7 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 |---------|--------------|---------------------------------------------------------------------------------------------------------------|
 | e       | Encoder      | Set the video encoder, each one says what it's good at.<br>Picking a different one sets its recommended Quality and Preset. |
 | q       | Quality      | Set the video encoder quality parameter, the hint shows the range and the recommended value.                  |
-| f       | FPS          | Set the FPS of the video.                                                                                     |
+| f       | FPS          | Set the FPS of renders, empty uses the source's, it stays when the next file loads.                           |
 | k       | Keyframes    | Set the keyframe interval, e.g. `120` frames or `2s`.<br>Empty matches the source, shown like `2s`.           |
 | p       | Preset       | Set the video encoder preset, listed from most to least effort, the recommended one is marked.                |
 | r       | Resolution   | Set the output resolution.<br>Learn more about the [Resolution List](#resolution-list) and [Resolution](#resolution). |
@@ -753,6 +753,7 @@ Every option, as listed in the [builtin config](./tachytome.conf), the Config Ed
 |---|---|---|
 | `video_encoder` | `av1` | Video encoder, the nv_, amd_ and intel_ ones run on the GPU.<br>GPU encoders are much faster, the others give smaller files at better quality. |
 | `quality` | `35` | Encoder quality, lower is better quality and a larger file. |
+| `fps` |  | FPS of renders, empty uses the source's. |
 | `preset` | `4` | Compression effort, more effort gives a smaller file at the same quality. |
 | `lossless_cut` | `no` | Cuts without re-encoding, instant and untouched, but the files are larger.<br>Turns off Accurate Cut, Resolution and Effects, mixes still get encoded. |
 | `accurate_cut` | `yes` | Cuts at the exact frame instead of the nearest keyframe, keep it on.<br>Turns off Lossless Cut. |

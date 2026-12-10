@@ -436,6 +436,7 @@ return {
 
     opt_video_encoder     = { name = "Video enkoder", "nv_, amd_ i intel_ rade na grafičkoj, brži ali veće datoteke" },
     opt_quality           = { name = "Kvalitet", "Manje je bolji kvalitet i veća datoteka" },
+    opt_fps               = { name = "FPS", "FPS rendera, prazno koristi FPS izvora" },
     opt_preset            = { name = "Preset", "Više truda daje manju datoteku istog kvaliteta" },
     opt_keyframe_interval = {
         name = "Razmak ključnih frejmova",

@@ -436,6 +436,7 @@ return {
 
     opt_video_encoder     = { name = "Video Encoder", "nv_, amd_ and intel_ run on the GPU, faster but larger files" },
     opt_quality           = { name = "Quality", "Lower is better quality and a larger file" },
+    opt_fps               = { name = "FPS", "FPS of renders, empty uses the source's" },
     opt_preset            = { name = "Preset", "More effort gives a smaller file at the same quality" },
     opt_keyframe_interval = {
         name = "Keyframe Interval",

@@ -52,6 +52,18 @@ t.test("invalid values warn and keep the previous value", function()
     t.eq(warning_keys(), { "warn_bad_value", "warn_unknown_key", "warn_configs_moved", "warn_bad_value_reason" })
 end)
 
+t.test("fps takes a number or empty", function()
+    write(dir .. "/tachytome/tachytome.conf", "")
+    write(dir .. "/tachytome/user.conf", "fps=59.94\n")
+    local opts = {}
+    conf.read_options(opts)
+    t.eq(opts.fps, "59.94")
+    write(dir .. "/tachytome/user.conf", "fps=0\n")
+    conf.read_options(opts)
+    t.eq(opts.fps, "")
+    t.eq(warning_keys(), { "warn_bad_value_reason" })
+end)
+
 t.test("write_option and save_options", function()
     write(dir .. "/tachytome/user.conf", "# mine\nquality=30\n")
     local opts = {}

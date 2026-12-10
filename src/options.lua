@@ -78,6 +78,7 @@ function M.typed(key)
 end
 
 M.ranges = {
+    fps                         = { min = 1, max = 1000, empty = true },
     font_size                   = { min = 1 },
     small_font_size             = { min = 1 },
     glow_size                   = { min = 0 },
@@ -197,6 +198,7 @@ function M.valid(key, val, encoder)
     val         = tostring(val)
     local range = M.ranges[key]
     if range then
+        if range.empty and val == "" then return true end
         local n = tonumber(val)
         if n and n >= range.min and (not range.max or n <= range.max) then return true end
         return false, M.range_hint(range)

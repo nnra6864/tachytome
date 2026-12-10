@@ -39,6 +39,7 @@ function M.load(settings)
     for _, key in ipairs(option_keys) do
         if settings[key] ~= nil then state.override(key, settings[key]) end
     end
+    state.override("fps", settings.fps_override and tostring(settings.fps_override) or "")
     state.override("effects_enabled", settings.effects ~= nil)
     if settings.effects then state.effects = copy_effects(settings.effects) end
     local res = settings.resolution
@@ -51,7 +52,6 @@ function M.load(settings)
     end
     state.mark_in            = settings.mark_in
     state.mark_out           = settings.mark_out
-    state.fps_override       = settings.fps_override
     local default            = paths.resolve_absolute_path("", state.opts, tracks.container())
     state.custom_output_name = paths.same_path(default, settings.output_file) and "" or settings.output_file
 end
@@ -62,8 +62,7 @@ local function save_user()
         effects            = effects.track(effects.snapshot()),
         mark_in            = state.mark_in,
         mark_out           = state.mark_out,
-        custom_output_name = state.custom_output_name,
-        fps_override       = state.fps_override
+        custom_output_name = state.custom_output_name
     }
 end
 
@@ -78,7 +77,6 @@ local function restore_user(saved, moved)
     state.mark_in            = saved.mark_in
     state.mark_out           = saved.mark_out
     state.custom_output_name = saved.custom_output_name
-    state.fps_override       = saved.fps_override
 end
 
 local function remove_inserted(e)

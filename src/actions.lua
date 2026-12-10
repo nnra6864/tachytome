@@ -116,8 +116,16 @@ local function format_fps(val)
     return s
 end
 
+function M.get_fps()
+    local num = tonumber(state.opts.fps)
+    local src = get_source_fps()
+    if not num or (src and math.abs(num - src) < 0.01) then return nil end
+    return num
+end
+
 function M.get_fps_display()
-    if state.fps_override then return format_fps(state.fps_override) end
+    local num = tonumber(state.opts.fps)
+    if num then return format_fps(num) end
     local src = get_source_fps()
     if src and src > 0 then return format_fps(src) end
     return lang.t("value_source")
@@ -131,13 +139,12 @@ function M.set_fps(on_complete)
         on_cancel = on_complete,
         on_submit = function(input)
             local num = tonumber(input)
-            local src = get_source_fps()
 
-            if input == "" or (num and src and math.abs(num - src) < 0.01) then
-                state.fps_override = nil
+            if input == "" then
+                state.set("fps", "")
                 notify_set("fps", M.get_fps_display())
-            elseif num and num > 0 and num < 1001 then
-                state.fps_override = num
+            elseif options.valid("fps", input) then
+                state.set("fps", format_fps(num))
                 notify_set("fps", M.get_fps_display())
             else
                 warn_invalid("fps", input)
@@ -520,7 +527,7 @@ function M.start_render(on_complete)
         lossless_cut        = state.opts.lossless_cut,
         quality             = state.opts.quality,
         preset              = state.opts.preset,
-        fps_override        = state.fps_override,
+        fps_override        = M.get_fps(),
         keyframe_interval   = M.get_keyframe_interval(),
         effects             = state.opts.effects_enabled and effects.snapshot() or nil,
         resolution          = res,
@@ -618,6 +625,7 @@ local function setting_pickers()
     return {
         video_encoder     = M.select_encoder,
         quality           = M.set_quality,
+        fps               = M.set_fps,
         preset            = M.set_preset,
         keyframe_interval = M.set_keyframes,
         audio_encoder     = M.select_audio_encoder,
