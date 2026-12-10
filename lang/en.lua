@@ -790,10 +790,6 @@ return {
     migrate_settings_done    = "Menus keep the 2.0.0 Settings submenu",
     migrate_settings_skipped = "Menus left as they are, their Settings changes replace Settings with a submenu of only those items",
 
-    migrate_separator         = "Menu Path Separator gets a space on each side, so headers look the same: {list}",
-    migrate_separator_done    = "Menu Path Separator padded with spaces",
-    migrate_separator_skipped = "Menu Path Separator left as it is, headers have no spaces around it",
-
     migrate_presets_intro   = "Presets and effects that come with Tachytome are read from it now, removing {list}",
     migrate_presets_moved   = "Your own or changed ones, moved: {list}",
     migrate_presets_states  = "Turned on or off as you had them: {list}",

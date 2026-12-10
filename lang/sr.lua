@@ -790,10 +790,6 @@ return {
     migrate_settings_done    = "Meniji zadržavaju podmeni Podešavanja iz 2.0.0",
     migrate_settings_skipped = "Meniji su ostavljeni kakvi jesu, njihove izmene Podešavanja ih zamenjuju podmenijem sa samo tim stavkama",
 
-    migrate_separator         = "Razdvajač putanje menija dobija razmak sa obe strane, da naslovi izgledaju isto: {list}",
-    migrate_separator_done    = "Razdvajač putanje menija je dobio razmake",
-    migrate_separator_skipped = "Razdvajač putanje menija je ostao kakav jeste, naslovi nemaju razmake oko njega",
-
     migrate_presets_intro   = "Preseti i efekti koji dolaze uz Tachytome se sada čitaju iz njega, brišu se {list}",
     migrate_presets_moved   = "Vaši ili izmenjeni, premešteni: {list}",
     migrate_presets_states  = "Uključeni ili isključeni kao kod vas: {list}",
