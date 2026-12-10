@@ -635,6 +635,8 @@ return {
         "  isključeno  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
     },
     opt_key_hints            = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
+    opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera", "Koliko milisekundi držan taster čeka pre ponavljanja u Tachytome-u" },
+    opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera", "Koliko puta u sekundi se držan taster ponavlja u Tachytome-u, 0 ga isključuje" },
     opt_tips                 = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
 
     opt_language = {

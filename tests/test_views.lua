@@ -971,3 +971,15 @@ t.test("editing a queued render loads its settings and gives yours back", functi
     menu.close()
     os.remove(source)
 end)
+
+t.test("key repeat is tachytome's while a view is open and mpv's after", function()
+    local ui_input = require 'src.ui_input'
+    stub.props["input-ar-delay"] = 200
+    stub.props["input-ar-rate"]  = 40
+    ui_input.show({ title = "Name" })
+    t.eq(stub.props["input-ar-delay"], state.opts.key_repeat_delay)
+    t.eq(stub.props["input-ar-rate"], state.opts.key_repeat_rate)
+    stub.press("ESC")
+    t.eq(stub.props["input-ar-delay"], 200)
+    t.eq(stub.props["input-ar-rate"], 40)
+end)

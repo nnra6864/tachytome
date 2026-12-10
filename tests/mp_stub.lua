@@ -82,6 +82,7 @@ end
 
 function mp.set_property(name, v) M.props[name] = v end
 function mp.set_property_native(name, v) M.props[name] = v end
+function mp.set_property_number(name, v) M.props[name] = v end
 function mp.get_script_directory() return M.root end
 function mp.get_time() return os.clock() end
 

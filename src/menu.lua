@@ -16,6 +16,7 @@ local view       = require 'src.view'
 local screenshot = require 'src.screenshot'
 local warnings   = require 'src.warnings'
 local queue_edit = require 'src.queue_edit'
+local key_repeat = require 'src.key_repeat'
 
 local M             = {}
 local menu_active   = false
@@ -775,6 +776,7 @@ function M.close()
     menu_overlay:remove()
     unbind_all()
     actions.menu_stats(false)
+    key_repeat.sync()
 end
 
 function M.open()
@@ -787,6 +789,7 @@ function M.open()
     end
     menu_active    = true
     state.ui_owner = "menu"
+    key_repeat.sync()
     if not resume_row and not keep_path then path = {} end
     resume_row     = nil
     keep_path      = false

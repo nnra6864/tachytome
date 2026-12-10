@@ -1,7 +1,8 @@
-local mp    = require 'mp'
-local state = require 'src.state'
-local ui    = require 'src.ui'
-local lang  = require 'src.lang'
+local mp         = require 'mp'
+local state      = require 'src.state'
+local ui         = require 'src.ui'
+local lang       = require 'src.lang'
+local key_repeat = require 'src.key_repeat'
 
 local M = {}
 
@@ -55,6 +56,7 @@ function View:open()
     ui.clear_osd()
     self.active    = true
     state.ui_owner = self.owner
+    key_repeat.sync()
     for _, fn in ipairs(self.opens) do
         if not self.active then return end
         fn()
@@ -102,6 +104,7 @@ function View:hide()
     self.ov:remove()
     for _, name in ipairs(self.names) do mp.remove_key_binding(name) end
     self.names = {}
+    key_repeat.sync()
     return true
 end
 

@@ -635,6 +635,8 @@ return {
         "  off  every layer shows its own result, e.g. 1920x1080 -> 960x540"
     },
     opt_key_hints            = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
+    opt_key_repeat_delay     = { name = "Key Repeat Delay", "Milliseconds a held key waits before repeating in Tachytome" },
+    opt_key_repeat_rate      = { name = "Key Repeat Rate", "Repeats per second of a held key in Tachytome, 0 turns it off" },
     opt_tips                 = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
 
     opt_language = {

@@ -338,7 +338,8 @@ The log is also saved in the `logs` folder of the [state dir](#recovery), the la
 
 Any character your keyboard types works, letters with diacritics and Cyrillic included, and so does the numpad, its Enter too.<br>
 Go To only takes what a time can contain, a paste keeps just those characters.<br>
-Pasting needs mpv 0.40 or newer.
+Pasting needs mpv 0.40 or newer.<br>
+While Tachytome is open, held keys repeat `key_repeat_rate` times a second after `key_repeat_delay` ms, mpv's own settings come back when it closes.
 
 Shift+Enter only works in inputs that take several lines, the description when [editing a preset](#editing-presets) for now, the rest stay on one line.<br>
 Inputs show the current value and a hint on the accepted format below the prompt.<br>
