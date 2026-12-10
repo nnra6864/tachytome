@@ -354,6 +354,7 @@ local items = {
 local items_by_name = {}
 for _, item in ipairs(items) do
     items_by_name[item.name] = item
+    menus.actions[item.name] = true
     if item.value then item.get_val = function() return state_value(item.value) end end
 end
 

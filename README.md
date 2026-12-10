@@ -163,6 +163,8 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `tachytome.conf` keeps only the `configs=` line, with `user` where the line was, e.g. `configs=work,user` when your options were below it.<br>
   When there were options both above and below it, the migration lists them and asks whether `user.conf` loads first or last.
 - Skip also keeps `tachytome.conf` and `default.conf` as `.bak` and starts with an empty `user.conf`.
+- Menus move out of the configs into their own [`.menu`](#custom-menus) files, e.g. `menu mine { ... }` becomes `mine.menu`, one named like a menu that comes with Tachytome gets an `old_` prefix.<br>
+  Rebinds like `menu R render` go to a new `user.menu` built on the selected menu, which is selected instead.
 
 ## Usage
 
@@ -696,103 +698,88 @@ configs=work,user,!old,stream
 
 #### Custom Menus
 
-The Tachytome menu is fully configurable through menus in your configs, e.g. `user.conf`.<br>
-Pick the active one with `selected_menu`, or bind the `menu_preset` action to switch it from the menu.
+Menus are `.menu` files, the ones that come with Tachytome, `default` and `simple`, are in [`menus`](./menus), yours go in `mpv/script-opts/tachytome/`, e.g. `mine.menu`.<br>
+Pick one with `selected_menu`, or bind the `menu_preset` action to switch it from the menu.<br>
+A file of yours named like one that comes with Tachytome isn't read, updates replace those.
 
 ```
-menu mine {
+tachytome {
     i   mark_in
     o   mark_out
     s-i set_mark_in Set In
 
-    v-e encoder
+    v   video
+}
+
+video {
+    show quality fps
+    e encoder
+    q quality
 }
 ```
 
+`tachytome` is the main menu, every other block is a menu that a line opens by its name, e.g. `v video`, so one menu can be in several places.
+
 | Line                      | Meaning                                                                         |
 |---------------------------|---------------------------------------------------------------------------------|
-| `menu <name> {`           | Starts a menu, closed with `}`.                                                 |
+| `<name> {`                | Starts a menu, closed with `}`.                                                 |
 | `<keys> <action>`         | Bind a key to an action. Chain keys with `-`, e.g. `v-e`, to make nested binds. |
 | `<keys> <action> <label>` | Same, with a custom label.                                                      |
+| `<keys> <menu>`           | Open another menu of the file as a [submenu](#submenus).                        |
 | `hide <keys> <action>`    | Bind a key to an action without showing it in the menu list.                    |
-| `<keys> <id> {`           | Starts a [submenu](#submenus), closed with `}`.                                 |
-| `show <items>`            | Inside a submenu, shows those items' or options' values on the submenu's row.   |
+| `show <items>`            | Shows those items' or options' values on the rows that open this menu.          |
 | empty line                | Separator.                                                                      |
 
 Hidden items keep working from their keys.<br>
-A hidden submenu, e.g. `hide s-s settings {`, still opens and shows its items, only its row is gone from the parent list.
+A hidden submenu, e.g. `hide s-s settings`, still opens and shows its items, only its row is gone from the parent list.
 
 Labels starting with `@` are [translation](#translations) keys, e.g. `@menu_set_mark_in Set In`, with the rest used as the fallback.<br>
 Use `@@` for a label that starts with `@`.
 
 ##### Submenus
 
-A line ending in `{` opens a submenu, its items go inside and it's closed with `}`:
-
-```
-menu mine {
-    i mark_in
-
-    v video {
-        e encoder
-        q quality
-    }
-    s-s settings Options {
-        m menu_preset
-        x extras {
-            s stats
-        }
-    }
-}
-```
-
 - The key opens the submenu, Esc goes back to the parent.
-- The id names the submenu, e.g. `video`, so it can be patched and [translated](#translations) through `submenu_<id>`.
-- An optional label after the id, e.g. `Options`, replaces the translation, use `@key Fallback` to keep it translatable.
+- A submenu is labeled by `submenu_<name>` from the language file, e.g. `submenu_video`, a label after the name, e.g. `v video Clips`, replaces it, use `@key Fallback` to keep it translatable.
+- A menu can't open itself, directly or through the menus it opens, and a menu can't be named like an action.
+- A line ending in `{` makes a submenu right there, its items inside, closed with `}`, e.g. `x extras {`, it can't be opened from elsewhere.
 - Submenus nest, the menu title shows the path, e.g. `< Tac/Opt/Extras >`, joined with `menu_path_separator`, styled by `menu_path_display`: `full`, `short` with all but the last cut to `menu_path_dir_length` letters, or `last` for only the last.
 - Submenus without any bound items are dropped from the list.
-- `show quality fps resolution` inside a submenu shows those values on its row, e.g. `Video > 35 · 60 fps · 1920x1080`, menu items or any option work, a lone `show` clears it.
+- `show quality fps resolution` shows those values on the submenu's row, e.g. `Video > 35 · 60 fps · 1920x1080`, menu items or any option work, a lone `show` clears it.
 
 ##### Base
 
-Use `base` to build a menu on top of another one, the lines below then patch it:
+`base <file>` at the top of a menu file builds on another one, each menu in it then patches the one of the same name, new names add menus:
 
 ```
-menu nested {
-    base default
+base default
 
+tachytome {
     s-i set_mark_in
     add x mark_in
     t none
     s-s hide
 }
+
+video {
+    Q quality
+}
 ```
 
 | Line                  | Meaning                                                             |
 |-----------------------|---------------------------------------------------------------------|
-| `base <name>`         | Start from another menu instead of an empty one.                    |
+| `base <file>`         | Start from another menu file instead of an empty one.               |
 | `<keys> <action>`     | Rebind an item, it keeps its place.<br>New items go at the end.     |
 | `add <keys> <action>` | Add another key to an item, shown as `i,x -> Mark In`.              |
 | `<keys> none`         | Unbind a key, `ignore` works too.                                   |
 | `<keys> hide`         | Hide the item bound to a key from the list, its keys keep working.  |
 
 - `hide` also works on patch lines and together with `add`, e.g. `add hide x mark_in` adds a key and hides the item.
-- Patching an action finds it anywhere in the tree, e.g. `Q quality` rebinds Quality inside the Video submenu, keeping it there.
-- `<keys> <id> {` patches an existing submenu, rebinding its key, the lines inside patch its items:
-  ```
-  v-v video {
-      Q quality
-      x none
-  }
-  ```
-- `<keys> none` and `<keys> hide` only affect keys of the level they are on, use a submenu block to reach keys inside it.
-- When an action appears more than once in the tree, the first one is patched with a warning.
-- A menu with the same name as a builtin one replaces it.
-- A single line `menu <keys> <action>` outside of any block patches whichever menu is selected.
+- Patching an action finds it anywhere in that menu, `x extras {` submenus included.
+- When an action appears more than once in a menu, the first one is patched with a warning.
 - If a key is bound on its own, any nested binds starting with it are unreachable and will be ignored with a warning.
 
 Actions are named after menu items in snake_case, e.g. `mark_in`, `goto`, `render_queue`, `trash_source_now`.<br>
-See the `default` menu in the [builtin config](./tachytome.conf) for the full list, plus `menu_preset`, `language` and `version`, which switch the menu, language and version and save it to `user.conf`.
+See the [`default`](./menus/default.menu) menu for the full list, plus `menu_preset`, `language` and `version`, which switch the menu, language and version and save it to `user.conf`.
 
 #### Translations
 

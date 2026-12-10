@@ -1,14 +1,22 @@
-local state    = require 'src.state'
-local conf     = require 'src.conf'
-local notify   = require 'src.notify'
-local warnings = require 'src.warnings'
-local lang     = require 'src.lang'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local state      = require 'src.state'
+local platform   = require 'src.platform'
+local file_lines = require 'src.file_lines'
+local notify     = require 'src.notify'
+local warnings   = require 'src.warnings'
+local lang       = require 'src.lang'
 
-local M = {}
+local M = {
+    root     = "tachytome",
+    fallback = "default",
+    ext      = "menu",
+    actions  = {}
+}
 
-local presets = {}
-local order   = {}
-local flats   = {}
+local layouts  = {}
+local builtins = {}
+local order    = {}
 
 local function warn(key, vars, source)
     notify.config(source or "menus", key, vars)
@@ -27,8 +35,13 @@ local function parse_label(text)
     return { key = key, text = rest }
 end
 
-local function parse_entry(line, where)
-    local text       = line
+function M.strip(line)
+    local hash = line:find("#", 1, true)
+    if hash then line = line:sub(1, hash - 1) end
+    return line:match("^%s*(.-)%s*$")
+end
+
+function M.split(text)
     local add        = false
     local hide       = false
     local word, body = text:match("^(%S+)%s+(%S+%s+%S+.*)$")
@@ -37,86 +50,102 @@ local function parse_entry(line, where)
         text       = body
         word, body = text:match("^(%S+)%s+(%S+%s+%S+.*)$")
     end
-
     local seq, action, label = text:match("^(%S+)%s+(%S+)%s*(.-)$")
-    local unbind             = action == "none" or action == "ignore"
-    local hide_seq           = action == "hide"
-    if not seq or not valid_seq(seq) or text:find("{$") or ((unbind or hide_seq) and (add or hide or label ~= "")) then
+    if not seq or not valid_seq(seq) or text:find("{$") then return nil end
+    local unbind   = action == "none" or action == "ignore"
+    local hide_seq = action == "hide"
+    if (unbind or hide_seq) and (add or hide or label ~= "") then return nil end
+    return { seq = seq, action = action, label = label, add = add, hide = hide, unbind = unbind, hide_seq = hide_seq }
+end
+
+function M.join(f)
+    local parts = {}
+    if f.add then parts[#parts + 1] = "add" end
+    if f.hide then parts[#parts + 1] = "hide" end
+    parts[#parts + 1] = f.seq
+    parts[#parts + 1] = f.action
+    if f.label and f.label ~= "" then parts[#parts + 1] = f.label end
+    return table.concat(parts, " ")
+end
+
+function M.split_submenu(text)
+    local hide = false
+    local body = text:match("^hide%s+(%S+%s+%S+.*)$")
+    if body then
+        hide = true
+        text = body
+    end
+    local seq, id, label = text:match("^(%S+)%s+(%S+)%s*(.-)%s*{$")
+    if not seq or seq == "add" or seq == "hide" or not valid_seq(seq) or id == "none" or id == "ignore" or id == "hide" then return nil end
+    return { seq = seq, action = id, label = label, hide = hide }
+end
+
+function M.block_name(text)
+    return text:match("^([^%s{]+)%s*{$")
+end
+
+function M.show_names(text)
+    if text ~= "show" and not text:find("^show%s") then return nil end
+    local names = {}
+    for name in text:sub(5):gmatch("%S+") do names[#names + 1] = name end
+    return names
+end
+
+local function parse_entry(line, where)
+    local f = M.split(line)
+    if not f then
         warn("warn_invalid_line", { where = where, line = line })
         return nil
     end
-
     return {
-        seq      = seq,
-        action   = not unbind and not hide_seq and action or nil,
-        add      = add,
-        hide     = hide,
-        hide_seq = hide_seq,
-        label    = parse_label(label)
+        seq      = f.seq,
+        action   = not f.unbind and not f.hide_seq and f.action or nil,
+        add      = f.add,
+        hide     = f.hide,
+        hide_seq = f.hide_seq,
+        label    = parse_label(f.label)
     }
 end
 
 local function parse_submenu(line, where)
-    local hide = false
-    local body = line:match("^hide%s+(%S+%s+%S+.*)$")
-    if body then
-        hide = true
-        line = body
-    end
-
-    local seq, id, label = line:match("^(%S+)%s+(%S+)%s*(.-)%s*{$")
-    if not seq or seq == "add" or seq == "hide" or not valid_seq(seq) or id == "none" or id == "ignore" or id == "hide" then
+    local f = M.split_submenu(line)
+    if not f then
         warn("warn_invalid_line", { where = where, line = line })
         return nil
     end
-
     return {
-        seq     = seq,
-        action  = id,
+        seq     = f.seq,
+        action  = f.action,
         add     = false,
-        hide    = hide,
-        label   = parse_label(label),
+        hide    = f.hide,
+        label   = parse_label(f.label),
         entries = {}
     }
 end
 
-local function finish(current, defined)
-    if defined[current.name] then
-        warn("warn_redefined", { name = current.name, where = current.where })
-    end
-    defined[current.name] = true
-    if not presets[current.name] then order[#order + 1] = current.name end
-    presets[current.name] = current
-end
-
-local function parse_lines(lines)
+local function parse_file(name, path, builtin)
+    local lines = file_lines.read(path)
+    if not lines then return nil end
+    local file    = name .. "." .. M.ext
+    local layout  = { name = name, path = path, builtin = builtin, blocks = {} }
     local defined = {}
     local stack   = {}
-    for _, ln in ipairs(lines) do
-        local text    = ln.text
+    for n, raw in ipairs(lines) do
+        local text    = M.strip(raw)
+        local where   = file .. ":" .. n
         local current = stack[#stack]
         if current then
+            local names = M.show_names(text)
             if text == "}" then
                 stack[#stack] = nil
-                if #stack == 0 then finish(current, defined) end
             elseif text == "" then
-                current.entries[#current.entries + 1] = { separator = true }
-            elseif text == "show" or text:find("^show%s") then
-                if #stack > 1 then
-                    current.show = {}
-                    for name in text:sub(5):gmatch("%S+") do current.show[#current.show + 1] = name end
-                else
-                    warn("warn_invalid_line", { where = ln.where, line = text })
-                end
+                if raw:find("^%s*$") then current.entries[#current.entries + 1] = { separator = true } end
+            elseif names then
+                current.show = names
             elseif text:find("^base%s") then
-                local base = text:match("^base%s+(%S+)$")
-                if base and #stack == 1 then
-                    current.base = base
-                else
-                    warn("warn_invalid_line", { where = ln.where, line = text })
-                end
+                warn("warn_invalid_line", { where = where, line = text })
             elseif text:find("{$") then
-                local entry = parse_submenu(text, ln.where)
+                local entry = parse_submenu(text, where)
                 if entry then
                     current.entries[#current.entries + 1] = entry
                 else
@@ -124,24 +153,30 @@ local function parse_lines(lines)
                 end
                 stack[#stack + 1] = entry
             else
-                local entry = parse_entry(text, ln.where)
+                local entry = parse_entry(text, where)
                 if entry then current.entries[#current.entries + 1] = entry end
             end
         elseif text ~= "" then
-            local name = text:match("^menu%s+([^%s{]+)%s*{$")
-            local body = text:match("^menu%s+(.+)$")
-            if name then
-                stack[1] = { name = name, base = nil, entries = {}, where = ln.where }
-            elseif body then
-                local entry = parse_entry(body, ln.where)
-                if entry then flats[#flats + 1] = entry end
+            local block = M.block_name(text)
+            local base  = text:match("^base%s+(%S+)$")
+            if block then
+                if defined[block] then warn("warn_redefined", { name = block, where = where }) end
+                local entry = { name = block, entries = {}, where = where }
+                if not defined[block] then layout.blocks[#layout.blocks + 1] = entry end
+                for i, b in ipairs(layout.blocks) do
+                    if b.name == block then layout.blocks[i] = entry end
+                end
+                defined[block] = true
+                stack[1]       = entry
+            elseif base and not layout.base then
+                layout.base = base
             else
-                warn("warn_invalid_line", { where = ln.where, line = text })
+                warn("warn_invalid_line", { where = where, line = text })
             end
         end
     end
-
     if stack[1] then warn("warn_unclosed", { name = stack[1].name, where = stack[1].where }) end
+    return layout
 end
 
 local function unbind(rows, seq)
@@ -238,41 +273,170 @@ local function normalize(rows)
     return out
 end
 
-local function resolve(name, visited)
-    local p = presets[name]
-    if not p then
-        warn("warn_menu_undefined", { name = name }, "menu")
-        if name == "default" then return {} end
-        return resolve("default", visited)
-    end
+local function copy(v)
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in pairs(v) do out[k] = copy(x) end
+    return out
+end
 
+function M.blocks(name, visited)
+    visited = visited or {}
+    local layout = layouts[name]
+    if not layout then return nil end
     if visited[name] then
         warn("warn_menu_cycle", { name = name }, "menu")
-        return {}
+        return { list = {}, map = {} }
     end
     visited[name] = true
+    local out = { list = {}, map = {} }
+    if layout.base then
+        local base = M.blocks(layout.base, visited)
+        if not base then warn("warn_menu_base", { name = layout.base, menu = name }, "menu") end
+        for _, b in ipairs(base and base.list or {}) do
+            local own               = copy(b)
+            out.list[#out.list + 1] = own
+            out.map[own.name]       = own
+        end
+    end
+    for _, b in ipairs(layout.blocks) do
+        local own = out.map[b.name]
+        if own then
+            apply(own.rows, b.entries, true, name .. "/" .. b.name)
+        else
+            own                     = { name = b.name, rows = {} }
+            out.list[#out.list + 1] = own
+            out.map[b.name]         = own
+            apply(own.rows, b.entries, false, name .. "/" .. b.name)
+        end
+        if b.show then own.show = b.show end
+    end
+    return out
+end
 
-    local rows = p.base and resolve(p.base, visited) or {}
-    apply(rows, p.entries, p.base ~= nil, name)
-    return normalize(rows)
+local function expand(blocks, name, above)
+    local rows = copy(blocks.map[name].rows)
+    above[name] = true
+    local function walk(list)
+        for _, row in ipairs(list) do
+            if row.rows then
+                walk(row.rows)
+            elseif not row.separator and blocks.map[row.action] and not M.actions[row.action] then
+                if above[row.action] then
+                    warn("warn_menu_loop", { name = row.action }, "menu")
+                    row.keys = {}
+                else
+                    row.rows = expand(blocks, row.action, above)
+                    row.show = row.show or copy(blocks.map[row.action].show)
+                end
+            end
+        end
+    end
+    walk(rows)
+    above[name] = nil
+    return rows
+end
+
+function M.tree(name)
+    local blocks = M.blocks(name)
+    if not blocks then return nil end
+    for _, b in ipairs(blocks.list) do
+        if M.actions[b.name] then warn("warn_menu_action_name", { name = b.name, menu = name }, "menu") end
+    end
+    if not blocks.map[M.root] then
+        warn("warn_menu_no_root", { name = name, root = M.root }, "menu")
+        return nil
+    end
+    return normalize(expand(blocks, M.root, {}))
+end
+
+local function builtin_dir()
+    return utils.join_path(mp.get_script_directory() or "", "menus")
+end
+
+function M.builtin_path(name)
+    return utils.join_path(builtin_dir(), name .. "." .. M.ext)
+end
+
+function M.path(name)
+    if builtins[name] then return M.builtin_path(name) end
+    return utils.join_path(platform.get_conf_dir(), name .. "." .. M.ext)
+end
+
+function M.is_builtin(name)
+    return builtins[name] == true
+end
+
+local function files_in(dir)
+    local out = {}
+    for _, file in ipairs(utils.readdir(dir, "files") or {}) do
+        local name = file:match("^(.+)%." .. M.ext .. "$")
+        if name then out[#out + 1] = name end
+    end
+    table.sort(out, function(a, b)
+        if a == M.fallback or b == M.fallback then return a == M.fallback and b ~= M.fallback end
+        return a < b
+    end)
+    return out
 end
 
 function M.names()
     return order
 end
 
+function M.own()
+    local out = {}
+    for _, name in ipairs(order) do
+        if not builtins[name] then out[#out + 1] = name end
+    end
+    return out
+end
+
+function M.exists(name)
+    return layouts[name] ~= nil
+end
+
+function M.name_error(name)
+    if name == "" or name:find("[%s/\\=#\"{}]") or name:sub(1, 1) == "." then return "menus_bad_name" end
+    if builtins[name] then return "menus_builtin_name" end
+    return nil
+end
+
 function M.active()
-    local rows = resolve(state.opts.selected_menu, {})
-    apply(rows, flats, true, state.opts.selected_menu)
-    return normalize(rows)
+    local name = state.opts.selected_menu
+    local rows = M.tree(name)
+    if rows then return rows end
+    if not layouts[name] then warn("warn_menu_undefined", { name = name }, "menu") end
+    if name ~= M.fallback then rows = M.tree(M.fallback) end
+    return rows or {}
 end
 
 function M.load()
     warnings.clear("menus")
-    presets = {}
-    order   = {}
-    flats   = {}
-    for _, lines in ipairs(conf.menu_lines) do parse_lines(lines) end
+    layouts  = {}
+    builtins = {}
+    order    = {}
+    for _, name in ipairs(files_in(builtin_dir())) do
+        local layout = parse_file(name, M.builtin_path(name), true)
+        if layout then
+            layouts[name]     = layout
+            builtins[name]    = true
+            order[#order + 1] = name
+        end
+    end
+    local dir = platform.get_conf_dir()
+    for _, name in ipairs(files_in(dir)) do
+        local path = utils.join_path(dir, name .. "." .. M.ext)
+        if builtins[name] then
+            warn("warn_menu_builtin_name", { name = name .. "." .. M.ext })
+        else
+            local layout = parse_file(name, path, false)
+            if layout then
+                layouts[name]     = layout
+                order[#order + 1] = name
+            end
+        end
+    end
 end
 
 M.load()

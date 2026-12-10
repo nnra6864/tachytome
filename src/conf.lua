@@ -8,7 +8,6 @@ local warnings   = require 'src.warnings'
 local M = {
     builtin_path = utils.join_path(mp.get_script_directory() or "", "tachytome.conf"),
     user_path    = nil,
-    menu_lines   = {},
     configs      = {},
     hold         = false,
     validate     = nil,
@@ -121,9 +120,7 @@ local function discover_configs(list, seen)
     return list
 end
 
-local function parse_file(path, name, opts, chunks, mode)
-    local menu_lines = {}
-    chunks[#chunks + 1] = menu_lines
+local function parse_file(path, name, opts, mode)
     if override and path == override.path then override.loaded = true end
     local f = io.open(path, "r")
     if not f then return apply_override(path, opts, name) end
@@ -148,13 +145,17 @@ local function parse_file(path, name, opts, chunks, mode)
                 local order = paths.display_path(M.order_path())
                 warn(where .. " configs moved to " .. order .. ", ignoring", "warn_configs_moved", { where = where, path = order })
             end
-        elseif content ~= "" or not line:find("%S") then
-            menu_lines[#menu_lines + 1] = { text = content, where = where }
+        elseif depth > 0 then
             if content:find("{$") then
                 depth = depth + 1
-            elseif content == "}" and depth > 0 then
+            elseif content == "}" then
                 depth = depth - 1
             end
+        elseif content:find("^menu%s") then
+            warn(where .. " menus moved to .menu files, ignoring", "warn_menu_in_config", { where = where })
+            if content:find("{$") then depth = 1 end
+        elseif content ~= "" then
+            warn(where .. " invalid line '" .. content .. "', ignoring", "warn_invalid_line", { where = where, line = content })
         end
     end
     f:close()
@@ -259,24 +260,23 @@ function M.read_options(opts)
         for key, val in pairs(opts) do defaults[key] = val end
     end
     if not override then warnings.clear("conf") end
-    origins      = {}
-    M.menu_lines = {}
-    M.configs    = {}
-    M.user_path  = ensure_main_conf()
-    parse_file(M.builtin_path, "tachytome.conf (builtin)", opts, M.menu_lines, "builtin")
+    origins     = {}
+    M.configs   = {}
+    M.user_path = ensure_main_conf()
+    parse_file(M.builtin_path, "tachytome.conf (builtin)", opts, "builtin")
     local list, seen = read_order()
     for _, c in ipairs(list) do
         local target = override and override.name == c.name
         if c.name == "user" then
-            parse_file(M.user_path, M.user_path, opts, M.menu_lines, "main")
+            parse_file(M.user_path, M.user_path, opts, "main")
         elseif (c.enabled or target) and (c.exists or target) then
-            parse_file(M.config_path(c.name), c.name .. ".conf", opts, M.menu_lines, "config")
+            parse_file(M.config_path(c.name), c.name .. ".conf", opts, "config")
         elseif c.enabled then
             warn(c.where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = c.where, name = c.name, path = M.config_path(c.name) })
         end
     end
     if override and not override.loaded then
-        parse_file(override.path, override.name .. ".conf", opts, M.menu_lines, "config")
+        parse_file(override.path, override.name .. ".conf", opts, "config")
     end
     M.configs = discover_configs(list, seen)
     apply_script_opts(opts)
@@ -284,14 +284,12 @@ function M.read_options(opts)
 end
 
 function M.resolve(name, values)
-    local configs    = M.configs
-    local menu_lines = M.menu_lines
-    local opts       = {}
+    local configs = M.configs
+    local opts    = {}
     override = { name = name, path = M.config_path(name), values = values }
     M.read_options(opts)
-    override     = nil
-    M.configs    = configs
-    M.menu_lines = menu_lines
+    override  = nil
+    M.configs = configs
     return opts
 end
 

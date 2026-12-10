@@ -1,0 +1,51 @@
+# Comes with Tachytome, updates replace this file
+# Your own menus go in `~~/script-opts/tachytome/<name>.menu`, pick one with `selected_menu`
+# `tachytome` is the main menu, a line naming another menu of the file opens it as a submenu
+
+tachytome {
+    g     goto
+    i     mark_in
+    o     mark_out
+    s-i   set_mark_in
+    s-o   set_mark_out
+
+    v     video
+    a     audio
+    T     tracks
+    e     effects
+
+    p     path
+    _     space_replacement
+    t     trash_source
+    y     screenshot
+
+    ENTER render
+    r-q   render_queue
+    r-p   render_pause
+    d     trash_source_now
+
+    s-s   config_manager
+    U     update
+    S     stats
+    ESC   close
+}
+
+video {
+    show quality fps resolution
+    e encoder
+    q quality
+    f fps
+    k keyframes
+    p preset
+    r resolution
+    l lossless_cut
+    a accurate_cut
+}
+
+audio {
+    show audio_encoder audio_bitrate
+    e audio_encoder
+    b audio_bitrate
+    c combine_audio
+    o combined_audio_only
+}

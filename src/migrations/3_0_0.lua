@@ -4,6 +4,7 @@ local platform     = require 'src.platform'
 local file_lines   = require 'src.file_lines'
 local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
+local menus        = require 'src.menus'
 
 local M = {
     version = "3.0.0"
@@ -440,8 +441,398 @@ local function has_main()
     return platform.file_exists(old_main) and not order_only(read_lines(old_main))
 end
 
+local function strip(line)
+    return menus.strip(line)
+end
+
+local function order_sources(user)
+    local list = {}
+    local seen = { tachytome = true, default = true }
+    local function add(name, enabled, lines)
+        if seen[name] then return end
+        seen[name]      = true
+        local path      = conf.config_path(name)
+        list[#list + 1] = { name = name, path = path, enabled = enabled, lines = lines or read_lines(path), file = name .. ".conf" }
+    end
+    if user then
+        local lines, kept = build_user()
+        for _, entry in ipairs(order_of(kept, user.first)) do
+            local on = entry:sub(1, 1) ~= "!"
+            add(on and entry or entry:sub(2), on, entry == "user" and lines or nil)
+        end
+    else
+        for _, line in ipairs(read_lines(old_main)) do
+            if line:sub(1, 8) == "configs=" then
+                for entry in line:sub(9):gmatch("[^,]+") do
+                    local name = entry:match("^%s*(.-)%s*$")
+                    local on   = name:sub(1, 1) ~= "!"
+                    if not on then name = name:sub(2):match("^%s*(.-)$") end
+                    name = name:gsub("%.conf$", "")
+                    if name ~= "" then add(name, on or name == "user") end
+                end
+            end
+        end
+        add("user", true)
+    end
+    local _, files = conf_files()
+    for _, file in ipairs(files) do add(file:gsub("%.conf$", ""), false) end
+    return list
+end
+
+local function scan_menus(src)
+    local defs  = {}
+    local flats = {}
+    local depth = 0
+    local def   = nil
+    for i, line in ipairs(src.lines) do
+        local text = strip(line)
+        if depth == 0 then
+            local name = text:match("^menu%s+([^%s{]+)%s*{$")
+            local flat = text:match("^menu%s+(.+)$")
+            if name then
+                def             = { name = name, first = i, body = {}, src = src }
+                defs[#defs + 1] = def
+                depth           = 1
+            elseif flat then
+                flats[#flats + 1] = { text = flat, line = i, src = src }
+            end
+        elseif text == "}" then
+            depth = depth - 1
+            if depth == 0 then
+                def.last = i
+            else
+                def.body[#def.body + 1] = line
+            end
+        else
+            if text:find("{$") then depth = depth + 1 end
+            def.body[#def.body + 1] = line
+        end
+    end
+    if def and not def.last then def.last = #src.lines end
+    return defs, flats
+end
+
+local function units_of(body)
+    local out = {}
+    local i   = 1
+    while i <= #body do
+        local text = strip(body[i])
+        if text:find("{$") then
+            local depth = 1
+            local j     = i
+            while depth > 0 and j < #body do
+                j = j + 1
+                local inner = strip(body[j])
+                if inner:find("{$") then
+                    depth = depth + 1
+                elseif inner == "}" then
+                    depth = depth - 1
+                end
+            end
+            local lines = {}
+            for k = i, j do lines[#lines + 1] = body[k] end
+            out[#out + 1] = { kind = "block", text = text, lines = lines }
+            i = j + 1
+        else
+            local kind = "line"
+            if text == "" then
+                kind = "loose"
+            elseif text:match("^base%s+%S+$") then
+                kind = "base"
+            end
+            out[#out + 1] = { kind = kind, text = text, lines = { body[i] } }
+            i = i + 1
+        end
+    end
+    return out
+end
+
+local function reindent(lines, first, last)
+    local lead = nil
+    for k = first, last do
+        if lines[k]:find("%S") then
+            lead = lines[k]:match("^%s*")
+            break
+        end
+    end
+    local out = {}
+    for k = first, last do
+        local line = lines[k]
+        if not line:find("%S") then
+            out[#out + 1] = ""
+        elseif lead and line:sub(1, #lead) == lead then
+            out[#out + 1] = "    " .. line:sub(#lead + 1)
+        else
+            out[#out + 1] = "    " .. line:match("^%s*(.-)$")
+        end
+    end
+    return out
+end
+
+local function holds(rows, action, ref)
+    for _, row in ipairs(rows) do
+        if not row.separator and row.action == action and (not ref or not row.rows) then return true end
+        if row.rows and holds(row.rows, action, ref) then return true end
+    end
+    return false
+end
+
+local function block_with(blocks, action, ref)
+    if not blocks then return nil end
+    for _, b in ipairs(blocks.list) do
+        if holds(b.rows, action, ref) then return b.name end
+    end
+    return nil
+end
+
+local function menu_lines_of(units, base)
+    local blocks = base and menus.blocks(base)
+    local out    = {}
+    local order  = {}
+    local loose  = {}
+    local root   = menus.root
+    local function into(name, lines)
+        if not out[name] then
+            out[name]         = {}
+            order[#order + 1] = name
+        end
+        for _, line in ipairs(loose) do out[name][#out[name] + 1] = line end
+        loose = {}
+        for _, line in ipairs(lines) do out[name][#out[name] + 1] = line end
+    end
+    for _, u in ipairs(units) do
+        if u.kind == "loose" then
+            for _, line in ipairs(reindent(u.lines, 1, 1)) do loose[#loose + 1] = line end
+        elseif u.kind == "line" then
+            local f      = menus.split(u.text)
+            local target = root
+            if base and f and not f.unbind and not f.hide_seq then target = block_with(blocks, f.action) or root end
+            into(target, reindent(u.lines, 1, 1))
+        elseif u.kind == "block" then
+            local f  = menus.split_submenu(u.text)
+            local id = f and f.action
+            if base and id and id ~= root and blocks and blocks.map[id] then
+                into(block_with(blocks, id, true) or root, { "    " .. u.text:gsub("%s*{$", "") })
+                into(id, reindent(u.lines, 2, #u.lines - 1))
+            else
+                into(base and id and block_with(blocks, id) or root, reindent(u.lines, 1, #u.lines))
+            end
+        end
+    end
+    if #loose > 0 or (not base and not out[root]) then into(root, {}) end
+    local lines = {}
+    if base then lines[1] = "base " .. base end
+    if out[root] then
+        for i = #order, 1, -1 do
+            if order[i] == root then table.remove(order, i) end
+        end
+        table.insert(order, 1, root)
+    end
+    for _, name in ipairs(order) do
+        local body = out[name]
+        while #body > 0 and body[#body] == "" do body[#body] = nil end
+        while #body > 0 and body[1] == "" do table.remove(body, 1) end
+        if #lines > 0 then lines[#lines + 1] = "" end
+        lines[#lines + 1] = name .. " {"
+        for _, line in ipairs(body) do lines[#lines + 1] = line end
+        lines[#lines + 1] = "}"
+    end
+    return lines
+end
+
+local function plan_menus(user)
+    local sources = order_sources(user)
+    local defs    = {}
+    local by_name = {}
+    local flats   = {}
+    local dropped = {}
+    local taken   = {}
+    local rename  = {}
+    local cuts    = {}
+    local chosen  = menus.fallback
+    for _, name in ipairs(menus.names()) do taken[name] = true end
+    for _, src in ipairs(sources) do
+        local found, loose = scan_menus(src)
+        for _, def in ipairs(found) do cuts[#cuts + 1] = { src = src, first = def.first, last = def.last } end
+        for _, flat in ipairs(loose) do cuts[#cuts + 1] = { src = src, first = flat.line, last = flat.line } end
+        for _, def in ipairs(found) do
+            local old = by_name[def.name]
+            if old and (src.enabled or not old.src.enabled) then
+                dropped[#dropped + 1] = string.format("%s: menu %s", old.src.file, old.name)
+                for i, d in ipairs(defs) do
+                    if d == old then defs[i] = def end
+                end
+                by_name[def.name] = def
+            elseif old then
+                dropped[#dropped + 1] = string.format("%s: menu %s", src.file, def.name)
+            else
+                defs[#defs + 1]   = def
+                by_name[def.name] = def
+            end
+        end
+        for _, flat in ipairs(loose) do
+            if src.enabled then
+                flats[#flats + 1] = flat
+            else
+                dropped[#dropped + 1] = string.format("%s: menu %s", src.file, flat.text)
+            end
+        end
+        if src.enabled then
+            for _, line in ipairs(src.lines) do
+                local val = line:match("^selected_menu=(.*)$")
+                if val then chosen = val:match("^%s*(.-)%s*$") end
+            end
+        end
+    end
+    local function unique(name)
+        local out = name
+        local n   = 1
+        while taken[out] do
+            n   = n + 1
+            out = name .. "_" .. n
+        end
+        taken[out] = true
+        return out
+    end
+    for _, def in ipairs(defs) do
+        if menus.is_builtin(def.name) then def.file = unique("old_" .. def.name) end
+    end
+    for _, def in ipairs(defs) do
+        def.file = def.file or unique(def.name)
+        if def.file ~= def.name and def.src.enabled then rename[def.name] = def.file end
+    end
+    local moved = {}
+    for _, def in ipairs(defs) do moved[#moved + 1] = string.format("%s: %s -> %s.%s", def.src.file, def.name, def.file, menus.ext) end
+    local extra = nil
+    if #flats > 0 then extra = { file = unique(preset_files.user), base = rename[chosen] or chosen, flats = flats, chosen = chosen } end
+    return { sources = sources, defs = defs, flats = flats, extra = extra, moved = moved, dropped = dropped, rename = rename, cuts = cuts }
+end
+
+local function menu_plan_lines(plan, m)
+    if #m.moved > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_menus", list = m.moved } end
+    if m.extra then
+        local list = {}
+        for _, flat in ipairs(m.flats) do list[#list + 1] = string.format("%s.%s: %s", m.extra.file, menus.ext, flat.text) end
+        plan.lines[#plan.lines + 1] = { key = "migrate_menus_rebinds", list = list }
+    end
+    if #m.dropped > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_menus_dropped", list = m.dropped } end
+end
+
+local function has_menus(m)
+    return #m.cuts > 0
+end
+
+local function write_menu(name, lines)
+    platform.ensure_dir(platform.get_conf_dir())
+    write_lines(utils.join_path(platform.get_conf_dir(), name .. "." .. menus.ext), lines)
+end
+
+local function apply_menus()
+    local m = plan_menus(nil)
+    if not has_menus(m) then return end
+    local pending = {}
+    for _, def in ipairs(m.defs) do pending[#pending + 1] = def end
+    local written = {}
+    local function ready(def)
+        local base = nil
+        for _, u in ipairs(units_of(def.body)) do
+            if u.kind == "base" then base = u.text:match("^base%s+(%S+)$") end
+        end
+        base = base and (m.rename[base] or base)
+        for _, other in ipairs(pending) do
+            if other ~= def and other.file == base and not written[base] then return false, base end
+        end
+        return true, base
+    end
+    local function convert(def, base)
+        local header = {}
+        local top    = def.first
+        while file_lines.comment(def.src.lines[top - 1]) do top = top - 1 end
+        for k = top, def.first - 1 do header[#header + 1] = def.src.lines[k] end
+        local units = {}
+        for _, u in ipairs(units_of(def.body)) do
+            if u.kind ~= "base" then units[#units + 1] = u end
+        end
+        local lines = menu_lines_of(units, base)
+        if #header > 0 then
+            header[#header + 1] = ""
+            for _, line in ipairs(lines) do header[#header + 1] = line end
+            lines = header
+        end
+        write_menu(def.file, lines)
+        written[def.file] = true
+        menus.load()
+    end
+    while #pending > 0 do
+        local picked = nil
+        for i, def in ipairs(pending) do
+            local ok, base = ready(def)
+            if ok then
+                picked = i
+                convert(def, base)
+                break
+            end
+        end
+        if not picked then
+            picked = 1
+            local _, base = ready(pending[1])
+            convert(pending[1], base)
+        end
+        table.remove(pending, picked)
+    end
+    if m.extra then
+        local units = {}
+        for _, flat in ipairs(m.extra.flats) do units[#units + 1] = { kind = "line", text = flat.text, lines = { flat.text } } end
+        write_menu(m.extra.file, menu_lines_of(units, m.extra.base))
+        menus.load()
+    end
+
+    for _, src in ipairs(m.sources) do
+        local cut = {}
+        for _, c in ipairs(m.cuts) do
+            if c.src == src then cut[#cut + 1] = c end
+        end
+        local changed = #cut > 0
+        local lines   = src.lines
+        table.sort(cut, function(a, b) return a.first > b.first end)
+        for _, c in ipairs(cut) do
+            local top = c.first
+            while file_lines.comment(lines[top - 1]) do top = top - 1 end
+            for k = c.last, top, -1 do table.remove(lines, k) end
+            if file_lines.blank(lines[top]) and (top == 1 or file_lines.blank(lines[top - 1])) then table.remove(lines, top) end
+        end
+        for k, line in ipairs(lines) do
+            local val = line:match("^selected_menu=(.*)$")
+            val       = val and val:match("^%s*(.-)%s*$")
+            if val and m.extra and src.enabled and val == m.extra.chosen then
+                lines[k] = "selected_menu=" .. m.extra.file
+                changed  = true
+            elseif val and m.rename[val] then
+                lines[k] = "selected_menu=" .. m.rename[val]
+                changed  = true
+            end
+        end
+        if changed then write_lines(src.path, lines) end
+    end
+    if m.extra and m.extra.chosen == menus.fallback then
+        local set = false
+        for _, src in ipairs(m.sources) do
+            for _, line in ipairs(src.lines) do
+                if src.enabled and line:match("^selected_menu=") then set = true end
+            end
+        end
+        if not set then
+            local path  = conf.main_path()
+            local lines = read_lines(path)
+            lines[#lines + 1] = "selected_menu=" .. m.extra.file
+            write_lines(path, lines)
+        end
+    end
+    menus.load()
+end
+
 function M.detect()
-    return #scan() > 0 or has_main() or #preset_plans() > 0
+    return #scan() > 0 or has_main() or #preset_plans() > 0 or has_menus(plan_menus(has_main() and {}))
 end
 
 function M.prepare()
@@ -470,7 +861,8 @@ function M.plan()
     local found   = scan()
     local user    = has_main()
     local presets = preset_plans()
-    if #found == 0 and not user and #presets == 0 then return nil end
+    local moves   = plan_menus(user and {})
+    if #found == 0 and not user and #presets == 0 and not has_menus(moves) then return nil end
 
     local plan    = { files = found, user = user, presets = presets, lines = {} }
     local tracks  = {}
@@ -489,6 +881,8 @@ function M.plan()
     if #ported > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_settings", list = ported } end
     if user then user_lines(plan) end
     if #presets > 0 then preset_lines(plan) end
+    if user then moves = plan_menus({ first = plan.user_first }) end
+    menu_plan_lines(plan, moves)
     if user then
         plan.done    = "migrate_user_done"
         plan.skipped = "migrate_skipped"
@@ -501,11 +895,25 @@ function M.plan()
     elseif #ported > 0 then
         plan.done    = "migrate_settings_done"
         plan.skipped = "migrate_settings_skipped"
+    elseif has_menus(moves) and #renamed == 0 then
+        plan.done    = "migrate_menus_done"
+        plan.skipped = "migrate_menus_skipped"
     else
         plan.done    = "migrate_actions_done"
         plan.skipped = "migrate_actions_skipped"
     end
     return plan
+end
+
+local function apply_user(plan, choice)
+    if not plan.user or not has_main() then return end
+    platform.ensure_dir(platform.get_conf_dir())
+    local lines, kept = build_user()
+    if plan.migrate_choices then plan.user_first = choice == 1 end
+    if not write_lines(conf.main_path(), lines) then return end
+    os.remove(conf.default_path())
+    if #kept == 0 then return os.remove(old_main) end
+    write_lines(old_main, { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") })
 end
 
 function M.apply(plan, choice)
@@ -529,15 +937,8 @@ function M.apply(plan, choice)
     end
 
     for _, entry in ipairs(plan.presets) do apply_presets(entry) end
-
-    if not plan.user or not has_main() then return end
-    platform.ensure_dir(platform.get_conf_dir())
-    local lines, kept = build_user()
-    if plan.migrate_choices then plan.user_first = choice == 1 end
-    if not write_lines(conf.main_path(), lines) then return end
-    os.remove(conf.default_path())
-    if #kept == 0 then return os.remove(old_main) end
-    write_lines(old_main, { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") })
+    apply_user(plan, choice)
+    apply_menus()
 end
 
 function M.skip(plan)
