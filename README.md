@@ -63,6 +63,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 - Installs into the dir mpv reads its config from, `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the Flatpak dir when that's your only mpv, and `portable_config` next to `mpv.exe`, `$MPV_HOME` or `%APPDATA%/mpv` on Windows.
 - Clones the release marked Latest on GitHub with git, offering to install git when it's missing, and downloads the release archive from GitHub otherwise.
 - Offers installing the [effects and presets that come with Tachytome](#packs), copied to `mpv/script-opts/tachytome/packs/tachytome/`.
+- Asks for repo URLs of other [packs](#pack-manager) to install, one at a time, empty to move on.
 - Offers installing FFmpeg, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
 - When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is never touched.
 

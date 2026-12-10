@@ -140,6 +140,52 @@ install_archive() {
     rm -rf "$tmp"
 }
 
+install_pack() {
+    pack_url="$1"
+    rest="${pack_url#*://}"
+    [ "$rest" = "$pack_url" ] && rest=$(printf "%s" "$pack_url" | sed 's/^[^@]*@//; s/:/\//')
+    rest="${rest%/}"
+    rest="${rest%.git}"
+    host="${rest%%/*}"
+    host="${host##*@}"
+    host="${host%%:*}"
+    path="${rest#*/}"
+    case "$path" in
+        */*/*|*" "*|/*|*/) warn "$pack_url isn't a repo URL"; return 0 ;;
+        */*) ;;
+        *) warn "$pack_url isn't a repo URL"; return 0 ;;
+    esac
+    name="${path##*/}"
+    dest="$mpv_dir/script-opts/tachytome/packs/$name"
+    if [ -e "$dest" ]; then
+        warn "$name is already installed"
+        return 0
+    fi
+    mkdir -p "$mpv_dir/script-opts/tachytome/packs"
+    if git_ok; then
+        git clone -q "$pack_url" "$dest" && say "Installed $name" || warn "Failed to clone $pack_url"
+        return 0
+    fi
+    api="https://$host/api/v1/repos/$path"
+    [ "$host" = "github.com" ] && api="https://api.github.com/repos/$path"
+    ref=$(curl -fsSL "$api/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+    [ -n "$ref" ] || ref=$(curl -fsSL "$api" 2>/dev/null | sed -n 's/.*"default_branch": *"\([^"]*\)".*/\1/p' | head -n 1)
+    if [ -z "$ref" ]; then
+        warn "Failed to find a release or branch of $pack_url"
+        return 0
+    fi
+    tmp=$(mktemp -d)
+    if curl -fsSL -o "$tmp/pack.tar.gz" "https://$host/$path/archive/$ref.tar.gz"; then
+        mkdir -p "$dest"
+        tar -xzf "$tmp/pack.tar.gz" --strip-components=1 -C "$dest"
+        printf '{"url":"%s","ref":"%s"}' "$pack_url" "$ref" > "$dest/.tachytome.json"
+        say "Installed $name"
+    else
+        warn "Failed to download $pack_url"
+    fi
+    rm -rf "$tmp"
+}
+
 case "$(uname -s)" in
     Darwin) platform="macos" ;;
     *)      platform="linux" ;;
@@ -185,6 +231,15 @@ pack="$mpv_dir/script-opts/tachytome/packs/tachytome"
 if [ ! -e "$pack" ] && [ -d "$target/packs/tachytome" ] && ask "Install the effects and presets that come with Tachytome?" y; then
     mkdir -p "$mpv_dir/script-opts/tachytome/packs"
     cp -R "$target/packs/tachytome" "$pack" && say "Installed them at $pack" || warn "Failed to copy them to $pack"
+fi
+
+if ( : </dev/tty ) 2>/dev/null; then
+    while :; do
+        printf "Repo URL of a pack to install, empty to skip: " >/dev/tty
+        read -r pack_line </dev/tty || pack_line=""
+        [ -n "$pack_line" ] || break
+        install_pack "$pack_line"
+    done
 fi
 
 if ! has ffmpeg; then

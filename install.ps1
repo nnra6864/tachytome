@@ -99,6 +99,56 @@ function Install-Tachytome {
         }
     }
 
+    function Install-Pack($packs, $pack_url) {
+        $rest = $pack_url.Trim() -replace "^[a-zA-Z][\w+.-]*://", ""
+        if ($rest -eq $pack_url.Trim()) { $rest = $rest -replace "^[^@]*@", "" -replace ":", "/" }
+        $rest = $rest.TrimEnd("/") -replace "\.git$", ""
+        $host_name = ($rest -split "/")[0] -replace "^.*@", "" -replace ":\d+$", ""
+        $path      = $rest.Substring($rest.IndexOf("/") + 1)
+        if ($rest.IndexOf("/") -lt 0 -or $path -notmatch "^[^/\s]+/[^/\s]+$") {
+            Write-Warning "$pack_url isn't a repo URL"
+            return
+        }
+        $name = ($path -split "/")[1]
+        $dest = Join-Path $packs $name
+        if (Test-Path $dest) {
+            Write-Warning "$name is already installed"
+            return
+        }
+        New-Item -ItemType Directory -Force -Path $packs | Out-Null
+        if (Has "git") {
+            git clone -q $pack_url $dest
+            if ($LASTEXITCODE -eq 0) { Write-Host "Installed $name" } else { Write-Warning "Failed to clone $pack_url" }
+            return
+        }
+        $api = if ($host_name -eq "github.com") { "https://api.github.com/repos/$path" } else { "https://$host_name/api/v1/repos/$path" }
+        $ref = $null
+        try { $ref = (Invoke-RestMethod "$api/releases/latest").tag_name } catch { }
+        if (-not $ref) {
+            try { $ref = (Invoke-RestMethod $api).default_branch } catch { }
+        }
+        if (-not $ref) {
+            Write-Warning "Failed to find a release or branch of $pack_url"
+            return
+        }
+        $tmp = Join-Path ([IO.Path]::GetTempPath()) ("tachytome_pack_" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+        try {
+            $zip = Join-Path $tmp "pack.zip"
+            Invoke-WebRequest -UseBasicParsing -Uri "https://$host_name/$path/archive/$ref.zip" -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath $tmp
+            $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $dest -Recurse -Force
+            Set-Content -Path (Join-Path $dest ".tachytome.json") -Value (@{ url = $pack_url; ref = $ref } | ConvertTo-Json -Compress) -NoNewline
+            Write-Host "Installed $name"
+        } catch {
+            Write-Warning "Failed to download $pack_url"
+        } finally {
+            Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+        }
+    }
+
     $mpv     = Get-Command mpv -ErrorAction SilentlyContinue
     $mpv_dir = $null
     if ($mpv) {
@@ -140,6 +190,12 @@ function Install-Tachytome {
         New-Item -ItemType Directory -Force -Path (Split-Path $pack) | Out-Null
         Copy-Item -Path $from -Destination $pack -Recurse
         Write-Host "Installed them at $pack"
+    }
+
+    while ($true) {
+        $pack_line = Read-Host "Repo URL of a pack to install, empty to skip"
+        if ([string]::IsNullOrWhiteSpace($pack_line)) { break }
+        Install-Pack (Split-Path $pack) $pack_line
     }
 
     if (-not (Has "ffmpeg")) {

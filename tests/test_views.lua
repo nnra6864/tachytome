@@ -1155,7 +1155,6 @@ t.test("update lists packs with updates and updates them when tachytome is up to
     local updater = require 'src.updater'
     local pack    = stub.config_home .. "/script-opts/tachytome/packs/tachytome"
     os.execute("cp -r '" .. pack .. "' '" .. pack .. ".keep'")
-    os.remove(stub.tmp .. "/state/tachytome/packs.json")
     local f = assert(io.open(pack .. "/tracks.trk", "w"))
     f:write("mine = keep 9\n")
     f:close()
@@ -1193,6 +1192,5 @@ t.test("update lists packs with updates and updates them when tachytome is up to
     stub.subprocess = was
     updater.on_packs = nil
     os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
-    os.remove(stub.tmp .. "/state/tachytome/packs.json")
     assert(ok, err)
 end)

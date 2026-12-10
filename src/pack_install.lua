@@ -6,19 +6,17 @@ local packs      = require 'src.packs'
 
 local M = {}
 
-local function record_path()
-    return utils.join_path(platform.get_state_dir(), "packs.json")
+local function record_path(name)
+    return utils.join_path(packs.pack_dir(name), ".tachytome.json")
 end
 
-local function records()
-    local data = file_lines.read_json(record_path())
-    return type(data) == "table" and data or {}
+local function record(name)
+    local data = file_lines.read_json(record_path(name))
+    return type(data) == "table" and data or nil
 end
 
 local function save_record(name, rec)
-    local data = records()
-    data[name] = rec
-    file_lines.write_json(record_path(), data)
+    file_lines.write_json(record_path(name), rec)
 end
 
 local function run(args, callback)
@@ -168,7 +166,7 @@ end
 function M.kind(name)
     local dir = packs.pack_dir(name)
     if utils.file_info(utils.join_path(dir, ".git")) then return "git" end
-    local rec = records()[name]
+    local rec = record(name)
     if rec and rec.url then return "archive" end
     if name == packs.bundled then return "bundled" end
     return "local"
@@ -189,7 +187,7 @@ end
 function M.source(name)
     local kind = M.kind(name)
     if kind == "git" then return git_url(name) or "git", kind end
-    if kind == "archive" then return records()[name].url, kind end
+    if kind == "archive" then return record(name).url, kind end
     return nil, kind
 end
 
@@ -268,10 +266,10 @@ function M.check(name, callback)
     local kind = M.kind(name)
     if kind == "git" then return check_git(name, callback) end
     if kind == "bundled" then
-        return check_copy(name, packs.bundled_dir(), records()[name] or {}, function() end, callback)
+        return check_copy(name, packs.bundled_dir(), record(name) or {}, function() end, callback)
     end
     if kind ~= "archive" then return callback({ none = true }) end
-    local rec  = records()[name]
+    local rec  = record(name)
     local repo = M.repo(rec.url)
     if not repo then return callback({ err = rec.url }) end
     M.latest_ref(repo, function(ref, err)
@@ -285,10 +283,7 @@ function M.check(name, callback)
 end
 
 function M.remove(name, callback)
-    remove_dir(packs.pack_dir(name), function(ok, _, err)
-        if ok then save_record(name, nil) end
-        callback(ok, err)
-    end)
+    remove_dir(packs.pack_dir(name), function(ok, _, err) callback(ok, err) end)
 end
 
 return M
