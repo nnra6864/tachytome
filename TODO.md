@@ -16,9 +16,6 @@ restructure.
   through a small server.
 
 ## Later
-- Rework the keymap to be consistent and intuitive, e.g. `s` saves
-  everywhere, scaling in the Resolution List moves off it, and Enter on
-  the Effects toggle closes the list back to the menu.
 - Shorten config comments, hints and UI strings to the minimum, and
   generalize strings so fewer, clearer ones are shared; details go in the
   wiki.
