@@ -91,7 +91,7 @@ function M.show(on_close, select)
         local row   = #vis > 0 and jobs[cursor] or nil
         local hints = { { "Up/Down", "navigate" } }
         if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
-        hints[#hints + 1] = { "Space", render.is_paused() and "resume" or "pause" }
+        hints[#hints + 1] = { "Enter", render.is_paused() and "resume" or "pause" }
         if row then
             hints[#hints + 1] = { "e", "edit" }
             hints[#hints + 1] = { "p", "path" }
@@ -258,7 +258,7 @@ function M.show(on_close, select)
         v:bind("K", "qm-K", function() move_job(-1) end, {repeatable = true})
         v:bind("J", "qm-J", function() move_job(1) end, {repeatable = true})
 
-        v:bind("SPACE", "qm-space", function()
+        v:bind("ENTER", "qm-enter", function()
             render.toggle_pause()
 
             jobs = rebuild_jobs()

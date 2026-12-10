@@ -289,7 +289,7 @@ Only Tachytome's own git repo is updated through git, a script dir inside anothe
 
 | Keybind       | Action       | Description                                                                                |
 |---------------|--------------|--------------------------------------------------------------------------------------------|
-| Space         | Pause/Resume | Pauses or resumes the current render and render queue.<br>Only the queue on Windows.       |
+| Enter         | Pause/Resume | Pauses or resumes the current render and render queue.<br>Only the queue on Windows.       |
 | Shift+Up/Down | Move         | Moves a queued render up or down, also K/J.<br>The running render stays first.             |
 | e             | Edit         | Opens the menu with the render's settings, Save Changes puts it back in the queue.<br>Its source opens at Mark In, Esc goes back to your file and settings. |
 | p             | Change Path  | Change output path, a failed render keeps it for its retry.<br>Another container [asks first](#containers) if it loses anything, the active render keeps its own. |
@@ -374,13 +374,10 @@ See the Input Cursor options in the [Config Editor](#config-editor) for its colo
 Every menu lists its keys under Keys, moving around on the first line, the menu's own actions on the second and Tab, Enter and Esc last, each always in the same spot.<br>
 Number keys are shown next to the first 10 items of lists that have them, the rest are reached with Up/Down.<br>
 Lists put what's rarely needed last, so with wrapping it's only a few Up presses away from the top.<br>
-Lists you toggle things in, Effects and the tracks picker, all work the same way:
-- Tab toggles the item under the cursor, and number keys toggle by number where the list has them.
-- Enter applies the changes and closes the list.
-- Esc cancels, putting back everything as it was when the list opened.
-
-The Resolution and Tracks Lists hold rows you open, so Enter edits the row, and Esc closes keeping what you changed, since each edit already has its own Enter and Esc.<br>
-Their toggles work with Tab too, and Enter on a toggle row closes the list.<br>
+Enter acts on the row under the cursor, toggling it where Tab does and editing it elsewhere, `s` saves.<br>
+Tab toggles too, and number keys toggle by number where the list has them.<br>
+The Effects, Resolution and Tracks Lists close with Esc, keeping what you changed.<br>
+The tracks and move pickers edit one layer, Enter keeps the picks and Esc cancels them.<br>
 Loading another file while they're open redraws them for it, a tracks picker or prompt from the old file goes back to the Tracks List of the new one, a Resolution prompt stays and shows sizes for the new file.<br>
 
 Search opens a `/` line under the list title, the list stays and hides what doesn't match as you type, ignoring case, then:
@@ -398,13 +395,12 @@ Inputs like the Path prompt use ctrl+k/ctrl+j instead, since plain letters are t
 
 #### Effects List
 
-| Keybind | Action | Description                                         |
-|---------|--------|-----------------------------------------------------|
-| Tab     | Toggle | Select or deselect the preset, or toggle Effects.   |
-| e       | Edit   | Edit the effect for this session.                   |
-| m       | Manage | Open the [Preset Manager](#preset-manager).         |
-| Enter   | Apply  | Keep the changes and close the list.                |
-| Esc     | Cancel | Put the effects back as they were and close.        |
+| Keybind   | Action | Description                                       |
+|-----------|--------|---------------------------------------------------|
+| Tab/Enter | Toggle | Select or deselect the preset, or toggle Effects. |
+| e         | Edit   | Edit the effect for this session.                 |
+| m         | Manage | Open the [Preset Manager](#preset-manager).       |
+| Esc       | Close  | Close the list, keeping the changes.              |
 
 `e` opens the [Effect Editor](#editing-presets) on a copy of the effect, its file stays as it is.<br>
 Esc brings the copy back to the list, `s` saves it as a new effect, deselecting drops it.<br>
@@ -414,13 +410,13 @@ An effect with audio shows a `tracks` row in the copy, all tracks until set.
 
 | Keybind      | Action    | Description                                                              |
 |--------------|-----------|--------------------------------------------------------------------------|
-| Tab          | Toggle    | Turn Resolution on or off on the toggle row.                             |
+| Tab          | Toggle    | Turn Resolution on or off on the toggle row, Enter too.                  |
 | Enter        | Edit      | Type the chain, open Presets or replace the selected layer.              |
 | a            | Add       | Add layers after the selected one, or at the end.                        |
 | p            | Presets   | Open the Presets list from any row.                                      |
-| n            | Save      | [Save the chain](#saving-presets) as a new preset, from any row.         |
+| s            | Save      | [Save the chain](#saving-presets) as a new preset, from any row.         |
 | m            | Mode      | Pick the layer's mode from a list, Default follows `resolution_mode`.    |
-| s            | Scaler    | Pick the layer's scaler from a list, Default follows the scaler options. |
+| S            | Scaler    | Pick the layer's scaler from a list, Default follows the scaler options. |
 | d            | Delete    | Delete the layer.                                                        |
 | x            | Expand    | Replaces the preset with its own layers.                                 |
 | Shift+Up/K   | Move Up   | Move the layer up, before the one above.                                 |
@@ -433,8 +429,8 @@ With `layer_preview=no` the title keeps the output size and each layer shows the
 The Chain row, the whole chain as one line, sits under the layers.<br>
 Modes and scalers set on the layer are highlighted, the rest come from the defaults, `-` means it doesn't apply.<br>
 The Presets row shows the [preset](#resolution-presets) in use, its list shows each preset's chain and the size it gives, numbered and searchable like the other lists.<br>
-In it 0-9/Enter replaces the whole chain with the preset and puts the cursor on it, `a` adds it after the selected layer or at the end, `m` opens the [Preset Manager](#preset-manager) and `n` [saves the chain](#saving-presets) as a new preset.<br>
-With no presets left the list says so, `m` and `n` still work there.<br>
+In it 0-9/Enter replaces the whole chain with the preset and puts the cursor on it, `a` adds it after the selected layer or at the end, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
+With no presets left the list says so, `m` and `s` still work there.<br>
 The inputs show the resulting size while typing and share a history kept across restarts, an input can hold several layers, e.g. `5:4 crop 0.5x`.<br>
 Setting a chain or using a preset turns Resolution on, an empty Chain keeps the source.<br>
 Layers added with `a`, or with `a` in the Presets list, get the cursor.
@@ -443,11 +439,11 @@ Layers added with `a`, or with `a` in the Presets list, get the cursor.
 
 | Keybind      | Action    | Description                                                              |
 |--------------|-----------|--------------------------------------------------------------------------|
-| Tab/0-9      | Toggle    | Keep or drop the track under the cursor, or with that number.            |
-| Enter        | Edit      | Open the layer's picker, type the chain or open Presets, a track closes. |
+| Tab/0-9      | Toggle    | Keep or drop the track under the cursor, or with that number, Enter too. |
+| Enter        | Edit      | Open the layer's picker, type the chain or open Presets.                 |
 | a            | Add       | Add a layer after the selected one, or at the end.                       |
 | p            | Presets   | Open the Presets list from any row.                                      |
-| n            | Save      | [Save the chain](#saving-presets) as a new preset, from any row.         |
+| s            | Save      | [Save the chain](#saving-presets) as a new preset, from any row.         |
 | e            | Type      | Type the selected layer, replacing it.                                   |
 | r            | Rename    | Rename the track or mix, empty restores its own name.                    |
 | o            | Position  | Move the track to a position, or set the mix's output position.          |
@@ -469,8 +465,8 @@ A layer added with `a` gets the cursor once it's kept.<br>
 
 The Chain row, the whole chain as one line, sits under the layers.<br>
 The Presets row under it shows the [preset](#track-presets) in use, its list shows each preset's chain and the `in > out` it gives, numbered and searchable like the other lists.<br>
-In it 0-9/Enter replaces the whole chain with the preset, `a` adds it after the selected layer or at the end, either way it gets the cursor, `m` opens the [Preset Manager](#preset-manager) and `n` [saves the chain](#saving-presets) as a new preset.<br>
-With no presets left the list says so, `m` and `n` still work there.<br>
+In it 0-9/Enter replaces the whole chain with the preset, `a` adds it after the selected layer or at the end, either way it gets the cursor, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
+With no presets left the list says so, `m` and `s` still work there.<br>
 A preset is one layer in the list, hovering it shows the tracks after all of its layers, Enter or `e` types it, a mix from it is renamed through a `rename` layer.<br>
 
 The title shows how many tracks go in and out, e.g. `3 in > 1 out`.<br>
@@ -500,7 +496,7 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 
 | Keybind | Action | Description                                                              |
 |---------|--------|--------------------------------------------------------------------------|
-| Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number.             |
+| Tab/0-9 | Toggle | Enable or disable the preset under the cursor, or by number, Enter too.  |
 | e       | Edit   | [Edit](#editing-presets) one of your presets or effects.                 |
 | n       | New    | Make a new preset or effect in the [editor](#editing-presets).           |
 | d       | Delete | Delete the preset, asks first.                                           |
@@ -510,7 +506,7 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 
 `m` in the Resolution and Tracks Presets lists and in the Effects List opens it, listing every preset of that kind, the disabled ones too, under the file it's in, each with ON or OFF, and the chain for resolution and track presets.<br>
 It's numbered and searchable like the other lists, searched as `file/name`.<br>
-Every change is written to the file right away, so there's no Enter to apply, Esc just goes back.<br>
+Every change is written to the file right away, Esc just goes back.<br>
 - Toggling adds or removes [`disabled`](#resolution-presets) in front of the preset's line, the rest of the file stays as it is.
 - Deleting removes the preset's lines, an effect's whole block, and its comment above when the comment and the preset stand alone between blank lines, so a comment over a group of presets stays.
 - A file left with no presets, enabled or disabled, is deleted.
@@ -529,7 +525,7 @@ The presets and effects that come with Tachytome are listed under `default`, rea
 
 #### Saving Presets
 
-`n` in the Resolution or Tracks List, or in their Presets lists, saves the chain you have now as a [resolution](#resolution-presets) or [track](#track-presets) preset, asking only for its name, checked as you type, and it can't be used in the chain itself.<br>
+`s` in the Resolution or Tracks List, or in their Presets lists, saves the chain you have now as a [resolution](#resolution-presets) or [track](#track-presets) preset, asking only for its name, checked as you type, and it can't be used in the chain itself.<br>
 It goes at the end of the file you saved to last, `user.res` or `user.trk` at first, a preset there by that name is replaced after asking.<br>
 Presets used in the chain are saved by name, so the new one follows them when they change.<br>
 The file and the [description](#preset-descriptions) are set when [editing](#editing-presets) it.
@@ -538,7 +534,7 @@ The file and the [description](#preset-descriptions) are set when [editing](#edi
 
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
 Name and Description rows sit on top, a new one also has File, they only change when you pick them, the description takes several lines with Shift+Enter.<br>
-`n` saves right away, `s` in the Effect Editor, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
+`s` saves right away, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
 The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.<br>
 Renaming a preset asks to update what uses it.
 
@@ -982,7 +978,7 @@ disabled 4k = 2160p
 - A mode or scaler right after a preset applies to all of its layers, e.g. `vertical fit` or `4k neighbor`.
 - Names ignore case and can't hold spaces, `=` or `/`, or be a size, mode or scaler.
 - The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
-- The Resolution List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `n` there or in the Resolution List saves the chain as one.
+- The Resolution List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `s` there or in the Resolution List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled vertical = 1080x1920 cover`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, and using it says it's disabled.
 - The `#` lines right above a preset are its [description](#preset-descriptions).
@@ -1049,7 +1045,7 @@ disabled audio_only = video none
 - Names ignore case and can't hold spaces, `=`, `/`, `"`, `,` or `#`, be an op word, `all`, `none`, `at` or a number, or start with `-` or `@`.
 - A track or mix named like a preset needs quotes in lists, e.g. `keep "combined"`.
 - The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
-- The Tracks List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `n` there or in the Tracks List saves the chain as one.
+- The Tracks List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `s` there or in the Tracks List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled audio_only = video none`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, using it says it's disabled, and tracks named like it don't need quotes.
 - The `#` lines right above a preset are its [description](#preset-descriptions).

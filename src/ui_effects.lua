@@ -17,21 +17,10 @@ function M.show(on_close, tips)
     local cursor = 1
     local rows   = {}
     local descs  = {}
-    local saved  = { session = state.snapshot(), effects = effects.track(effects.snapshot()) }
     local search
 
     local function cleanup()
         v:close()
-    end
-
-    local function cancel()
-        local kept = {}
-        for _, inst in ipairs(saved.effects) do
-            if effects.preset(inst.name) then kept[#kept + 1] = inst end
-        end
-        state.restore(saved.session)
-        state.effects = kept
-        cleanup()
     end
 
     local function rebuild_rows()
@@ -100,12 +89,11 @@ function M.show(on_close, tips)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.empty() end
         local row   = #nav > 0 and rows[cursor]
-        local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" } }
+        local hints = { { "Up/Down", "navigate" }, { "Tab/Enter", "toggle" } }
         if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
         hints[#hints + 1] = { "m", "manage" }
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Enter", "apply" }
-        hints[#hints + 1] = { "Esc", "cancel" }
+        hints[#hints + 1] = { "Esc", "close" }
         hints             = search.hints(hints)
         if row and row.kind == "preset" then
             body = body .. ui.tips(descs[row.preset] or tips)
@@ -188,7 +176,7 @@ function M.show(on_close, tips)
         v:bind("j", "fx-j", move_down, {repeatable = true})
         v:bind("k", "fx-k", move_up, {repeatable = true})
 
-        v:bind("TAB", "fx-tab", function()
+        local function toggle_row()
             local row = rows[cursor]
             if not row or #navigable(visible()) == 0 then return end
             if row.kind == "toggle" then
@@ -197,8 +185,10 @@ function M.show(on_close, tips)
             else
                 toggle_preset(row.preset)
             end
-        end)
-        v:bind("ENTER", "fx-enter", cleanup)
+        end
+
+        v:bind("TAB", "fx-tab", toggle_row)
+        v:bind("ENTER", "fx-enter", toggle_row)
 
         v:bind("e", "fx-e", function()
             local row = rows[cursor]
@@ -225,7 +215,7 @@ function M.show(on_close, tips)
         v:bind("/", "fx-search", search.start)
         v:bind("ESC", "fx-esc", function()
             if search.filtering() then return search.clear() end
-            cancel()
+            cleanup()
         end)
     end
 

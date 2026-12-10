@@ -287,17 +287,17 @@ function M.show(on_close, tips, edit)
         local hints
         if kind == "video" then
             if #rows == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_video")), theme.reset()) end
-            hints = { { "Tab/0-9", "toggle" }, { "Up/Down", "navigate" }, { "a", "audio" }, { "p", "presets" }, { "n", "save_as" }, { "Enter/Esc", "close" } }
+            hints = { { "Tab/Enter/0-9", "toggle" }, { "Up/Down", "navigate" }, { "a", "audio" }, { "p", "presets" }, { "s", "save_as" }, { "Esc", "close" } }
         else
             local sum = chain and summary(state.opts.tracks) or err
             if sum and sum ~= "" then head = head .. ui.dim(sum) end
             local row = rows[cursor]
-            hints     = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "v", "video" }, { "Enter", "edit" }, { "Esc", "close" } }
+            hints     = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "v", "video" }, { "Enter", "edit" }, { "Esc", "close" } }
             if row and row.kind == "track" then
-                hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "r", "rename" }, { "o", "position" }, { "v", "video" }, { "Tab/0-9", "toggle" }, { "Enter/Esc", "close" } }
+                hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "r", "rename" }, { "o", "position" }, { "v", "video" }, { "Tab/Enter/0-9", "toggle" }, { "Esc", "close" } }
             elseif row and row.kind == "layer" then
                 local layer = chain.layers[row.index]
-                hints       = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "e", "type" } }
+                hints       = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "e", "type" } }
                 if layer.op == "mix" then
                     hints[#hints + 1] = { "r", "rename" }
                     hints[#hints + 1] = { "o", "position" }
@@ -311,7 +311,7 @@ function M.show(on_close, tips, edit)
         end
         if edit then
             for _, hint in ipairs(hints) do
-                if hint[1] == "n" then hint[2] = "save" end
+                if hint[1] == "s" then hint[2] = "save" end
             end
         end
         v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
@@ -451,7 +451,7 @@ function M.show(on_close, tips, edit)
     local function edit_row()
         local row = rows[cursor]
         if not row then return end
-        if row.kind == "track" then return close() end
+        if row.kind == "track" then return toggle_row(row) end
         if row.kind == "meta" then
             child = nil
             return meta.edit(row.field)
@@ -617,7 +617,7 @@ function M.show(on_close, tips, edit)
         end
 
         local _, in_use = load()
-        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", save_preset, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "s", "save_as", save_preset, any = true, stay = true } }
         if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
             state.set("tracks", label)
@@ -955,7 +955,7 @@ function M.show(on_close, tips, edit)
             if i then edit_mix(i, "position") end
         end)
         v:bind("p", "tr-p", pick_preset)
-        v:bind("n", "tr-n", save_preset)
+        v:bind("s", "tr-s", save_preset)
         v:bind("d", "tr-d", delete_layer)
         v:bind("x", "tr-x", expand_layer)
         for n = 1, 10 do

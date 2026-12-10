@@ -193,16 +193,16 @@ function M.show(on_close, tips, edit)
         end
         if summary ~= "" then head = head .. ui.dim(summary) end
 
-        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Enter", "edit" }, { "Esc", "close" } }
+        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Enter", "edit" }, { "Esc", "close" } }
         if row and row.kind == "layer" then
-            hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "m", "mode" }, { "s", "scaler" }, { "d", "delete" }, { "Enter", "edit" }, { "Esc", "close" } }
+            hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "m", "mode" }, { "S", "scaler" }, { "d", "delete" }, { "Enter", "edit" }, { "Esc", "close" } }
             if layers[row.index].kind == "preset" then table.insert(hints, #hints - 1, { "x", "expand" }) end
         elseif row and row.kind == "toggle" then
-            hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "n", "save_as" }, { "Tab", "toggle" }, { "Enter/Esc", "close" } }
+            hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Tab/Enter", "toggle" }, { "Esc", "close" } }
         end
         if edit then
             for _, hint in ipairs(hints) do
-                if hint[1] == "n" then hint[2] = "save" end
+                if hint[1] == "s" then hint[2] = "save" end
             end
         end
         v:render(head .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
@@ -235,6 +235,13 @@ function M.show(on_close, tips, edit)
         })
     end
 
+    local function toggle_row()
+        local row = rows[cursor]
+        if not row or row.kind ~= "toggle" then return end
+        M.set_enabled(not state.opts.resolution_enabled)
+        draw()
+    end
+
     local function edit_row()
         local row = rows[cursor]
         if not row then return end
@@ -242,7 +249,7 @@ function M.show(on_close, tips, edit)
             child = nil
             meta.edit(row.field)
         elseif row.kind == "toggle" then
-            cleanup()
+            toggle_row()
         elseif row.kind == "presets" then
             pick_preset()
         elseif row.kind == "chain" then
@@ -251,13 +258,6 @@ function M.show(on_close, tips, edit)
             local i = row.index
             prompt(lang.t("resolution_layer"), resolution.layer_text(layers[i]), false, function(parsed) return splice(layers, i, 1, parsed) end)
         end
-    end
-
-    local function toggle_row()
-        local row = rows[cursor]
-        if not row or row.kind ~= "toggle" then return end
-        M.set_enabled(not state.opts.resolution_enabled)
-        draw()
     end
 
     local function add_layer()
@@ -336,7 +336,7 @@ function M.show(on_close, tips, edit)
         end
 
         local _, in_use = load()
-        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", save_preset, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "s", "save_as", save_preset, any = true, stay = true } }
         if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
             set_text(label)
@@ -417,9 +417,9 @@ function M.show(on_close, tips, edit)
         v:bind("ENTER", "res-enter", edit_row)
         v:bind("a", "res-a", add_layer)
         v:bind("m", "res-m", pick_mode)
-        v:bind("s", "res-s", pick_scaler)
+        v:bind("S", "res-S", pick_scaler)
         v:bind("p", "res-p", pick_preset)
-        v:bind("n", "res-n", save_preset)
+        v:bind("s", "res-s", save_preset)
         v:bind("d", "res-d", delete_layer)
         v:bind("x", "res-x", expand_layer)
         v:bind("ESC", "res-esc", edit and leave or cleanup)

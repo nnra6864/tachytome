@@ -115,7 +115,7 @@ function M.show(opts)
         if #vis == 0 then body = search.filtering() and search.empty() or ui.dim(lang.t("presets_none")) end
         local row   = #nav > 0 and rows[cursor]
         local own   = not (row and row.kind == "preset" and row.preset.file == preset_files.builtin)
-        local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" } }
+        local hints = { { "Up/Down", "navigate" }, { "Tab/Enter/0-9", "toggle" } }
         if kind.edit then
             if row and row.kind == "preset" and own then hints[#hints + 1] = { "e", "edit" } end
             hints[#hints + 1] = { "n", "new" }
@@ -352,10 +352,13 @@ function M.show(opts)
         v:bind("DOWN", "presets-down", move_down, {repeatable = true})
         v:bind("j", "presets-j", move_down, {repeatable = true})
         v:bind("k", "presets-k", move_up, {repeatable = true})
-        v:bind("TAB", "presets-tab", function()
+        local function toggle_selected()
             local p = selected()
             if p then toggle_preset(p) end
-        end)
+        end
+
+        v:bind("TAB", "presets-tab", toggle_selected)
+        v:bind("ENTER", "presets-enter", toggle_selected)
         for n = 1, 10 do
             v:bind(ui.number_key(n), "presets-" .. n, function()
                 local i = navigable(visible())[n]
