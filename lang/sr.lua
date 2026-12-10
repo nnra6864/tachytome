@@ -357,8 +357,6 @@ return {
     configs_renamed      = "{from} preimenovano u {to}",
     configs_deleted      = "Obrisano {name}",
     configs_write_failed = "Promena {name} nije uspela",
-    presets_applied      = "Primenjen {name}",
-    presets_no_apply     = "{name} ne postavlja opcije izlaza",
     presets_no_output    = "Ne postavlja opcije izlaza",
     configs_applied      = "Konfiguracije: {list}",
     configs_reset_all    = "Obriši sve konfiguracije i isprazni user.conf",

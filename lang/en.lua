@@ -357,8 +357,6 @@ return {
     configs_renamed      = "Renamed {from} to {to}",
     configs_deleted      = "Deleted {name}",
     configs_write_failed = "Failed to change {name}",
-    presets_applied      = "Applied {name}",
-    presets_no_apply     = "{name} sets no output options",
     presets_no_output    = "Sets no output options",
     configs_applied      = "Configs: {list}",
     configs_reset_all    = "Delete every config and empty user.conf",

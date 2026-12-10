@@ -4,26 +4,27 @@ local utils = require 'mp.utils'
 local script_dir = mp.get_script_directory()
 if script_dir then package.path = package.path .. ";" .. script_dir .. "/src/?.lua" end
 
-local warnings   = require 'src.warnings'
-warnings.muted   = true
-local platform   = require 'src.platform'
-local probe      = require 'src.probe'
+local warnings     = require 'src.warnings'
+warnings.muted     = true
+local platform     = require 'src.platform'
+local probe        = require 'src.probe'
 require 'src.migrate'
-local state      = require 'src.state'
-local actions    = require 'src.actions'
-local menu       = require 'src.menu'
-local notify     = require 'src.notify'
-local recovery   = require 'src.recovery'
-local effects    = require 'src.effects'
-local resolution = require 'src.resolution'
-local autocrop   = require 'src.autocrop'
-local tracks     = require 'src.tracks'
-local ui_confirm = require 'src.ui_confirm'
-local ui_migrate = require 'src.ui_migrate'
-local ui         = require 'src.ui'
-local lang       = require 'src.lang'
-local screenshot = require 'src.screenshot'
-local queue_edit = require 'src.queue_edit'
+local state        = require 'src.state'
+local actions      = require 'src.actions'
+local menu         = require 'src.menu'
+local notify       = require 'src.notify'
+local recovery     = require 'src.recovery'
+local effects      = require 'src.effects'
+local resolution   = require 'src.resolution'
+local autocrop     = require 'src.autocrop'
+local tracks       = require 'src.tracks'
+local ui_confirm   = require 'src.ui_confirm'
+local ui_migrate   = require 'src.ui_migrate'
+local ui           = require 'src.ui'
+local lang         = require 'src.lang'
+local screenshot   = require 'src.screenshot'
+local config_apply = require 'src.config_apply'
+local queue_edit   = require 'src.queue_edit'
 
 local os_name = platform.name
 local trash_ok, trash_path = platform.check_trash(os_name)
@@ -67,6 +68,7 @@ end
 
 local function reload()
     state.load()
+    config_apply.reapply()
     effects.reload()
     resolution.reload()
     tracks.reload()

@@ -24,6 +24,7 @@ local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
 local ui_menus      = require 'src.ui_menus'
 local config_apply  = require 'src.config_apply'
+local ui_layers     = require 'src.ui_layers'
 local options       = require 'src.options'
 local updater       = require 'src.updater'
 local conf          = require 'src.conf'
@@ -614,32 +615,13 @@ function M.get_configs_display()
 end
 
 function M.select_presets(on_complete)
-    local names = config_apply.names()
-    local function describe(i)
-        local out = {}
-        for _, item in ipairs(config_apply.values(names[i])) do out[#out + 1] = options.name(item.key) .. " " .. options.shown(item.key, item.val) end
-        if #out == 0 then out[1] = lang.t("presets_no_output") end
-        return out
-    end
-    ui_list.show(lang.t("menu_presets"), names, nil, function(name)
-        local applied, invalid = config_apply.apply(name)
-        for _, item in ipairs(invalid) do
-            notify.show(lang.t("value_invalid", { label = options.name(item.key), value = item.val }), true, "warn")
-        end
-        if next(applied) then return notify.show(lang.t("presets_applied", { name = name })) end
-        if #invalid == 0 then notify.show(lang.t("presets_no_apply", { name = name }), true) end
-    end, on_complete, {
-        stay     = true,
-        action   = "apply",
-        empty    = lang.t("presets_none"),
-        describe = describe,
-        detail   = function(i) return config_apply.is_builtin(names[i]) and lang.t("menus_comes_with") or "" end
-    })
+    ui_layers.show(on_complete)
 end
 
 local function apply_configs(list, on_reload)
     conf.write_configs(list)
     state.load()
+    config_apply.reapply()
     effects.seed()
     lang.load()
     if on_reload then on_reload() end

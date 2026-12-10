@@ -219,7 +219,7 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 | a       | Audio             | Open the [Audio](#audio) submenu.                                                            |
 | T       | Tracks            | Pick the tracks kept in the output.<br>Learn more about [Tracks](#tracks-list).              |
 | e       | Effects           | Select the effects applied to the output.<br>Learn more about [Effects](#effects).           |
-| P       | Presets           | Apply a config's output options on top of yours.<br>Learn more about [Presets](#presets).    |
+| P       | Presets           | Layer presets' output options on top of yours.<br>Learn more about [Presets](#presets).      |
 | <hr>    | <hr>              | <hr>                                                                                         |
 | p       | Path              | Set Output path.<br>Learn more about [Path](#path).                                          |
 | _       | Space Replacement | Set the character to replace spaces with.                                                    |
@@ -879,10 +879,17 @@ configs=work,user,!old,stream
 #### Presets
 
 `P` in the menu lists the presets in [`presets`](./presets), e.g. `sharing` with quality 50 and mp4, then your [configs](#configs) but `user`, enabled or not, hovering one shows what it sets.<br>
-A config of yours named like a built-in preset replaces it.<br>
-Enter or 0-9 applies it on top of the current options, the list stays open to stack more, later ones win.<br>
+A config of yours named like a built-in preset replaces it.
+
+| Keybind       | Action | Description                                                         |
+|---------------|--------|---------------------------------------------------------------------|
+| Tab/Enter/0-9 | Toggle | Turn the preset under the cursor, or by number, on or off.          |
+| Shift+Up/Down | Move   | Move the preset, lower ones win, J/K too.                           |
+
+Turning one on sets its options right away, you can still change them from the menu after.<br>
+Turning one off or moving it sets the options it touches back to your configs and the presets still on.<br>
 Only Output, Video, Audio, Resolution, Tracks, Effects and Screenshot options apply, the rest are skipped.<br>
-It lasts the session like a change from the menu, Load Current in the [Config Editor](#config-editor) saves it.<br>
+It lasts the session, Load Current in the [Config Editor](#config-editor) saves the result.<br>
 e.g. `share.conf`:
 ```
 fps=60

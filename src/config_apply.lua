@@ -5,7 +5,9 @@ local options = require 'src.options'
 local effects = require 'src.effects'
 local state   = require 'src.state'
 
-local M = {}
+local M = {
+    rows = {}
+}
 
 local sections = {
     output     = true,
@@ -57,25 +59,97 @@ function M.values(name)
     return out
 end
 
-function M.apply(name)
-    local applied = {}
-    local invalid = {}
-    for _, item in ipairs(M.values(name)) do
-        local conv = conf.parse_value(item.key, item.val)
-        if conv ~= nil and options.valid(item.key, item.val, state.opts.video_encoder) then
-            state.set(item.key, conv)
-            applied[item.key] = true
-        else
-            invalid[#invalid + 1] = item
+function M.sync()
+    local names = M.names()
+    local found = {}
+    for _, name in ipairs(names) do found[name] = true end
+    local kept = {}
+    local seen = {}
+    for _, row in ipairs(M.rows) do
+        if found[row.name] then
+            kept[#kept + 1] = row
+            seen[row.name]  = true
         end
     end
+    for _, name in ipairs(names) do
+        if not seen[name] then kept[#kept + 1] = { name = name, enabled = false } end
+    end
+    M.rows = kept
+    return M.rows
+end
+
+local function sets(name)
+    local out = {}
+    for _, item in ipairs(M.values(name)) do out[item.key] = item.val end
+    return out
+end
+
+local function stacked(keys)
+    local layers = {}
+    for _, row in ipairs(M.rows) do
+        if row.enabled then layers[#layers + 1] = sets(row.name) end
+    end
+    local out     = {}
+    local encoder = state.config.video_encoder
+    for _, key in ipairs(conf.keys()) do
+        local val = state.config[key]
+        for _, layer in ipairs(layers) do
+            local raw  = layer[key]
+            local conv = raw and conf.parse_value(key, raw)
+            if conv ~= nil and options.valid(key, raw, encoder) then val = conv end
+        end
+        if key == "video_encoder" then encoder = val end
+        if keys[key] then out[#out + 1] = { key = key, val = val } end
+    end
+    return out
+end
+
+local function restack(names)
+    local keys = {}
+    for _, name in ipairs(names) do
+        for key in pairs(sets(name)) do keys[key] = true end
+    end
+    for _, item in ipairs(stacked(keys)) do state.set(item.key, item.val) end
     for _, key in ipairs(dependent) do
         if not options.valid(key, conf.format(state.opts[key]), state.opts.video_encoder) then
             state.set(key, options.fallback(key, state.opts.video_encoder))
         end
     end
-    if applied.effects_presets then effects.seed() end
-    return applied, invalid
+    if keys.effects_presets then effects.seed() end
+end
+
+local function invalid_of(name)
+    local out = {}
+    for _, item in ipairs(M.values(name)) do
+        local conv = conf.parse_value(item.key, item.val)
+        if conv == nil or not options.valid(item.key, item.val, state.opts.video_encoder) then out[#out + 1] = item end
+    end
+    return out
+end
+
+function M.toggle(i)
+    local row = M.rows[i]
+    if not row then return nil end
+    row.enabled = not row.enabled
+    restack({ row.name })
+    return row.enabled and invalid_of(row.name) or {}
+end
+
+function M.move(i, delta)
+    local target = i + delta
+    if not M.rows[i] or not M.rows[target] then return false end
+    M.rows[i], M.rows[target] = M.rows[target], M.rows[i]
+    if M.rows[i].enabled and M.rows[target].enabled then restack({ M.rows[i].name, M.rows[target].name }) end
+    return true
+end
+
+function M.reapply()
+    M.sync()
+    local names = {}
+    for _, row in ipairs(M.rows) do
+        if row.enabled then names[#names + 1] = row.name end
+    end
+    if #names > 0 then restack(names) end
 end
 
 return M
