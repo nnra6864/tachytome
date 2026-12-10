@@ -32,7 +32,7 @@ end)
 t.test("display_path", function()
     t.eq(paths.display_path("/videos/a/b.mkv", "/videos/My Clip.mp4"), "./a/b.mkv")
     t.eq(paths.display_path(home .. "/x.mkv"), "~/x.mkv")
-    t.eq(paths.display_path("/elsewhere/x.mkv"), "/elsewhere/x.mkv")
+    t.eq(paths.display_path("/elsewhere/x.mkv"), "/els/x.mkv")
 end)
 
 t.test("shorten_dirs", function()
@@ -49,8 +49,12 @@ t.test("shorten_dirs", function()
 end)
 
 t.test("display_path follows file_path_display unless full", function()
-    local path = home .. "/Videos/x.mkv"
-    state.opts.file_path_display = "short"
+    local path   = home .. "/Videos/x.mkv"
+    local style  = state.opts.file_path_display
+    local length = state.opts.file_path_dir_length
+    t.eq(paths.display_path(path), "~/Vid/x.mkv")
+    state.opts.file_path_display    = "short"
+    state.opts.file_path_dir_length = 1
     t.eq(paths.display_path(path), "~/V/x.mkv")
     state.opts.file_path_dir_length = 2
     t.eq(paths.display_path(path), "~/Vi/x.mkv")
@@ -64,6 +68,8 @@ t.test("display_path follows file_path_display unless full", function()
     t.eq(paths.display_path(home .. "/Videos/"), "Videos")
     state.opts.file_path_display = "full"
     t.eq(paths.display_path(path), "~/Videos/x.mkv")
+    state.opts.file_path_display    = style
+    state.opts.file_path_dir_length = length
 end)
 
 t.test("the path displays take their words, the lengths a number", function()

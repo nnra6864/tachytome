@@ -623,7 +623,7 @@ return {
         "How file paths are shown",
         "  absolute  /home/me/Videos/clips/test.mkv",
         "  full      ~/Videos/clips/test.mkv",
-        "  short     every folder cut short, ~/V/c/test.mkv",
+        "  short     every folder cut short, ~/Vid/cli/test.mkv",
         "  last      test.mkv"
     },
     opt_file_path_dir_length = { name = "File Path Dir Length", "Letters short file paths keep of each folder" },

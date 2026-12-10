@@ -623,7 +623,7 @@ return {
         "Kako se prikazuju putanje fajlova",
         "  apsolutna  /home/me/Videos/clips/test.mkv",
         "  cela       ~/Videos/clips/test.mkv",
-        "  skraćena   svaki folder skraćen, ~/V/c/test.mkv",
+        "  skraćena   svaki folder skraćen, ~/Vid/cli/test.mkv",
         "  poslednji  test.mkv"
     },
     opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla", "Koliko slova skraćene putanje čuvaju od svakog foldera" },

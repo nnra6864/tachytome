@@ -1112,7 +1112,7 @@ To keep the menu narrow, paths are shown in their shortest form:
 - under the source file's directory as `./Repo/Funny/MyClip.mkv`
 - under the home directory as `~/Videos/tachytome/MyClip.mkv` (`~\Videos\...` on Windows)
 - whichever of the two is shorter when both apply, otherwise the full path
-- `file_path_display` changes that, and the Render Queue's rows: `absolute`, `full`, `short` with folders cut to `file_path_dir_length` letters, e.g. `~/V/t/MyClip.mkv`, or `last` for the file name
+- `file_path_display` changes that, and the Render Queue's rows: `absolute`, `full`, `short` (default) with folders cut to `file_path_dir_length` letters, e.g. `~/Vid/tac/MyClip.mkv`, or `last` for the file name
 
 While typing a path, the fully expanded path is shown below the input and updates as you type.<br>
 This only affects what is displayed, ffmpeg and the render queue always use the full path.
