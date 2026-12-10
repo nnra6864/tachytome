@@ -74,7 +74,7 @@ local function read_rows(configs)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
     local rows    = read_rows(configs)
     local changed = false
     local undo    = nil
@@ -183,6 +183,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         end
 
         local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
+        if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if undo then hints[#hints + 1] = { "u", "undo" } end
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
@@ -389,6 +390,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         v:bind("d", "cfg-delete", delete)
         v:bind("R", "cfg-reset", reset)
         v:bind("u", "cfg-undo", undo_reset)
+        if on_menus then v:bind("m", "cfg-menus", on_menus) end
         v:bind("/", "cfg-search", search.start)
         v:bind("ESC", "cfg-esc", function()
             if search.filtering() then return search.clear() end

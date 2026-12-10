@@ -609,6 +609,7 @@ The selected config's options show below the list, the first 10 of them.
 | d            | Delete    | Delete the config's file, asks first.                                           |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
 | u            | Undo      | Undo the reset, for 5 seconds.                                                  |
+| m            | Menus     | Open the [Menu Manager](#menu-manager).                                         |
 | Esc          | Close     | Save the list to `tachytome.conf` and reload when it changed.                   |
 
 Reset offers to empty `user.conf`, keeping your other configs, or to delete every config and empty `user.conf` too.<br>
@@ -657,6 +658,40 @@ Search lists the best matches first, the cursor starting on the top one:
 
 Each match keeps its group's heading above it, so you can tell where it is, and Enter on one match or one exact name edits it.
 
+#### Menu Manager
+
+`m` in [Settings](#settings) or the `menu_preset` action opens it, listing every [menu](#custom-menus), the selected one marked, with the menus in each file.<br>
+The ones that come with Tachytome can't be changed, `n` copies them.
+
+| Keybind   | Action | Description                                                                          |
+|-----------|--------|--------------------------------------------------------------------------------------|
+| 0-9/Enter | Select | Use the menu, saved to `user.conf`.                                                  |
+| e         | Edit   | Open one of your menus in the [Menu Editor](#menu-editor).                           |
+| n         | New    | Copy the menu under the cursor to a new one of yours and edit it.                    |
+| r         | Rename | Rename one of your menus, asks to update the menus built on it and configs using it. |
+| d         | Delete | Delete one of your menus, asks first, `default` is selected if it was.               |
+| /         | Search | Filter the menus by name.                                                            |
+| Esc       | Back   | Go back to where it was opened from.                                                 |
+
+#### Menu Editor
+
+Lists the file's Base and its menus, `tachytome` first as the main menu, Enter opens one with a row per line.<br>
+Menus of the base the file doesn't change show dim, Enter on one starts changing it in the file.<br>
+A menu has its Name on top, `x extras {` submenus also Keys, Label and Hidden, a red `!` marks a line that isn't valid, e.g. an unknown action.
+
+| Keybind      | Action    | Description                                                                                  |
+|--------------|-----------|----------------------------------------------------------------------------------------------|
+| a            | Add       | Add an item, a menu to open, a separator or a show line after the cursor, on a free key.     |
+| Enter        | Edit      | Pick the line's keys, action, label or hidden, open a menu, or change the base or a name.    |
+| e            | Type      | Type the whole line, or a `#` comment.                                                       |
+| d            | Delete    | Delete the line or menu.                                                                     |
+| Shift+Up/K   | Move Up   | Move the line or menu up.                                                                    |
+| Shift+Down/J | Move Down | Move the line or menu down.                                                                  |
+| s            | Save      | Save the file and close.                                                                     |
+| Esc          | Back      | Back out of a menu, or close, asking to save, discard or keep editing when it changed.       |
+
+`a` on the top level adds a menu, renaming a menu renames the lines that open it, comments and lines you don't change stay as they are.
+
 ### Config
 
 You can configure Tachytome with the `mpv/script-opts/tachytome/user.conf` file, generated empty on the first launch.<br>
@@ -699,7 +734,7 @@ configs=work,user,!old,stream
 #### Custom Menus
 
 Menus are `.menu` files, the ones that come with Tachytome, `default` and `simple`, are in [`menus`](./menus), yours go in `mpv/script-opts/tachytome/`, e.g. `mine.menu`.<br>
-Pick one with `selected_menu`, or bind the `menu_preset` action to switch it from the menu.<br>
+Pick one with `selected_menu` or in the [Menu Manager](#menu-manager), which also makes and edits them.<br>
 A file of yours named like one that comes with Tachytome isn't read, updates replace those.
 
 ```

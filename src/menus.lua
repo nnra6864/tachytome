@@ -8,10 +8,11 @@ local warnings   = require 'src.warnings'
 local lang       = require 'src.lang'
 
 local M = {
-    root     = "tachytome",
-    fallback = "default",
-    ext      = "menu",
-    actions  = {}
+    root        = "tachytome",
+    fallback    = "default",
+    ext         = "menu",
+    actions     = {},
+    action_list = {}
 }
 
 local layouts  = {}

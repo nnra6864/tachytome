@@ -22,10 +22,10 @@ local ui_tracks     = require 'src.ui_tracks'
 local tracks        = require 'src.tracks'
 local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
+local ui_menus      = require 'src.ui_menus'
 local options       = require 'src.options'
 local updater       = require 'src.updater'
 local conf          = require 'src.conf'
-local menus         = require 'src.menus'
 local lang          = require 'src.lang'
 
 local M = {}
@@ -581,15 +581,19 @@ function M.select_version(on_complete)
 end
 
 function M.select_menu(on_select, on_complete)
-    ui_list.show(lang.t("menu_menu_preset"), menus.names(), state.opts.selected_menu, function(name)
-        if name ~= state.opts.selected_menu then
-            state.set("selected_menu", name)
-            conf.write_option("selected_menu", name)
-            if on_select then on_select() end
-        end
-        notify_set("menu_preset", name)
-        if on_complete then on_complete() end
-    end, on_complete)
+    ui_menus.show({
+        on_select = function(name)
+            if name ~= state.opts.selected_menu then
+                state.set("selected_menu", name)
+                conf.write_option("selected_menu", name)
+                if on_select then on_select() end
+            end
+            notify_set("menu_preset", name)
+            if on_complete then on_complete() end
+        end,
+        on_cancel = on_complete,
+        on_change = on_select
+    })
 end
 
 function M.get_configs_display()
@@ -632,7 +636,7 @@ function M.select_configs(on_reload, on_complete)
     end, on_complete, function(list, row)
         if list then apply_configs(list, on_reload) end
         ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), on_reload)
-    end, function(list) apply_configs(list, on_reload) end)
+    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end)
 end
 
 function M.select_language(on_complete)
