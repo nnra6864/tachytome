@@ -171,7 +171,7 @@ local function queue_job(job, on_complete)
 end
 
 function M.process_queue()
-    if queue.is_rendering or queue.queue_paused or #queue.jobs == 0 then return end
+    if queue.is_rendering or queue.queue_paused or #queue.jobs == 0 or queue.jobs[1] == queue.editing then return end
 
     queue.is_rendering    = true
     queue.render_paused   = false
@@ -279,94 +279,110 @@ function M.process_queue()
             M.process_queue()
         end
 
-        if runtime.cancelled then
-            queue.delete_temp_file(runtime.temp_file)
-            notify.show(lang.t("render_cancelled", { name = settings.final_name }), true)
-            reset_and_advance()
-            trash.settle(settings.input_file)
+        local function settle()
+            if runtime.replacement then
+                queue.delete_temp_file(runtime.temp_file)
+                table.insert(queue.jobs, 1, runtime.replacement)
+                queue.current_job_num = queue.current_job_num - 1
+                notify.show(lang.t("render_restarting", { name = runtime.replacement.settings.final_name }), true)
+                return reset_and_advance()
+            end
+
+            if runtime.cancelled then
+                queue.delete_temp_file(runtime.temp_file)
+                notify.show(lang.t("render_cancelled", { name = settings.final_name }), true)
+                reset_and_advance()
+                trash.settle(settings.input_file)
+                return
+            end
+
+            local function finish_job(before_next)
+                local output_info = utils.file_info(settings.output_file)
+                local output_size = output_info and output_info.size or 0
+
+                local rendered = {
+                    input_file      = settings.input_file,
+                    input_size      = settings.input_size,
+                    input_duration  = settings.input_duration,
+                    output_size     = output_size,
+                    output_duration = runtime.duration,
+                    render_time     = render_wall_time
+                }
+                stats.record_render(rendered)
+                local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
+
+                local msg_title = settings.final_name
+                local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
+                local pad       = string.rep("\\h", pad_len)
+                local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
+
+                if settings.show_stats_terminal then
+                    notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
+                end
+                if settings.show_stats_screen then
+                    stats_ov.data = full_osd
+                    stats_ov:update()
+                    if stats_timer then stats_timer:kill() end
+                    stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
+                end
+
+                reset_and_advance(before_next)
+            end
+
+            local over_source = paths.same_path(settings.input_file, settings.output_file)
+
+            local function keep_temp(reason)
+                notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
+                mp.msg.error(reason .. ", rendered file kept at: " .. runtime.temp_file)
+                reset_and_advance()
+                trash.settle(settings.input_file)
+            end
+
+            local function move_into_place(trashed)
+                local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
+                if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
+
+                finish_job(function(advance)
+                    if trashed then
+                        local how = trash.take(settings.output_file)
+                        if how or over_source then stats.record_trash(settings.output_file, how or "after_render") end
+                    end
+                    if settings.trash_source and not over_source then
+                        return trash.request(settings.input_file, settings.trash_path, "after_render", advance)
+                    end
+                    advance()
+                end)
+            end
+
+            if result and result.status == 0 then
+                if settings.trash_path and utils.file_info(settings.output_file) then
+                    trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
+                        if not trashed then return keep_temp("Could not trash " .. settings.output_file) end
+                        move_into_place(true)
+                    end)
+                else
+                    move_into_place(false)
+                end
+            else
+                queue.delete_temp_file(runtime.temp_file)
+                local lines, last = failure_log(runtime.args, result and result.stderr or tostring(error))
+                table.insert(queue.failed, {
+                    settings = settings,
+                    log      = lines,
+                    log_file = write_log(settings.final_name, lines),
+                    error    = last
+                })
+                notify.show(lang.t("render_failed", { name = settings.final_name, error = last }), true, "error")
+                mp.msg.error(table.concat(lines, "\n"))
+                reset_and_advance()
+            end
+        end
+
+        if queue.editing == active_job then
+            runtime.held = settle
             return
         end
-
-        local function finish_job(before_next)
-            local output_info = utils.file_info(settings.output_file)
-            local output_size = output_info and output_info.size or 0
-
-            local rendered = {
-                input_file      = settings.input_file,
-                input_size      = settings.input_size,
-                input_duration  = settings.input_duration,
-                output_size     = output_size,
-                output_duration = runtime.duration,
-                render_time     = render_wall_time
-            }
-            stats.record_render(rendered)
-            local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
-
-            local msg_title = settings.final_name
-            local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
-            local pad       = string.rep("\\h", pad_len)
-            local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
-
-            if settings.show_stats_terminal then
-                notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
-            end
-            if settings.show_stats_screen then
-                stats_ov.data = full_osd
-                stats_ov:update()
-                if stats_timer then stats_timer:kill() end
-                stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
-            end
-
-            reset_and_advance(before_next)
-        end
-
-        local over_source = paths.same_path(settings.input_file, settings.output_file)
-
-        local function keep_temp(reason)
-            notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
-            mp.msg.error(reason .. ", rendered file kept at: " .. runtime.temp_file)
-            reset_and_advance()
-            trash.settle(settings.input_file)
-        end
-
-        local function move_into_place(trashed)
-            local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
-            if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
-
-            finish_job(function(advance)
-                if trashed then
-                    local how = trash.take(settings.output_file)
-                    if how or over_source then stats.record_trash(settings.output_file, how or "after_render") end
-                end
-                if settings.trash_source and not over_source then
-                    return trash.request(settings.input_file, settings.trash_path, "after_render", advance)
-                end
-                advance()
-            end)
-        end
-
-        if result and result.status == 0 then
-            if settings.trash_path and utils.file_info(settings.output_file) then
-                trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
-                    if not trashed then return keep_temp("Could not trash " .. settings.output_file) end
-                    move_into_place(true)
-                end)
-            else
-                move_into_place(false)
-            end
-        else
-            queue.delete_temp_file(runtime.temp_file)
-            local lines, last = failure_log(runtime.args, result and result.stderr or tostring(error))
-            table.insert(queue.failed, {
-                settings = settings,
-                log      = lines,
-                log_file = write_log(settings.final_name, lines),
-                error    = last
-            })
-            notify.show(lang.t("render_failed", { name = settings.final_name, error = last }), true, "error")
-            mp.msg.error(table.concat(lines, "\n"))
-            reset_and_advance()
-        end
+        settle()
     end)
 
     queue.save()
@@ -378,8 +394,9 @@ local function remove_failed(rec)
     end
 end
 
-local function overwritten(input_file)
-    if not queue.overwriter(input_file) then return false end
+local function overwritten(input_file, own)
+    local job = queue.overwriter(input_file)
+    if not job or job == own then return false end
     local _, name = utils.split_path(input_file)
     notify.show(lang.t("render_source_overwritten", { name = name }), true, "warn")
     return true
@@ -398,6 +415,38 @@ function M.retry(rec, on_done)
         end
         if on_done then on_done() end
     end)
+end
+
+function M.edit_done(old, new)
+    queue.editing = nil
+    local rt      = old.runtime
+    if queue.active == old then
+        if new and queue.destructive(old.settings, new.settings) then
+            rt.replacement = new
+            if rt.held then return rt.held() end
+            rt.cancelled = true
+            if current_req then mp.abort_async_command(current_req) end
+            return
+        end
+        if new then
+            queue.set_output(old, new.settings.output_file)
+            for key in pairs(queue.light_keys) do old.settings[key] = new.settings[key] end
+            queue.save()
+        end
+        if rt.held then rt.held() end
+        return
+    end
+    if not new then return M.process_queue() end
+    if remove_failed(old) then return queue_job(new) end
+    for i, job in ipairs(queue.jobs) do
+        if job == old then
+            queue.jobs[i] = new
+            notify.show(lang.t("queue_updated", { name = new.settings.final_name }), true)
+            queue.save()
+            return M.process_queue()
+        end
+    end
+    queue_job(new)
 end
 
 function M.dismiss(rec)
@@ -431,10 +480,11 @@ end
 
 local function verify_and_queue(job, opts)
     local file_path = job.settings.output_file
-    if not queue.is_path_in_use(file_path) then
+    local function add()
+        if opts.place then return opts.place(job) end
         queue_job(job, opts.on_complete)
-        return
     end
+    if not queue.is_path_in_use(file_path) or (opts.own and paths.same_path(file_path, opts.own.settings.output_file)) then return add() end
 
     M.show_exists(job.settings.input_file, file_path, function()
         if opts.rename then
@@ -443,9 +493,7 @@ local function verify_and_queue(job, opts)
                 verify_and_queue(job, opts)
             end)
         end
-    end, function()
-        queue_job(job, opts.on_complete)
-    end, function()
+    end, add, function()
         if opts.on_complete then opts.on_complete() end
     end)
 end
@@ -460,7 +508,7 @@ function M.start(settings, opts)
         notify.show(lang.t("no_video"), true, "error")
         return done()
     end
-    if overwritten(input_file) then return done() end
+    if overwritten(input_file, opts.own) then return done() end
 
     probe.async(function()
         local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in

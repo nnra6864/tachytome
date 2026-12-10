@@ -15,6 +15,7 @@ local ui         = require 'src.ui'
 local view       = require 'src.view'
 local screenshot = require 'src.screenshot'
 local warnings   = require 'src.warnings'
+local queue_edit = require 'src.queue_edit'
 
 local M             = {}
 local menu_active   = false
@@ -32,6 +33,7 @@ local flashes       = {}
 local flash_timer   = nil
 local pending_row   = nil
 local values        = {}
+local edit_resume   = nil
 local load_menu
 local reload
 
@@ -268,6 +270,7 @@ local items = {
     {
         name      = "render",
         label_key = "menu_render",
+        edit_key  = "menu_save_changes",
         action    = function() actions.start_render(M.open) end,
         keep_open = false
     },
@@ -275,7 +278,8 @@ local items = {
         name      = "render_queue",
         label_key = "menu_render_queue",
         action    = function() actions.manage_queue(M.open) end,
-        keep_open = false
+        keep_open = false,
+        no_edit   = true
     },
     {
         name      = "render_pause",
@@ -288,7 +292,8 @@ local items = {
         name      = "trash_source_now",
         label_key = "menu_trash_source_now",
         action    = function() actions.trash_source(M.open) end,
-        keep_open = false
+        keep_open = false,
+        no_edit   = true
     },
     {
         name      = "stats",
@@ -309,7 +314,8 @@ local items = {
         label_key = "menu_config_manager",
         get_val   = function() return v(theme.escape(actions.get_configs_display())) end,
         action    = function() actions.select_configs(reload, M.open) end,
-        keep_open = false
+        keep_open = false,
+        no_edit   = true
     },
     {
         name      = "language",
@@ -333,12 +339,13 @@ local items = {
         name      = "update",
         label_key = "menu_update",
         action    = function() actions.update(M.open) end,
-        keep_open = false
+        keep_open = false,
+        no_edit   = true
     },
     {
         name      = "close",
         label_key = "menu_close",
-        action    = function() end,
+        action    = queue_edit.cancel,
         keep_open = false
     }
 }
@@ -354,7 +361,7 @@ local function row_label(row)
         if row.label.key and lang.has(row.label.key) then return lang.t(row.label.key) end
         if row.label.text ~= "" then return row.label.text end
     end
-    if row.item then return lang.t(row.item.label_key) end
+    if row.item then return lang.t(queue_edit.job and row.item.edit_key or row.item.label_key) end
     if lang.has("submenu_" .. row.action) then return lang.t("submenu_" .. row.action) end
     return (row.action:gsub("_", " "):gsub("^%l", string.upper))
 end
@@ -525,6 +532,7 @@ end
 
 local function trail(rows)
     local parts = { lang.t("menu_title") }
+    for _, part in ipairs(queue_edit.parts()) do parts[#parts + 1] = part end
     for _, row in ipairs(rows) do parts[#parts + 1] = row_label(row) end
     return parts
 end
@@ -717,6 +725,7 @@ fire = function(row)
     end
     local item = row.item
     if not item then return end
+    if item.no_edit and queue_edit.job then return notify.show(lang.t("edit_finish_first"), true) end
     enter(path)
     if not item.keep_open then
         M.close()
@@ -772,7 +781,10 @@ function M.open()
     if state.ui_owner and state.ui_owner ~= "menu" then
         return notify.show(lang.t("menu_busy"), true)
     end
-    if menu_active then M.close() return end
+    if menu_active then
+        M.close()
+        return queue_edit.cancel()
+    end
     menu_active    = true
     state.ui_owner = "menu"
     if not resume_row and not keep_path then path = {} end
@@ -790,6 +802,23 @@ function M.open()
     end
     draw()
 end
+
+function M.edit_open()
+    edit_resume = edit_resume or resume_row
+    resume_row  = nil
+    pending_row = nil
+    path        = {}
+    M.open()
+end
+
+function M.edit_close()
+    M.close()
+    resume_row  = edit_resume
+    edit_resume = nil
+end
+
+queue_edit.open_menu  = M.edit_open
+queue_edit.close_menu = M.edit_close
 
 function M.refresh()
     if menu_active then draw() end

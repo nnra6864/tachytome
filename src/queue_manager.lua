@@ -15,10 +15,11 @@ local list_search = require 'src.list_search'
 local lang        = require 'src.lang'
 local ui          = require 'src.ui'
 local view        = require 'src.view'
+local queue_edit  = require 'src.queue_edit'
 
 local M = {}
 
-function M.show(on_close)
+function M.show(on_close, select)
     local function shown(job)
         return paths.display_path(job.settings.output_file, job.settings.input_file)
     end
@@ -32,15 +33,25 @@ function M.show(on_close)
                 active_title = lang.t("queue_paused_job", { name = active_title })
                 active_label = lang.t("queue_paused_job", { name = active_label })
             end
-            table.insert(new_jobs, {title = active_title, label = active_label, is_active = true, original_index = 0})
+            table.insert(new_jobs, {title = active_title, label = active_label, is_active = true, original_index = 0, job = queue.active})
         end
         for i, q_job in ipairs(queue.jobs) do
-            table.insert(new_jobs, {title = q_job.settings.final_name, label = shown(q_job), is_active = false, original_index = i})
+            table.insert(new_jobs, {title = q_job.settings.final_name, label = shown(q_job), is_active = false, original_index = i, job = q_job})
         end
         for _, rec in ipairs(queue.failed) do
             table.insert(new_jobs, {title = rec.settings.final_name, label = shown(rec), is_active = false, is_failed = true, rec = rec})
         end
         return new_jobs
+    end
+
+    local function listed(job)
+        if job == queue.active then return true end
+        for _, list in ipairs({ queue.jobs, queue.failed }) do
+            for _, j in ipairs(list) do
+                if j == job then return true end
+            end
+        end
+        return false
     end
 
     local function job_of(row)
@@ -80,7 +91,10 @@ function M.show(on_close)
         local hints = { { "Up/Down", "navigate" } }
         if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
         hints[#hints + 1] = { "Space", render.is_paused() and "resume" or "pause" }
-        if row then hints[#hints + 1] = { "p", "path" } end
+        if row then
+            hints[#hints + 1] = { "e", "edit" }
+            hints[#hints + 1] = { "p", "path" }
+        end
         if row and row.is_failed then
             hints[#hints + 1] = { "r", "retry" }
             hints[#hints + 1] = { "l", "log" }
@@ -124,7 +138,7 @@ function M.show(on_close)
             changed = true
         else
             for i = 1, #jobs do
-                if jobs[i].label ~= new_jobs[i].label or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec then
+                if jobs[i].label ~= new_jobs[i].label or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec or jobs[i].job ~= new_jobs[i].job then
                     changed = true; break
                 end
             end
@@ -166,17 +180,8 @@ function M.show(on_close)
             return paths.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil)
         end
 
-        local function read_later(path)
-            local after = q_job == queue.active
-            for _, j in ipairs(queue.jobs) do
-                if after and paths.same_path(j.settings.input_file, path) then return true end
-                if j == q_job then after = true end
-            end
-            return false
-        end
-
         local function change_to(input, new_output)
-            if read_later(new_output) then
+            if queue.read_later(q_job, new_output) then
                 local _, name = utils.split_path(new_output)
                 return notify.show(lang.t("queue_source_needed", { name = name }), true, "warn")
             end
@@ -299,6 +304,15 @@ function M.show(on_close)
 
         v:bind("p", "qm-path", change_path_selected)
 
+        v:bind("e", "qm-edit", function()
+            local row = jobs[cursor]
+            if not row then return notify.show(lang.t("queue_empty"), true) end
+            local job = row.job or row.rec
+            if not listed(job) then return refresh() end
+            v:close(function() end)
+            queue_edit.start(job, function() M.show(on_close, job) end)
+        end)
+
         v:bind("r", "qm-retry", function()
             local row = jobs[cursor]
             if not (row and row.is_failed) then return end
@@ -325,6 +339,10 @@ function M.show(on_close)
 
     v:on_open(function()
         jobs = rebuild_jobs()
+        for i, row in ipairs(jobs) do
+            if select and job_of(row) == select then cursor = i end
+        end
+        select = nil
         if cursor > #jobs then cursor = math.max(1, #jobs) end
         refresh_timer = mp.add_periodic_timer(0.2, refresh)
         bind()

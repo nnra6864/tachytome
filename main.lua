@@ -23,6 +23,7 @@ local ui_migrate = require 'src.ui_migrate'
 local ui         = require 'src.ui'
 local lang       = require 'src.lang'
 local screenshot = require 'src.screenshot'
+local queue_edit = require 'src.queue_edit'
 
 local os_name = platform.name
 local trash_ok, trash_path = platform.check_trash(os_name)
@@ -102,6 +103,7 @@ mp.register_event("file-loaded", function()
     end
     ui.file_loaded()
     menu.refresh()
+    queue_edit.file_loaded()
 end)
 
 check_orphans()

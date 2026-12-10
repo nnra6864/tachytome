@@ -38,17 +38,9 @@ Menus are written by hand in the config today.
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 2. Edit renders in the Render Queue
-- A key in the Render Queue, e.g. `e`, opens the whole Tachytome menu for
-  the selected queued or failed render: marks, quality, encoder, effects,
-  tracks, path and everything else.
-- Confirming puts the edited render back in the queue, failed ones
-  included, going through the same losses dialog as a new render.
-- The Render Queue also shows each render's progress and an ETA, from the
-  `speed=` and `out_time_us` ffmpeg's `-progress` already writes, and a
-  render's settings can be viewed.
-- Big step, not started. Much easier with the one job record from the
-  restructure.
+## 2. Render Queue progress
+- The Render Queue shows each render's progress and an ETA, from the
+  `speed=` and `out_time_us` ffmpeg's `-progress` already writes.
 
 ## 3. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the

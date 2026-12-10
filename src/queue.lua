@@ -20,6 +20,7 @@ M.temp_prefix     = ".tachytome_tmp_"
 M.jobs            = {}
 M.active          = nil
 M.failed          = {}
+M.editing         = nil
 M.is_rendering    = false
 M.render_paused   = false
 M.queue_paused    = false
@@ -34,6 +35,42 @@ M.setting_keys = {
     "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
     "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time"
 }
+
+M.light_keys = {
+    output_file         = true,
+    final_name          = true,
+    trash_source        = true,
+    trash_path          = true,
+    space_replacement   = true,
+    show_stats_screen   = true,
+    show_stats_terminal = true,
+    stats_osd_time      = true,
+    input_size          = true,
+    input_duration      = true
+}
+
+local function same(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do
+        if not same(v, b[k]) then return false end
+    end
+    for k in pairs(b) do
+        if a[k] == nil then return false end
+    end
+    return true
+end
+
+local function ext_of(file)
+    return (file:match("%.([^%./\\]+)$") or ""):lower()
+end
+
+function M.destructive(old, new)
+    if ext_of(old.output_file) ~= ext_of(new.output_file) then return true end
+    for _, key in ipairs(M.setting_keys) do
+        if not M.light_keys[key] and not same(old[key], new[key]) then return true end
+    end
+    return false
+end
 
 local function next_temp_id()
     temp_seq = temp_seq + 1
@@ -173,6 +210,15 @@ function M.overwriter(path)
     for _, q_job in ipairs(M.jobs) do
         if paths.same_path(q_job.settings.output_file, path) then return q_job end
     end
+end
+
+function M.read_later(job, path)
+    local after = job == M.active
+    for _, j in ipairs(M.jobs) do
+        if after and paths.same_path(j.settings.input_file, path) then return true end
+        if j == job then after = true end
+    end
+    return false
 end
 
 function M.is_path_in_use(file_path)

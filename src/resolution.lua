@@ -191,6 +191,8 @@ function M.build(text)
 
     resolve(layers, nil, nil)
     return {
+        text        = text,
+        mode        = o.resolution_mode,
         layers      = layers,
         scaler_down = o.scaler_down,
         scaler_up   = o.scaler_up,

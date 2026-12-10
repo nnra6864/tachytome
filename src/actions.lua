@@ -8,6 +8,7 @@ local ui_input      = require 'src.ui_input'
 local ui_list       = require 'src.ui_list'
 local ui_confirm    = require 'src.ui_confirm'
 local queue_manager = require 'src.queue_manager'
+local queue_edit    = require 'src.queue_edit'
 local render        = require 'src.render'
 local trash         = require 'src.trash'
 local stats         = require 'src.stats'
@@ -540,7 +541,7 @@ function M.start_render(on_complete)
             return
         end
         settings.resolution = ready
-        render.start(settings, { rename = M.set_path, on_complete = on_complete })
+        render.start(settings, { rename = M.set_path, on_complete = on_complete, own = queue_edit.job, place = queue_edit.job and queue_edit.place })
     end)
     if waiting then notify.show(lang.t("resolution_detecting")) end
 end
