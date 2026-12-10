@@ -743,7 +743,7 @@ menu mine {
 - The key opens the submenu, Esc goes back to the parent.
 - The id names the submenu, e.g. `video`, so it can be patched and [translated](#translations) through `submenu_<id>`.
 - An optional label after the id, e.g. `Options`, replaces the translation, use `@key Fallback` to keep it translatable.
-- Submenus nest, the menu title shows the path, e.g. `< Tac/Opt/Extras >`, joined with `menu_path_separator`, styled by `menu_path_display`: `full`, a number of letters for all but the last, or `last` for only the last.
+- Submenus nest, the menu title shows the path, e.g. `< Tac/Opt/Extras >`, joined with `menu_path_separator`, styled by `menu_path_display`: `full`, `short` with all but the last cut to `menu_path_dir_length` letters, or `last` for only the last.
 - Submenus without any bound items are dropped from the list.
 - `show quality fps resolution` inside a submenu shows those values on its row, e.g. `Video > 35 · 60 fps · 1920x1080`, menu items or any option work, a lone `show` clears it.
 
@@ -1112,7 +1112,7 @@ To keep the menu narrow, paths are shown in their shortest form:
 - under the source file's directory as `./Repo/Funny/MyClip.mkv`
 - under the home directory as `~/Videos/tachytome/MyClip.mkv` (`~\Videos\...` on Windows)
 - whichever of the two is shorter when both apply, otherwise the full path
-- `file_path_display` changes that, and the Render Queue's rows: `absolute`, `full`, a number of letters per folder, e.g. `~/V/t/MyClip.mkv` for 1, or `last` for the file name
+- `file_path_display` changes that, and the Render Queue's rows: `absolute`, `full`, `short` with folders cut to `file_path_dir_length` letters, e.g. `~/V/t/MyClip.mkv`, or `last` for the file name
 
 While typing a path, the fully expanded path is shown below the input and updates as you type.<br>
 This only affects what is displayed, ffmpeg and the render queue always use the full path.

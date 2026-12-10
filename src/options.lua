@@ -45,8 +45,8 @@ local choices = {
     screenshot_format = screenshot.formats,
     cursor_style      = text_edit.cursor_styles,
     tracks_type       = { "audio", "video" },
-    menu_path_display = { "full", "1", "2", "3", "last" },
-    file_path_display = { "absolute", "full", "1", "2", "3", "last" },
+    menu_path_display = { "full", "short", "last" },
+    file_path_display = { "absolute", "full", "short", "last" },
     stats_scope       = { "trashed", "all" },
     resolution_mode   = resolution.modes,
     scaler_down       = resolution.scalers,
@@ -69,17 +69,12 @@ function M.choices(key)
     return list
 end
 
-local displays = {
-    menu_path_display = "full, last",
-    file_path_display = "absolute, full, last"
-}
-
 local function is_easing(key)
     return choices[key] == easing.names
 end
 
 function M.typed(key)
-    return key == "container" or displays[key] ~= nil or is_easing(key)
+    return key == "container" or is_easing(key)
 end
 
 M.ranges = {
@@ -95,6 +90,8 @@ M.ranges = {
     start_stagger               = { min = 0 },
     start_in_duration           = { min = -1 },
     start_out_duration          = { min = -1 },
+    menu_path_dir_length        = { min = 1 },
+    file_path_dir_length        = { min = 1 },
     screenshot_jpeg_quality     = { min = 0, max = 100 },
     screenshot_png_compression  = { min = 0, max = 9 },
     screenshot_png_filter       = { min = 0, max = 5 },
@@ -191,7 +188,6 @@ end
 function M.hint(key)
     if M.ranges[key] then return M.range_hint(M.ranges[key]) end
     if is_easing(key) then return lang.t("hint_easing") end
-    if displays[key] then return lang.t("hint_display", { list = displays[key] }) end
     return nil
 end
 
@@ -202,10 +198,6 @@ function M.valid(key, val, encoder)
         local n = tonumber(val)
         if n and n >= range.min and (not range.max or n <= range.max) then return true end
         return false, M.range_hint(range)
-    end
-    if displays[key] then
-        if contains(choices[key], val) or val:find("^[1-9]%d*$") then return true end
-        return false, M.hint(key)
     end
     if is_easing(key) then
         if (inherit[key] and val == "") or easing.parse(val) then return true end

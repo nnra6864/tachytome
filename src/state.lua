@@ -82,8 +82,10 @@ local M = {
         start_out_duration            = 0.75,
         start_out_easing              = "ease_out_cubic",
         menu_path_separator           = "/",
-        menu_path_display             = "3",
+        menu_path_display             = "short",
+        menu_path_dir_length          = 3,
         file_path_display             = "full",
+        file_path_dir_length          = 1,
         layer_preview                 = true,
         key_hints                     = true,
         tips                          = true,
@@ -204,7 +206,7 @@ function M.load()
     M.normalize()
 end
 
-paths.style = function() return M.opts.file_path_display end
+paths.style = function() return M.opts.file_path_display, M.opts.file_path_dir_length end
 
 M.load()
 M.path_history = paths.read_history()

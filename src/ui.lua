@@ -24,8 +24,9 @@ function M.header(title)
     if type(title) ~= "table" then return title end
     local style = state.opts.menu_path_display
     if style == "last" then return title[#title] end
-    local out = {}
-    for i, part in ipairs(title) do out[i] = i < #title and fmt.shorten(part, style) or part end
+    local length = style == "short" and state.opts.menu_path_dir_length or 0
+    local out    = {}
+    for i, part in ipairs(title) do out[i] = i < #title and fmt.shorten(part, length) or part end
     return table.concat(out, state.opts.menu_path_separator)
 end
 

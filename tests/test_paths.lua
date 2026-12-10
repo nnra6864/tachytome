@@ -50,8 +50,11 @@ end)
 
 t.test("display_path follows file_path_display unless full", function()
     local path = home .. "/Videos/x.mkv"
-    state.opts.file_path_display = "1"
+    state.opts.file_path_display = "short"
     t.eq(paths.display_path(path), "~/V/x.mkv")
+    state.opts.file_path_dir_length = 2
+    t.eq(paths.display_path(path), "~/Vi/x.mkv")
+    state.opts.file_path_dir_length = 1
     t.eq(paths.display_path(path, nil, true), "~/Videos/x.mkv")
     state.opts.file_path_display = "absolute"
     t.eq(paths.display_path(path), path)
@@ -63,11 +66,13 @@ t.test("display_path follows file_path_display unless full", function()
     t.eq(paths.display_path(path), "~/Videos/x.mkv")
 end)
 
-t.test("the path displays take their words and a number of letters", function()
+t.test("the path displays take their words, the lengths a number", function()
     local options = require 'src.options'
-    for _, val in ipairs({ "absolute", "full", "last", "1", "12" }) do t.ok(options.valid("file_path_display", val), val) end
-    for _, val in ipairs({ "0", "1.5", "short", "" }) do t.ok(not options.valid("file_path_display", val), val) end
+    for _, val in ipairs({ "absolute", "full", "short", "last" }) do t.ok(options.valid("file_path_display", val), val) end
+    t.ok(not options.valid("file_path_display", "3"), "a number is the length's")
     t.ok(not options.valid("menu_path_display", "absolute"), "menus have no absolute")
+    t.ok(options.valid("menu_path_dir_length", "3"), "length")
+    t.ok(not options.valid("file_path_dir_length", "0"), "no empty folders")
 end)
 
 t.test("formatting", function()

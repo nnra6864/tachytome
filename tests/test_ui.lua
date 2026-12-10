@@ -3,21 +3,26 @@ local ui    = require 'src.ui'
 local state = require 'src.state'
 
 t.test("header joins the parts of a title in the menu path display", function()
-    local was   = state.opts.menu_path_separator
-    local style = state.opts.menu_path_display
-    state.opts.menu_path_separator = "/"
-    state.opts.menu_path_display   = "3"
+    local was    = state.opts.menu_path_separator
+    local style  = state.opts.menu_path_display
+    local length = state.opts.menu_path_dir_length
+    state.opts.menu_path_separator  = "/"
+    state.opts.menu_path_display    = "short"
+    state.opts.menu_path_dir_length = 3
     t.eq(ui.header("Resolution"), "Resolution")
     t.eq(ui.header({ "Resolution" }), "Resolution")
     t.eq(ui.header({ "Video", "Resolution", "Presets" }), "Vid/Res/Presets")
     t.eq(ui.header({ "Ćuprija", ".hidden", "b" }), "Ćup/.hid/b")
+    state.opts.menu_path_dir_length = 1
+    t.eq(ui.header({ "Video", "Presets" }), "V/Presets")
     state.opts.menu_path_display = "last"
     t.eq(ui.header({ "Video", "Resolution" }), "Resolution")
     state.opts.menu_path_display   = "full"
     state.opts.menu_path_separator = " > "
     t.eq(ui.header({ "Video", "Presets" }), "Video > Presets")
-    state.opts.menu_path_separator = was
-    state.opts.menu_path_display   = style
+    state.opts.menu_path_separator  = was
+    state.opts.menu_path_display    = style
+    state.opts.menu_path_dir_length = length
 end)
 
 t.test("a view's path is the menu it came from and the views under it", function()

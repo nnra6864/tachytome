@@ -4,8 +4,8 @@ function M.text_len(s)
     return select(2, s:gsub("[^\128-\191]", ""))
 end
 
-function M.shorten(name, style)
-    local length = math.floor(tonumber(style) or 0)
+function M.shorten(name, length)
+    length = math.floor(length or 0)
     if length < 1 then return name end
     local dot = name:match("^%.") or ""
     local out = {}
