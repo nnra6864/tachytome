@@ -715,6 +715,7 @@ return {
     recovery_bad_marks       = "neispravne oznake",
     recovery_done            = "Red renderovanja je oporavljen i pauziran",
     leftovers_title          = "Ostaci prekinutog renderovanja",
+    drafts_title             = "Pronađene nesačuvane izmene",
     leftovers_deleted        = "Obrisane zaostale privremene datoteke renderovanja",
     leftovers_kept           = "Zadržane zaostale privremene datoteke renderovanja",
 

@@ -1026,7 +1026,8 @@ Render queues are stored as files tied to the mpv PID, in the state dir: `$XDG_S
 The path history and the installed version live there too.<br>
 Every time you start a new mpv instance, the script checks if any of these are present without an active mpv instance.<br>
 It then asks you whether you want to recover, discard or ignore the queue, Discard asks again first.<br>
-Failed renders aren't recovered, their logs stay in the `logs` folder.
+Failed renders aren't recovered, their logs stay in the `logs` folder.<br>
+Unsaved changes in the Effect Editor, Menu Editor and Resolution or Tracks preset editing are kept the same way, Recover reopens the editor with them.
 
 ### Go To
 

@@ -23,6 +23,11 @@ function M.new(opts)
         desc = p and ui_preset_save.description(kind, p) or ""
     }
     local orig = { name = e.name, file = e.file, desc = e.desc }
+    if opts.draft then
+        e.name = opts.draft.name
+        e.file = opts.draft.file or e.file
+        e.desc = opts.draft.desc or e.desc
+    end
 
     local function title(field)
         return lang.t(labels[field])
@@ -83,6 +88,18 @@ function M.new(opts)
 
     function e.changed()
         return e.name ~= orig.name or e.file ~= orig.file or e.desc ~= orig.desc
+    end
+
+    function e.values()
+        return { name = e.name, file = e.file, desc = e.desc }
+    end
+
+    function e.preset()
+        return p and { file = p.file, name = p.name }
+    end
+
+    function e.label()
+        return e.name and e.file .. "/" .. e.name or lang.t("presets_new")
     end
 
     function e.leave(was, now, save, discard, close)

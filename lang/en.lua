@@ -715,6 +715,7 @@ return {
     recovery_bad_marks       = "invalid marks",
     recovery_done            = "Render queue recovered and paused",
     leftovers_title          = "Interrupted Render Leftovers",
+    drafts_title             = "Unsaved Edits Found",
     leftovers_deleted        = "Deleted leftover temp render files",
     leftovers_kept           = "Kept leftover temp render files",
 

@@ -1,4 +1,5 @@
 local effects        = require 'src.effects'
+local drafts         = require 'src.drafts'
 local effect_lines   = require 'src.effect_lines'
 local file_lines     = require 'src.file_lines'
 local preset_files   = require 'src.preset_files'
@@ -7,6 +8,7 @@ local ui_list        = require 'src.ui_list'
 local ui_keyframes   = require 'src.ui_keyframes'
 local keyframes      = require 'src.keyframes'
 local ui_preset_edit = require 'src.ui_preset_edit'
+local ui_preset_save = require 'src.ui_preset_save'
 local list_search    = require 'src.list_search'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
@@ -69,9 +71,10 @@ function M.show(opts)
         for _, text in ipairs(opts.lines) do entries[#entries + 1] = { text = text } end
     end
     local indent  = indent_of(entries)
-    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = not session and p or nil })
+    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = not session and p or nil, draft = opts.draft and opts.draft.meta })
+    local draft   = not session and drafts.new("eff")
     local cursor  = 1
-    local v       = view.new("effect_edit")
+    local v       = view.new("effect_edit", draft and draft.drop)
     local rows    = {}
     local search
 
@@ -84,6 +87,19 @@ function M.show(opts)
     end
 
     local was = table.concat(texts(), "\n")
+    if opts.draft then
+        entries = {}
+        for _, e in ipairs(opts.draft.lines) do entries[#entries + 1] = { text = e.text, raw = e.raw } end
+    end
+
+    local function store()
+        if not draft or not v.active then return end
+        local lines = {}
+        for _, e in ipairs(entries) do
+            if not e.unset then lines[#lines + 1] = { text = e.text, raw = e.raw } end
+        end
+        draft.update(table.concat(texts(), "\n") ~= was or meta.changed(), meta.label(), { preset = meta.preset(), meta = meta.values(), lines = lines })
+    end
 
     local function timed()
         for _, text in ipairs(texts()) do
@@ -233,6 +249,7 @@ function M.show(opts)
     local function draw()
         rebuild()
         fix_cursor()
+        store()
         local known  = params()
         local labels = effect_lines.param_labels(texts())
         local vis    = visible()
@@ -498,6 +515,11 @@ function M.show(opts)
         draw()
     end)
     view.push(v)
+end
+
+function M.recover(data)
+    local p = data.preset and ui_preset_save.find(effect_kind(), data.preset.file, data.preset.name)
+    M.show({ preset = p, draft = data, title = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new") })
 end
 
 return M

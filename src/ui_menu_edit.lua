@@ -1,6 +1,7 @@
 local fmt            = require 'src.fmt'
 local menus          = require 'src.menus'
 local menu_doc       = require 'src.menu_doc'
+local drafts         = require 'src.drafts'
 local file_lines     = require 'src.file_lines'
 local platform       = require 'src.platform'
 local state          = require 'src.state'
@@ -53,8 +54,10 @@ function M.show(opts)
     local lines, eol = file_lines.read(path)
     local doc        = menu_doc.parse(lines or {})
     local was        = table.concat(menu_doc.lines(doc), "\n")
+    if opts.draft then doc = menu_doc.parse(opts.draft.lines) end
     local levels     = { { node = doc, depth = 0, cursor = 1 } }
-    local v          = view.new("menu_edit")
+    local draft      = not menus.is_builtin(opts.name) and drafts.new("menu")
+    local v          = view.new("menu_edit", draft and draft.drop)
     local rows       = {}
     local key_width  = 0
     local search
@@ -298,9 +301,16 @@ function M.show(opts)
         return parts
     end
 
+    local function store()
+        if not draft or not v.active then return end
+        local lines = menu_doc.lines(doc)
+        draft.update(table.concat(lines, "\n") ~= was, file, { name = opts.name, lines = lines })
+    end
+
     local function draw()
         rebuild()
         fix_cursor()
+        store()
         local lv  = level()
         key_width = 0
         for _, row in ipairs(rows) do
@@ -724,6 +734,10 @@ function M.show(opts)
         draw()
     end)
     view.push(v)
+end
+
+function M.recover(data)
+    M.show({ name = data.name, draft = data, on_save = menus.load })
 end
 
 return M

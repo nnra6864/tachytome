@@ -9,6 +9,14 @@ local ui_choice  = require 'src.ui_choice'
 local ui_confirm = require 'src.ui_confirm'
 local lang       = require 'src.lang'
 local probe      = require 'src.probe'
+local drafts     = require 'src.drafts'
+
+local editors = {
+    eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
+    res  = { module = require 'src.ui_resolution', label = "menu_resolution" },
+    trk  = { module = require 'src.ui_tracks', label = "menu_tracks" },
+    menu = { module = require 'src.ui_menu_edit', label = "menu_menu_preset" }
+}
 
 local M = {}
 
@@ -253,6 +261,35 @@ local function discard_orphan_queue(file)
     os.remove(file.path)
 end
 
+local prompt_drafts
+
+local function next_draft(list, idx)
+    if state.ui_owner then return mp.add_timeout(0.3, function() next_draft(list, idx) end) end
+    prompt_drafts(list, idx)
+end
+
+prompt_drafts = function(list, idx)
+    local rec = list[idx]
+    if not rec then return end
+    local editor = editors[rec.kind]
+    if not editor then return prompt_drafts(list, idx + 1) end
+
+    local owner = tonumber(rec.owner_pid)
+    local lines = {
+        lang.t("recovery_owner") .. (owner and string.format(" (pid %d)", owner) or ""),
+        string.format("%s: %s", lang.t(editor.label), tostring(rec.name or ""))
+    }
+    ui_choice.show(lang.t("drafts_title"), table.concat(lines, "\n"), {
+        { key = "1", label = lang.t("choice_recover") },
+        { key = "2", label = lang.t("choice_discard") },
+        { key = "3", label = lang.t("choice_ignore") }
+    }, 3, function(choice)
+        if choice == 1 or choice == 2 then drafts.remove(rec) end
+        if choice == 1 then editor.module.recover(rec.data) end
+        next_draft(list, idx + 1)
+    end)
+end
+
 local prompt_orphan_queues
 
 local function startup_recovery()
@@ -261,7 +298,7 @@ local function startup_recovery()
 end
 
 prompt_orphan_queues = function(orphans, idx)
-    if idx > #orphans then return end
+    if idx > #orphans then return next_draft(drafts.scan(), 1) end
 
     local file = orphans[idx]
     mp.msg.info(string.format("Found interrupted render queue%s: %d item(s)",

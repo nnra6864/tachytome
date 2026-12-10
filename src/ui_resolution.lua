@@ -1,4 +1,5 @@
 local fmt            = require 'src.fmt'
+local drafts         = require 'src.drafts'
 local resolution     = require 'src.resolution'
 local autocrop       = require 'src.autocrop'
 local ui_input       = require 'src.ui_input'
@@ -59,11 +60,13 @@ end
 
 function M.show(on_close, tips, edit)
     local snap   = edit and state.snapshot()
+    local draft  = edit and drafts.new("res")
     local v      = view.new("resolution", edit and function()
+        draft.drop()
         state.restore(snap)
         if on_close then on_close() end
     end or on_close)
-    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, chain = function() return state.opts.resolution end })
+    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, draft = edit.draft and edit.draft.meta, chain = function() return state.opts.resolution end })
     local cursor = 1
     local rows   = {}
     local layers = {}
@@ -157,7 +160,14 @@ function M.show(on_close, tips, edit)
         rebuild_rows()
     end
 
+    local function store()
+        if not draft or not v.active then return end
+        local was = edit.preset and edit.preset.chain or ""
+        draft.update(trim(state.opts.resolution) ~= trim(was) or meta.changed(), meta.label(), { preset = meta.preset(), meta = meta.values(), chain = state.opts.resolution })
+    end
+
     local function draw()
+        store()
         local steps, err = resolution.trace(state.opts.resolution)
         local source     = resolution.source()
         steps            = steps or {}
@@ -507,8 +517,13 @@ function M.show(on_close, tips, edit)
         if child then child() end
     end)
 
-    if edit then state.override("resolution", edit.preset and edit.preset.chain or "") end
+    if edit then state.override("resolution", edit.draft and edit.draft.chain or edit.preset and edit.preset.chain or "") end
     view.push(v)
+end
+
+function M.recover(data)
+    local p = data.preset and ui_preset_save.find(preset_kind(), data.preset.file, data.preset.name)
+    M.show(nil, nil, { preset = p, draft = data, title = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new") })
 end
 
 return M
