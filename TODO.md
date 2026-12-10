@@ -11,8 +11,6 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   release it ships in.
 
 ## 1. Later features
-- Picking what a tracks layer keeps with no file loaded, today only `e`
-  types it.
 - Users' own translation files for effects, presets and the like, found
   by a naming convention, so community effects translate without
   `label [code]` lines.
