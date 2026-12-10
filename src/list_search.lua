@@ -69,7 +69,7 @@ function M.new(opts)
         else
             found, exact = M.matches(opts.labels(), query)
         end
-        if #found == 0 then return end
+        if #found == 0 then return s.clear() end
         local pick = exact or (#found == 1 and found[1]) or nil
         stop()
         if pick then

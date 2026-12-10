@@ -41,6 +41,22 @@ t.test("list search filters and esc clears it first", function()
     t.eq(no_bindings(), {})
 end)
 
+t.test("list search enter with no matches clears it", function()
+    local ui_list = require 'src.ui_list'
+    local picked  = nil
+    ui_list.show("Pick", { "alpha", "beta", "gamma" }, nil, function(val) picked = val end)
+    stub.press("/")
+    stub.press("x")
+    stub.press("ENTER")
+    t.eq(picked, nil)
+    t.eq(state.ui_owner, "list")
+    t.ok(stub.text():find("beta", 1, true), "whole list shown")
+    stub.press("DOWN")
+    stub.press("ENTER")
+    t.eq(picked, "beta")
+    t.eq(no_bindings(), {})
+end)
+
 t.test("shifted editing keys are taken by inputs", function()
     local ui_input = require 'src.ui_input'
     local sent     = nil

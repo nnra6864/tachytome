@@ -382,6 +382,7 @@ Loading another file while they're open redraws them for it, a tracks picker or 
 Search opens a `/` line under the list title, the list stays and hides what doesn't match as you type, ignoring case, then:
 - Enter with one match, or one exact name, selects it, e.g. `/av1` picks `av1` even though `nv_av1` also matches.
 - Enter with several matches stops typing and keeps them shown, numbered from 1, to pick with the usual keys.
+- Enter with no matches clears the search.
 - Up/Down stop typing and move through the matches.
 - Esc while typing, or on the kept matches, clears the search and shows the whole list again.
 
