@@ -331,7 +331,7 @@ function M.show(opts)
         local at    = i and i + 1 or #entries + 1
         local items = {}
         for k, kind in ipairs(effect_lines.add_kinds) do items[k] = kind.key end
-        ui_list.show(lang.t("effects_edit_add"), items, nil, function(key)
+        ui_list.show(lang.t("add"), items, nil, function(key)
             local kind = effect_lines.add_kind(key)
             local args = {}
             for k, arg in ipairs(kind.args) do args[k] = arg.init end
@@ -345,20 +345,20 @@ function M.show(opts)
     local function type_line(e, typed)
         local known = params()
         ui_input.show({
-            title       = lang.t("effects_edit_line"),
+            title       = lang.t("line"),
             text        = typed or (e and e.text),
             hint        = lang.t("effects_hint_line"),
             allow_space = true,
             preview     = function(input)
                 local val = trim(input)
                 if val == "" or effect_lines.check(val, known) then return "" end
-                return lang.t("effects_edit_bad_line", { line = val })
+                return lang.t("bad_line", { line = val })
             end,
             on_submit   = function(input)
                 local val = trim(input)
                 if val == "" then return end
                 if not effect_lines.check(val, known) then
-                    notify.show(lang.t("effects_edit_bad_line", { line = val }), true, "warn")
+                    notify.show(lang.t("bad_line", { line = val }), true, "warn")
                     return type_line(e, val)
                 end
                 if e and index_of(e) then return replace(e, val) end
@@ -428,7 +428,7 @@ function M.show(opts)
         local bad = invalid()
         if bad then
             focus(bad)
-            notify.show(lang.t("effects_edit_bad_line", { line = bad.text }), true, "warn")
+            notify.show(lang.t("bad_line", { line = bad.text }), true, "warn")
             draw()
             return false
         end

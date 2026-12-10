@@ -150,14 +150,14 @@ function M.show(opts)
 
     local function write(path, p, lines, eol)
         if file_lines.write(path, lines, eol) then return true end
-        notify.show(lang.t("presets_write_failed", { file = file_name(p.file) }), true, "error")
+        notify.show(lang.t("write_failed", { file = file_name(p.file) }), true, "error")
         return false
     end
 
     local function toggle_preset(p)
         if p.file == preset_files.builtin then
             local ok, failed = preset_files.set_state(p, kind.ext, p.disabled)
-            if not ok then return notify.show(lang.t("presets_write_failed", { file = failed }), true, "error") end
+            if not ok then return notify.show(lang.t("write_failed", { file = failed }), true, "error") end
             notify.show(lang.t(p.disabled and "presets_enabled" or "presets_disabled", { name = full_name(p) }))
             return reload()
         end
@@ -227,7 +227,7 @@ function M.show(opts)
         for i = top, last do
             if not file_lines.blank(lines[i]) then shown[#shown + 1] = lines[i] end
         end
-        ui_confirm.show(lang.t("presets_delete", { name = full_name(p) }), "", function() remove_preset(p) end, nil, shown)
+        ui_confirm.show(lang.t("delete_confirm", { name = full_name(p) }), "", function() remove_preset(p) end, nil, shown)
     end
 
     local function undo_delete()
@@ -242,7 +242,7 @@ function M.show(opts)
         end
         for _, f in ipairs(entry.files) do
             if not file_lines.write(f.path, f.before, f.eol) then
-                notify.show(lang.t("presets_write_failed", { file = file_name(f.file) }), true, "error")
+                notify.show(lang.t("write_failed", { file = file_name(f.file) }), true, "error")
                 return reload()
             end
         end
@@ -297,7 +297,7 @@ function M.show(opts)
             if file == preset_files.user then has_user = true end
         end
         if #files == 0 then
-            notify.show(lang.t("presets_reset_none"), true)
+            notify.show(lang.t("reset_none"), true)
             return draw()
         end
         local choices = {}

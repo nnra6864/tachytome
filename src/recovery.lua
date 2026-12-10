@@ -46,7 +46,7 @@ end
 local function show_temp_orphan_dialog(entry, on_done)
     local lines = { entry.dir }
     for i = 1, math.min(#entry.files, 3) do lines[#lines + 1] = entry.files[i] end
-    if #entry.files > 3 then lines[#lines + 1] = lang.t("recovery_more", { count = #entry.files - 3 }) end
+    if #entry.files > 3 then lines[#lines + 1] = lang.t("more_count", { count = #entry.files - 3 }) end
 
     ui_choice.show(lang.t("leftovers_title"), table.concat(lines, "\n"), {
         { key = "1", label = lang.t("choice_delete") },
@@ -184,7 +184,7 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
     local lines = { lang.t("recovery_owner") .. (file.owner_pid and string.format(" (pid %d)", file.owner_pid) or "") }
     for i, it in ipairs(file.items) do
         if i > 3 then
-            lines[#lines + 1] = lang.t("recovery_more", { count = #file.items - 3 })
+            lines[#lines + 1] = lang.t("more_count", { count = #file.items - 3 })
             break
         end
         lines[#lines + 1] = string.format("%s [%s]", it.settings.final_name, tostring(it.status))

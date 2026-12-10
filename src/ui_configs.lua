@@ -46,7 +46,7 @@ local function sets_of(row)
     if #out > SET_LINES then
         local more = #out - SET_LINES + 1
         for i = #out, SET_LINES, -1 do out[i] = nil end
-        out[SET_LINES] = { name = lang.t("configs_sets_more", { count = more }) }
+        out[SET_LINES] = { name = lang.t("more_count", { count = more }) }
     end
     return out
 end
@@ -98,7 +98,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
     local function name_error(name, except)
         local err = conf.config_name_error(name)
         if err then return lang.t(err, { name = name }) end
-        if taken(name, except) then return lang.t("configs_exists", { name = name }) end
+        if taken(name, except) then return lang.t("name_taken", { name = name }) end
         return nil
     end
 
@@ -245,7 +245,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
     local function rename()
         local row = rows[cursor]
         if not row or #visible() == 0 or pinned_warn(row) then return end
-        ask_name(lang.t("configs_rename", { name = row.name }), row.name, row, function(name)
+        ask_name(lang.t("rename_title", { name = row.name }), row.name, row, function(name)
             if row.exists and not conf.rename_config(row.name, name) then
                 return notify.show(lang.t("configs_write_failed", { name = row.name }), true, "error")
             end
@@ -260,7 +260,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
         if not row or #visible() == 0 or pinned_warn(row) then return end
         local lines = row.exists and options_of(row.name) or {}
         if row.exists and #lines == 0 then lines[1] = lang.t("configs_sets_none") end
-        ui_confirm.show(lang.t("configs_delete", { name = row.name }), paths.display_path(conf.config_path(row.name)), function()
+        ui_confirm.show(lang.t("delete_confirm", { name = row.name }), paths.display_path(conf.config_path(row.name)), function()
             if row.exists and not conf.delete_config(row.name) then
                 return notify.show(lang.t("configs_write_failed", { name = row.name }), true, "error")
             end
@@ -318,7 +318,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
             choices[#choices + 1] = { label = lang.t("configs_reset_all") }
             actions[#choices]     = function() reset_to(false) end
         end
-        if #choices == 0 then return notify.show(lang.t("configs_reset_none"), true) end
+        if #choices == 0 then return notify.show(lang.t("reset_none"), true) end
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
         for i, choice in ipairs(choices) do choice.key = tostring(i) end
         choices[1].alt = "ENTER"

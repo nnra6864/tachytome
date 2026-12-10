@@ -160,7 +160,7 @@ function M.show(on_close, tips, edit)
                 for k, row in ipairs(list) do rows[#rows + 1] = { kind = "track", row = row, k = k } end
             end
             if #chain.layers > 0 then
-                section("tracks_layers")
+                section("chain_layers")
                 for i in ipairs(chain.layers) do
                     local step      = steps and steps[i]
                     rows[#rows + 1] = { kind = "layer", index = i, step = step, prev = steps and steps[i - 1], failed = not present and not step and i == #(steps or {}) + 1 }
@@ -189,9 +189,9 @@ function M.show(on_close, tips, edit)
             if row.kind == "meta" then
                 text = meta.text(row.field)
             elseif row.kind == "chain" then
-                text = lang.t("tracks_chain") .. " " .. (chain and tracks.format(chain) or state.opts.tracks)
+                text = lang.t("chain") .. " " .. (chain and tracks.format(chain) or state.opts.tracks)
             elseif row.kind == "presets" then
-                text = lang.t("tracks_presets")
+                text = lang.t("chain_presets")
             elseif row.kind == "track" then
                 text = track_label(row.row.entry, row.row.track) .. " " .. track_details(row.row.entry, row.row.track)
             elseif row.kind == "layer" then
@@ -291,10 +291,10 @@ function M.show(on_close, tips, edit)
             elseif row.kind == "chain" then
                 local text = chain and tracks.format(chain) or state.opts.tracks
                 if text == "" then text = lang.t("value_none") end
-                return string.format("%s > %s%s", theme.escape(lang.t("tracks_chain")), theme.c("value_color"), theme.escape(text))
+                return string.format("%s > %s%s", theme.escape(lang.t("chain")), theme.c("value_color"), theme.escape(text))
             elseif row.kind == "presets" then
                 local in_use = active_preset()
-                return string.format("%s >%s%s", theme.escape(lang.t("tracks_presets")), theme.c("value_color"), in_use and " " .. theme.escape(in_use.label) or "")
+                return string.format("%s >%s%s", theme.escape(lang.t("chain_presets")), theme.c("value_color"), in_use and " " .. theme.escape(in_use.label) or "")
             elseif row.kind == "track" then
                 local entry   = row.row.entry
                 local details = track_details(entry, row.row.track)
@@ -421,7 +421,7 @@ function M.show(on_close, tips, edit)
     end
 
     local function edit_chain()
-        prompt(lang.t("tracks_chain"), state.opts.tracks, lang.t("hint_tracks"), tracks.history, function(input)
+        prompt(lang.t("chain"), state.opts.tracks, lang.t("hint_tracks"), tracks.history, function(input)
             local parsed, perr = tracks.parse(input)
             if not parsed then return nil, perr end
             return tracks.format(parsed)
@@ -429,7 +429,7 @@ function M.show(on_close, tips, edit)
     end
 
     local function edit_layer(i)
-        prompt(lang.t("tracks_layer"), tracks.layer_text(chain.layers[i]), lang.t("hint_tracks"), tracks.history, function(input)
+        prompt(lang.t("chain_layer"), tracks.layer_text(chain.layers[i]), lang.t("hint_tracks"), tracks.history, function(input)
             return layers_text(input, i, 1)
         end, tracks.remember)
     end
@@ -439,7 +439,7 @@ function M.show(on_close, tips, edit)
         if layer.op ~= "mix" then return end
         local is_name = field == "name"
         local current = is_name and (layer.name or "") or (layer.at and tostring(layer.at) or "")
-        prompt(lang.t(is_name and "tracks_name" or "tracks_position"), current, lang.t(is_name and "hint_tracks_name" or "hint_tracks_at"), is_name and tracks.names or nil, function(input)
+        prompt(lang.t(is_name and "field_name" or "tracks_position"), current, lang.t(is_name and "hint_tracks_name" or "hint_tracks_at"), is_name and tracks.names or nil, function(input)
             local copy  = tracks.parse(state.opts.tracks)
             local mix   = copy.layers[i]
             local value = input:match("^%s*(.-)%s*$")
@@ -458,7 +458,7 @@ function M.show(on_close, tips, edit)
     local function rename(entry)
         local current = entry.kind == "mix" and entry.name or entry.title or ""
         local hint    = lang.t(entry.kind == "mix" and "hint_tracks_name" or "hint_tracks_title")
-        prompt(lang.t("tracks_rename", { name = track_label(entry, entry.n and tracks.list("audio")[entry.n]) }), current, hint, tracks.names, function(input)
+        prompt(lang.t("rename_title", { name = track_label(entry, entry.n and tracks.list("audio")[entry.n]) }), current, hint, tracks.names, function(input)
             return tracks.rename_text(entry, input)
         end, tracks.remember_name)
     end
@@ -515,12 +515,12 @@ function M.show(on_close, tips, edit)
         local row   = rows[cursor]
         local at    = (row and row.kind == "layer") and row.index + 1 or #chain.layers + 1
         local items = { "mix", "keep", "drop", "move", lang.t("tracks_type") }
-        local title = lang.t("tracks_add")
+        local title = lang.t("chain_add")
         local before = state.opts.tracks
         child = back
         ui_list.show(title, items, nil, function(op)
             if op == lang.t("tracks_type") then
-                return prompt(lang.t("tracks_add"), "", lang.t("hint_tracks"), tracks.history, function(input)
+                return prompt(lang.t("chain_add"), "", lang.t("hint_tracks"), tracks.history, function(input)
                     return layers_text(input, at, 0)
                 end, function(input)
                     tracks.remember(input)
@@ -615,7 +615,7 @@ function M.show(on_close, tips, edit)
     pick_preset = function()
         local row   = rows[cursor]
         local at    = chain and (row and row.kind == "layer" and row.index + 1 or #chain.layers + 1)
-        local title = lang.t("tracks_presets")
+        local title = lang.t("chain_presets")
         local list, descs, items, width
 
         local function load()

@@ -53,7 +53,7 @@ function M.name_error(kind, input, file, chain, self)
     if n == "" or not kind.valid_name(n) then return lang.t("presets_bad_name", { name = n }) end
     if uses(chain, n) then return lang.t("presets_self", { name = n }) end
     if uses(chain, (file .. "/" .. n):lower()) then return lang.t("presets_self", { name = file .. "/" .. n }) end
-    if self and n ~= self and M.find(kind, file, n) then return lang.t("presets_taken", { name = file .. "/" .. n }) end
+    if self and n ~= self and M.find(kind, file, n) then return lang.t("name_taken", { name = file .. "/" .. n }) end
     return nil, n
 end
 
@@ -103,12 +103,12 @@ function M.write(o)
         for _, line in ipairs(def_lines) do lines[#lines + 1] = line end
     end
     if not file_lines.write(path, lines, eol) then
-        notify.show(lang.t("presets_write_failed", { file = file_name }), true, "error")
+        notify.show(lang.t("write_failed", { file = file_name }), true, "error")
         return false
     end
     if not o.preset then last[kind.ext] = o.file end
     kind.reload()
-    notify.show(lang.t("presets_saved", { name = o.file .. "/" .. o.name }), true)
+    notify.show(lang.t("saved", { name = o.file .. "/" .. o.name }), true)
     return true
 end
 
@@ -136,7 +136,7 @@ local function file_error(kind, input)
     local f = trim(input)
     if f == "" or not preset_files.valid_file(f) then return lang.t("presets_bad_file", { name = f }) end
     if f:lower() == preset_files.builtin then return lang.t("configs_reserved", { name = f }) end
-    if file_lines.read(preset_files.path(f, kind.ext)) then return lang.t("presets_file_exists", { file = f .. "." .. kind.ext }) end
+    if file_lines.read(preset_files.path(f, kind.ext)) then return lang.t("name_taken", { name = f .. "." .. kind.ext }) end
     return nil
 end
 
@@ -204,7 +204,7 @@ function M.show(opts)
     if chain == "" then return notify.show(lang.t("presets_nothing"), true, "warn") end
 
     M.ask_name({
-        title   = { lang.t("presets_new"), lang.t("presets_name") },
+        title   = { lang.t("presets_new"), lang.t("field_name") },
         kind    = kind,
         file    = file,
         chain   = chain,

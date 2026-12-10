@@ -104,7 +104,7 @@ function M.show(opts)
         return function(val)
             local err = menus.name_error(val)
             if err then return lang.t(err, { name = val }) end
-            if val ~= except and menus.exists(val) then return lang.t("configs_exists", { name = val }) end
+            if val ~= except and menus.exists(val) then return lang.t("name_taken", { name = val }) end
             return nil
         end
     end
@@ -132,7 +132,7 @@ function M.show(opts)
         ask_name({ lang.t("menus_new", { name = from }) }, nil, nil, function(name)
             platform.ensure_dir(platform.get_conf_dir())
             if not file_lines.write(menus.path(name), copy_lines(from)) then
-                return notify.show(lang.t("presets_write_failed", { file = file_of(name) }), true, "error")
+                return notify.show(lang.t("write_failed", { file = file_of(name) }), true, "error")
             end
             changed()
             notify.show(lang.t("configs_created", { name = file_of(name) }))
@@ -142,19 +142,19 @@ function M.show(opts)
 
     local function rename(from)
         if builtin(from) then return end
-        ask_name({ lang.t("configs_rename", { name = from }) }, from, from, function(to)
+        ask_name({ lang.t("rename_title", { name = from }) }, from, from, function(to)
             if to == from then return end
             local list = uses(from)
             local function finish(update)
                 local ok, err = os.rename(menus.path(from), menus.path(to))
                 if not ok then
-                    notify.show(lang.t("presets_write_failed", { file = file_of(from) }), true, "error")
+                    notify.show(lang.t("write_failed", { file = file_of(from) }), true, "error")
                     return mp.msg.warn("Failed to rename " .. file_of(from) .. ": " .. tostring(err))
                 end
                 local failed = update and update_uses(list, to)
                 if state.opts.selected_menu == from then state.set("selected_menu", to) end
                 changed()
-                if failed then return notify.show(lang.t("presets_write_failed", { file = failed }), true, "error") end
+                if failed then return notify.show(lang.t("write_failed", { file = failed }), true, "error") end
                 notify.show(lang.t("configs_renamed", { from = from, to = to }))
             end
             if #list == 0 then return finish(false) end
@@ -173,9 +173,9 @@ function M.show(opts)
     local function delete(name)
         if builtin(name) then return end
         local lines = menu_doc.block_names(read(name))
-        ui_confirm.show(lang.t("configs_delete", { name = file_of(name) }), "", function()
+        ui_confirm.show(lang.t("delete_confirm", { name = file_of(name) }), "", function()
             local ok = os.remove(menus.path(name))
-            if not ok then return notify.show(lang.t("presets_write_failed", { file = file_of(name) }), true, "error") end
+            if not ok then return notify.show(lang.t("write_failed", { file = file_of(name) }), true, "error") end
             if state.opts.selected_menu == name then
                 state.set("selected_menu", menus.fallback)
                 conf.write_option("selected_menu", menus.fallback)

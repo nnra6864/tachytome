@@ -127,9 +127,9 @@ function M.show(on_close, tips, edit)
                 text = meta.text(row.field)
             elseif row.kind == "presets" then
                 local in_use = active_preset()
-                text         = lang.t("resolution_presets") .. (in_use and " " .. in_use.label or "")
+                text         = lang.t("chain_presets") .. (in_use and " " .. in_use.label or "")
             elseif row.kind == "chain" then
-                text = lang.t("resolution_chain") .. " " .. state.opts.resolution
+                text = lang.t("chain") .. " " .. state.opts.resolution
             elseif row.kind == "layer" then
                 text = resolution.layer_text(layers[row.index])
             end
@@ -184,7 +184,7 @@ function M.show(on_close, tips, edit)
             if row.kind == "gap" then
                 return ""
             elseif row.kind == "header" then
-                return string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("resolution_layers")))
+                return string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("chain_layers")))
             elseif row.kind == "meta" then
                 return meta.line(row.field)
             elseif row.kind == "toggle" then
@@ -194,10 +194,10 @@ function M.show(on_close, tips, edit)
                 return string.format("%s > %s", theme.escape(lang.t("menu_resolution")), val)
             elseif row.kind == "chain" then
                 local chain = state.opts.resolution ~= "" and state.opts.resolution or lang.t("value_none")
-                return string.format("%s > %s%s", theme.escape(lang.t("resolution_chain")), theme.c("value_color"), theme.escape(chain))
+                return string.format("%s > %s%s", theme.escape(lang.t("chain")), theme.c("value_color"), theme.escape(chain))
             elseif row.kind == "presets" then
                 local in_use = active_preset()
-                return string.format("%s >%s%s", theme.escape(lang.t("resolution_presets")), theme.c("value_color"), in_use and " " .. theme.escape(in_use.label) or "")
+                return string.format("%s >%s%s", theme.escape(lang.t("chain_presets")), theme.c("value_color"), in_use and " " .. theme.escape(in_use.label) or "")
             end
 
             local layer = layers[row.index]
@@ -296,17 +296,17 @@ function M.show(on_close, tips, edit)
         elseif row.kind == "presets" then
             pick_preset()
         elseif row.kind == "chain" then
-            prompt(lang.t("resolution_chain"), state.opts.resolution, true, function(parsed) return parsed end)
+            prompt(lang.t("chain"), state.opts.resolution, true, function(parsed) return parsed end)
         else
             local i = row.index
-            prompt(lang.t("resolution_layer"), resolution.layer_text(layers[i]), false, function(parsed) return splice(layers, i, 1, parsed) end)
+            prompt(lang.t("chain_layer"), resolution.layer_text(layers[i]), false, function(parsed) return splice(layers, i, 1, parsed) end)
         end
     end
 
     local function add_layer()
         local row = rows[cursor]
         local at  = (row and row.kind == "layer") and row.index + 1 or #layers + 1
-        prompt(lang.t("resolution_add"), "", false, function(parsed)
+        prompt(lang.t("chain_add"), "", false, function(parsed)
             focus = at
             return splice(layers, at, 0, parsed)
         end)
@@ -332,7 +332,7 @@ function M.show(on_close, tips, edit)
     pick_preset = function()
         local row   = rows[cursor]
         local at    = (row and row.kind == "layer") and row.index + 1 or #layers + 1
-        local title = lang.t("resolution_presets")
+        local title = lang.t("chain_presets")
         local list, descs, source, items, width
 
         local function load()

@@ -152,11 +152,11 @@ function M.show(name, enabled, pickers, on_close)
 
     local function save(after)
         if not conf.save_options(name, values) then
-            return notify.show(lang.t("settings_save_failed", { name = name }), true, "error")
+            return notify.show(lang.t("write_failed", { file = name }), true, "error")
         end
         own    = conf.file_options(name)
         values = {}
-        notify.show(lang.t("settings_saved", { name = name }))
+        notify.show(lang.t("saved", { name = name }))
         local function keep()
             start   = snapshot()
             touched = {}

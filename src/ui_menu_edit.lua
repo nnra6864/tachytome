@@ -382,7 +382,7 @@ function M.show(opts)
         return function(val)
             local err = block_error(val)
             if err then return err end
-            if val ~= except and menu_doc.block(doc, val) then return lang.t("configs_exists", { name = val }) end
+            if val ~= except and menu_doc.block(doc, val) then return lang.t("name_taken", { name = val }) end
             return nil
         end
     end
@@ -450,7 +450,7 @@ function M.show(opts)
             end })
         end
         if field == "name" then
-            return ask({ title = { lang.t("menu_edit_name") }, text = f.action, hint = lang.t("menu_edit_hint_name"), check = block_error, done = function(val)
+            return ask({ title = { lang.t("field_name") }, text = f.action, hint = lang.t("menu_edit_hint_name"), check = block_error, done = function(val)
                 f.action = val
                 write()
             end })
@@ -481,7 +481,7 @@ function M.show(opts)
         local lv = level()
         if lv.depth > 1 then return edit_head(field) end
         local name = menu_doc.name(lv.node)
-        ask({ title = { lang.t("menu_edit_name") }, text = name, hint = lang.t("menu_edit_hint_name"), check = name_check(name), done = function(val)
+        ask({ title = { lang.t("field_name") }, text = name, hint = lang.t("menu_edit_hint_name"), check = name_check(name), done = function(val)
             if val == name then return draw() end
             menu_doc.rename(doc, name, val)
             draw()
@@ -491,7 +491,7 @@ function M.show(opts)
     local function type_line(node, typed)
         local depth = level().depth
         ask({
-            title       = { lang.t("menu_edit_line") },
+            title       = { lang.t("line") },
             text        = typed or (node and node.line),
             hint        = lang.t("menu_edit_hint_line"),
             allow_space = true,
@@ -499,7 +499,7 @@ function M.show(opts)
             check       = function(val)
                 if val:sub(1, 1) == "#" then return nil end
                 local probe = menu_doc.new(val, val:find("{$") ~= nil)
-                if probe.children or not node_ok(probe, depth) then return lang.t("menu_edit_bad_line", { line = val }) end
+                if probe.children or not node_ok(probe, depth) then return lang.t("bad_line", { line = val }) end
                 return nil
             end,
             done        = function(val)
@@ -598,7 +598,7 @@ function M.show(opts)
             end })
         end
         local at = insert_at()
-        pick_target("menu_edit_add", nil, function(item)
+        pick_target("add", nil, function(item)
             local node = nil
             if item == SEPARATOR then
                 node = menu_doc.new("")
@@ -658,11 +658,11 @@ function M.show(opts)
         if menus.is_builtin(opts.name) then return notify.show(lang.t("menus_builtin", { name = opts.name }), true, "warn") end
         platform.ensure_dir(platform.get_conf_dir())
         if not file_lines.write(path, menu_doc.lines(doc), eol) then
-            return notify.show(lang.t("presets_write_failed", { file = file }), true, "error")
+            return notify.show(lang.t("write_failed", { file = file }), true, "error")
         end
         was = text_now()
         if opts.on_save then opts.on_save() end
-        notify.show(lang.t("menu_edit_saved", { name = file }))
+        notify.show(lang.t("saved", { name = file }))
         v:close()
     end
 

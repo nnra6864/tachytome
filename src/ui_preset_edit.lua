@@ -9,7 +9,7 @@ local lang           = require 'src.lang'
 local M = {}
 
 local labels = {
-    name = "presets_name",
+    name = "field_name",
     file = "presets_file",
     desc = "presets_description"
 }
@@ -145,7 +145,7 @@ function M.new(opts)
                 end
                 kind.reload()
                 done()
-                if failed then return notify.show(lang.t("presets_write_failed", { file = failed }), true, "error") end
+                if failed then return notify.show(lang.t("write_failed", { file = failed }), true, "error") end
                 notify.show(lang.t("presets_refs_updated", { count = count }), true)
             end, lines)
         end
