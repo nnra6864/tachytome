@@ -366,7 +366,6 @@ return {
     configs_sets_none    = "Ne postavlja nijednu opciju",
     configs_sets_more    = "+ još {count}",
 
-    config_editor             = "Uređivanje konfiguracije: {name}",
     settings_overridden       = "pregaženo na {value}",
     settings_load             = "Učitati trenutna podešavanja u {name}?",
     settings_nothing_to_load  = "Nema šta da se učita, {name} već daje trenutna podešavanja",

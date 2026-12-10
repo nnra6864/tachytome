@@ -67,7 +67,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
         hints[#hints + 1] = { "Esc", "cancel" }
         hints             = search.hints(hints)
         if described and #vis > 0 then body = body .. ui.tips(tips[cursor]) end
-        v:render(search.title(title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        v:render(search.title(v:path(title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function move(delta)

@@ -1,6 +1,7 @@
 local mp    = require 'mp'
 local state = require 'src.state'
 local ui    = require 'src.ui'
+local lang  = require 'src.lang'
 
 local M = {}
 
@@ -14,6 +15,10 @@ local function index_of(v)
         if entry == v then return i end
     end
     return nil
+end
+
+function M.root()
+    return { lang.t("menu_title") }
 end
 
 function M.new(owner, on_close)
@@ -67,6 +72,20 @@ end
 
 function View:on_hide(fn)
     self.hooks[#self.hooks + 1] = fn
+end
+
+function View:path(title)
+    self.parts = type(title) == "table" and title or { title }
+    local out  = M.root()
+    local function add(parts)
+        for _, part in ipairs(parts or {}) do out[#out + 1] = part end
+    end
+    for _, entry in ipairs(stack) do
+        if entry == self then break end
+        add(entry.parts)
+    end
+    add(self.parts)
+    return out
 end
 
 function View:render(data)

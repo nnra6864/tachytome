@@ -33,7 +33,7 @@ local function render()
     for i, opt in ipairs(current_options) do rows[i] = { keys = opt.key, label = opt.label, value = opt.val } end
 
     local hints = { { "Enter", current_place and "set" or "seek" }, { "Esc", "cancel" } }
-    local line  = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), current_title .. " > ", input, cursor)
+    local line  = edit.render(layers, theme.align(7) .. theme.f() .. theme.c("text_color"), ui.header(v:path(current_title)) .. " > ", input, cursor)
     local err   = current_error and string.format("\\N%s%s%s%s", theme.f(true), theme.c("warning_color"), theme.escape(current_error), theme.reset()) or ""
     v:render(string.format("%s%s%s%s%s", line, theme.reset(), err, ui.rows(rows), ui.tooltip(hints)))
 end

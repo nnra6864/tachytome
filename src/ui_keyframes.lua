@@ -58,7 +58,7 @@ function M.show(opts)
         local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" }, { "d", "delete" }, { "Esc", "back" } }
         local _, on_curve = selected()
         body = body .. ui.tips({ lang.t(on_curve and "effects_kf_curve_tip" or "effects_kf_key_tip") })
-        v:render(ui.title(opts.title) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        v:render(ui.title(v:path(opts.title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function ask(label, hint, current, check, done)
@@ -66,7 +66,7 @@ function M.show(opts)
             return check(val) and not unknown_var(val, params)
         end
         ui_input.show({
-            title       = ui.sub(opts.title, label),
+            title       = label,
             text        = current,
             hint        = hint,
             allow_space = true,
@@ -112,7 +112,7 @@ function M.show(opts)
         local items = {}
         for _, key in ipairs(opts.curve_params or {}) do items[#items + 1] = "{" .. key .. "}" end
         for _, name in ipairs(easing.names) do items[#items + 1] = name end
-        ui_list.show(ui.sub(opts.title, lang.t("effects_kf_curve")), items, keys[i].curve or "linear", function(val)
+        ui_list.show(lang.t("effects_kf_curve"), items, keys[i].curve or "linear", function(val)
             set_curve(i, val)
         end, nil, { keys = { { "e", "type", function() type_curve(i) end, any = true } } })
     end
@@ -122,7 +122,7 @@ function M.show(opts)
         if not i then return end
         if on_curve then return pick_curve(i) end
         local items = { lang.t("effects_kf_value"), lang.t("effects_kf_time") }
-        ui_list.show(ui.sub(opts.title, keys[i].value .. "@" .. keys[i].time), items, nil, function(_, k)
+        ui_list.show(keys[i].value .. "@" .. keys[i].time, items, nil, function(_, k)
             if k == 1 then return ask_value(i) end
             ask_time(i, function(val) keys[i].time = val end)
         end, nil, { detail = function(k) return theme.escape(k == 1 and keys[i].value or keys[i].time) end, action = "edit" })

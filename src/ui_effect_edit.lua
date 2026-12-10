@@ -68,7 +68,7 @@ function M.show(opts)
         for _, text in ipairs(opts.lines) do entries[#entries + 1] = { text = text } end
     end
     local indent  = indent_of(entries)
-    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = not session and p or nil, title = opts.title })
+    local meta    = ui_preset_edit.new({ kind = effect_kind(), preset = not session and p or nil })
     local cursor  = 1
     local v       = view.new("effect_edit")
     local rows    = {}
@@ -223,7 +223,7 @@ function M.show(opts)
             if row.field then return meta.line(row.field) end
             return entry_line(row.entry, known, labels)
         end, 2)
-        local head = ui.title(opts.title)
+        local head = ui.title(v:path(opts.title))
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local e     = current()
         local kind  = e and effect_lines.split(e.text)
@@ -238,7 +238,7 @@ function M.show(opts)
     end
 
     local function title_for(kind, arg)
-        return ui.sub(opts.title, kind.key, arg and arg_label(arg))
+        return { kind.key, arg and arg_label(arg) }
     end
 
     local function ask_arg(kind, args, i, done)
@@ -310,7 +310,7 @@ function M.show(opts)
         local at    = i and i + 1 or #entries + 1
         local items = {}
         for k, kind in ipairs(effect_lines.add_kinds) do items[k] = kind.key end
-        ui_list.show(ui.sub(opts.title, lang.t("effects_edit_add")), items, nil, function(key)
+        ui_list.show(lang.t("effects_edit_add"), items, nil, function(key)
             local kind = effect_lines.add_kind(key)
             local args = {}
             for k, arg in ipairs(kind.args) do args[k] = arg.init end
@@ -324,7 +324,7 @@ function M.show(opts)
     local function type_line(e, typed)
         local known = params()
         ui_input.show({
-            title       = ui.sub(opts.title, lang.t("effects_edit_line")),
+            title       = lang.t("effects_edit_line"),
             text        = typed or (e and e.text),
             hint        = lang.t("effects_hint_line"),
             allow_space = true,

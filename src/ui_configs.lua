@@ -187,7 +187,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset)
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
         hints = search.hints(hints)
-        v:render(search.title(lang.t("menu_config_manager")) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints))
+        v:render(search.title(v:path(lang.t("menu_config_manager"))) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints))
     end
 
     local function move_cursor(delta)

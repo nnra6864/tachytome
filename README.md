@@ -201,7 +201,7 @@ Screenshot works any time, the menu or a list being open doesn't end up in it.
 
 The `default` menu groups related items into the Video and Audio submenus.<br>
 Keys like `s-i` are pressed one after another, `s` then `i`.<br>
-Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tac/Video >`.<br>
+Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tac/Video >`, lists and inputs continuing it, e.g. `Tac/Vid/Resolution`.<br>
 The `simple` menu keeps every item on a single level, switch to it with `selected_menu=simple`, in [Settings](#settings) or your config.
 
 | Keybind | Action            | Description                                                                                  |

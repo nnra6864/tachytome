@@ -12,6 +12,7 @@ local theme      = require 'src.theme'
 local easing     = require 'src.easing'
 local lang       = require 'src.lang'
 local ui         = require 'src.ui'
+local view       = require 'src.view'
 local screenshot = require 'src.screenshot'
 local warnings   = require 'src.warnings'
 
@@ -522,11 +523,21 @@ local function flash_progress(fl)
     return 1 - spec.out_e(u)
 end
 
+local function trail(rows)
+    local parts = { lang.t("menu_title") }
+    for _, row in ipairs(rows) do parts[#parts + 1] = row_label(row) end
+    return parts
+end
+
+local function enter(rows)
+    local from = {}
+    for i, row in ipairs(rows) do from[i] = row end
+    view.root = function() return trail(from) end
+end
+
 local function draw(cached)
     if not cached then values = {} end
-    local parts = { lang.t("menu_title") }
-    for _, row in ipairs(path) do parts[#parts + 1] = row_label(row) end
-    local title = " < " .. theme.escape(ui.header(parts))
+    local title = " < " .. theme.escape(ui.header(trail(path)))
     local text = string.format("%s%s%s%s%s > %s\\N\\N", theme.align(7), theme.f(), theme.b(true), theme.c("text_color"), title, theme.b(false))
     local max_key_len   = 0
     local max_label_len = 0
@@ -706,6 +717,7 @@ fire = function(row)
     end
     local item = row.item
     if not item then return end
+    enter(path)
     if not item.keep_open then
         M.close()
         resume_row = row
@@ -791,6 +803,7 @@ function M.run(fn)
     if state.ui_owner and state.ui_owner ~= "menu" then
         return notify.show(lang.t("menu_busy"), true)
     end
+    enter({})
     if not menu_active then return fn() end
     M.close()
     keep_path = true

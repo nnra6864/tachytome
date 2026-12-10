@@ -4,7 +4,6 @@ local ui_input     = require 'src.ui_input'
 local ui_list      = require 'src.ui_list'
 local ui_confirm   = require 'src.ui_confirm'
 local ui_choice    = require 'src.ui_choice'
-local ui           = require 'src.ui'
 local notify       = require 'src.notify'
 local lang         = require 'src.lang'
 
@@ -152,7 +151,7 @@ function M.ask_file(o)
 
     local function ask_new()
         ui_input.show({
-            title     = ui.sub(o.title, lang.t("presets_new_file")),
+            title     = { o.title, lang.t("presets_new_file") },
             hint      = lang.t("presets_hint_file", { ext = o.kind.ext }),
             preview   = function(input) return trim(input) ~= "" and file_error(o.kind, input) or "" end,
             on_submit = function(input)
@@ -205,7 +204,7 @@ function M.show(opts)
     if chain == "" then return notify.show(lang.t("presets_nothing"), true, "warn") end
 
     M.ask_name({
-        title   = ui.sub(opts.title, lang.t("presets_new"), lang.t("presets_name")),
+        title   = { lang.t("presets_new"), lang.t("presets_name") },
         kind    = kind,
         file    = file,
         chain   = chain,

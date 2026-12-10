@@ -126,7 +126,7 @@ function M.show(opts)
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "back" }
         if row and row.kind == "preset" then body = body .. ui.tips(descs[row.preset]) end
-        v:render(search.title(opts.title) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
+        v:render(search.title(v:path(opts.title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function reload()

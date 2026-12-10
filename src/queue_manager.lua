@@ -95,7 +95,7 @@ function M.show(on_close)
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
         local tip = row and row.is_failed and ui.note(row.rec.error) or ""
-        v:render(search.title(lang.t("menu_render_queue")) .. "\\N" .. body .. tip .. "\\N" .. ui.tooltip(search.hints(hints)))
+        v:render(search.title(v:path(lang.t("menu_render_queue"))) .. "\\N" .. body .. tip .. "\\N" .. ui.tooltip(search.hints(hints)))
     end
 
     local function move(delta)

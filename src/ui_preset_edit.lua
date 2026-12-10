@@ -2,7 +2,6 @@ local ui_preset_save = require 'src.ui_preset_save'
 local ui_confirm     = require 'src.ui_confirm'
 local ui_choice      = require 'src.ui_choice'
 local preset_refs    = require 'src.preset_refs'
-local ui             = require 'src.ui'
 local notify         = require 'src.notify'
 local theme          = require 'src.theme'
 local lang           = require 'src.lang'
@@ -26,7 +25,7 @@ function M.new(opts)
     local orig = { name = e.name, file = e.file, desc = e.desc }
 
     local function title(field)
-        return ui.sub(opts.title, lang.t(labels[field]))
+        return lang.t(labels[field])
     end
 
     local function chain()

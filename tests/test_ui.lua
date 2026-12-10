@@ -20,9 +20,42 @@ t.test("header joins the parts of a title in the menu path display", function()
     state.opts.menu_path_display   = style
 end)
 
-t.test("sub adds parts without changing the title", function()
-    local title = { "a" }
-    t.eq(ui.sub(title, "b", "c"), { "a", "b", "c" })
-    t.eq(ui.sub("a", "b", nil), { "a", "b" })
-    t.eq(title, { "a" })
+t.test("a view's path is the menu it came from and the views under it", function()
+    local view = require 'src.view'
+    local root = view.root
+    view.root  = function() return { "Tachytome", "Video" } end
+    local first, second = view.new("a"), view.new("b")
+    view.push(first)
+    t.eq(first:path("Resolution"), { "Tachytome", "Video", "Resolution" })
+    view.push(second)
+    t.eq(second:path({ "Presets", "Manage" }), { "Tachytome", "Video", "Resolution", "Presets", "Manage" })
+    second:close()
+    t.eq(first:path("Resolution"), { "Tachytome", "Video", "Resolution" })
+    first:close()
+    view.root = root
+end)
+
+t.test("headers show the way through the menu", function()
+    local menu  = require 'src.menu'
+    local stub  = t.stub
+    local style = state.opts.menu_path_display
+    state.opts.menu_path_display = "full"
+
+    local function header(...)
+        menu.open()
+        for _, key in ipairs({ ... }) do stub.press(key) end
+        local text = stub.text()
+        while state.ui_owner and state.ui_owner ~= "menu" do stub.press("ESC") end
+        menu.close()
+        return text
+    end
+
+    t.ok(header("v"):find("< Tachytome/Video >", 1, true), "submenu")
+    t.ok(header("v", "r"):find("Tachytome/Video/Resolution", 1, true), "a list from a submenu")
+    t.ok(header("v", "r", "p"):find("Tachytome/Video/Resolution/Presets", 1, true), "a list from a list")
+    t.ok(header("v", "r", "p", "m"):find("Tachytome/Video/Resolution/Presets/Manage", 1, true), "three deep")
+    t.ok(header("v", "q"):find("Tachytome/Video/Quality > ", 1, true), "an input")
+    t.ok(header("p"):find("Tachytome/Path > ", 1, true), "back at the root")
+    t.eq(state.ui_owner, nil)
+    state.opts.menu_path_display = style
 end)

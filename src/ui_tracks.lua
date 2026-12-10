@@ -99,7 +99,7 @@ function M.show(on_close, tips, edit)
         state.restore(snap)
         if on_close then on_close() end
     end or on_close)
-    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, title = edit.title, chain = function() return state.opts.tracks end })
+    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, chain = function() return state.opts.tracks end })
     local kind   = state.opts.tracks_type == "video" and "video" or "audio"
     local cursor = 1
     local rows   = {}
@@ -282,8 +282,8 @@ function M.show(on_close, tips, edit)
 
         local body = ui.list(#list, at, function(i) return line(list[i]) end)
 
-        local title = ui.sub(edit and edit.title or lang.t("menu_tracks"), lang.t("tracks_" .. kind))
-        local head  = ui.title(title)
+        local title = { edit and edit.title or lang.t("menu_tracks"), lang.t("tracks_" .. kind) }
+        local head  = ui.title(v:path(title))
         local hints
         if kind == "video" then
             if #rows == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_video")), theme.reset()) end
@@ -344,7 +344,7 @@ function M.show(on_close, tips, edit)
         end
         child = back
         ui_input.show({
-            title       = ui.sub(lang.t("menu_tracks"), title),
+            title       = title,
             current     = current,
             hint        = hint,
             tips        = history == tracks.history and tips or nil,
@@ -472,7 +472,7 @@ function M.show(on_close, tips, edit)
         local row   = rows[cursor]
         local at    = (row and row.kind == "layer") and row.index + 1 or #chain.layers + 1
         local items = { "mix", "keep", "drop", "move", lang.t("tracks_type") }
-        local title = ui.sub(lang.t("menu_tracks"), lang.t("tracks_add"))
+        local title = lang.t("tracks_add")
         local before = state.opts.tracks
         child = back
         ui_list.show(title, items, nil, function(op)
@@ -545,14 +545,13 @@ function M.show(on_close, tips, edit)
         refresh()
     end
 
-    local function save_preset(title)
+    local function save_preset()
         child = nil
         if edit then
             if not state.opts.tracks:find("%S") then return notify.show(lang.t("presets_nothing"), true, "warn") end
             return meta.save({ chain = state.opts.tracks }, drop)
         end
         ui_preset_save.show({
-            title = title,
             chain = state.opts.tracks,
             kind  = preset_kind()
         })
@@ -571,7 +570,7 @@ function M.show(on_close, tips, edit)
     pick_preset = function()
         local row   = rows[cursor]
         local at    = chain and (row and row.kind == "layer" and row.index + 1 or #chain.layers + 1)
-        local title = ui.sub(lang.t("menu_tracks"), lang.t("tracks_presets"))
+        local title = lang.t("tracks_presets")
         local list, descs, items, width
 
         local function load()
@@ -589,10 +588,9 @@ function M.show(on_close, tips, edit)
         end
 
         local function manage()
-            local heading = ui.sub(title, lang.t("presets_manage"))
             child = nil
             ui_presets.show({
-                title = heading,
+                title = lang.t("presets_manage"),
                 kind  = {
                     ext    = "trk",
                     all    = tracks.all,
@@ -600,7 +598,7 @@ function M.show(on_close, tips, edit)
                     detail = function(p) return p.chain end,
                     edit   = function(p)
                         local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
-                        M.show(nil, tips, { preset = p, title = ui.sub(heading, name) })
+                        M.show(nil, tips, { preset = p, title = name })
                     end
                 }
             })
@@ -619,7 +617,7 @@ function M.show(on_close, tips, edit)
         end
 
         local _, in_use = load()
-        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", save_preset, any = true, stay = true } }
         if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
             state.set("tracks", label)
@@ -713,10 +711,10 @@ function M.show(on_close, tips, edit)
                 return line
             end)
             if #present == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
-            local title = ui.sub(lang.t("menu_tracks"), tracks.layer_text(layer))
+            local title = tracks.layer_text(layer)
             local sum   = summary(state.opts.tracks)
             if is_mix then sum = lang.t(exclude and "tracks_all_except" or "tracks_include") .. ", " .. sum end
-            local head  = ui.title(title) .. ui.dim(sum)
+            local head  = ui.title(pv:path(title)) .. ui.dim(sum)
             local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" }, { "Enter", "apply" }, { "Esc", "cancel" } }
             if is_mix then
                 hints[#hints + 1] = { "m", "mode" }
@@ -841,9 +839,9 @@ function M.show(on_close, tips, edit)
                 return line
             end)
             if #out == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
-            local title = ui.sub(lang.t("menu_tracks"), exists and tracks.layer_text(chain.layers[index]) or "move")
+            local title = exists and tracks.layer_text(chain.layers[index]) or "move"
             local hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "o", "position" }, { "Enter", "apply" }, { "Esc", "cancel" } }
-            mv:render(ui.title(title) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+            mv:render(ui.title(mv:path(title)) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
         end
 
         local function build(entry, text)
@@ -957,7 +955,7 @@ function M.show(on_close, tips, edit)
             if i then edit_mix(i, "position") end
         end)
         v:bind("p", "tr-p", pick_preset)
-        v:bind("n", "tr-n", function() save_preset(lang.t("menu_tracks")) end)
+        v:bind("n", "tr-n", save_preset)
         v:bind("d", "tr-d", delete_layer)
         v:bind("x", "tr-x", expand_layer)
         for n = 1, 10 do

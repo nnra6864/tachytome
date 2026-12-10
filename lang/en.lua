@@ -366,7 +366,6 @@ return {
     configs_sets_none    = "Sets no options",
     configs_sets_more    = "+{count} more",
 
-    config_editor             = "Config Editor: {name}",
     settings_overridden       = "overridden to {value}",
     settings_load             = "Load the current settings into {name}?",
     settings_nothing_to_load  = "Nothing to load, {name} already gives the current settings",

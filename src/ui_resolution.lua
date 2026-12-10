@@ -62,7 +62,7 @@ function M.show(on_close, tips, edit)
         state.restore(snap)
         if on_close then on_close() end
     end or on_close)
-    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, title = edit.title, chain = function() return state.opts.resolution end })
+    local meta   = edit and ui_preset_edit.new({ kind = preset_kind(), preset = edit.preset, chain = function() return state.opts.resolution end })
     local cursor = 1
     local rows   = {}
     local layers = {}
@@ -185,7 +185,7 @@ function M.show(on_close, tips, edit)
 
         local row     = rows[cursor]
         local summary = err or (source and resolution.describe(state.opts.resolution) or lang.t("no_video"))
-        local head    = ui.title(edit and edit.title or lang.t("menu_resolution"))
+        local head    = ui.title(v:path(edit and edit.title or lang.t("menu_resolution")))
         if o.layer_preview and source and row and row.kind == "layer" then
             local step = steps[row.index]
             local text = step and string.format("%s -> %s", resolution.dims(steps.source), resolution.dims(step)) or err or ""
@@ -211,7 +211,7 @@ function M.show(on_close, tips, edit)
     local function prompt(title, current, allow_empty, compose)
         child = ui_input.refresh
         ui_input.show({
-            title       = ui.sub(lang.t("menu_resolution"), title),
+            title       = title,
             current     = current,
             hint        = lang.t("hint_resolution"),
             tips        = tips,
@@ -269,14 +269,13 @@ function M.show(on_close, tips, edit)
         end)
     end
 
-    local function save_preset(title)
+    local function save_preset()
         child = nil
         if edit then
             if trim(state.opts.resolution) == "" then return notify.show(lang.t("presets_nothing"), true, "warn") end
             return meta.save({ chain = state.opts.resolution }, drop)
         end
         ui_preset_save.show({
-            title = title,
             chain = state.opts.resolution,
             kind  = preset_kind()
         })
@@ -290,7 +289,7 @@ function M.show(on_close, tips, edit)
     pick_preset = function()
         local row   = rows[cursor]
         local at    = (row and row.kind == "layer") and row.index + 1 or #layers + 1
-        local title = ui.sub(lang.t("menu_resolution"), lang.t("resolution_presets"))
+        local title = lang.t("resolution_presets")
         local list, descs, source, items, width
 
         local function load()
@@ -309,10 +308,9 @@ function M.show(on_close, tips, edit)
         end
 
         local function manage()
-            local heading = ui.sub(title, lang.t("presets_manage"))
             child = nil
             ui_presets.show({
-                title = heading,
+                title = lang.t("presets_manage"),
                 kind  = {
                     ext    = "res",
                     all    = resolution.all,
@@ -320,7 +318,7 @@ function M.show(on_close, tips, edit)
                     detail = function(p) return p.chain end,
                     edit   = function(p)
                         local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
-                        M.show(nil, tips, { preset = p, title = ui.sub(heading, name) })
+                        M.show(nil, tips, { preset = p, title = name })
                     end
                 }
             })
@@ -338,7 +336,7 @@ function M.show(on_close, tips, edit)
         end
 
         local _, in_use = load()
-        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", function() save_preset(title) end, any = true, stay = true } }
+        local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "n", "save_as", save_preset, any = true, stay = true } }
         if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
         ui_list.show(title, items, in_use, function(label)
             set_text(label)
@@ -355,7 +353,7 @@ function M.show(on_close, tips, edit)
         local fallback = lang.t("resolution_default", { value = default })
         local items    = { fallback }
         for _, opt in ipairs(options) do items[#items + 1] = opt end
-        local title    = ui.sub(lang.t("menu_resolution"), lang.t("resolution_" .. key))
+        local title    = lang.t("resolution_" .. key)
 
         child = back
         ui_list.show(title, items, layer[key] or fallback, function(val)
@@ -421,7 +419,7 @@ function M.show(on_close, tips, edit)
         v:bind("m", "res-m", pick_mode)
         v:bind("s", "res-s", pick_scaler)
         v:bind("p", "res-p", pick_preset)
-        v:bind("n", "res-n", function() save_preset(lang.t("menu_resolution")) end)
+        v:bind("n", "res-n", save_preset)
         v:bind("d", "res-d", delete_layer)
         v:bind("x", "res-x", expand_layer)
         v:bind("ESC", "res-esc", edit and leave or cleanup)

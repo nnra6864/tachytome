@@ -112,7 +112,7 @@ function M.show(on_close, tips)
         elseif #vis > 0 then
             body = body .. ui.tips(tips)
         end
-        v:render(search.title(lang.t("menu_effects")) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
+        v:render(search.title(v:path(lang.t("menu_effects"))) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 
     local function set_enabled(enabled)
@@ -151,7 +151,7 @@ function M.show(on_close, tips)
         ui_effect_edit.show({
             preset   = p,
             lines    = lines,
-            title    = ui.sub(lang.t("menu_effects"), effects.title(p)),
+            title    = effects.title(p),
             on_apply = function(texts)
                 if not effects.instance(p.id) then
                     state.effects[#state.effects + 1] = { name = p.id, params = {} }
@@ -206,9 +206,8 @@ function M.show(on_close, tips)
         end)
 
         v:bind("m", "fx-m", function()
-            local heading = ui.sub(lang.t("menu_effects"), lang.t("presets_manage"))
             ui_presets.show({
-                title = heading,
+                title = lang.t("presets_manage"),
                 kind  = {
                     ext    = "eff",
                     block  = true,
@@ -217,7 +216,7 @@ function M.show(on_close, tips)
                     label  = effects.title,
                     edit   = function(p)
                         local name = p and lang.t("presets_edit", { name = p.id }) or lang.t("presets_new")
-                        ui_effect_edit.show({ preset = p, title = ui.sub(heading, name) })
+                        ui_effect_edit.show({ preset = p, title = name })
                     end
                 }
             })
