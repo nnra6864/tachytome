@@ -114,13 +114,12 @@ function M.show(opts)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.filtering() and search.empty() or ui.dim(lang.t("presets_none")) end
         local row   = #nav > 0 and rows[cursor]
-        local own   = not (row and row.kind == "preset" and row.preset.file == preset_files.builtin)
         local hints = { { "Up/Down", "navigate" }, { "Tab/Enter/0-9", "toggle" } }
         if kind.edit then
-            if row and row.kind == "preset" and own then hints[#hints + 1] = { "e", "edit" } end
+            if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
             hints[#hints + 1] = { "n", "new" }
         end
-        if own then hints[#hints + 1] = { "d", "delete" } end
+        hints[#hints + 1] = { "d", "delete" }
         if undo then hints[#hints + 1] = { "u", "undo" } end
         hints[#hints + 1] = { "R", "reset" }
         hints[#hints + 1] = { "/", "search" }
@@ -155,12 +154,6 @@ function M.show(opts)
     end
 
     local function toggle_preset(p)
-        if p.file == preset_files.builtin then
-            local ok, failed = preset_files.set_state(p, kind.ext, p.disabled)
-            if not ok then return notify.show(lang.t("write_failed", { file = failed }), true, "error") end
-            notify.show(lang.t(p.disabled and "presets_enabled" or "presets_disabled", { name = full_name(p) }))
-            return reload()
-        end
         local path, lines, eol = read_preset(p)
         if not path then return end
         if p.disabled then
@@ -216,10 +209,6 @@ function M.show(opts)
     end
 
     local function delete_preset(p)
-        if p.file == preset_files.builtin then
-            notify.show(lang.t("presets_builtin", { name = full_name(p) }), true, "warn")
-            return draw()
-        end
         local path, lines = read_preset(p)
         if not path then return end
         local top, last = preset_files.span(lines, p.line, kind.block and p.last or p.line)
@@ -270,22 +259,11 @@ function M.show(opts)
 
     local function reset_lines(files)
         local lines = {}
-        local back  = { on = {}, off = {} }
         for _, file in ipairs(files) do
             lines[#lines + 1] = file_name(file) .. ":"
             for _, p in ipairs(kind.all()) do
                 if p.file == file then lines[#lines + 1] = "  " .. label(p) end
             end
-        end
-        for _, p in ipairs(kind.all()) do
-            if p.file == preset_files.builtin and not p.disabled ~= not p.builtin_disabled then
-                local list = p.builtin_disabled and back.off or back.on
-                list[#list + 1] = "  " .. full_name(p)
-            end
-        end
-        for _, side in ipairs({ "on", "off" }) do
-            if #back[side] > 0 then lines[#lines + 1] = lang.t("presets_reset_" .. side) end
-            for _, line in ipairs(back[side]) do lines[#lines + 1] = line end
         end
         return lines
     end
@@ -373,12 +351,7 @@ function M.show(opts)
         if kind.edit then
             v:bind("e", "presets-e", function()
                 local p = selected()
-                if not p then return end
-                if p.file == preset_files.builtin then
-                    notify.show(lang.t("presets_builtin_edit", { name = full_name(p) }), true, "warn")
-                    return draw()
-                end
-                kind.edit(p)
+                if p then kind.edit(p) end
             end)
             v:bind("n", "presets-n", function() kind.edit(nil) end)
         end

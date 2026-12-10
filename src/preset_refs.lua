@@ -85,7 +85,7 @@ function M.collect(kind, p, name)
 
     if spec.chains then
         for _, other in ipairs(kind.all()) do
-            if other.id ~= p.id and other.file ~= preset_files.builtin and rewrite(other.chain) ~= other.chain then
+            if other.id ~= p.id and rewrite(other.chain) ~= other.chain then
                 refs[#refs + 1] = preset_ref(kind, other, rewrite)
             end
         end

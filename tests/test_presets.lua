@@ -21,16 +21,15 @@ local function keys()
 end
 
 t.test("user presets override by bare name, file/name picks one", function()
-    write("mine.trk", "first_only = keep 2\n# mine\nboth = mix 1,2\ndisabled gone = keep 1\ndefault/audio_only = off\n")
+    write("mine.trk", "first_only = keep 2\n# mine\nboth = mix 1,2\ndisabled gone = keep 1\n")
     tracks.reload()
     t.eq(tracks.parse("first_only").layers[1].chain, "keep 2")
-    t.eq(tracks.parse("default/first_only").layers[1].chain, "keep 1")
+    t.eq(tracks.parse("tachytome/tracks/first_only").layers[1].chain, "keep 1")
     t.eq(tracks.parse("both").layers[1].chain, "mix 1,2")
     t.eq(select(2, tracks.parse("gone")), "Tracks: preset 'gone' is disabled")
-    t.eq(select(2, tracks.parse("audio_only")), "Tracks: preset 'audio_only' is disabled")
     local labels = {}
     for _, p in ipairs(tracks.presets()) do labels[#labels + 1] = p.label end
-    t.ok(table.concat(labels, " "):find("default/first_only", 1, true), "duplicate names get their file")
+    t.ok(table.concat(labels, " "):find("tachytome/tracks/first_only", 1, true), "duplicate names get their file")
 end)
 
 t.test("invalid and redefined lines warn", function()

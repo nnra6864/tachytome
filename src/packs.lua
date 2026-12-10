@@ -1,3 +1,4 @@
+local mp         = require 'mp'
 local utils      = require 'mp.utils'
 local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
@@ -5,7 +6,8 @@ local version    = require 'src.version'
 local warnings   = require 'src.warnings'
 
 local M = {
-    conf = "pack.conf"
+    conf    = "pack.conf",
+    bundled = "tachytome"
 }
 
 function M.dir()
@@ -73,6 +75,41 @@ function M.files(ext)
         end
     end
     return out
+end
+
+function M.bundled_dir()
+    return utils.join_path(utils.join_path(mp.get_script_directory() or "", "packs"), M.bundled)
+end
+
+function M.bundled_path(ext)
+    for _, name in ipairs(utils.readdir(M.bundled_dir(), "files") or {}) do
+        if name:match("%." .. ext .. "$") then return utils.join_path(M.bundled_dir(), name) end
+    end
+    return nil
+end
+
+local function copy_dir(from, to)
+    platform.ensure_dir(to)
+    for _, name in ipairs(utils.readdir(from, "files") or {}) do
+        local src = io.open(utils.join_path(from, name), "rb")
+        if not src then return false end
+        local data = src:read("*a")
+        src:close()
+        local dst = io.open(utils.join_path(to, name), "wb")
+        if not dst then return false end
+        dst:write(data)
+        dst:close()
+    end
+    for _, name in ipairs(utils.readdir(from, "dirs") or {}) do
+        if not copy_dir(utils.join_path(from, name), utils.join_path(to, name)) then return false end
+    end
+    return true
+end
+
+function M.install_bundled()
+    local to = M.pack_dir(M.bundled)
+    if utils.file_info(to) then return true end
+    return copy_dir(M.bundled_dir(), to)
 end
 
 function M.lang_dirs()

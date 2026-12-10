@@ -4,6 +4,7 @@ local platform     = require 'src.platform'
 local file_lines   = require 'src.file_lines'
 local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
+local packs        = require 'src.packs'
 local menus        = require 'src.menus'
 
 local M = {
@@ -19,6 +20,8 @@ local old_settings = {
 local stock_eff    = utils.join_path(mp.get_script_directory() or "", "src/migrations/2.0.0/tachytome-effects.conf")
 local old_main     = conf.order_path()
 local preset_exts  = { "res", "trk", "eff" }
+local old_presets  = "default"
+local old_effects  = "blur_fade"
 
 local function read_lines(path)
     return file_lines.read(path) or {}
@@ -207,7 +210,7 @@ local function fix_queue(path)
 end
 
 local function old_presets_path(ext)
-    return utils.join_path(platform.get_conf_dir(), preset_files.builtin .. "." .. ext)
+    return utils.join_path(platform.get_conf_dir(), old_presets .. "." .. ext)
 end
 
 local function units(lines, block)
@@ -246,15 +249,19 @@ local function plan_presets(ext)
     if not platform.file_exists(path) then return nil end
     local block   = ext == "eff"
     local lines   = read_lines(path)
-    local builtin = by_name(units(read_lines(preset_files.builtin_path(ext)), block))
+    local bundled = packs.bundled_path(ext)
+    if not bundled then return nil end
+    local _, name = utils.split_path(bundled)
+    local builtin = by_name(units(read_lines(bundled), block))
     local stock   = block and by_name(units(read_lines(stock_eff), block)) or {}
-    local entry   = { ext = ext, path = path, moved = {}, states = {}, names = {}, toggled = {} }
+    local file    = packs.bundled .. "/" .. name:match("^(.+)%.")
+    local entry   = { ext = ext, path = path, file = file, moved = {}, states = {}, names = {}, toggled = {} }
     for _, u in ipairs(units(lines, block)) do
         local own  = builtin[u.name]
         local same = own and (own.body == u.body or (stock[u.name] and stock[u.name].body == u.body))
         if same and own.disabled ~= u.disabled then
-            entry.states[#entry.states + 1]   = string.format("%s/%s = %s", preset_files.builtin, u.name, u.disabled and "off" or "on")
-            entry.toggled[#entry.toggled + 1] = string.format("%s/%s %s", preset_files.builtin, u.name, u.disabled and "off" or "on")
+            entry.states[#entry.states + 1]   = { name = u.name, disabled = u.disabled }
+            entry.toggled[#entry.toggled + 1] = string.format("%s/%s %s", file, u.name, u.disabled and "off" or "on")
         elseif not same then
             local top = preset_files.comment_above(lines, u.first, u.last) or u.first
             if #entry.moved > 0 then entry.moved[#entry.moved + 1] = "" end
@@ -263,6 +270,33 @@ local function plan_presets(ext)
         end
     end
     return entry
+end
+
+local function sets_effects()
+    local dir = platform.get_conf_dir()
+    for _, name in ipairs(utils.readdir(dir, "files") or {}) do
+        if name:match("%.conf$") then
+            for _, line in ipairs(read_lines(utils.join_path(dir, name))) do
+                if line:match("^%s*effects_presets%s*=") then return true end
+            end
+        end
+    end
+    return false
+end
+
+local function keeps_effects(plan)
+    for _, entry in ipairs(plan.presets) do
+        if entry.ext == "eff" then return not sets_effects() end
+    end
+    return false
+end
+
+local function apply_effects()
+    local path  = conf.main_path()
+    local lines = read_lines(path)
+    lines[#lines + 1] = "effects_presets=" .. old_effects
+    platform.ensure_dir(platform.get_conf_dir())
+    write_lines(path, lines)
 end
 
 local function preset_plans()
@@ -274,16 +308,32 @@ local function preset_plans()
     return out
 end
 
+local function apply_states(entry)
+    if #entry.states == 0 then return true end
+    local path  = preset_files.path(entry.file, entry.ext)
+    local lines = read_lines(path)
+    local want  = {}
+    for _, st in ipairs(entry.states) do want[st.name] = st.disabled end
+    for i, line in ipairs(lines) do
+        local name, off = preset_files.definition(line, entry.ext == "eff")
+        if name and want[name] ~= nil and want[name] ~= off then
+            if want[name] then
+                lines[i] = line:gsub("^(%s*)", "%1disabled ", 1)
+            else
+                lines[i] = line:gsub("^(%s*)disabled%s+", "%1", 1)
+            end
+        end
+    end
+    return write_lines(path, lines)
+end
+
 local function apply_presets(entry)
-    local add = {}
-    for _, line in ipairs(entry.moved) do add[#add + 1] = line end
-    if #entry.states > 0 and #add > 0 then add[#add + 1] = "" end
-    for _, line in ipairs(entry.states) do add[#add + 1] = line end
-    if #add > 0 then
+    if not packs.install_bundled() or not apply_states(entry) then return end
+    if #entry.moved > 0 then
         local path  = preset_files.path(preset_files.user, entry.ext)
         local lines = read_lines(path)
         if #lines > 0 then lines[#lines + 1] = "" end
-        for _, line in ipairs(add) do lines[#lines + 1] = line end
+        for _, line in ipairs(entry.moved) do lines[#lines + 1] = line end
         platform.ensure_dir(platform.get_conf_dir())
         if not write_lines(path, lines) then return end
     end
@@ -847,14 +897,15 @@ local function preset_lines(plan)
     local moved   = {}
     local toggled = {}
     for _, entry in ipairs(plan.presets) do
-        files[#files + 1] = preset_files.builtin .. "." .. entry.ext
+        files[#files + 1] = old_presets .. "." .. entry.ext
         for _, name in ipairs(entry.names) do moved[#moved + 1] = string.format("%s.%s: %s", preset_files.user, entry.ext, name) end
-        for _, text in ipairs(entry.toggled) do toggled[#toggled + 1] = string.format("%s.%s: %s", preset_files.user, entry.ext, text) end
+        for _, text in ipairs(entry.toggled) do toggled[#toggled + 1] = text end
     end
     plan.lines[#plan.lines + 1] = { key = "migrate_presets_intro", list = files }
     if #moved > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_presets_moved", list = moved } end
     if #toggled > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_presets_states", list = toggled } end
     if #moved == 0 and #toggled == 0 then plan.lines[#plan.lines + 1] = { key = "migrate_presets_nothing" } end
+    if plan.keep_effects then plan.lines[#plan.lines + 1] = { key = "migrate_effects_kept" } end
 end
 
 function M.plan()
@@ -868,6 +919,7 @@ function M.plan()
     local tracks  = {}
     local renamed = {}
     local ported  = {}
+    plan.keep_effects = keeps_effects(plan)
     for _, f in ipairs(found) do
         if #f.rows > 0 then tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, f.chain) end
         for _, entry in ipairs(f.renamed) do renamed[#renamed + 1] = entry end
@@ -938,6 +990,7 @@ function M.apply(plan, choice)
 
     for _, entry in ipairs(plan.presets) do apply_presets(entry) end
     apply_user(plan, choice)
+    if plan.keep_effects then apply_effects() end
     apply_menus()
 end
 

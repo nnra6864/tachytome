@@ -62,6 +62,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 
 - Installs into the dir mpv reads its config from, `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the Flatpak dir when that's your only mpv, and `portable_config` next to `mpv.exe`, `$MPV_HOME` or `%APPDATA%/mpv` on Windows.
 - Clones the release marked Latest on GitHub with git, offering to install git when it's missing, and downloads the release archive from GitHub otherwise.
+- Offers installing the [effects and presets that come with Tachytome](#packs), copied to `mpv/script-opts/tachytome/packs/tachytome/`.
 - Offers installing FFmpeg, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
 - When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is never touched.
 
@@ -154,9 +155,10 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - In `simple`, `P` opens [Presets](#presets) and Preset moves to `ctrl+p`.
 - Settings is no longer a submenu, `s-s` in `default` and `S` in `simple` open it directly.<br>
   A menu built on either that changes their Settings submenu, e.g. `s-s settings { m none }`, gets the 2.0.0 Settings items back at the top of that block, so it stays as it was.
-- `default.eff` is deleted, the effects that come with Tachytome are read from it instead, see [Preset Manager](#preset-manager).<br>
-  Effects you added or changed move to `user.eff`, ones you turned on or off become `default/name = on` or `off` lines there.<br>
-  Skip keeps `default.eff` as `.bak`.
+- `default.eff`, `default.res` and `default.trk` are deleted, the effects and presets that come with Tachytome are installed as the `tachytome` [pack](#packs) instead.<br>
+  Ones you added or changed move to `user.eff`, `user.res` or `user.trk`, ones you turned on or off stay that way in the pack.<br>
+  `effects_presets=blur_fade`, the old default, goes to `user.conf` when you never set it.<br>
+  Skip keeps them as `.bak` and doesn't install the pack.
 - `user.conf` replaces `tachytome.conf` and `default.conf` for options, the defaults come from Tachytome itself, see [Config](#config).
 - The other lines of `tachytome.conf` and every line you uncommented in `default.conf` move to `user.conf`, then `default.conf` is deleted.
 - `default` is dropped from `configs=`, the lines from `default.conf` load before the configs when `default` was the first enabled config, after them otherwise.<br>
@@ -504,7 +506,7 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 | n       | New    | Make a new preset or effect in the [editor](#editing-presets).           |
 | d       | Delete | Delete the preset, asks first.                                           |
 | u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.                |
-| R       | Reset  | Go back to what comes with Tachytome, asks first.                        |
+| R       | Reset  | Delete your own files of that kind, asks first.                          |
 | Esc     | Back   | Go back to the list it was opened from.                                  |
 
 `m` in the Resolution and Tracks Presets lists and in the Effects List opens it, listing every preset of that kind, the disabled ones too, under the file it's in, each with ON or OFF, and the chain for resolution and track presets.<br>
@@ -513,15 +515,11 @@ Every change is written to the file right away, Esc just goes back.<br>
 - Toggling adds or removes [`disabled`](#resolution-presets) in front of the preset's line, the rest of the file stays as it is.
 - Deleting removes the preset's lines, an effect's whole block, and its comment above when the comment and the preset stand alone between blank lines, so a comment over a group of presets stays.
 - A file left with no presets, enabled or disabled, is deleted.
-- Reset offers to empty `user.res`, `user.trk` or `user.eff`, your presets there and the ones you turned on or off, or to delete every file of that kind.<br>
-  It lists the presets in each of your files and the ones that come with Tachytome that go back on or off, Enter picks the first choice.<br>
+- Reset offers to empty `user.res`, `user.trk` or `user.eff`, or to delete every file of that kind, [packs](#packs) aren't touched.<br>
+  It lists the presets in each of your files, Enter picks the first choice.<br>
   Selected effects from a deleted file are deselected, a chain using a preset that's gone says so when it's used.
 
-The presets and effects that come with Tachytome are listed under `default`, read from Tachytome's own files, so updates bring their changes to you.<br>
-- They can't be deleted, toggling one writes `default/name = on` or `off` to `user.res`, `user.trk` or `user.eff`, toggling it back removes the line.
-- You can write those lines yourself in any of your files of that kind, outside an effect's block.
-- Your own preset with the same name replaces it for bare names, `default/name` still picks the one that comes with Tachytome.
-- `default` is reserved, a `default.res`, `default.trk` or `default.eff` of yours isn't read.
+Presets from [packs](#packs) are listed and changed like your own, under `pack/file`.<br>
 - Undo puts the file back as it was, the deleted file too, unless it changed since, and works until the manager closes or 5 seconds pass.
 - A file changed outside Tachytome while the manager is open is read again instead of written, the change is skipped with a warning.
 - An effect that gets disabled or deleted is deselected, a chain using a disabled or deleted preset says so when it's used.
@@ -538,7 +536,7 @@ The file and the [description](#preset-descriptions) are set when [editing](#edi
 `e` in the [Preset Manager](#preset-manager) opens one of your resolution or track presets in the Resolution or Tracks List, `n` opens an empty one, built layer by layer like your own chain, which stays as it was.<br>
 Name and Description rows sit on top, a new one also has File, they only change when you pick them, the description takes several lines with Shift+Enter.<br>
 `s` saves right away, a new one asks for a name if it has none, Esc asks to save, discard or keep editing when anything changed.<br>
-The preset is rewritten in place, keeping `disabled`, its comments and its place in the file, the ones that come with Tachytome can't be edited.<br>
+The preset is rewritten in place, keeping `disabled`, its comments and its place in the file.<br>
 Renaming a preset asks to update what uses it.
 
 For effects `e` and `n` open the Effect Editor, the same rows on top and a row per line of the [block](#effects-list) below, a red `!` marks a line that isn't valid:
@@ -784,7 +782,7 @@ Every option, as listed in the [builtin config](./tachytome.conf), the Config Ed
 | Option | Default | Description |
 |---|---|---|
 | `effects_enabled` | `no` | Applies the selected effects to renders, turns off Lossless Cut. |
-| `effects_presets` | `blur_fade` | Effects selected on start from the .eff files, comma separated, e.g. fade,blur_fade.<br>file/name picks one from a specific file, e.g. default/fade. |
+| `effects_presets` |  | Effects selected on start from the .eff files, comma separated, e.g. fade,blur_fade.<br>file/name picks one from a specific file, e.g. mine/fade. |
 
 ##### Screenshot
 
@@ -985,9 +983,11 @@ packs/nnra/
   vertical.res
   lang/sr.lua
 ```
-- Its presets are named `pack/file/name`, e.g. `nnra/fades/blur_in`, and listed under `pack/file`, a bare name picks your own files first, then packs, then the built-ins.
+- Its presets are named `pack/file/name`, e.g. `nnra/fades/blur_in`, and listed under `pack/file`, a bare name picks your own files first, then packs.
 - Its menus are named `pack/name`, e.g. `nnra/mine`.
 - Its `lang/` keys add to Tachytome's, your own `lang/` wins over them, see [Translations](#translations).
+- Pack files are yours to change like any other, nothing restores them.
+- The effects and presets that come with Tachytome are the [`tachytome`](./packs/tachytome) pack, the [installer](#installer) offers it.
 - A `pack.conf` with `min_version=3.0.0` skips the pack on older Tachytome versions, with a warning.
 
 #### Translations
@@ -1146,7 +1146,7 @@ Use `1024p` instead to keep it looking the way it did on screen.<br>
 
 #### Resolution Presets
 
-Presets are named chains in `.res` files in `mpv/script-opts/tachytome/`, read after the [ones that come with Tachytome](#preset-manager).<br>
+Presets are named chains in `.res` files in `mpv/script-opts/tachytome/` and in [packs](#packs).<br>
 Every `.res` file is read in alphabetical order, one preset per line as `name = chain`, `#` starts a comment:
 ```
 fhd      = 1080p
@@ -1157,13 +1157,13 @@ disabled 4k = 2160p
 - A preset name works anywhere in a chain, e.g. `fhd`, `cs 0.5x` or `vertical`, and can use other presets.
 - A mode or scaler right after a preset applies to all of its layers, e.g. `vertical fit` or `4k neighbor`.
 - Names ignore case and can't hold spaces, `=` or `/`, or be a size, mode or scaler.
-- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
+- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over [packs](#packs).
 - The Resolution List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Resolution List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled vertical = 1080x1920 cover`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, and using it says it's disabled.
 - The `#` lines right above a preset are its [description](#preset-descriptions).
 
-Tachytome comes with `autocrop` and `halfres`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `hd` to `8k` on the short side, `vertical` and `cs`.
+The [`tachytome`](#packs) pack comes with `autocrop`, `midres` and `halfres`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `hd` to `8k` on the short side, `vertical` and `cs`.
 
 ### Tracks
 
@@ -1211,7 +1211,7 @@ Change it on the fly in the [Tracks List](#tracks-list) and with Combine Audio a
 
 #### Track Presets
 
-Presets are named chains in `.trk` files in `mpv/script-opts/tachytome/`, read after the [ones that come with Tachytome](#preset-manager).<br>
+Presets are named chains in `.trk` files in `mpv/script-opts/tachytome/` and in [packs](#packs).<br>
 Every `.trk` file is read in alphabetical order, one preset per line as `name = chain`, `#` starts a comment:
 ```
 combined      = mix "Combined" at 1
@@ -1224,35 +1224,35 @@ disabled audio_only = video none
 - Track numbers in a preset are positions in what the layers before it left, like anywhere else in the chain.
 - Names ignore case and can't hold spaces, `=`, `/`, `"`, `,` or `#`, be an op word, `all`, `none`, `at` or a number, or start with `-` or `@`.
 - A track or mix named like a preset needs quotes in lists, e.g. `keep "combined"`.
-- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
+- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over [packs](#packs).
 - The Tracks List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Tracks List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled audio_only = video none`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, using it says it's disabled, and tracks named like it don't need quotes.
 - The `#` lines right above a preset are its [description](#preset-descriptions).
 
-Tachytome comes with `combined` and `combined_only`, like Combine Audio and Combine Audio with Combined Only with the mix named `Combined`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `voice_mix` and `audio_only`.
+The [`tachytome`](#packs) pack comes with `combined` and `combined_only`, like Combine Audio and Combine Audio with Combined Only with the mix named `Combined`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `voice_mix` and `audio_only`.
 
 ### Effects
 
 Tachytome offers a powerful effects and presets engine.<br>
 These are extremely useful for adding transitions such as video/audio fade and blur.
 
-Effects are defined in `.eff` files in `mpv/script-opts/tachytome/`, read after the [ones that come with Tachytome](#preset-manager).<br>
-You can find those [here](./tachytome-effects.conf).
+Effects are defined in `.eff` files in `mpv/script-opts/tachytome/` and in [packs](#packs).<br>
+The ones that come with Tachytome are [here](./packs/tachytome/effects.eff).
 
 - Every `.eff` file in the dir is read in alphabetical order and shown as its own section in the Effects list:
   ```
-  default
+  tachytome/effects
     fade
     blur_fade
   nnra6864
     dissolve
   ```
 - Names only need to be unique within a file, the last one in a file wins with a warning, different files can each have their own `fade`.
-- `effects_presets` picks a preset from a specific file with `file/name`, e.g. `nnra6864/dissolve`, a bare name picks the last file that defines it, so yours win over the ones that come with Tachytome.
+- `effects_presets` picks a preset from a specific file with `file/name`, e.g. `nnra6864/dissolve`, a bare name picks the last file that defines it, so yours win over [packs](#packs).
 - `disabled` before `effect` turns an effect off, e.g. `disabled effect grain`, removing it turns the effect back on.<br>
   A disabled effect isn't listed, a bare name skips it for the previous file that defines it, and `effects_presets` warns that it's disabled.<br>
-  Tachytome comes with `fade` and `blur_fade`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `drop_in`, `color_in`, `grain` and `duck_out`.
+  The [`tachytome`](#packs) pack comes with `fade` and `blur_fade`, and disabled examples to turn on in the [Preset Manager](#preset-manager): `drop_in`, `color_in`, `grain` and `duck_out`.
 - The `#` lines right above `effect` are its [description](#preset-descriptions).
 
 ```

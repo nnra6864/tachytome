@@ -181,6 +181,12 @@ else
     install_archive
 fi
 
+pack="$mpv_dir/script-opts/tachytome/packs/tachytome"
+if [ ! -e "$pack" ] && [ -d "$target/packs/tachytome" ] && ask "Install the effects and presets that come with Tachytome?" y; then
+    mkdir -p "$mpv_dir/script-opts/tachytome/packs"
+    cp -R "$target/packs/tachytome" "$pack" && say "Installed them at $pack" || warn "Failed to copy them to $pack"
+fi
+
 if ! has ffmpeg; then
     offer FFmpeg ffmpeg || warn "Tachytome needs FFmpeg, install it before rendering"
 fi

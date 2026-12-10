@@ -571,8 +571,6 @@ t.test("resolution preset saves in place, renames from its row and makes a new o
     stub.press("p")
     stub.press("m")
     t.eq(state.ui_owner, "presets")
-    stub.press("e")
-    t.eq(state.ui_owner, "presets")
     to_preset(resolution.all, "mine/half")
     stub.press("e")
     t.eq(state.ui_owner, "resolution")

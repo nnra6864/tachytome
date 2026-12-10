@@ -434,16 +434,12 @@ local function finish_effect(current, upsert)
     upsert(current)
 end
 
-local function parse_lines(lines, file, place, states, upsert)
+local function parse_lines(lines, file, place, upsert)
     local current = nil
     for n, line in ipairs(lines) do
         local where   = place(n)
         local content = preset_files.strip(line)
-        local state_name, on = nil, nil
-        if not current then state_name, on = preset_files.state(content, file) end
-        if state_name then
-            states[#states + 1] = { name = state_name, on = on, file = file, line = n, where = where }
-        elseif content ~= "" then
+        if content ~= "" then
             local words = {}
             for w in content:gmatch("%S+") do words[#words + 1] = w end
             local head = words[1]
@@ -545,10 +541,10 @@ local function parse_lines(lines, file, place, states, upsert)
     if current then notify.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
 end
 
-local function parse_effects_file(path, file, states, upsert)
+local function parse_effects_file(path, file, upsert)
     local lines = file_lines.read(path)
     if not lines then return end
-    parse_lines(lines, file, function(n) return string.format("%s.eff:%d", file, n) end, states, upsert)
+    parse_lines(lines, file, function(n) return string.format("%s.eff:%d", file, n) end, upsert)
 end
 
 local copies  = {}
@@ -583,7 +579,7 @@ function M.resolve(inst)
         for _, line in ipairs(inst.lines) do block[#block + 1] = line end
         block[#block + 1] = "end"
         local found = false
-        parse_lines(block, p.file, function(n) return string.format("%s:%d", p.id, n - 1) end, {}, function(copy)
+        parse_lines(block, p.file, function(n) return string.format("%s:%d", p.id, n - 1) end, function(copy)
             copy.id = p.id
             found   = copy
         end)

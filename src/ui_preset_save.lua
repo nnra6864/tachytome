@@ -135,7 +135,6 @@ end
 local function file_error(kind, input)
     local f = trim(input)
     if f == "" or not preset_files.valid_file(f) then return lang.t("presets_bad_file", { name = f }) end
-    if f:lower() == preset_files.builtin then return lang.t("configs_reserved", { name = f }) end
     if file_lines.read(preset_files.path(f, kind.ext)) then return lang.t("name_taken", { name = f .. "." .. kind.ext }) end
     return nil
 end

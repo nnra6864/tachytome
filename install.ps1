@@ -134,6 +134,14 @@ function Install-Tachytome {
         Install-Archive $target
     }
 
+    $pack = Join-Path $mpv_dir "script-opts\tachytome\packs\tachytome"
+    $from = Join-Path $target "packs\tachytome"
+    if (-not (Test-Path $pack) -and (Test-Path $from) -and (Ask "Install the effects and presets that come with Tachytome?" "y")) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $pack) | Out-Null
+        Copy-Item -Path $from -Destination $pack -Recurse
+        Write-Host "Installed them at $pack"
+    }
+
     if (-not (Has "ffmpeg")) {
         if (-not (Offer "FFmpeg" "Gyan.FFmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
     }

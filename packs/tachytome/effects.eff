@@ -1,4 +1,4 @@
-# Effects that come with Tachytome, updates replace this file
+# Effects that come with Tachytome
 # Yours go in `.eff` files in `~~/script-opts/tachytome/`, e.g. `user.eff`, `m` in the Effects list manages them
 # The `#` lines above an effect are its description, see Effects in the README for the details
 #

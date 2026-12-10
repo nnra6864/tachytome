@@ -3,6 +3,7 @@ package.path = "./?.lua;" .. package.path
 local stub = require 'tests.mp_stub'
 local root = os.getenv("PWD") or "."
 stub.install(root)
+os.execute("mkdir -p '" .. stub.config_home .. "/script-opts/tachytome/packs' && cp -r packs/tachytome '" .. stub.config_home .. "/script-opts/tachytome/packs/'")
 
 local t = {
     passed = 0,

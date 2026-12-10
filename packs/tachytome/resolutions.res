@@ -1,4 +1,4 @@
-# Resolution presets that come with Tachytome, updates replace this file
+# Resolution presets that come with Tachytome
 # Yours go in `.res` files in `~~/script-opts/tachytome/`, e.g. `user.res`, `m` in the Presets list manages them
 # `<name> = <chain>`, `disabled` in front turns one off, the `#` lines above are its description
 # See Resolution Presets in the README for the details

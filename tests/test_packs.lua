@@ -56,7 +56,7 @@ t.test("packs add their presets as pack/file/name, loose files win bare names", 
 end)
 
 t.test("a pack needing a newer version warns", function()
-    t.eq(packs.list(), { "nnra" })
+    t.eq(packs.list(), { "nnra", "tachytome" })
     packs.check()
     local found = false
     for _, w in ipairs(warnings.list()) do
@@ -81,7 +81,7 @@ t.test("pack effects, menus and language files load", function()
     end)
 end)
 
-os.execute("rm -rf '" .. dir .. "/packs'")
+os.execute("rm -rf '" .. dir .. "/packs/nnra' '" .. dir .. "/packs/future' '" .. dir .. "/packs/.git'")
 os.remove(dir .. "/shared.trk")
 tracks.reload()
 effects.reload_presets()
