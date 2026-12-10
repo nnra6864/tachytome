@@ -41,6 +41,19 @@ t.test("list search filters and esc clears it first", function()
     t.eq(no_bindings(), {})
 end)
 
+t.test("shifted editing keys are taken by inputs", function()
+    local ui_input = require 'src.ui_input'
+    local sent     = nil
+    ui_input.show({ title = "Name", text = "abc", on_submit = function(val) sent = val end })
+    stub.press("shift+LEFT")
+    stub.press("shift+BS")
+    stub.press("shift+HOME")
+    stub.press("shift+DEL")
+    stub.press("ENTER")
+    t.eq(sent, "c")
+    t.eq(no_bindings(), {})
+end)
+
 t.test("choice and confirm", function()
     local ui_confirm = require 'src.ui_confirm'
     local said       = nil

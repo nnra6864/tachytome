@@ -26,8 +26,6 @@ probe split, all from the restructure.
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
 - Recovering unsaved edits to effects, presets and the like.
-- Investigate the video maybe jumping to the mark in when changing the
-  path, unconfirmed.
 - Users' own translation files for effects, presets and the like, found
   by a naming convention, so community effects translate without
   `label [code]` lines.
