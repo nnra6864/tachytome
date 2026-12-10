@@ -598,6 +598,7 @@ The selected config's options show below the list, the first 10 of them.
 | R            | Reset     | Go back to the defaults, asks first.                                            |
 | u            | Update    | Update Tachytome, see [Update](#update), or undo a reset for 5 seconds after.   |
 | m            | Menus     | Open the [Menu Manager](#menu-manager).                                         |
+| p            | Packs     | Open the [Pack Manager](#pack-manager).                                         |
 | Esc          | Close     | Save the list to `tachytome.conf` and reload when it changed.                   |
 
 Reset offers to empty `user.conf`, keeping your other configs, or to delete every config and empty `user.conf` too.<br>
@@ -988,6 +989,22 @@ packs/nnra/
 - Its `lang/` keys add to Tachytome's, your own `lang/` wins over them, see [Translations](#translations).
 - Pack files are yours to change like any other, nothing restores them.
 - The effects and presets that come with Tachytome are the [`tachytome`](./packs/tachytome) pack, the [installer](#installer) offers it.
+
+##### Pack Manager
+
+`p` in [Settings](#settings) lists your packs with where they come from.
+
+| Keybind   | Action | Description                                                  |
+|-----------|--------|--------------------------------------------------------------|
+| Enter/0-9 | Update | Update the pack under the cursor, or by number.              |
+| a         | Add    | Install a pack from a repo URL.                              |
+| d         | Delete | Delete the pack's dir, asks first.                           |
+| Esc       | Back   | Back to Settings.                                            |
+
+- Adding clones the repo with git, or downloads its latest release, or its default branch without one, from GitHub or Forgejo/Gitea hosts.
+- Updating a git pack pulls its branch, a downloaded one gets the latest release again, `tachytome` is updated from Tachytome's own copy.
+- Files you changed that an update would replace are listed first, No skips the update.
+- A pack you put there yourself without git has nothing to update from.
 - A `pack.conf` with `min_version=3.0.0` skips the pack on older Tachytome versions, with a warning.
 
 #### Translations

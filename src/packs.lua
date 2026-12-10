@@ -31,12 +31,20 @@ local function too_new(pack)
     return min ~= nil and version.compare(min, version.current) > 0
 end
 
-function M.list()
+function M.all()
     local out = {}
     for _, name in ipairs(utils.readdir(M.dir(), "dirs") or {}) do
-        if name:sub(1, 1) ~= "." and not name:find("[%s/\\=#\"]") and not too_new(name) then out[#out + 1] = name end
+        if name:sub(1, 1) ~= "." and not name:find("[%s/\\=#\"]") then out[#out + 1] = name end
     end
     table.sort(out)
+    return out
+end
+
+function M.list()
+    local out = {}
+    for _, name in ipairs(M.all()) do
+        if not too_new(name) then out[#out + 1] = name end
+    end
     return out
 end
 
@@ -88,7 +96,7 @@ function M.bundled_path(ext)
     return nil
 end
 
-local function copy_dir(from, to)
+function M.copy_dir(from, to)
     platform.ensure_dir(to)
     for _, name in ipairs(utils.readdir(from, "files") or {}) do
         local src = io.open(utils.join_path(from, name), "rb")
@@ -101,7 +109,7 @@ local function copy_dir(from, to)
         dst:close()
     end
     for _, name in ipairs(utils.readdir(from, "dirs") or {}) do
-        if not copy_dir(utils.join_path(from, name), utils.join_path(to, name)) then return false end
+        if not M.copy_dir(utils.join_path(from, name), utils.join_path(to, name)) then return false end
     end
     return true
 end
@@ -109,7 +117,7 @@ end
 function M.install_bundled()
     local to = M.pack_dir(M.bundled)
     if utils.file_info(to) then return true end
-    return copy_dir(M.bundled_dir(), to)
+    return M.copy_dir(M.bundled_dir(), to)
 end
 
 function M.lang_dirs()

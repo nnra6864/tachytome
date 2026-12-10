@@ -78,6 +78,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     pick = function(i)
         local val = items[i]
         if val == nil then return end
+        if opts.stay then return on_select(val, i) end
         v:close(function()
             if on_select then on_select(val, i) end
         end)
@@ -132,6 +133,13 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     end)
     load()
     view.push(v)
+    return {
+        refresh = function()
+            if opts.reload then items, current_val = opts.reload() end
+            load()
+            if view.top() == v and v.active then draw() end
+        end
+    }
 end
 
 return M
