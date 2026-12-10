@@ -16,9 +16,6 @@ restructure.
   through a small server.
 
 ## Later
-- Shorten config comments, hints and UI strings to the minimum, and
-  generalize strings so fewer, clearer ones are shared; details go in the
-  wiki.
 - A wiki.
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
