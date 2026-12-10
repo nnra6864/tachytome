@@ -349,7 +349,7 @@ Shift+Enter only works in inputs that take several lines, the description when [
 Inputs show the current value and a hint on the accepted format below the prompt.<br>
 Once you know your way around, `tips=no` hides the hints under inputs, the descriptions under lists and the configs dir in Settings, and `key_hints=no` hides the Keys at the bottom of lists, inputs and dialogs.<br>
 Submitting an empty input resets to the default where there is one, e.g. the source FPS for FPS or the default path for Path, otherwise it keeps the current value.<br>
-Esc closes any prompt or dialog without changing anything.<br>
+Esc closes any prompt or dialog without changing anything, Enter picks a dialog's first choice.<br>
 A dialog whose choice changes things you can't see from it lists them dim under its choices, one per line, Up/Down or j/k scroll a long list.
 
 Words end at whitespace and separators like `-`, `_`, `/`, `\`, `.`, `,`, `:`, `;` and brackets, e.g. ctrl+Backspace on `~/Videos/my_clip` leaves `~/Videos/my_`.<br>

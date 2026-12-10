@@ -145,7 +145,7 @@ function M.new(opts)
             local lines = {}
             for i, ref in ipairs(refs) do lines[i] = ref.where end
             return ui_choice.show(lang.t("presets_rename_refs", { name = p.id }), "", {
-                { key = "1", alt = "ENTER", label = lang.t("choice_update_uses") },
+                { key = "1", label = lang.t("choice_update_uses") },
                 { key = "2", label = lang.t("choice_rename_only") },
                 { key = "3", label = lang.t("choice_cancel") }
             }, 3, function(idx)

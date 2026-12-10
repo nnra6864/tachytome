@@ -34,7 +34,6 @@ function M.run(on_reload, on_done)
         local labels  = entry.plan.migrate_choices or { "choice_migrate" }
         local choices = {}
         for k, label in ipairs(labels) do choices[k] = { key = tostring(k), label = lang.t(label) } end
-        choices[1].alt       = "ENTER"
         choices[#labels + 1] = { key = tostring(#labels + 1), label = lang.t("choice_skip") }
         choices[#labels + 2] = { key = tostring(#labels + 2), label = lang.t("choice_later") }
         ui_choice.show(lang.t("migrate_title", { version = entry.step.version }), describe(entry.plan), choices, #choices, function(idx)

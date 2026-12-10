@@ -312,7 +312,6 @@ function M.show(opts)
         end
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
         for i, choice in ipairs(choices) do choice.key = tostring(i) end
-        choices[1].alt = "ENTER"
         ui_choice.show(lang.t("presets_reset"), "", choices, #choices, function(idx)
             if actions[idx] then actions[idx]() end
         end, reset_lines(files))

@@ -321,7 +321,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
         if #choices == 0 then return notify.show(lang.t("reset_none"), true) end
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
         for i, choice in ipairs(choices) do choice.key = tostring(i) end
-        choices[1].alt = "ENTER"
         local lines = {}
         local set   = options_of("user")
         if #set > 0 then lines[1] = "user.conf:" end

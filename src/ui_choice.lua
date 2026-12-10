@@ -24,7 +24,7 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
     local binds = {}
     for i, choice in ipairs(choices) do
         local keys = {}
-        if choice.alt then keys[#keys + 1] = choice.alt end
+        if i == 1 then keys[#keys + 1] = "ENTER" end
         if i == esc_index then keys[#keys + 1] = "ESC" end
         keys[#keys + 1] = choice.key
         rows[i] = { keys = table.concat(keys, ","), label = choice.label }

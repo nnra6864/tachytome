@@ -185,7 +185,7 @@ end
 function M.leave(name, changed, lines, save, discard, close)
     if not changed then return close() end
     ui_choice.show(name and lang.t("presets_unsaved", { name = name }) or lang.t("presets_unsaved_new"), "", {
-        { key = "1", alt = "ENTER", label = lang.t("choice_save") },
+        { key = "1", label = lang.t("choice_save") },
         { key = "2", label = lang.t("choice_discard") },
         { key = "3", label = lang.t("choice_cancel") }
     }, 3, function(idx)
