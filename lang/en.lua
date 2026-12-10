@@ -132,6 +132,8 @@ return {
     key_copy         = "copy",
     key_clear        = "clear",
     key_menus        = "menus",
+    key_update       = "update",
+    key_packs        = "packs",
 
     choice_yes         = "Yes",
     choice_no          = "No",

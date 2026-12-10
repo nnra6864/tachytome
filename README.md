@@ -234,7 +234,6 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 | d       | Trash Source Now  | Trash the source and move on, or once its queued renders finish.                            |
 | <hr>    | <hr>              | <hr>                                                                                         |
 | s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
-| U       | Update            | Update Tachytome to the `version` option using git, falls back to the GitHub archive.<br>Restart mpv after updating, learn more about [Update](#update). |
 | S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>`show_stats_with_menu=yes` shows it with the menu. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 
@@ -275,6 +274,7 @@ Pick which audio tracks are exported in the [Tracks](#tracks-list) list.
 
 ##### Update
 
+`u` in [Settings](#settings) updates Tachytome to the `version` option with git, or from the GitHub archive, restart mpv after.<br>
 The `version` option takes:
 - `latest`, the default, the release marked Latest, or the highest version tag when there's no release.
 - A branch name, e.g. `master`, following that branch.
@@ -596,7 +596,7 @@ The selected config's options show below the list, the first 10 of them.
 | r            | Rename    | Rename the config's file and its entry.                                         |
 | d            | Delete    | Delete the config's file, asks first.                                           |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
-| u            | Undo      | Undo the reset, for 5 seconds.                                                  |
+| u            | Update    | Update Tachytome, see [Update](#update), or undo a reset for 5 seconds after.   |
 | m            | Menus     | Open the [Menu Manager](#menu-manager).                                         |
 | Esc          | Close     | Save the list to `tachytome.conf` and reload when it changed.                   |
 

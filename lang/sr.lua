@@ -132,6 +132,8 @@ return {
     key_copy         = "kopiraj",
     key_clear        = "očisti",
     key_menus        = "meniji",
+    key_update       = "ažuriraj",
+    key_packs        = "paketi",
 
     choice_yes         = "Da",
     choice_no          = "Ne",

@@ -38,6 +38,5 @@ tachytome {
     s      stats
 
     S      config_manager
-    U      update
     ESC    close
 }

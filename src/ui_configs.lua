@@ -74,7 +74,7 @@ local function read_rows(configs)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs)
     local rows    = read_rows(configs)
     local changed = false
     local undo    = nil
@@ -184,7 +184,12 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
 
         local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
-        if undo then hints[#hints + 1] = { "u", "undo" } end
+        if on_packs then hints[#hints + 1] = { "p", "packs" } end
+        if undo then
+            hints[#hints + 1] = { "u", "undo" }
+        elseif on_update then
+            hints[#hints + 1] = { "u", "update" }
+        end
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
         hints = search.hints(hints)
@@ -388,8 +393,12 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus)
         v:bind("r", "cfg-rename", rename)
         v:bind("d", "cfg-delete", delete)
         v:bind("R", "cfg-reset", reset)
-        v:bind("u", "cfg-undo", undo_reset)
+        v:bind("u", "cfg-undo", function()
+            if undo then return undo_reset() end
+            if on_update then on_update() end
+        end)
         if on_menus then v:bind("m", "cfg-menus", on_menus) end
+        if on_packs then v:bind("p", "cfg-packs", on_packs) end
         v:bind("/", "cfg-search", search.start)
         v:bind("ESC", "cfg-esc", function()
             if search.filtering() then return search.clear() end

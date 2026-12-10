@@ -651,7 +651,7 @@ function M.select_configs(on_reload, on_complete)
     end, on_complete, function(list, row)
         if list then apply_configs(list, on_reload) end
         ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), on_reload)
-    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end)
+    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end, function() M.update() end)
 end
 
 function M.select_language(on_complete)
