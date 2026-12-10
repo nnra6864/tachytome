@@ -435,189 +435,123 @@ return {
     section_menu                 = "Meni",
     section_general              = "Opšte",
 
-    opt_output_dir        = {
-        name = "Direktorijum izlaza",
-        "Direktorijum u koji idu renderi, upisana putanja je relativna u odnosu na njega",
-        "Prazno koristi direktorijum izvora, kao i putanja koja počinje sa ./",
-        "Sve prefikse pogledajte u delu Path u README-u"
-    },
-    opt_suffix            = { name = "Sufiks", "Dodaje se na podrazumevano ime izlaza pored izvora, da ga ne bi prepisao" },
-    opt_space_replacement = { name = "Zamena razmaka", "Zamenjuje razmake u imenima izlaza, razmak ih zadržava, prazno ih uklanja" },
+    opt_output_dir        = { name = "Direktorijum izlaza", "Gde idu renderi, prazno koristi direktorijum izvora" },
+    opt_suffix            = { name = "Sufiks", "Dodaje se na podrazumevano ime da ne prepiše izvor" },
+    opt_space_replacement = { name = "Zamena razmaka", "Zamenjuje razmake u imenima izlaza, prazno ih uklanja" },
     opt_container         = {
         name = "Kontejner",
-        "Kontejner izlaza, mkv podržava najviše, prazno koristi kontejner izvora",
-        "Trake koje drugi kontejner ne može da sadrži se pretvaraju ili izostavljaju uz pitanje, video koji ne može zaustavlja render",
-        "Ekstenzija upisana u putanju važi za taj render, npr. clip.mp4",
-        "mka, opus, ogg, oga, m4a, mp3, aac, flac i wav su samo audio",
-        "opus, mp3, aac, flac i wav drže jednu traku, prvi miks ili zadržanu traku",
-        "Bez zadržanog videa podrazumevano ime koristi format same trake, ili mka za više njih"
+        "Format izlaza, prazno koristi format izvora",
+        "Trake koje ne može da drži se pretvaraju ili izbacuju uz pitanje",
+        "mka, opus, ogg, m4a, mp3, aac, flac i wav su samo audio"
     },
-    opt_trash_source      = {
-        name = "Izvor u smeće",
-        "Premešta izvor u smeće posle renderovanja",
-        "Čeka ostala renderovanja izvora u redu, zatim reprodukcija prelazi na sledeću datoteku"
-    },
+    opt_trash_source      = { name = "Izvor u smeće", "Baca izvor u smeće kad se njegovi renderi završe" },
 
-    opt_video_encoder     = {
-        name = "Video enkoder",
-        "Video enkoder, nv_, amd_ i intel_ rade na grafičkoj",
-        "Enkoderi na grafičkoj su mnogo brži, ostali daju manje datoteke boljeg kvaliteta"
-    },
-    opt_quality           = { name = "Kvalitet", "Kvalitet enkodera, manje je bolji kvalitet i veća datoteka" },
-    opt_preset            = { name = "Preset", "Trud kompresije, više truda daje manju datoteku istog kvaliteta" },
+    opt_video_encoder     = { name = "Video enkoder", "nv_, amd_ i intel_ rade na grafičkoj, brži ali veće datoteke" },
+    opt_quality           = { name = "Kvalitet", "Manje je bolji kvalitet i veća datoteka" },
+    opt_preset            = { name = "Preset", "Više truda daje manju datoteku istog kvaliteta" },
     opt_keyframe_interval = {
         name = "Razmak ključnih frejmova",
-        "Najveći razmak između ključnih frejmova, kraći brže premotava ali pravi veće datoteke",
-        "Frejmovi, npr. 120, ili sekunde, npr. 2s",
-        "Prazno prati izvor, ili podrazumevano enkodera kada je razmak izvora ispod sekunde",
-        "Rez bez gubitaka ga ignoriše"
+        "Najviše frejmova, npr. 120, ili sekundi, npr. 2s, između ključnih frejmova",
+        "Kraći brže premotava ali pravi veće datoteke, prazno prati izvor"
     },
     opt_lossless_cut      = {
         name = "Rez bez gubitaka",
-        "Seče bez ponovnog enkodiranja, odmah i netaknuto, ali su datoteke veće",
-        "Isključuje Precizan rez, Rezoluciju i Efekte, miksevi se i dalje enkodiraju"
+        "Seče bez ponovnog enkodiranja, odmah ali veće datoteke",
+        "Isključuje Precizan rez, Rezoluciju i Efekte"
     },
-    opt_accurate_cut      = {
-        name = "Precizan rez",
-        "Seče na tačan frejm umesto na najbliži ključni frejm, ostavite uključeno",
-        "Isključuje Rez bez gubitaka"
-    },
+    opt_accurate_cut      = { name = "Precizan rez", "Seče na tačan frejm, ne na najbliži ključni" },
 
-    opt_resolution_enabled = {
-        name = "Rezolucija uključena",
-        "Primenjuje lanac rezolucije na rendere, ostaje uključeno kroz datoteke",
-        "Isključuje Rez bez gubitaka, i Rez bez gubitaka isključuje nju"
-    },
+    opt_resolution_enabled = { name = "Rezolucija uključena", "Primenjuje lanac rezolucije na rendere" },
     opt_resolution         = {
         name = "Rezolucija",
-        "Lanac rezolucije, slojevi se primenjuju redom pre efekata, prazno zadržava izvor",
+        "Slojevi se primenjuju redom, prazno zadržava izvor",
         "  0.5x, 50%  množilac       1920x1080  okvir, popunjen po režimu",
         "  1280w      širina         720h       visina",
         "  720p       kraća strana   4:3        odnos strana",
-        "  auto       seče crne trake, stavite ga prvo, npr. auto 720p",
-        "  halfres    preset iz .res datoteka",
-        "Režim ili skaliranje odmah posle veličine ili preseta važi za nju, npr. 4:3 crop 0.5x",
-        "Detalje pogledajte u delu Resolution u README-u"
+        "  auto       seče crne trake",
+        "  halfres    preset",
+        "Režim ili skaliranje posle veličine važi za nju, npr. 4:3 crop"
     },
     opt_resolution_mode    = {
         name   = "Režim rezolucije",
         values = { fit = "uklopi", cover = "pokrij", stretch = "razvuci", crop = "iseci" },
-        "Režim za slojeve koji ga ne postavljaju, koriste ga samo okviri i odnosi strana",
-        "  uklopi   fit u lancu, skalira da stane unutra, ostatak popunjava bojom popune",
-        "  pokrij   cover u lancu, skalira da pokrije, višak seče od sredine",
-        "  razvuci  stretch u lancu, skalira na tačnu veličinu, ne čuva odnos strana",
-        "  iseci    crop u lancu, iseca sredinu bez skaliranja"
+        "Režim za okvire i odnose strana koji ga ne postavljaju",
+        "  uklopi   staje unutra, ostatak popunjava",
+        "  pokrij   pokriva, višak seče",
+        "  razvuci  ne čuva odnos strana",
+        "  iseci    iseca sredinu, bez skaliranja"
     },
-    opt_scaler_down        = { name = "Skaliranje naniže", "Skaliranje za slojeve koji smanjuju kadar i ne postavljaju ga", "lanczos je najoštriji, area je mekši" },
-    opt_scaler_up          = { name = "Skaliranje naviše", "Skaliranje za slojeve koji povećavaju kadar i ne postavljaju ga", "neighbor čuva oštre ivice piksela, npr. za pixel art" },
-    opt_pad_color          = { name = "Boja popune", "Boja traka koje dodaje režim uklopi, bilo koja ffmpeg boja, npr. black ili 0x202020" },
+    opt_scaler_down        = { name = "Skaliranje naniže", "Za smanjivanje, lanczos je najoštriji, area mekši" },
+    opt_scaler_up          = { name = "Skaliranje naviše", "Za povećavanje, neighbor čuva oštre ivice piksela" },
+    opt_pad_color          = { name = "Boja popune", "Boja traka koje dodaje uklopi, npr. black ili 0x202020" },
 
-    opt_audio_encoder = {
-        name = "Audio enkoder",
-        "Audio enkoder, svi osim copy ponovo enkodiraju svaku zadržanu traku",
-        "copy zadržava audio izvora, ponovo ga enkodira njegovim kodekom samo kad treba,",
-        "npr. za efekte, mikseve ili postavljen protok",
-        "Format samo za audio koji ne može da drži kodek koristi svoj, npr. aac u .opus"
-    },
-    opt_audio_bitrate = {
-        name = "Audio protok",
-        "Audio protok, npr. 128k, postavljen ponovo enkodira svaku zadržanu traku",
-        "Prazno zadržava protok izvora uz isti kodek, ili koristi najbolji kvalitet:",
-        "256k po kanalu za opus i aac, 320k za mp3, kvalitet 10 za vorbis",
-        "flac i pcm ga ignorišu, izvori bez gubitaka se ne enkodiraju ponovo samo zbog njega"
-    },
+    opt_audio_encoder = { name = "Audio enkoder", "copy zadržava audio izvora, ostali ponovo enkodiraju svaku zadržanu traku" },
+    opt_audio_bitrate = { name = "Audio protok", "npr. 128k, ponovo enkodira svaku zadržanu traku, prazno zadržava izvorni ili bira najbolji" },
 
     opt_tracks      = {
         name = "Trake",
-        "Lanac traka za svaku datoteku, slojevi se primenjuju redom, prazno zadržava sve trake",
+        "Slojevi se primenjuju redom, prazno zadržava sve trake",
         "  keep <lista>                 zadržava samo ove",
         "  drop <lista>                 izbacuje ove",
-        "  mix [lista] [\"ime\"] [at N]   dodaje miks liste, ili zadržanih traka",
-        "  rename <traka> \"ime\" ...     postavlja naslove, npr. rename 1 \"Igra\" 3 \"Mikrofon\"",
-        "  move <traka> at N ...        pomera trake, npr. move 3 at 1",
-        "  video <lista>                zadržane video trake, none renderuje samo audio",
-        "  combined                     preset iz .trk datoteka",
-        "Liste su brojevi ili imena traka, all, none, @mixes ili @sources",
-        "- isključuje, npr. all -2, brojevi broje ono što su prethodni slojevi ostavili",
-        "npr. mix keep @mixes miksuje sve trake u jednu",
-        "Detalje pogledajte u delu Tracks u README-u"
+        "  mix [lista] [\"ime\"] [at N]   dodaje miks",
+        "  rename <traka> \"ime\"         postavlja naslov",
+        "  move <traka> at N            pomera traku",
+        "  video <lista>                zadržane video trake",
+        "  combined                     preset",
+        "Liste su brojevi ili imena, all, none, @mixes ili @sources"
     },
-    opt_tracks_type = { name = "Vrsta traka", "Vrsta traka na kojoj se otvara lista Traka" },
+    opt_tracks_type = { name = "Vrsta traka", "Vrsta na kojoj se otvara lista Traka" },
 
-    opt_effects_enabled = { name = "Efekti uključeni", "Primenjuje izabrane efekte na rendere, isključuje Rez bez gubitaka" },
-    opt_effects_presets = {
-        name = "Preseti efekata",
-        "Efekti izabrani pri pokretanju iz .eff datoteka, odvojeni zarezom, npr. fade,blur_fade",
-        "datoteka/ime bira jedan iz određene datoteke, npr. default/fade"
-    },
+    opt_effects_enabled = { name = "Efekti uključeni", "Primenjuje izabrane efekte na rendere" },
+    opt_effects_presets = { name = "Preseti efekata", "Efekti izabrani pri pokretanju, npr. fade,blur_fade" },
 
-    opt_screenshot_save               = {
-        name = "Čuvanje snimaka ekrana",
-        "Snimke ekrana čuva i na disk, uvek se kopiraju u klipbord",
-        "Nazvani po izvoru i vremenu, npr. My_Video_00-01-23.456.png, razmaci zamenjeni kao u Zameni razmaka, ili sa _ kad je ona razmak"
-    },
-    opt_screenshot_dir                = {
-        name = "Direktorijum snimaka ekrana",
-        "Direktorijum u koji se čuvaju snimci ekrana, relativan u odnosu na output_dir kao upisana putanja",
-        "Prazno koristi output_dir, ./ direktorijum izvora, sve prefikse pogledajte u delu Path u README-u"
-    },
-    opt_screenshot_format             = {
-        name = "Format snimaka ekrana",
-        "Format u kom se snimci ekrana kopiraju i čuvaju: png, jpg, webp, jxl ili avif",
-        "U klipbord ide isti format, na Windows-u i Mac-u se webp, jxl i avif kopiraju kao PNG"
-    },
-    opt_screenshot_subtitles          = { name = "Titlovi na snimcima ekrana", "Snimci ekrana uključuju titlove, isključeno snima samo kadar videa" },
-    opt_screenshot_tag_colorspace     = { name = "Označi prostor boja", "Označava snimke ekrana prostorom boja videa, isključeno ili nepodržano ih pretvara u sRGB" },
-    opt_screenshot_high_bit_depth     = { name = "Velika dubina boje", "Zadržava dubinu boje izvora kad format može, 10-bitni izvori mogu dati ogromne 16-bitne PNG-ove" },
-    opt_screenshot_jpeg_quality       = { name = "JPEG kvalitet", "JPEG kvalitet, od 0 do 100, veće je bolje" },
-    opt_screenshot_jpeg_source_chroma = { name = "JPEG poduzorkovanje izvora", "JPEG zadržava poduzorkovanje boje videa, isključeno koristi podrazumevano od libjpeg-a" },
-    opt_screenshot_png_compression    = { name = "PNG kompresija", "PNG kompresija, od 0 do 9, veće je manje i sporije, uvek bez gubitaka" },
-    opt_screenshot_png_filter         = { name = "PNG filter", "PNG filter, 0 nijedan, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, mixed najbolje kompresuje većinu slika" },
-    opt_screenshot_webp_lossless      = { name = "WebP bez gubitaka", "WebP bez gubitaka, zanemaruje kvalitet" },
-    opt_screenshot_webp_quality       = { name = "WebP kvalitet", "WebP kvalitet, od 0 do 100, veće je bolje" },
-    opt_screenshot_webp_compression   = { name = "WebP kompresija", "WebP kompresija, od 0 do 6, veće je manje i sporije, utiče i na kvalitet sa gubicima" },
-    opt_screenshot_jxl_distance       = { name = "JPEG XL distanca", "JPEG XL distanca, od 0 do 15, manje je bolje, 0 je bez gubitaka, 0.1 vizuelno bez gubitaka, 1 oko JPEG kvaliteta 90" },
-    opt_screenshot_jxl_effort         = { name = "JPEG XL trud", "JPEG XL trud, od 1 do 9, veće je obično manje i sporije, mpv staje na 9 iako libjxl ide do 10" },
-    opt_screenshot_avif_encoder       = { name = "AVIF enkoder", "AV1 enkoder za AVIF, npr. libaom-av1 ili libsvtav1" },
-    opt_screenshot_avif_pixfmt        = { name = "AVIF format piksela", "Format piksela za AVIF, npr. yuv420p, prazno bira jedan blizak izvoru" },
-    opt_screenshot_avif_opts          = {
-        name = "AVIF opcije",
-        "Opcije enkodera za AVIF, ključ=vrednost odvojeni zarezima, crf je kvalitet, manje je bolje",
-        "Podrazumevane rade samo sa libaom-av1"
-    },
-    opt_screenshot_sw                 = { name = "Softverski snimci ekrana", "Renderuje snimke ekrana softverski umesto na GPU-u" },
+    opt_screenshot_save               = { name = "Čuvanje snimaka ekrana", "Snimke ekrana i čuva, uvek se kopiraju" },
+    opt_screenshot_dir                = { name = "Direktorijum snimaka ekrana", "Gde idu snimci ekrana, prazno koristi Direktorijum izlaza" },
+    opt_screenshot_format             = { name = "Format snimaka ekrana", "Format u kom se kopiraju i čuvaju" },
+    opt_screenshot_subtitles          = { name = "Titlovi na snimcima ekrana", "Uključuje titlove" },
+    opt_screenshot_tag_colorspace     = { name = "Označi prostor boja", "Označava prostor boja videa, isključeno pretvara u sRGB" },
+    opt_screenshot_high_bit_depth     = { name = "Velika dubina boje", "Zadržava dubinu boje izvora, 10-bitni mogu dati ogromne PNG-ove" },
+    opt_screenshot_jpeg_quality       = { name = "JPEG kvalitet", "Od 0 do 100, veće je bolje" },
+    opt_screenshot_jpeg_source_chroma = { name = "JPEG poduzorkovanje izvora", "Zadržava poduzorkovanje boje videa" },
+    opt_screenshot_png_compression    = { name = "PNG kompresija", "Od 0 do 9, veće je manje i sporije, uvek bez gubitaka" },
+    opt_screenshot_png_filter         = { name = "PNG filter", "0 nijedan, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, najbolji za većinu" },
+    opt_screenshot_webp_lossless      = { name = "WebP bez gubitaka", "Zanemaruje kvalitet" },
+    opt_screenshot_webp_quality       = { name = "WebP kvalitet", "Od 0 do 100, veće je bolje" },
+    opt_screenshot_webp_compression   = { name = "WebP kompresija", "Od 0 do 6, veće je manje i sporije" },
+    opt_screenshot_jxl_distance       = { name = "JPEG XL distanca", "Od 0 do 15, manje je bolje, 0 bez gubitaka, 0.1 vizuelno bez gubitaka" },
+    opt_screenshot_jxl_effort         = { name = "JPEG XL trud", "Od 1 do 9, veće je manje i sporije" },
+    opt_screenshot_avif_encoder       = { name = "AVIF enkoder", "npr. libaom-av1 ili libsvtav1" },
+    opt_screenshot_avif_pixfmt        = { name = "AVIF format piksela", "npr. yuv420p, prazno bira jedan blizak izvoru" },
+    opt_screenshot_avif_opts          = { name = "AVIF opcije", "ključ=vrednost,..., crf je kvalitet, manje je bolje", "Podrazumevane rade samo sa libaom-av1" },
+    opt_screenshot_sw                 = { name = "Softverski snimci ekrana", "Renderuje ih softverski umesto na grafičkoj" },
 
-    opt_show_stats_screen    = { name = "Prikaži ekran statistika", "Prikazuje ekran sa statistikama posle renderovanja" },
-    opt_show_stats_terminal  = { name = "Prikaži statistike u terminalu", "Ispisuje statistike u terminal posle renderovanja" },
-    opt_show_stats_with_menu = { name = "Prikaži statistike uz meni", "Prikazuje statistike dok je meni otvoren, Statistike u meniju ih sklanjaju do kraja sesije" },
-    opt_stats_osd_time       = { name = "Trajanje ekrana statistika", "Koliko sekundi ekran sa statistikama ostaje" },
+    opt_show_stats_screen    = { name = "Prikaži ekran statistika", "Prikazuje statistike posle renderovanja" },
+    opt_show_stats_terminal  = { name = "Prikaži statistike u terminalu", "Ispisuje statistike posle renderovanja" },
+    opt_show_stats_with_menu = { name = "Prikaži statistike uz meni", "Prikazuje statistike uz meni" },
+    opt_stats_osd_time       = { name = "Trajanje ekrana statistika", "Koliko sekundi statistike ostaju" },
     opt_stats_scope          = {
         name   = "Obuhvat statistika",
         values = { trashed = "u smeću", all = "sve" },
-        "Koja renderovanja statistike broje, vreme renderovanja uvek broji sva",
-        "  u smeću  samo izvori koje je Tachytome premestio u smeće, svaki jednom sa svojim renderovanjima",
-        "  sve      sva renderovanja, izvor isečen 3 puta se broji 3 puta"
+        "Šta statistike broje",
+        "  u smeću  izvore koje je Tachytome bacio u smeće",
+        "  sve      svako renderovanje"
     },
 
-    opt_font            = {
-        name = "Font",
-        "Font za sav tekst, neka bude monospace zbog kolona menija i kursora unosa",
-        "Prazno bira Consolas na Windows-u, Menlo na macOS-u, monospace drugde"
-    },
-    opt_font_size       = { name = "Veličina fonta", "Veličina fonta" },
-    opt_small_font_size = { name = "Veličina malog fonta", "Veličina fonta manjeg teksta, npr. saveta i opisa" },
-    opt_glow_size       = { name = "Veličina sjaja", "Veličina sjaja oko teksta, 0 ga isključuje" },
-    opt_glow_blur       = { name = "Zamućenje sjaja", "Zamućenje sjaja teksta, od 0 za oštre ivice do 1 za potpuno zamućeno" },
-    opt_glow_color      = { name = "Boja sjaja", "Boja sjaja teksta, RRGGBB ili RRGGBBAA" },
+    opt_font            = { name = "Font", "Neka bude monospace, prazno bira sistemski" },
+    opt_font_size       = { name = "Veličina fonta", "Veličina teksta" },
+    opt_small_font_size = { name = "Veličina malog fonta", "Veličina saveta i opisa" },
+    opt_glow_size       = { name = "Veličina sjaja", "Sjaj oko teksta, 0 ga isključuje" },
+    opt_glow_blur       = { name = "Zamućenje sjaja", "Od 0 oštre ivice do 1 potpuno zamućeno" },
+    opt_glow_color      = { name = "Boja sjaja", "RRGGBB ili RRGGBBAA" },
 
     opt_text_color     = { name = "Boja teksta", "Boja teksta" },
-    opt_dim_text_color = { name = "Boja prigušenog teksta", "Boja prigušenog teksta, npr. saveta, opisa i trenutnih vrednosti" },
-    opt_value_color    = { name = "Boja vrednosti", "Boja vrednosti, npr. 30" },
-    opt_on_text        = { name = "Tekst za uključeno", "Tekst za uključeno, pored prekidača i izabranih stavki liste" },
+    opt_dim_text_color = { name = "Boja prigušenog teksta", "Saveti, opisi i trenutne vrednosti" },
+    opt_value_color    = { name = "Boja vrednosti", "Vrednosti, npr. 30" },
+    opt_on_text        = { name = "Tekst za uključeno", "Pored prekidača i izabranih stavki" },
     opt_on_color       = { name = "Boja za uključeno", "Boja za uključeno" },
     opt_off_text       = { name = "Tekst za isključeno", "Tekst za isključeno" },
     opt_off_color      = { name = "Boja za isključeno", "Boja za isključeno" },
-    opt_warning_color  = { name = "Boja upozorenja", "Boja upozorenja, kao što su greške u konfiguraciji izlistane ispod menija" },
+    opt_warning_color  = { name = "Boja upozorenja", "Greške u konfiguraciji ispod menija" },
     opt_error_color    = { name = "Boja grešaka", "Boja grešaka" },
     opt_flash_color    = { name = "Boja treptaja", "Boja kojom zatreperi pokrenuta stavka" },
 
@@ -625,71 +559,69 @@ return {
         name   = "Oblik kursora",
         values = { bar = "crta", underline = "podvlaka", block = "blok" },
         "Oblik kursora unosa",
-        "  crta      tanka linija ispred znaka",
-        "  podvlaka  linija ispod znaka",
-        "  blok      popunjava znak, koji se iscrtava preko bojom teksta kursora"
+        "  crta      tanka linija",
+        "  podvlaka  linija ispod",
+        "  blok      popunjava znak"
     },
-    opt_cursor_color      = { name = "Boja kursora", "Boja kursora unosa, prazno koristi boju vrednosti" },
-    opt_cursor_glow_size  = { name = "Veličina sjaja kursora", "Veličina sjaja kursora, 0 ga isključuje" },
-    opt_cursor_glow_blur  = { name = "Zamućenje sjaja kursora", "Zamućenje sjaja kursora, od 0 za oštre ivice do 1 za potpuno zamućeno" },
+    opt_cursor_color      = { name = "Boja kursora", "Prazno koristi boju vrednosti" },
+    opt_cursor_glow_size  = { name = "Veličina sjaja kursora", "0 ga isključuje" },
+    opt_cursor_glow_blur  = { name = "Zamućenje sjaja kursora", "Od 0 oštre ivice do 1 potpuno zamućeno" },
     opt_cursor_glow_color = { name = "Boja sjaja kursora", "Boja sjaja kursora" },
-    opt_cursor_text_color = { name = "Boja teksta kursora", "Boja znaka ispod blok kursora, prazno obrće boju kursora" },
+    opt_cursor_text_color = { name = "Boja teksta kursora", "Znak ispod blok kursora, prazno obrće boju" },
 
-    opt_flash_in_duration  = { name = "Trajanje treptaja", "Koliko sekundi pokrenutoj stavci treba da zatreperi" },
-    opt_flash_in_easing    = { name = "Ublažavanje treptaja", "Ublažavanje treptaja, ime sa easings.net", "ili kubna bezier kriva, npr. bezier(0.22, 1, 0.36, 1)" },
-    opt_flash_out_duration = { name = "Trajanje vraćanja", "Koliko sekundi pokrenutoj stavci treba da se vrati" },
-    opt_flash_out_easing   = { name = "Ublažavanje vraćanja", "Ublažavanje vraćanja, kao kod treptaja" },
-    opt_start_stagger      = { name = "Razmak treptaja pri otvaranju", "Sekunde između početka treptaja stavki kada se meni otvori" },
-    opt_start_in_duration  = { name = "Trajanje treptaja pri otvaranju", "Sekunde treptaja kada se meni otvori, -1 koristi trajanje treptaja" },
-    opt_start_in_easing    = { name = "Ublažavanje treptaja pri otvaranju", "Ublažavanje treptaja kada se meni otvori, prazno koristi ono od treptaja" },
-    opt_start_out_duration = { name = "Trajanje vraćanja pri otvaranju", "Sekunde vraćanja kada se meni otvori, -1 koristi trajanje vraćanja" },
-    opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
+    opt_flash_in_duration  = { name = "Trajanje treptaja", "Koliko sekundi pokrenuta stavka treperi" },
+    opt_flash_in_easing    = { name = "Ublažavanje treptaja", "npr. ease_out_expo ili bezier(0.22, 1, 0.36, 1)" },
+    opt_flash_out_duration = { name = "Trajanje vraćanja", "Koliko sekundi treba da se vrati" },
+    opt_flash_out_easing   = { name = "Ublažavanje vraćanja", "Ublažavanje vraćanja" },
+    opt_start_stagger      = { name = "Razmak treptaja pri otvaranju", "Sekunde između treptaja stavki kad se meni otvori" },
+    opt_start_in_duration  = { name = "Trajanje treptaja pri otvaranju", "Treptaj kad se meni otvori, -1 koristi Trajanje treptaja" },
+    opt_start_in_easing    = { name = "Ublažavanje treptaja pri otvaranju", "Prazno koristi Ublažavanje treptaja" },
+    opt_start_out_duration = { name = "Trajanje vraćanja pri otvaranju", "Vraćanje kad se meni otvori, -1 koristi Trajanje vraćanja" },
+    opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Prazno koristi Ublažavanje vraćanja" },
 
-    opt_selected_menu        = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili neka od vaših .menu datoteka" },
-    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tac/Video >" },
+    opt_selected_menu        = { name = "Izabrani meni", "default, simple ili neka od vaših .menu datoteka" },
+    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Između podmenija u naslovima, npr. Tac/Video" },
     opt_menu_path_display    = {
         name   = "Prikaz putanje menija",
         values = { full = "cela", short = "skraćena", last = "poslednji" },
         "Kako naslovi pokazuju gde ste",
-        "  cela       < Tachytome/Video >",
-        "  skraćena   svaki deo osim poslednjeg skraćen, < Tac/Video >",
-        "  poslednji  < Video >"
+        "  cela       Tachytome/Video",
+        "  skraćena   Tac/Video",
+        "  poslednji  Video"
     },
-    opt_menu_path_dir_length = { name = "Dužina foldera u putanji menija", "Koliko slova skraćeni naslovi čuvaju od svakog dela osim poslednjeg" },
+    opt_menu_path_dir_length = { name = "Dužina foldera u putanji menija", "Koliko slova skraćeni naslovi čuvaju po delu" },
     opt_file_path_display    = {
         name   = "Prikaz putanje fajla",
         values = { absolute = "apsolutna", full = "cela", short = "skraćena", last = "poslednji" },
         "Kako se prikazuju putanje fajlova",
         "  apsolutna  /home/me/Videos/clips/test.mkv",
         "  cela       ~/Videos/clips/test.mkv",
-        "  skraćena   svaki folder skraćen, ~/Vid/cli/test.mkv",
+        "  skraćena   ~/Vid/cli/test.mkv",
         "  poslednji  test.mkv"
     },
-    opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla", "Koliko slova skraćene putanje čuvaju od svakog foldera" },
+    opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla", "Koliko slova skraćene putanje čuvaju po folderu" },
     opt_layer_preview        = {
         name = "Pregled sloja",
-        "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
-        "  uključeno   naslov prikazuje rezultat posle tog sloja",
-        "  isključeno  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
+        "Pregled sloja pod kursorom u Rezoluciji i Trakama",
+        "  uključeno   naslov prikazuje rezultat posle njega",
+        "  isključeno  svaki sloj prikazuje svoj"
     },
-    opt_key_hints            = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
-    opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera", "Koliko milisekundi držan taster čeka pre ponavljanja u Tachytome-u" },
-    opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera", "Koliko puta u sekundi se držan taster ponavlja u Tachytome-u, 0 ga isključuje" },
-    opt_tips                 = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
+    opt_key_hints            = { name = "Prikaz tastera", "Tasteri na dnu lista, unosa i dijaloga" },
+    opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera", "Koliko ms držan taster čeka pre ponavljanja" },
+    opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera", "Ponavljanja u sekundi, 0 ga isključuje" },
+    opt_tips                 = { name = "Opisi i saveti", "Opisi ispod lista i saveti ispod unosa" },
 
     opt_language = {
         name   = "Jezik",
         values = { auto = "automatski" },
-        "Jezik interfejsa, automatski prepoznaje jezik sistema pri svakom pokretanju",
-        "Jezici i prevodi koji nedostaju koriste engleski"
+        "automatski prati jezik sistema"
     },
     opt_version  = {
         name = "Verzija",
         "Verzija koju Ažuriranje instalira",
-        "  latest  izdanje označeno kao Latest, ili najviši tag verzije",
-        "  master  ime grane prati tu granu",
-        "  2.1     najnovija verzija koja se poklapa, npr. 3 za 3.x.x, 1.2.5 tačno za nju",
-        "Git klon koristi svoj remote, inače GitHub repo"
+        "  latest  najnovije izdanje",
+        "  master  grana",
+        "  2.1     najnovija verzija koja se poklapa"
     },
 
     stats_title       = "Tachytome statistike",

@@ -435,189 +435,123 @@ return {
     section_menu                 = "Menu",
     section_general              = "General",
 
-    opt_output_dir        = {
-        name = "Output Dir",
-        "Dir renders go to, a typed path is relative to it",
-        "Empty uses the source's dir, a path starting with ./ does too",
-        "See Path in the README for every prefix"
-    },
-    opt_suffix            = { name = "Suffix", "Added to the default output name next to the source, so it doesn't overwrite it" },
-    opt_space_replacement = { name = "Space Replacement", "Replaces spaces in output names, a space keeps them, empty removes them" },
+    opt_output_dir        = { name = "Output Dir", "Dir renders go to, empty uses the source's" },
+    opt_suffix            = { name = "Suffix", "Added to the default name so it doesn't overwrite the source" },
+    opt_space_replacement = { name = "Space Replacement", "Replaces spaces in output names, empty removes them" },
     opt_container         = {
         name = "Container",
-        "Output container, mkv supports the most, empty uses the source's",
-        "Tracks another container can't hold are converted or left out after asking, video it can't hold stops the render",
-        "An extension typed in the path wins for that render, e.g. clip.mp4",
-        "mka, opus, ogg, oga, m4a, mp3, aac, flac and wav are audio only",
-        "opus, mp3, aac, flac and wav hold one track, the first mix or kept track",
-        "With no video kept, the default name uses the track's own format, or mka for several"
+        "Output format, empty uses the source's",
+        "Tracks it can't hold are converted or dropped after asking",
+        "mka, opus, ogg, m4a, mp3, aac, flac and wav are audio only"
     },
-    opt_trash_source      = {
-        name = "Trash Source",
-        "Moves the source to the trash after a render",
-        "It waits for the source's other queued renders, then playback moves on to the next file"
-    },
+    opt_trash_source      = { name = "Trash Source", "Trashes the source once its renders finish" },
 
-    opt_video_encoder     = {
-        name = "Video Encoder",
-        "Video encoder, the nv_, amd_ and intel_ ones run on the GPU",
-        "GPU encoders are much faster, the others give smaller files at better quality"
-    },
-    opt_quality           = { name = "Quality", "Encoder quality, lower is better quality and a larger file" },
-    opt_preset            = { name = "Preset", "Compression effort, more effort gives a smaller file at the same quality" },
+    opt_video_encoder     = { name = "Video Encoder", "nv_, amd_ and intel_ run on the GPU, faster but larger files" },
+    opt_quality           = { name = "Quality", "Lower is better quality and a larger file" },
+    opt_preset            = { name = "Preset", "More effort gives a smaller file at the same quality" },
     opt_keyframe_interval = {
         name = "Keyframe Interval",
-        "Max distance between keyframes, shorter seeks faster but makes larger files",
-        "Frames, e.g. 120, or seconds, e.g. 2s",
-        "Empty matches the source, or the encoder's default when the source's is under a second",
-        "Lossless Cut ignores it"
+        "Max frames, e.g. 120, or seconds, e.g. 2s, between keyframes",
+        "Shorter seeks faster but makes larger files, empty matches the source"
     },
     opt_lossless_cut      = {
         name = "Lossless Cut",
-        "Cuts without re-encoding, instant and untouched, but the files are larger",
-        "Turns off Accurate Cut, Resolution and Effects, mixes still get encoded"
+        "Cuts without re-encoding, instant but larger files",
+        "Turns off Accurate Cut, Resolution and Effects"
     },
-    opt_accurate_cut      = {
-        name = "Accurate Cut",
-        "Cuts at the exact frame instead of the nearest keyframe, keep it on",
-        "Turns off Lossless Cut"
-    },
+    opt_accurate_cut      = { name = "Accurate Cut", "Cuts at the exact frame, not the nearest keyframe" },
 
-    opt_resolution_enabled = {
-        name = "Resolution Enabled",
-        "Applies the resolution chain to renders, stays on across files",
-        "Turns off Lossless Cut, and Lossless Cut turns it off"
-    },
+    opt_resolution_enabled = { name = "Resolution Enabled", "Applies the resolution chain to renders" },
     opt_resolution         = {
         name = "Resolution",
-        "Resolution chain, layers applied in order before the effects, empty keeps the source",
+        "Layers applied in order, empty keeps the source",
         "  0.5x, 50%  multiplier    1920x1080  box, filled by the mode",
         "  1280w      width         720h       height",
         "  720p       short side    4:3        aspect",
-        "  auto       crops black bars, put it first, e.g. auto 720p",
-        "  halfres    a preset from the .res files",
-        "A mode or scaler right after a size or preset applies to it, e.g. 4:3 crop 0.5x",
-        "See Resolution in the README for the details"
+        "  auto       crops black bars",
+        "  halfres    a preset",
+        "A mode or scaler after a size applies to it, e.g. 4:3 crop"
     },
     opt_resolution_mode    = {
         name   = "Resolution Mode",
         values = { fit = "fit", cover = "cover", stretch = "stretch", crop = "crop" },
-        "Mode for layers that don't set one, only boxes and aspects use it",
-        "  fit      scales to fit inside, pads with the pad color",
-        "  cover    scales to cover, crops the overflow from the center",
-        "  stretch  scales to the exact size, ignoring the aspect",
-        "  crop     cuts the center out without scaling"
+        "Mode for boxes and aspects that don't set one",
+        "  fit      fits inside, pads the rest",
+        "  cover    covers, crops the overflow",
+        "  stretch  ignores the aspect",
+        "  crop     cuts the center out, no scaling"
     },
-    opt_scaler_down        = { name = "Scaler Down", "Scaler for layers that shrink the frame and don't set one", "lanczos is the sharpest, area is softer" },
-    opt_scaler_up          = { name = "Scaler Up", "Scaler for layers that grow the frame and don't set one", "neighbor keeps hard pixel edges, e.g. for pixel art" },
-    opt_pad_color          = { name = "Pad Color", "Color of the bars fit adds, any ffmpeg color, e.g. black or 0x202020" },
+    opt_scaler_down        = { name = "Scaler Down", "For shrinking, lanczos is the sharpest, area softer" },
+    opt_scaler_up          = { name = "Scaler Up", "For growing, neighbor keeps hard pixel edges" },
+    opt_pad_color          = { name = "Pad Color", "Color of the bars fit adds, e.g. black or 0x202020" },
 
-    opt_audio_encoder = {
-        name = "Audio Encoder",
-        "Audio encoder, all but copy re-encode every kept track",
-        "copy keeps the source audio, re-encoding with its codec only when needed,",
-        "e.g. for effects, mixes or a set bitrate",
-        "An audio only format that can't hold the codec uses its own, e.g. aac into .opus"
-    },
-    opt_audio_bitrate = {
-        name = "Audio Bitrate",
-        "Audio bitrate, e.g. 128k, setting it re-encodes every kept track",
-        "Empty keeps the source's with the same codec, or uses the best quality:",
-        "256k per channel for opus and aac, 320k for mp3, quality 10 for vorbis",
-        "flac and pcm ignore it, lossless sources aren't re-encoded just for it"
-    },
+    opt_audio_encoder = { name = "Audio Encoder", "copy keeps the source audio, the rest re-encode every kept track" },
+    opt_audio_bitrate = { name = "Audio Bitrate", "e.g. 128k, re-encodes every kept track, empty keeps the source's or picks the best" },
 
     opt_tracks      = {
         name = "Tracks",
-        "Tracks chain every file starts with, layers applied in order, empty keeps every track",
+        "Layers applied in order, empty keeps every track",
         "  keep <list>                 keeps only these",
         "  drop <list>                 drops these",
-        "  mix [list] [\"name\"] [at N]  adds a mix of the list, or of the kept tracks",
-        "  rename <track> \"name\" ...   sets titles, e.g. rename 1 \"Game\" 3 \"Mic\"",
-        "  move <track> at N ...       moves tracks, e.g. move 3 at 1",
-        "  video <list>                the video tracks kept, none renders audio only",
-        "  combined                    a preset from the .trk files",
-        "Lists are track numbers or names, all, none, @mixes or @sources",
-        "A - excludes, e.g. all -2, numbers count what the layers before left",
-        "e.g. mix keep @mixes mixes every track into one",
-        "See Tracks in the README for the details"
+        "  mix [list] [\"name\"] [at N]  adds a mix",
+        "  rename <track> \"name\"       sets a title",
+        "  move <track> at N           moves a track",
+        "  video <list>                video tracks kept",
+        "  combined                    a preset",
+        "Lists are numbers or names, all, none, @mixes or @sources"
     },
-    opt_tracks_type = { name = "Tracks Type", "Track type the Tracks list opens on" },
+    opt_tracks_type = { name = "Tracks Type", "Type the Tracks list opens on" },
 
-    opt_effects_enabled = { name = "Effects Enabled", "Applies the selected effects to renders, turns off Lossless Cut" },
-    opt_effects_presets = {
-        name = "Effects Presets",
-        "Effects selected on start from the .eff files, comma separated, e.g. fade,blur_fade",
-        "file/name picks one from a specific file, e.g. default/fade"
-    },
+    opt_effects_enabled = { name = "Effects Enabled", "Applies the selected effects to renders" },
+    opt_effects_presets = { name = "Effects Presets", "Effects selected on start, e.g. fade,blur_fade" },
 
-    opt_screenshot_save               = {
-        name = "Screenshot Save",
-        "Also saves screenshots to disk, they're always copied to the clipboard",
-        "Named after the source and the time, e.g. My_Video_00-01-23.456.png, spaces replaced like Space Replacement, or with _ when that's a space"
-    },
-    opt_screenshot_dir                = {
-        name = "Screenshot Dir",
-        "Dir screenshots are saved to, relative to output_dir like a typed path",
-        "Empty uses output_dir, ./ the source's dir, see Path in the README for every prefix"
-    },
-    opt_screenshot_format             = {
-        name = "Screenshot Format",
-        "Format screenshots are copied and saved in: png, jpg, webp, jxl or avif",
-        "The clipboard gets the same format, on Windows and Mac webp, jxl and avif are copied as PNG"
-    },
-    opt_screenshot_subtitles          = { name = "Screenshot Subtitles", "Screenshots include the subtitles, off takes the bare video frame" },
-    opt_screenshot_tag_colorspace     = { name = "Tag Colorspace", "Tags screenshots with the video's colorspace, off or unsupported converts them to sRGB" },
-    opt_screenshot_high_bit_depth     = { name = "High Bit Depth", "Keeps the source's bit depth when the format can, 10-bit sources can give huge 16-bit PNGs" },
-    opt_screenshot_jpeg_quality       = { name = "JPEG Quality", "JPEG quality, 0 to 100, higher is better" },
-    opt_screenshot_jpeg_source_chroma = { name = "JPEG Source Chroma", "JPEG keeps the video's chroma subsampling, off uses libjpeg's default" },
-    opt_screenshot_png_compression    = { name = "PNG Compression", "PNG compression, 0 to 9, higher is smaller and slower, always lossless" },
-    opt_screenshot_png_filter         = { name = "PNG Filter", "PNG filter, 0 none, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, mixed compresses best for most images" },
-    opt_screenshot_webp_lossless      = { name = "WebP Lossless", "Lossless WebP, ignores the quality" },
-    opt_screenshot_webp_quality       = { name = "WebP Quality", "WebP quality, 0 to 100, higher is better" },
-    opt_screenshot_webp_compression   = { name = "WebP Compression", "WebP compression, 0 to 6, higher is smaller and slower, also affects lossy quality" },
-    opt_screenshot_jxl_distance       = { name = "JPEG XL Distance", "JPEG XL distance, 0 to 15, lower is better, 0 is lossless, 0.1 visually lossless, 1 about JPEG quality 90" },
-    opt_screenshot_jxl_effort         = { name = "JPEG XL Effort", "JPEG XL effort, 1 to 9, higher is usually smaller and slower, mpv stops at 9 though libjxl goes to 10" },
-    opt_screenshot_avif_encoder       = { name = "AVIF Encoder", "AV1 encoder for AVIF, e.g. libaom-av1 or libsvtav1" },
-    opt_screenshot_avif_pixfmt        = { name = "AVIF Pixel Format", "Pixel format for AVIF, e.g. yuv420p, empty picks one close to the source" },
-    opt_screenshot_avif_opts          = {
-        name = "AVIF Options",
-        "Encoder options for AVIF, key=value separated by commas, crf is quality, lower is better",
-        "The default only works with libaom-av1"
-    },
-    opt_screenshot_sw                 = { name = "Software Screenshots", "Renders screenshots in software instead of on the GPU" },
+    opt_screenshot_save               = { name = "Screenshot Save", "Also saves screenshots, they're always copied" },
+    opt_screenshot_dir                = { name = "Screenshot Dir", "Dir screenshots go to, empty uses Output Dir" },
+    opt_screenshot_format             = { name = "Screenshot Format", "Format screenshots are copied and saved in" },
+    opt_screenshot_subtitles          = { name = "Screenshot Subtitles", "Includes the subtitles" },
+    opt_screenshot_tag_colorspace     = { name = "Tag Colorspace", "Tags the video's colorspace, off converts to sRGB" },
+    opt_screenshot_high_bit_depth     = { name = "High Bit Depth", "Keeps the source's bit depth, 10-bit can give huge PNGs" },
+    opt_screenshot_jpeg_quality       = { name = "JPEG Quality", "0 to 100, higher is better" },
+    opt_screenshot_jpeg_source_chroma = { name = "JPEG Source Chroma", "Keeps the video's chroma subsampling" },
+    opt_screenshot_png_compression    = { name = "PNG Compression", "0 to 9, higher is smaller and slower, always lossless" },
+    opt_screenshot_png_filter         = { name = "PNG Filter", "0 none, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, best for most" },
+    opt_screenshot_webp_lossless      = { name = "WebP Lossless", "Ignores the quality" },
+    opt_screenshot_webp_quality       = { name = "WebP Quality", "0 to 100, higher is better" },
+    opt_screenshot_webp_compression   = { name = "WebP Compression", "0 to 6, higher is smaller and slower" },
+    opt_screenshot_jxl_distance       = { name = "JPEG XL Distance", "0 to 15, lower is better, 0 lossless, 0.1 visually lossless" },
+    opt_screenshot_jxl_effort         = { name = "JPEG XL Effort", "1 to 9, higher is smaller and slower" },
+    opt_screenshot_avif_encoder       = { name = "AVIF Encoder", "e.g. libaom-av1 or libsvtav1" },
+    opt_screenshot_avif_pixfmt        = { name = "AVIF Pixel Format", "e.g. yuv420p, empty picks one close to the source" },
+    opt_screenshot_avif_opts          = { name = "AVIF Options", "key=value,..., crf is quality, lower is better", "The default only works with libaom-av1" },
+    opt_screenshot_sw                 = { name = "Software Screenshots", "Renders them in software instead of on the GPU" },
 
-    opt_show_stats_screen    = { name = "Show Stats Screen", "Shows the stats screen after a render" },
-    opt_show_stats_terminal  = { name = "Show Stats Terminal", "Prints the stats to the terminal after a render" },
-    opt_show_stats_with_menu = { name = "Show Stats With Menu", "Shows the stats overlay while the menu is open, Stats in the menu hides it for the session" },
-    opt_stats_osd_time       = { name = "Stats OSD Time", "Seconds the stats screen stays up" },
+    opt_show_stats_screen    = { name = "Show Stats Screen", "Shows the stats after a render" },
+    opt_show_stats_terminal  = { name = "Show Stats Terminal", "Prints the stats after a render" },
+    opt_show_stats_with_menu = { name = "Show Stats With Menu", "Shows the stats overlay with the menu" },
+    opt_stats_osd_time       = { name = "Stats OSD Time", "Seconds the stats stay up" },
     opt_stats_scope          = {
         name   = "Stats Scope",
         values = { trashed = "trashed", all = "all" },
-        "Which renders the stats overlay counts, Render Time always counts every render",
-        "  trashed  only sources Tachytome trashed, each counted once with its renders",
-        "  all      every render, a source cut 3 times counts 3 times"
+        "What the stats overlay counts",
+        "  trashed  sources Tachytome trashed",
+        "  all      every render"
     },
 
-    opt_font            = {
-        name = "Font",
-        "Font for all text, keep it monospace for the menu columns and the input cursor",
-        "Empty picks Consolas on Windows, Menlo on macOS, monospace elsewhere"
-    },
-    opt_font_size       = { name = "Font Size", "Font size" },
-    opt_small_font_size = { name = "Small Font Size", "Font size of smaller text, e.g. hints and descriptions" },
-    opt_glow_size       = { name = "Glow Size", "Size of the glow around text, 0 turns it off" },
-    opt_glow_blur       = { name = "Glow Blur", "Blur of the text glow, 0 for hard edges to 1 for fully blurred" },
-    opt_glow_color      = { name = "Glow Color", "Color of the text glow, RRGGBB or RRGGBBAA" },
+    opt_font            = { name = "Font", "Keep it monospace, empty picks the system's" },
+    opt_font_size       = { name = "Font Size", "Size of the text" },
+    opt_small_font_size = { name = "Small Font Size", "Size of hints and descriptions" },
+    opt_glow_size       = { name = "Glow Size", "Glow around the text, 0 turns it off" },
+    opt_glow_blur       = { name = "Glow Blur", "0 hard edges to 1 fully blurred" },
+    opt_glow_color      = { name = "Glow Color", "RRGGBB or RRGGBBAA" },
 
     opt_text_color     = { name = "Text Color", "Color of the text" },
-    opt_dim_text_color = { name = "Dim Text Color", "Color of dim text, e.g. hints, descriptions and current values" },
-    opt_value_color    = { name = "Value Color", "Color of values, e.g. 30" },
-    opt_on_text        = { name = "On Text", "Text for on, next to toggles and selected list items" },
+    opt_dim_text_color = { name = "Dim Text Color", "Hints, descriptions and current values" },
+    opt_value_color    = { name = "Value Color", "Values, e.g. 30" },
+    opt_on_text        = { name = "On Text", "Next to toggles and selected items" },
     opt_on_color       = { name = "On Color", "Color of on" },
     opt_off_text       = { name = "Off Text", "Text for off" },
     opt_off_color      = { name = "Off Color", "Color of off" },
-    opt_warning_color  = { name = "Warning Color", "Color of warnings, like the config mistakes listed under the menu" },
+    opt_warning_color  = { name = "Warning Color", "Config mistakes under the menu" },
     opt_error_color    = { name = "Error Color", "Color of errors" },
     opt_flash_color    = { name = "Flash Color", "Color a triggered item flashes" },
 
@@ -625,71 +559,69 @@ return {
         name   = "Cursor Style",
         values = { bar = "bar", underline = "underline", block = "block" },
         "Shape of the input cursor",
-        "  bar        thin line before the character",
-        "  underline  line under the character",
-        "  block      fills the character, redrawn on top in the cursor text color"
+        "  bar        thin line",
+        "  underline  line under",
+        "  block      fills the character"
     },
-    opt_cursor_color      = { name = "Cursor Color", "Color of the input cursor, empty uses the value color" },
-    opt_cursor_glow_size  = { name = "Cursor Glow Size", "Size of the cursor glow, 0 turns it off" },
-    opt_cursor_glow_blur  = { name = "Cursor Glow Blur", "Blur of the cursor glow, 0 for hard edges to 1 for fully blurred" },
+    opt_cursor_color      = { name = "Cursor Color", "Empty uses the value color" },
+    opt_cursor_glow_size  = { name = "Cursor Glow Size", "0 turns it off" },
+    opt_cursor_glow_blur  = { name = "Cursor Glow Blur", "0 hard edges to 1 fully blurred" },
     opt_cursor_glow_color = { name = "Cursor Glow Color", "Color of the cursor glow" },
-    opt_cursor_text_color = { name = "Cursor Text Color", "Color of the character under the block cursor, empty inverts the cursor color" },
+    opt_cursor_text_color = { name = "Cursor Text Color", "Character under the block cursor, empty inverts" },
 
-    opt_flash_in_duration  = { name = "Flash In Duration", "Seconds a triggered item takes to flash" },
-    opt_flash_in_easing    = { name = "Flash In Easing", "Easing of the flash, a name from easings.net", "or a cubic bezier, e.g. bezier(0.22, 1, 0.36, 1)" },
-    opt_flash_out_duration = { name = "Flash Out Duration", "Seconds a triggered item takes to fade back" },
-    opt_flash_out_easing   = { name = "Flash Out Easing", "Easing of the fade back, like the flash's" },
-    opt_start_stagger      = { name = "Start Stagger", "Seconds between items starting to flash when the menu opens" },
-    opt_start_in_duration  = { name = "Start In Duration", "Seconds of the flash when the menu opens, -1 uses the flash's" },
-    opt_start_in_easing    = { name = "Start In Easing", "Easing of the flash when the menu opens, empty uses the flash's" },
-    opt_start_out_duration = { name = "Start Out Duration", "Seconds of the fade back when the menu opens, -1 uses the fade back's" },
-    opt_start_out_easing   = { name = "Start Out Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
+    opt_flash_in_duration  = { name = "Flash In Duration", "Seconds a triggered item flashes" },
+    opt_flash_in_easing    = { name = "Flash In Easing", "e.g. ease_out_expo or bezier(0.22, 1, 0.36, 1)" },
+    opt_flash_out_duration = { name = "Flash Out Duration", "Seconds it takes to fade back" },
+    opt_flash_out_easing   = { name = "Flash Out Easing", "Easing of the fade back" },
+    opt_start_stagger      = { name = "Start Stagger", "Seconds between items flashing when the menu opens" },
+    opt_start_in_duration  = { name = "Start In Duration", "Flash when the menu opens, -1 uses Flash In" },
+    opt_start_in_easing    = { name = "Start In Easing", "Empty uses Flash In" },
+    opt_start_out_duration = { name = "Start Out Duration", "Fade back when the menu opens, -1 uses Flash Out" },
+    opt_start_out_easing   = { name = "Start Out Easing", "Empty uses Flash Out" },
 
-    opt_selected_menu        = { name = "Selected Menu", "Menu to use, default, simple or one of your .menu files" },
-    opt_menu_path_separator  = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tac/Video >" },
+    opt_selected_menu        = { name = "Selected Menu", "default, simple or one of your .menu files" },
+    opt_menu_path_separator  = { name = "Menu Path Separator", "Between submenus in titles, e.g. Tac/Video" },
     opt_menu_path_display    = {
         name   = "Menu Path Display",
         values = { full = "full", short = "short", last = "last" },
-        "How headers show where you are",
-        "  full   < Tachytome/Video >",
-        "  short  every part but the last cut short, < Tac/Video >",
-        "  last   < Video >"
+        "How titles show where you are",
+        "  full   Tachytome/Video",
+        "  short  Tac/Video",
+        "  last   Video"
     },
-    opt_menu_path_dir_length = { name = "Menu Path Dir Length", "Letters short headers keep of each part but the last" },
+    opt_menu_path_dir_length = { name = "Menu Path Dir Length", "Letters short titles keep per part" },
     opt_file_path_display    = {
         name   = "File Path Display",
         values = { absolute = "absolute", full = "full", short = "short", last = "last" },
         "How file paths are shown",
         "  absolute  /home/me/Videos/clips/test.mkv",
         "  full      ~/Videos/clips/test.mkv",
-        "  short     every folder cut short, ~/Vid/cli/test.mkv",
+        "  short     ~/Vid/cli/test.mkv",
         "  last      test.mkv"
     },
-    opt_file_path_dir_length = { name = "File Path Dir Length", "Letters short file paths keep of each folder" },
+    opt_file_path_dir_length = { name = "File Path Dir Length", "Letters short paths keep per folder" },
     opt_layer_preview        = {
         name = "Layer Preview",
-        "Previews the hovered layer in the Resolution and Tracks lists",
-        "  on   the title shows the result after the hovered layer",
-        "  off  every layer shows its own result, e.g. 1920x1080 -> 960x540"
+        "Previews the hovered layer in Resolution and Tracks",
+        "  on   the title shows the result after it",
+        "  off  each layer shows its own"
     },
-    opt_key_hints            = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
-    opt_key_repeat_delay     = { name = "Key Repeat Delay", "Milliseconds a held key waits before repeating in Tachytome" },
-    opt_key_repeat_rate      = { name = "Key Repeat Rate", "Repeats per second of a held key in Tachytome, 0 turns it off" },
-    opt_tips                 = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
+    opt_key_hints            = { name = "Key Hints", "Keys at the bottom of lists, inputs and dialogs" },
+    opt_key_repeat_delay     = { name = "Key Repeat Delay", "Ms a held key waits before repeating" },
+    opt_key_repeat_rate      = { name = "Key Repeat Rate", "Repeats per second, 0 turns it off" },
+    opt_tips                 = { name = "Tips", "Descriptions under lists and hints under inputs" },
 
     opt_language = {
         name   = "Language",
         values = { auto = "auto" },
-        "UI language, auto detects the system language on every start",
-        "Missing languages and translations fall back to English"
+        "auto follows the system language"
     },
     opt_version  = {
         name = "Version",
         "Version Update installs",
-        "  latest  the release marked Latest, or the highest version tag",
-        "  master  a branch name follows that branch",
-        "  2.1     the newest matching version, e.g. 3 for 3.x.x, 1.2.5 for exactly that",
-        "A git clone uses its remote, otherwise the GitHub repo"
+        "  latest  the latest release",
+        "  master  a branch",
+        "  2.1     the newest matching version"
     },
 
     stats_title       = "Tachytome Stats",
