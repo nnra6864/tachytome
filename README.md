@@ -485,6 +485,8 @@ The tracks picker lists the tracks present at that layer, Tab/0-9 toggles one, O
 - `mix` starts on Include, writing the ones that are on, `m` switches to All except, writing the ones that are off, e.g. `mix -2`, `r` renames the mix and `o` sets its output position.
 - All mixes and All sources under the tracks pick the whole group, writing `@mixes` or `@sources`, toggling one of its tracks after that picks the rest of the group one by one, they're hidden in All except.
   They show ON whenever every track of the group is, toggling one then turns the whole group off.
+- `a` types tracks to pick, e.g. `1,2,5`, `Voice`, `@mixes` or `-2` to turn one off, so a layer can pick tracks the file doesn't have, or with no file loaded.
+  Those show below the tracks as `not in file`, toggling one off keeps it listed until the picker closes, with no file All mixes and All sources always show.
 
 Its `in > out` count updates as you pick, Enter keeps the picks, Esc cancels them, and cancels the layer too when `a` just added it.<br>
 A `move` layer opens the move picker instead, listing the tracks in the order the layer leaves them, a moved one showing where it was, e.g. `was 3`.<br>

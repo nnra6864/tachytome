@@ -1108,3 +1108,26 @@ t.test("key repeat is tachytome's while a view is open and mpv's after", functio
     t.eq(stub.props["input-ar-delay"], 200)
     t.eq(stub.props["input-ar-rate"], 40)
 end)
+
+t.test("tracks picker takes typed tracks with no file loaded", function()
+    local ui_tracks = require 'src.ui_tracks'
+    stub.props["track-list"] = {}
+    state.set("tracks", "keep none")
+    ui_tracks.show()
+    stub.press("ENTER")
+    t.ok(stub.text():find("All mixes", 1, true), stub.text())
+    stub.press("a")
+    for c in ("1,2,5"):gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+    t.eq(state.opts.tracks, "keep 1,2,5")
+    t.ok(stub.text():find("not in file", 1, true), stub.text())
+    stub.press("TAB")
+    t.eq(state.opts.tracks, "keep 1,2")
+    t.ok(stub.text():find("5", 1, true), stub.text())
+    stub.press("TAB")
+    t.eq(state.opts.tracks, "keep 1,2,5")
+    stub.press("ENTER")
+    stub.press("ESC")
+    t.eq(no_bindings(), {})
+    state.set("tracks", "")
+end)

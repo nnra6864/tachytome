@@ -689,6 +689,7 @@ function M.show(on_close, tips, edit)
         local restore = before or state.opts.tracks
         local pv      = view.new("tracks")
         local pcursor = 1
+        local extra   = {}
         local audio, present, names, layer, is_mix, exclude, set, flags
 
         local function load()
@@ -701,6 +702,8 @@ function M.show(on_close, tips, edit)
             set            = {}
             flags          = {}
             present        = present or {}
+            names          = type(names) == "table" and names or {}
+            extra          = tracks.merge_extra(extra, layer.list, present, names)
             if not layer.list then
                 for _, e in ipairs(present) do set[e] = true end
             elseif exclude or tracks.excludes(layer.list) or not names then
@@ -724,7 +727,7 @@ function M.show(on_close, tips, edit)
             if exclude then return out end
             for _, e in ipairs(present) do seen[tracks.group_of(e)] = true end
             for _, g in ipairs({ "mixes", "sources" }) do
-                if seen[g] then out[#out + 1] = g end
+                if seen[g] or flags[g] or #audio == 0 then out[#out + 1] = g end
             end
             return out
         end
@@ -735,10 +738,18 @@ function M.show(on_close, tips, edit)
 
         local function group_on(g)
             if flags[g] then return true end
+            local any = false
             for _, e in ipairs(present) do
-                if tracks.group_of(e) == g and not set[e] then return false end
+                if tracks.group_of(e) == g then
+                    if not set[e] then return false end
+                    any = true
+                end
             end
-            return true
+            return any
+        end
+
+        local function count()
+            return #present + #extra + #groups()
         end
 
         local function close(keep)
@@ -749,19 +760,24 @@ function M.show(on_close, tips, edit)
         end
 
         local function write()
-            layer.list = tracks.list_for(set, present, exclude, layer.op, flags)
+            layer.list = tracks.list_for(set, present, exclude, layer.op, flags, extra)
             save()
         end
 
         local function draw_picker()
-            local extra = groups()
+            local gs    = groups()
             local width = 0
             for _, e in ipairs(present) do width = math.max(width, fmt.text_len(track_label(e, audio[e.n]))) end
-            for _, g in ipairs(extra) do width = math.max(width, fmt.text_len(lang.t("tracks_" .. g))) end
-            local body = ui.list(#present + #extra, pcursor, function(k)
+            for _, x in ipairs(extra) do width = math.max(width, fmt.text_len(tracks.item_text(x.item))) end
+            for _, g in ipairs(gs) do width = math.max(width, fmt.text_len(lang.t("tracks_" .. g))) end
+            local body = ui.list(count(), pcursor, function(k)
                 local e = present[k]
+                local x = not e and extra[k - #present]
+                if x then
+                    return string.format("%s%s\\h> %s %s%s", ui.number_prefix(11), pad(tracks.item_text(x.item), width), toggle(shown(x.on)), theme.c("dim_text_color"), theme.escape(lang.t("tracks_missing")))
+                end
                 if not e then
-                    local g = extra[k - #present]
+                    local g = gs[k - #present - #extra]
                     return string.format("%s%s\\h> %s %s@%s", ui.number_prefix(11), pad(lang.t("tracks_" .. g), width), toggle(shown(group_on(g))), theme.c("dim_text_color"), g)
                 end
                 local details = track_details(e, e.kind == "source" and audio[e.n] or nil)
@@ -770,12 +786,12 @@ function M.show(on_close, tips, edit)
                 if details ~= "" then line = string.format("%s %s%s", line, theme.c("dim_text_color"), theme.escape(details)) end
                 return line
             end)
-            if #present == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
+            if count() == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
             local title = tracks.layer_text(layer)
             local sum   = summary(state.opts.tracks)
             if is_mix then sum = lang.t(exclude and "tracks_all_except" or "tracks_include") .. ", " .. sum end
             local head  = ui.title(pv:path(title)) .. ui.dim(sum)
-            local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" }, { "Enter", "apply" }, { "Esc", "cancel" } }
+            local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" }, { "a", "add" }, { "Enter", "apply" }, { "Esc", "cancel" } }
             if is_mix then
                 hints[#hints + 1] = { "m", "mode" }
                 hints[#hints + 1] = { "r", "rename" }
@@ -786,7 +802,14 @@ function M.show(on_close, tips, edit)
 
         local function flip(k)
             local e = present[k]
-            local g = e and tracks.group_of(e) or groups()[k - #present]
+            local x = not e and extra[k - #present]
+            if x then
+                pcursor = k
+                x.on    = not x.on
+                write()
+                return draw_picker()
+            end
+            local g = e and tracks.group_of(e) or groups()[k - #present - #extra]
             if not g then return end
             pcursor = k
             if not e then
@@ -809,16 +832,35 @@ function M.show(on_close, tips, edit)
         end
 
         local function move(delta)
-            local count = #present + #groups()
-            if count == 0 then return end
-            pcursor = ui.wrap(pcursor, delta, count)
+            if count() == 0 then return end
+            pcursor = ui.wrap(pcursor, delta, count())
             draw_picker()
+        end
+
+        local function compose(input)
+            local items, ierr = tracks.parse_items(input)
+            if not items then return nil, ierr end
+            local s, f, x           = tracks.pick_items(items, present, names, set, flags, extra, exclude)
+            local copy              = tracks.parse(state.opts.tracks)
+            copy.layers[index].list = tracks.list_for(s, present, exclude, layer.op, f, x)
+            local text              = tracks.format(copy)
+            local ok, berr          = tracks.build(text, #audio, #tracks.list("video"))
+            if not ok then return nil, berr end
+            return text, nil, x
+        end
+
+        local function add_items()
+            prompt(lang.t("add"), "", lang.t("hint_tracks_items"), nil, compose, function(input)
+                local _, _, x = compose(input)
+                if #x > #extra then pcursor = #present + #x end
+                extra = x
+            end)
         end
 
         pv:on_open(function()
             load()
             child   = back
-            pcursor = math.min(pcursor, math.max(#present + #groups(), 1))
+            pcursor = math.min(pcursor, math.max(count(), 1))
 
             pv:bind("UP", "trp-up", function() move(-1) end, {repeatable = true})
             pv:bind("DOWN", "trp-down", function() move(1) end, {repeatable = true})
@@ -826,6 +868,7 @@ function M.show(on_close, tips, edit)
             pv:bind("j", "trp-j", function() move(1) end, {repeatable = true})
             pv:bind("TAB", "trp-tab", function() flip(pcursor) end)
             pv:bind("ENTER", "trp-enter", function() close(true) end)
+            pv:bind("a", "trp-a", add_items)
             pv:bind("r", "trp-r", function()
                 if not is_mix then return end
                 local _, _, steps = tracks.run(chain.layers, #audio, index + 1)

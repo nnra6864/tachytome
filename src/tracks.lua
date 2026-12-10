@@ -708,11 +708,12 @@ function M.group_of(entry)
     return entry.kind == "mix" and "mixes" or "sources"
 end
 
-function M.list_for(set, present, exclude, op, flags)
+function M.list_for(set, present, exclude, op, flags, extra)
     flags         = exclude and {} or flags or {}
     local items   = {}
     local picked  = 0
     local grouped = false
+    local typed   = {}
     for _, g in ipairs({ "mixes", "sources" }) do
         if flags[g] then
             items[#items + 1] = { kind = g }
@@ -725,11 +726,113 @@ function M.list_for(set, present, exclude, op, flags)
         if on then picked = picked + 1 end
         if not covered and on ~= exclude then items[#items + 1] = { kind = "n", n = k, neg = exclude or nil } end
     end
-    local every = not grouped and #present > 0 and picked == #present
+    for _, x in ipairs(extra or {}) do
+        if x.on ~= exclude then typed[#typed + 1] = { kind = x.item.kind, n = x.item.n, name = x.item.name, neg = exclude or nil } end
+    end
+    local every = not grouped and #present > 0 and picked == #present and #typed == 0
+    for _, item in ipairs(typed) do items[#items + 1] = item end
     if op == "mix" and (every or exclude and #items == 0) then return nil end
     if every then return { { kind = "all" } } end
     if #items == 0 then return { { kind = "none" } } end
     return items
+end
+
+M.item_text = item_text
+
+function M.parse_items(text)
+    local chain, err = M.parse("keep " .. (text or ""))
+    if not chain then return nil, err end
+    if #chain.layers ~= 1 or chain.layers[1].op ~= "keep" or chain.video then return nil, lang.t("tracks_unknown", { token = text }) end
+    return chain.layers[1].list
+end
+
+function M.unresolved(list, present, names)
+    local out = {}
+    for _, item in ipairs(list or {}) do
+        local hit = true
+        if item.kind == "n" then
+            hit = present[item.n] ~= nil
+        elseif item.kind == "name" then
+            local entry = names[item.name:lower()]
+            hit         = entry and contains(present, entry) or false
+        end
+        if not hit then out[#out + 1] = item end
+    end
+    return out
+end
+
+local function item_key(item)
+    return item_text({ kind = item.kind, n = item.n, name = item.name }):lower()
+end
+
+function M.pick_items(items, present, names, set, flags, extra, exclude)
+    local s, f, x = {}, {}, {}
+    for e, v in pairs(set) do s[e] = v end
+    for g, v in pairs(flags) do f[g] = v end
+    for k, v in ipairs(extra) do x[k] = { item = v.item, on = v.on } end
+
+    local function pick(e, on)
+        local g = M.group_of(e)
+        if f[g] and not on then
+            f[g] = nil
+            for _, m in ipairs(present) do
+                if M.group_of(m) == g then s[m] = true end
+            end
+        end
+        s[e] = on or nil
+    end
+
+    for _, item in ipairs(items) do
+        local on = not item.neg
+        if item.kind == "all" or item.kind == "none" then
+            for _, e in ipairs(present) do pick(e, on == (item.kind == "all")) end
+        elseif item.kind == "mixes" or item.kind == "sources" then
+            local g = item.kind
+            if exclude then
+                for _, e in ipairs(present) do
+                    if M.group_of(e) == g then pick(e, on) end
+                end
+            else
+                f[g] = on or nil
+                for _, e in ipairs(present) do
+                    if M.group_of(e) == g then s[e] = nil end
+                end
+            end
+        elseif #M.unresolved({ item }, present, names) == 0 then
+            for e in pairs(resolve({ { kind = item.kind, n = item.n, name = item.name } }, present, names) or {}) do pick(e, on) end
+        else
+            local key   = item_key(item)
+            local found = nil
+            for _, v in ipairs(x) do
+                if item_key(v.item) == key then found = v end
+            end
+            if found then
+                found.on = on
+            else
+                x[#x + 1] = { item = { kind = item.kind, n = item.n, name = item.name }, on = on }
+            end
+        end
+    end
+    return s, f, x
+end
+
+function M.merge_extra(extra, list, present, names)
+    local found = {}
+    local out   = {}
+    for _, item in ipairs(M.unresolved(list, present, names)) do found[item_key(item)] = { item = item, on = not item.neg } end
+    for _, v in ipairs(extra) do
+        local key = item_key(v.item)
+        out[#out + 1] = { item = v.item, on = found[key] and found[key].on or false }
+        found[key]    = nil
+    end
+    for _, item in ipairs(M.unresolved(list, present, names)) do
+        local key = item_key(item)
+        if found[key] then
+            out[#out + 1] = { item = { kind = item.kind, n = item.n, name = item.name }, on = found[key].on }
+            found[key]    = nil
+        end
+    end
+    return out
 end
 
 M.history = file_lines.read_json(history_path)

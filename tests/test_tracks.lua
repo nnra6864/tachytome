@@ -68,6 +68,39 @@ t.test("rename_text and move_text", function()
     state.set("tracks", "")
 end)
 
+t.test("typed picks keep what the file doesn't have", function()
+    local function pick(text, count, typed, op)
+        local present, names = tracks.run({}, count)
+        local list           = text and tracks.parse_items(text) or { { kind = "none" } }
+        local exclude        = op == "mix" and tracks.excludes(list)
+        local extra          = tracks.merge_extra({}, list, present, names)
+        local set            = exclude and tracks.resolve(list, present, names) or {}
+        local items          = tracks.parse_items(typed)
+        local s, f, x        = tracks.pick_items(items, present, names, set, {}, extra, exclude)
+        local out            = tracks.list_for(s, present, exclude, op or "keep", f, x)
+        return out and tracks.layer_text({ op = "keep", list = out }) or "nil", x
+    end
+    t.eq(pick(nil, 0, "1,2,5"), "keep 1,2,5")
+    t.eq(pick(nil, 3, "1,2,5"), "keep 1,2,5")
+    t.eq(pick(nil, 3, "1,2,3"), "keep all")
+    t.eq(pick(nil, 0, "@mixes"), "keep @mixes")
+    t.eq(pick(nil, 3, "-2"), "keep none")
+    t.eq(pick("-5", 3, "-2", "mix"), "keep -2,-5")
+    t.eq(pick("-5", 3, "5", "mix"), "nil")
+    local _, x = pick(nil, 0, "5,-6")
+    t.eq(#x, 2)
+    t.eq(x[2].on, false)
+    t.eq(tracks.parse_items("combined"), nil)
+end)
+
+t.test("merge_extra keeps typed rows that were turned off", function()
+    local merged = tracks.merge_extra({ { item = { kind = "n", n = 5 }, on = true } }, { { kind = "n", n = 1 } }, {}, {})
+    t.eq(#merged, 2)
+    t.eq(merged[1].on, false)
+    t.eq(merged[2].item.n, 1)
+    t.eq(merged[2].on, true)
+end)
+
 local function presets(ext, text)
     local dir  = t.stub.config_home .. "/script-opts/tachytome"
     local path = dir .. "/expand." .. ext
