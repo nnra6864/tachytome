@@ -1123,7 +1123,7 @@ disabled 4k = 2160p
 - A preset name works anywhere in a chain, e.g. `fhd`, `cs 0.5x` or `vertical`, and can use other presets.
 - A mode or scaler right after a preset applies to all of its layers, e.g. `vertical fit` or `4k neighbor`.
 - Names ignore case and can't hold spaces, `=` or `/`, or be a size, mode or scaler.
-- The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
+- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
 - The Resolution List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Resolution List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled vertical = 1080x1920 cover`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, and using it says it's disabled.
@@ -1190,7 +1190,7 @@ disabled audio_only = video none
 - Track numbers in a preset are positions in what the layers before it left, like anywhere else in the chain.
 - Names ignore case and can't hold spaces, `=`, `/`, `"`, `,` or `#`, be an op word, `all`, `none`, `at` or a number, or start with `-` or `@`.
 - A track or mix named like a preset needs quotes in lists, e.g. `keep "combined"`.
-- The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
+- In one file the last of a name wins with a warning, the same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
 - The Tracks List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Tracks List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled audio_only = video none`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, using it says it's disabled, and tracks named like it don't need quotes.
@@ -1204,7 +1204,7 @@ Tachytome offers a powerful effects and presets engine.<br>
 These are extremely useful for adding transitions such as video/audio fade and blur.
 
 Effects are defined in `.eff` files in `mpv/script-opts/tachytome/`, read after the [ones that come with Tachytome](#preset-manager).<br>
-You can find those with every option explained [here](./tachytome-effects.conf).
+You can find those [here](./tachytome-effects.conf).
 
 - Every `.eff` file in the dir is read in alphabetical order and shown as its own section in the Effects list:
   ```
@@ -1214,7 +1214,7 @@ You can find those with every option explained [here](./tachytome-effects.conf).
   nnra6864
     dissolve
   ```
-- Names only need to be unique within a file, different files can each have their own `fade`.
+- Names only need to be unique within a file, the last one in a file wins with a warning, different files can each have their own `fade`.
 - `effects_presets` picks a preset from a specific file with `file/name`, e.g. `nnra6864/dissolve`, a bare name picks the last file that defines it, so yours win over the ones that come with Tachytome.
 - `disabled` before `effect` turns an effect off, e.g. `disabled effect grain`, removing it turns the effect back on.<br>
   A disabled effect isn't listed, a bare name skips it for the previous file that defines it, and `effects_presets` warns that it's disabled.<br>
@@ -1241,13 +1241,28 @@ end
 
 - `param` values can be changed from the menu, and are used in the effect as `{name}`.
 - `param_label` gives a `param` the name shown next to it in the Effect Editor, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
-- `fade`, `vfade`, `afade`, `ramp`, `blur`, `tmix`, `vanimate` and `aanimate` cover the common cases.
-- `tracks "Mic", 2` puts the effect's audio only on those output tracks, by name or position, all without it.
+- `param` defaults that are numbers make numeric params, an easing default is checked as an easing in the menu.
+- `label @key <text>` and `param_label <key> @key <text>` read the name from a language file key, `<text>` without it.
 - Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>
   An easing between two keyframes shapes the change, linear without one, the value holds before the first and after the last, two at the same time jump.
-- Effects written with `anchor` and `duration` keep working.
+- Older lines still work, `anchor <start|end>` and `duration <seconds>` place `fade [easing]`, `ramp <from> <to> [angle] [easing]`, `vanimate <filter> <option> <from> <to> [easing]`, `blur` and the `{st}` and `{d}` vars at the start or end.
 - `video` and `audio` accept raw ffmpeg filters for everything else, `[keyframes]` animates a `name=` option ffmpeg can change while playing, e.g. `hue=s=[0@start 1@2]`.
 - Easings follow [easings.net](https://easings.net) in snake_case, custom curves can be made with `bezier(x1, y1, x2, y2)`.
+
+| Line                                     | Does                                                                                                          |
+|------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| `label <text>`                           | Display name, the effect's name without it, `label [code] <text>` names it in that language.                  |
+| `param <key> <default>`                  | Value set in the menu, used as `{key}`.                                                                       |
+| `param_label <key> <text>`               | Name shown for the param.                                                                                     |
+| `fade <keyframes>`                       | Video and audio fade, 0 is black and silent, 1 untouched.                                                     |
+| `vfade <keyframes>`, `afade <keyframes>` | Video or audio fade only.                                                                                     |
+| `ramp <keyframes> [angle]`               | Directional blur, the keyframes are its amount, angle 0 is the x axis, 90 the y axis, anything else diagonal. |
+| `blur <amount> [angle]`                  | Static directional blur.                                                                                      |
+| `tmix <frames>`                          | Motion blur, blends frames together.                                                                          |
+| `vanimate <filter> <option> <keyframes>` | Animates an option of a video filter that accepts commands, name it to target it, e.g. `gblur@soft`.          |
+| `aanimate <filter> <option> <keyframes>` | The same for an audio filter.                                                                                 |
+| `video <filter>`, `audio <filter>`       | Raw ffmpeg filter, may be repeated, `{param}`, `{d}`, `{st}` and `{duration}` are filled in.                  |
+| `tracks "Mic", 2`                        | Audio only on these output tracks, by name or position, all without it.                                       |
 
 ### Path
 
