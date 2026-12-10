@@ -5,8 +5,8 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 1 builds on the view stack, item 2 on the one job record and the
-probe split, all from the restructure.
+Item 1 builds on the one job record and the probe split from the
+restructure.
 
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
@@ -31,14 +31,11 @@ probe split, all from the restructure.
   `label [code]` lines.
 - Installing effects and presets others share, like sharing settings as
   a code.
+- Customizing more of the UI than menus, e.g. lists and dialogs.
+- The installer asks which style you want, e.g. a minimal, standard or
+  advanced menu.
 
-## 1. Menu editor [?]
-Menus are written by hand in the config today.
-- An editor in the UI for menus: binds, submenus, labels, hiding, and the
-  `show` line that picks the values next to a submenu's row.
-- Open question: what else it covers and where it lives in Settings.
-
-## 2. URL and ytdl sources [?]
+## 1. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.
