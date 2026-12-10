@@ -100,19 +100,24 @@ local function path_under(path, dir, windows)
     return rest
 end
 
-function M.shorten_dirs(path, length, windows)
+function M.shorten_dirs(path, style, windows)
     local seps       = windows and "/\\" or "/"
     local head, name = path:match("^(.-)([^" .. seps .. "]*[" .. seps .. "]*)$")
     head             = head:gsub("[^" .. seps .. "]+", function(part)
         if windows and part:match("^%a:$") then return part end
-        return fmt.shorten(part, length)
+        return fmt.shorten(part, style)
     end)
     return head .. name
 end
 
 function M.display_path(path, input_path, full)
     if not path or path == "" then return "" end
-    local windows    = platform.get_platform() == "windows"
+    local windows = platform.get_platform() == "windows"
+    local style   = not full and M.style and M.style() or "full"
+    if style == "absolute" then
+        if not path:match("^[/\\]") and not path:match("^%a:[/\\]") then path = utils.join_path(utils.getcwd() or "", path) end
+        return windows and (path:gsub("/", "\\")) or path
+    end
     local home       = os.getenv(windows and "USERPROFILE" or "HOME")
     local input_dir  = (input_path and input_path ~= "") and utils.split_path(input_path) or nil
     local best       = path
@@ -124,8 +129,8 @@ function M.display_path(path, input_path, full)
         if c.rest and fmt.text_len(c.prefix .. c.rest) < fmt.text_len(best) then best = c.prefix .. c.rest end
     end
     if windows then best = best:gsub("/", "\\") end
-    if full then return best end
-    return M.shorten_dirs(best, M.dir_length and M.dir_length(), windows)
+    if style == "last" then return best:match(windows and "([^/\\]*)[/\\]*$" or "([^/]*)/*$") end
+    return M.shorten_dirs(best, style, windows)
 end
 
 function M.same_path(a, b)

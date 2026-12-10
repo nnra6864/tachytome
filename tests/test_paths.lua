@@ -48,12 +48,26 @@ t.test("shorten_dirs", function()
     t.eq(paths.shorten_dirs("C:\\Users\\Videos\\test.mkv", 1, true), "C:\\U\\V\\test.mkv")
 end)
 
-t.test("display_path shortens folders unless full", function()
-    state.opts.file_path_dir_length = 1
-    t.eq(paths.display_path(home .. "/Videos/x.mkv"), "~/V/x.mkv")
-    t.eq(paths.display_path(home .. "/Videos/x.mkv", nil, true), "~/Videos/x.mkv")
-    state.opts.file_path_dir_length = 0
-    t.eq(paths.display_path(home .. "/Videos/x.mkv"), "~/Videos/x.mkv")
+t.test("display_path follows file_path_display unless full", function()
+    local path = home .. "/Videos/x.mkv"
+    state.opts.file_path_display = "1"
+    t.eq(paths.display_path(path), "~/V/x.mkv")
+    t.eq(paths.display_path(path, nil, true), "~/Videos/x.mkv")
+    state.opts.file_path_display = "absolute"
+    t.eq(paths.display_path(path), path)
+    t.eq(paths.display_path(path, path), path)
+    state.opts.file_path_display = "last"
+    t.eq(paths.display_path(path), "x.mkv")
+    t.eq(paths.display_path(home .. "/Videos/"), "Videos")
+    state.opts.file_path_display = "full"
+    t.eq(paths.display_path(path), "~/Videos/x.mkv")
+end)
+
+t.test("the path displays take their words and a number of letters", function()
+    local options = require 'src.options'
+    for _, val in ipairs({ "absolute", "full", "last", "1", "12" }) do t.ok(options.valid("file_path_display", val), val) end
+    for _, val in ipairs({ "0", "1.5", "short", "" }) do t.ok(not options.valid("file_path_display", val), val) end
+    t.ok(not options.valid("menu_path_display", "absolute"), "menus have no absolute")
 end)
 
 t.test("formatting", function()

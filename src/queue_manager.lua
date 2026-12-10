@@ -19,18 +19,26 @@ local view        = require 'src.view'
 local M = {}
 
 function M.show(on_close)
+    local function shown(job)
+        return paths.display_path(job.settings.output_file, job.settings.input_file)
+    end
+
     local function rebuild_jobs()
         local new_jobs = {}
         if queue.is_rendering and queue.active then
             local active_title = queue.active.settings.final_name
-            if queue.render_paused then active_title = lang.t("queue_paused_job", { name = active_title }) end
-            table.insert(new_jobs, {title = active_title, is_active = true, original_index = 0})
+            local active_label = shown(queue.active)
+            if queue.render_paused then
+                active_title = lang.t("queue_paused_job", { name = active_title })
+                active_label = lang.t("queue_paused_job", { name = active_label })
+            end
+            table.insert(new_jobs, {title = active_title, label = active_label, is_active = true, original_index = 0})
         end
         for i, q_job in ipairs(queue.jobs) do
-            table.insert(new_jobs, {title = q_job.settings.final_name, is_active = false, original_index = i})
+            table.insert(new_jobs, {title = q_job.settings.final_name, label = shown(q_job), is_active = false, original_index = i})
         end
         for _, rec in ipairs(queue.failed) do
-            table.insert(new_jobs, {title = rec.settings.final_name, is_active = false, is_failed = true, rec = rec})
+            table.insert(new_jobs, {title = rec.settings.final_name, label = shown(rec), is_active = false, is_failed = true, rec = rec})
         end
         return new_jobs
     end
@@ -53,12 +61,12 @@ function M.show(on_close)
 
     local function labels()
         local out = {}
-        for i, job in ipairs(jobs) do out[i] = job.title end
+        for i, job in ipairs(jobs) do out[i] = job.label end
         return out
     end
 
     local function visible()
-        return ui.visible(#jobs, function(i) return search.keep(jobs[i].title) end)
+        return ui.visible(#jobs, function(i) return search.keep(jobs[i].label) end)
     end
 
     local function draw()
@@ -69,7 +77,7 @@ function M.show(on_close)
             local status = ""
             if job.is_active then status = string.format(" %s%s", theme.c("on_color"), state.opts.on_text) end
             if job.is_failed then status = string.format(" %s%s", theme.c("error_color"), theme.escape(lang.t("queue_failed"))) end
-            return theme.escape(job.title) .. status
+            return theme.escape(job.label) .. status
         end)
         if #vis == 0 then body = search.empty() end
         local row   = #vis > 0 and jobs[cursor] or nil
@@ -120,7 +128,7 @@ function M.show(on_close)
             changed = true
         else
             for i = 1, #jobs do
-                if jobs[i].title ~= new_jobs[i].title or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec then
+                if jobs[i].label ~= new_jobs[i].label or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec then
                     changed = true; break
                 end
             end

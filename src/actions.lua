@@ -480,7 +480,7 @@ end
 function M.set_path(on_complete)
     ui_input.show({
         title       = lang.t("menu_path"),
-        current     = state.custom_output_name ~= "" and state.custom_output_name or M.get_final_path_display(),
+        current     = state.custom_output_name ~= "" and state.custom_output_name or paths.display_path(M.get_final_path(), mp.get_property("path"), true),
         hint        = lang.t("hint_path"),
         history     = state.path_history,
         allow_space = true,

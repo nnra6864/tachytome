@@ -135,6 +135,7 @@ return {
     hint_quality        = "{label}, {range}, recommended {recommended}",
     hint_range          = "{min} to {max}",
     hint_min            = "{min} or more",
+    hint_display        = "{list} or a number of letters",
     hint_fps            = "Empty uses the source FPS",
     hint_keyframes      = "Frames, e.g. 120, or seconds, e.g. 2s, empty matches the source",
     hint_audio_bitrate  = "e.g. 128k, empty keeps the source bitrate, or the best quality when the codec changes",
@@ -607,18 +608,33 @@ return {
     opt_start_out_duration = { name = "Start Out Duration", "Seconds of the fade back when the menu opens, -1 uses the fade back's" },
     opt_start_out_easing   = { name = "Start Out Easing", "Easing of the fade back when the menu opens, empty uses the fade back's" },
 
-    opt_selected_menu        = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
-    opt_menu_path_separator  = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tac/Video >" },
-    opt_menu_path_dir_length = { name = "Menu Path Dir Length", "Letters kept of each menu in headers but the last, 0 keeps whole names, e.g. 3 for < Tac/Video >" },
-    opt_file_path_dir_length = { name = "File Path Dir Length", "Letters kept of each folder in shown file paths, 0 keeps whole names, e.g. 1 for ~/V/t/test.mkv" },
-    opt_layer_preview        = {
+    opt_selected_menu       = { name = "Selected Menu", "Menu to use, default, simple or one defined in a config" },
+    opt_menu_path_separator = { name = "Menu Path Separator", "Separator between submenus in the menu title, e.g. < Tac/Video >" },
+    opt_menu_path_display   = {
+        name   = "Menu Path Display",
+        values = { full = "full", last = "last" },
+        "How headers show where you are",
+        "  full  < Tachytome/Video >",
+        "  3     every part but the last cut to 3 letters, < Tac/Video >",
+        "  last  < Video >"
+    },
+    opt_file_path_display   = {
+        name   = "File Path Display",
+        values = { absolute = "absolute", full = "full", last = "last" },
+        "How file paths are shown",
+        "  absolute  /home/me/Videos/clips/test.mkv",
+        "  full      ~/Videos/clips/test.mkv",
+        "  1         every folder cut to 1 letter, ~/V/c/test.mkv",
+        "  last      test.mkv"
+    },
+    opt_layer_preview       = {
         name = "Layer Preview",
         "Previews the hovered layer in the Resolution and Tracks lists",
         "  on   the title shows the result after the hovered layer",
         "  off  every layer shows its own result, e.g. 1920x1080 -> 960x540"
     },
-    opt_key_hints            = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
-    opt_tips                 = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
+    opt_key_hints           = { name = "Key Hints", "Shows the keys at the bottom of lists, inputs and dialogs" },
+    opt_tips                = { name = "Tips", "Shows descriptions under lists, hints under inputs and the configs dir in Settings" },
 
     opt_language = {
         name   = "Language",

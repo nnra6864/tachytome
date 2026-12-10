@@ -135,6 +135,7 @@ return {
     hint_quality        = "{label}, {range}, preporučeno {recommended}",
     hint_range          = "od {min} do {max}",
     hint_min            = "{min} ili više",
+    hint_display        = "{list} ili broj slova",
     hint_fps            = "Prazno koristi FPS izvora",
     hint_keyframes      = "Frejmovi, npr. 120, ili sekunde, npr. 2s, prazno prati izvor",
     hint_audio_bitrate  = "npr. 128k, prazno zadržava protok izvora, ili najbolji kvalitet kada se kodek menja",
@@ -607,18 +608,33 @@ return {
     opt_start_out_duration = { name = "Trajanje vraćanja pri otvaranju", "Sekunde vraćanja kada se meni otvori, -1 koristi trajanje vraćanja" },
     opt_start_out_easing   = { name = "Ublažavanje vraćanja pri otvaranju", "Ublažavanje vraćanja kada se meni otvori, prazno koristi ono od vraćanja" },
 
-    opt_selected_menu        = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
-    opt_menu_path_separator  = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tac/Video >" },
-    opt_menu_path_dir_length = { name = "Dužina foldera u putanji menija", "Koliko slova ostaje od svakog menija u naslovu osim poslednjeg, 0 za cela imena, npr. 3 daje < Tac/Video >" },
-    opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla", "Koliko slova ostaje od svakog foldera u prikazanim putanjama, 0 za cela imena, npr. 1 daje ~/V/t/test.mkv" },
-    opt_layer_preview        = {
+    opt_selected_menu       = { name = "Izabrani meni", "Meni koji se koristi, default, simple ili onaj definisan u konfiguraciji" },
+    opt_menu_path_separator = { name = "Razdvajač putanje menija", "Razdvaja podmenije u naslovu menija, npr. < Tac/Video >" },
+    opt_menu_path_display   = {
+        name   = "Prikaz putanje menija",
+        values = { full = "cela", last = "poslednji" },
+        "Kako naslovi pokazuju gde ste",
+        "  cela       < Tachytome/Video >",
+        "  3          svaki deo osim poslednjeg skraćen na 3 slova, < Tac/Video >",
+        "  poslednji  < Video >"
+    },
+    opt_file_path_display   = {
+        name   = "Prikaz putanje fajla",
+        values = { absolute = "apsolutna", full = "cela", last = "poslednji" },
+        "Kako se prikazuju putanje fajlova",
+        "  apsolutna  /home/me/Videos/clips/test.mkv",
+        "  cela       ~/Videos/clips/test.mkv",
+        "  1          svaki folder skraćen na 1 slovo, ~/V/c/test.mkv",
+        "  poslednji  test.mkv"
+    },
+    opt_layer_preview       = {
         name = "Pregled sloja",
         "Pregled sloja na kom je kursor u listama Rezolucije i Traka",
         "  uključeno   naslov prikazuje rezultat posle tog sloja",
         "  isključeno  svaki sloj prikazuje svoj rezultat, npr. 1920x1080 -> 960x540"
     },
-    opt_key_hints            = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
-    opt_tips                 = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
+    opt_key_hints           = { name = "Prikaz tastera", "Prikazuje tastere na dnu lista, unosa i dijaloga" },
+    opt_tips                = { name = "Opisi i saveti", "Prikazuje opise ispod lista, savete ispod unosa i direktorijum konfiguracija u Podešavanjima" },
 
     opt_language = {
         name   = "Jezik",
