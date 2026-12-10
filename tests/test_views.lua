@@ -70,6 +70,19 @@ t.test("shifted editing keys are taken by inputs", function()
     t.eq(no_bindings(), {})
 end)
 
+t.test("ctrl+u clears the whole input wherever the cursor is", function()
+    local ui_input = require 'src.ui_input'
+    local sent     = nil
+    ui_input.show({ title = "Name", text = "abc", on_submit = function(val) sent = val end })
+    stub.press("LEFT")
+    t.ok(stub.text():find("Ctrl+U", 1, true), stub.text())
+    stub.press("ctrl+u")
+    t.ok(not stub.text():find("Ctrl+U", 1, true), stub.text())
+    stub.press("ENTER")
+    t.eq(sent, "")
+    t.eq(no_bindings(), {})
+end)
+
 t.test("choice and confirm", function()
     local ui_confirm = require 'src.ui_confirm'
     local said       = nil

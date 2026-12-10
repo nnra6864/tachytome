@@ -331,7 +331,7 @@ The log is also saved in the `logs` folder of the [state dir](#recovery), the la
 | Delete                  | Delete      | Delete the character after the cursor.                                     |
 | ctrl+Backspace, ctrl+w  | Delete Word | Delete the word before the cursor.                                         |
 | ctrl+Delete             | Delete Word | Delete the word after the cursor.                                          |
-| ctrl+u                  | Delete All  | Delete everything before the cursor, the whole input when it's at the end. |
+| ctrl+u                  | Delete All  | Delete the whole input.                                                    |
 | ctrl+v, ctrl+shift+v    | Paste       | Paste the clipboard at the cursor.                                         |
 | shift+Insert            | Paste       | Paste the clipboard at the cursor.                                         |
 | Shift+Enter             | New Line    | Start a new line, where it's allowed.                                      |

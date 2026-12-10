@@ -70,8 +70,8 @@ function M.delete_word_right(text, pos)
     return text:sub(1, pos) .. text:sub(M.word_right(text, pos) + 1), pos
 end
 
-function M.delete_to_start(text, pos)
-    return text:sub(pos + 1), 0
+function M.clear()
+    return "", 0
 end
 
 local function home(t) return t, 0 end
@@ -95,7 +95,7 @@ local bindings = {
     { key = "BS",          name = "bs",          fn = M.backspace },
     { key = "ctrl+BS",     name = "word-bs",     fn = M.delete_word },
     { key = "ctrl+w",      name = "ctrl-w",      fn = M.delete_word },
-    { key = "ctrl+u",      name = "ctrl-u",      fn = M.delete_to_start },
+    { key = "ctrl+u",      name = "ctrl-u",      fn = M.clear },
     { key = "DEL",         name = "del",         fn = M.delete },
     { key = "KP_DEL",      name = "kp-del",      fn = M.delete },
     { key = "ctrl+DEL",    name = "word-del",    fn = M.delete_word_right },
