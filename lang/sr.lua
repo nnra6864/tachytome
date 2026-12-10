@@ -824,7 +824,7 @@ return {
     migrate_presets_nothing = "Isti su kao oni koji dolaze uz Tachytome, nema šta da se zadrži",
     migrate_presets_done    = "Vaši preseti i efekti su premešteni u user datoteke",
 
-    migrate_menus         = "Meniji se premeštaju iz konfiguracija u svoje datoteke: {list}",
+    migrate_menu_files    = "Meniji se premeštaju iz konfiguracija u svoje datoteke: {list}",
     migrate_menus_rebinds = "Prečice preko izabranog menija idu u novi meni napravljen na njemu, koji se bira umesto njega: {list}",
     migrate_menus_dropped = "Izbačeno, nikad nije važilo: {list}",
     migrate_menus_done    = "Meniji su premešteni u .menu datoteke",

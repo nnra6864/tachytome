@@ -709,7 +709,7 @@ local function plan_menus(user)
 end
 
 local function menu_plan_lines(plan, m)
-    if #m.moved > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_menus", list = m.moved } end
+    if #m.moved > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_menu_files", list = m.moved } end
     if m.extra then
         local list = {}
         for _, flat in ipairs(m.flats) do list[#list + 1] = string.format("%s.%s: %s", m.extra.file, menus.ext, flat.text) end

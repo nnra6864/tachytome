@@ -178,7 +178,7 @@ t.test("the 3.0.0 migration moves menus out of the configs", function()
     local plan  = step.plan()
     local moved = {}
     for _, line in ipairs(plan.lines) do moved[line.key] = line.list end
-    t.eq(moved.migrate_menus, { "user.conf: mine -> mine.menu", "off.conf: default -> old_default.menu" })
+    t.eq(moved.migrate_menu_files, { "user.conf: mine -> mine.menu", "off.conf: default -> old_default.menu" })
     t.eq(moved.migrate_menus_rebinds, { "user.menu: R render" })
     t.eq(moved.migrate_menus_dropped, { "off.conf: menu X render" })
     step.apply(plan)
@@ -231,7 +231,7 @@ t.test("the 3.0.0 migration takes menus from a 2.0.0 tachytome.conf", function()
     local plan  = step.plan()
     local moved = {}
     for _, line in ipairs(plan.lines) do moved[line.key] = line.list end
-    t.eq(moved.migrate_menus, { "user.conf: mine -> mine.menu" })
+    t.eq(moved.migrate_menu_files, { "user.conf: mine -> mine.menu" })
     step.apply(plan)
     local f    = assert(io.open(dir .. "/user.conf", "r"))
     local text = f:read("*a")

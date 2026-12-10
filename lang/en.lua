@@ -824,7 +824,7 @@ return {
     migrate_presets_nothing = "They match the ones that come with Tachytome, nothing to keep",
     migrate_presets_done    = "Your presets and effects moved to user files",
 
-    migrate_menus         = "Menus move from the configs to their own files: {list}",
+    migrate_menu_files    = "Menus move from the configs to their own files: {list}",
     migrate_menus_rebinds = "Rebinds on top of the selected menu go to a new menu built on it, selected in its place: {list}",
     migrate_menus_dropped = "Dropped, they never applied: {list}",
     migrate_menus_done    = "Menus moved to .menu files",
