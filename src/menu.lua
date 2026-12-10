@@ -242,6 +242,12 @@ local items = {
         keep_open = false
     },
     {
+        name      = "presets",
+        label_key = "menu_presets",
+        action    = function() actions.select_presets(M.open) end,
+        keep_open = false
+    },
+    {
         name      = "space_replacement",
         label_key = "menu_space_replacement",
         get_val   = function() return v(theme.escape(actions.get_space_replacement_display())) end,

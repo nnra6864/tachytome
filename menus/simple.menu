@@ -12,7 +12,7 @@ tachytome {
     q      quality
     F      fps
     k      keyframes
-    P      preset
+    ctrl+p preset
     ctrl+r resolution
     l      lossless_cut
     a      accurate_cut
@@ -24,6 +24,7 @@ tachytome {
     T      tracks
 
     E      effects
+    P      presets
 
     _      space_replacement
     p      path

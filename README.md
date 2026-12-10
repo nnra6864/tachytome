@@ -151,6 +151,7 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `combined_audio_name` moves into the mix, `Combined` when it wasn't set, so the track keeps its old title, e.g. `mix "Voice"`, and Combined Only becomes `keep @mixes`.
 - Interrupted render queues are converted too, Skip leaves the old options in place, where they're ignored with a warning.
 - The `configs` menu action is renamed to `config_manager` in your menus.
+- In `simple`, `P` opens [Presets](#presets) and Preset moves to `ctrl+p`.
 - Settings is no longer a submenu, `s-s` in `default` and `S` in `simple` open it directly.<br>
   A menu built on either that changes their Settings submenu, e.g. `s-s settings { m none }`, gets the 2.0.0 Settings items back at the top of that block, so it stays as it was.
 - `default.eff` is deleted, the effects that come with Tachytome are read from it instead, see [Preset Manager](#preset-manager).<br>
@@ -218,6 +219,7 @@ The `simple` menu keeps every item on a single level, switch to it with `selecte
 | a       | Audio             | Open the [Audio](#audio) submenu.                                                            |
 | T       | Tracks            | Pick the tracks kept in the output.<br>Learn more about [Tracks](#tracks-list).              |
 | e       | Effects           | Select the effects applied to the output.<br>Learn more about [Effects](#effects).           |
+| P       | Presets           | Apply a config's output options on top of yours.<br>Learn more about [Presets](#presets).    |
 | <hr>    | <hr>              | <hr>                                                                                         |
 | p       | Path              | Set Output path.<br>Learn more about [Path](#path).                                          |
 | _       | Space Replacement | Set the character to replace spaces with.                                                    |
@@ -872,6 +874,20 @@ configs=work,user,!old,stream
 - Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes `tachytome.conf` and reloads options and menus.<br>
   Options changed from the menu during the session are reset to the config values on reload, save them first with Load Current in the [Config Editor](#config-editor).
 - The `menu_preset`, `language` and `version` actions, for your own menus, save what they switch to `user.conf`.
+- `P` in the menu applies one on top of the current options, see [Presets](#presets).
+
+#### Presets
+
+`P` in the menu lists your [configs](#configs) but `user`, enabled or not, hovering one shows what it sets.<br>
+Enter or 0-9 applies it on top of the current options, the list stays open to stack more, later ones win.<br>
+Only Output, Video, Audio, Resolution, Tracks, Effects and Screenshot options apply, the rest are skipped.<br>
+It lasts the session like a change from the menu, Load Current in the [Config Editor](#config-editor) saves it.<br>
+e.g. `share.conf`:
+```
+fps=60
+quality=40
+container=mp4
+```
 
 #### Custom Menus
 

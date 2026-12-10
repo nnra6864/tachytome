@@ -13,6 +13,7 @@ tachytome {
     a     audio
     T     tracks
     e     effects
+    P     presets
 
     p     path
     _     space_replacement
