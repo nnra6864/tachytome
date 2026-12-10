@@ -55,10 +55,6 @@ function M.show(on_close)
     local jobs          = {}
     local search
 
-    local function cleanup()
-        v:close()
-    end
-
     local function labels()
         local out = {}
         for i, job in ipairs(jobs) do out[i] = job.label end
@@ -79,17 +75,17 @@ function M.show(on_close)
             if job.is_failed then status = string.format(" %s%s", theme.c("error_color"), theme.escape(lang.t("queue_failed"))) end
             return theme.escape(job.label) .. status
         end)
-        if #vis == 0 then body = search.empty() end
+        if #vis == 0 then body = #jobs == 0 and ui.dim(lang.t("queue_empty")) or search.empty() end
         local row   = #vis > 0 and jobs[cursor] or nil
         local hints = { { "Up/Down", "navigate" } }
         if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
         hints[#hints + 1] = { "Space", render.is_paused() and "resume" or "pause" }
-        hints[#hints + 1] = { "p", "path" }
+        if row then hints[#hints + 1] = { "p", "path" } end
         if row and row.is_failed then
             hints[#hints + 1] = { "r", "retry" }
             hints[#hints + 1] = { "l", "log" }
             hints[#hints + 1] = { "d", "dismiss" }
-        else
+        elseif row then
             hints[#hints + 1] = { "d", "delete" }
         end
         hints[#hints + 1] = { "/", "search" }
@@ -136,18 +132,14 @@ function M.show(on_close)
 
         if changed then
             jobs = new_jobs
-            if #jobs == 0 then
-                cleanup()
-            else
-                if cursor > #jobs then cursor = #jobs end
-                draw()
-            end
+            if cursor > #jobs then cursor = math.max(1, #jobs) end
+            draw()
         end
     end
 
     local function change_path_selected()
         local sel = jobs[cursor]
-        if not sel then return end
+        if not sel then return notify.show(lang.t("queue_empty"), true) end
 
         local q_job = job_of(sel)
         if not q_job or not q_job.settings.output_file then return end
@@ -264,16 +256,12 @@ function M.show(on_close)
             render.toggle_pause()
 
             jobs = rebuild_jobs()
-            if #jobs == 0 then
-                cleanup()
-            else
-                draw()
-            end
+            draw()
         end)
 
         local function delete_selected()
             local job = jobs[cursor]
-            if not job then return end
+            if not job then return notify.show(lang.t("queue_empty"), true) end
             local q_job = job_of(job)
             if not q_job then return end
             local input = q_job.settings.input_file
@@ -297,8 +285,7 @@ function M.show(on_close)
             if not job.is_active and #lines == 0 then
                 remove()
                 jobs = rebuild_jobs()
-                if #jobs == 0 then return cleanup() end
-                if cursor > #jobs then cursor = #jobs end
+                if cursor > #jobs then cursor = math.max(1, #jobs) end
                 return draw()
             end
 
@@ -332,23 +319,18 @@ function M.show(on_close)
 
         v:bind("ESC", "qm-esc", function()
             if search.filtering() then return search.clear() end
-            cleanup()
+            v:close()
         end)
     end
 
     v:on_open(function()
         jobs = rebuild_jobs()
-        if #jobs == 0 then return v:close() end
-        if cursor > #jobs then cursor = #jobs end
+        if cursor > #jobs then cursor = math.max(1, #jobs) end
         refresh_timer = mp.add_periodic_timer(0.2, refresh)
         bind()
         draw()
     end)
 
-    if #rebuild_jobs() == 0 then
-        if on_close then on_close() end
-        return notify.show(lang.t("queue_empty"), true, "info")
-    end
     view.push(v)
 end
 

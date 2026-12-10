@@ -156,11 +156,28 @@ t.test("render queue lists, deletes, dismisses and closes", function()
     t.eq(#queue.failed, 0)
     t.eq(state.ui_owner, "queue")
 
+    stub.press("d")
+    t.eq(#queue.jobs, 0)
+    t.eq(state.ui_owner, "queue")
+    t.ok(stub.text():find("Render queue is empty", 1, true), "empty queue stays open")
+
     stub.press("ESC")
     t.eq(closed, 1)
     t.eq(state.ui_owner, nil)
     t.eq(no_bindings(), {})
     queue.jobs = {}
+end)
+
+t.test("render queue opens empty", function()
+    local queue_manager = require 'src.queue_manager'
+    queue_manager.show()
+    t.eq(state.ui_owner, "queue")
+    t.ok(stub.text():find("Render queue is empty", 1, true), stub.text())
+    stub.press("d")
+    t.eq(state.ui_owner, "queue")
+    stub.press("ESC")
+    t.eq(state.ui_owner, nil)
+    t.eq(no_bindings(), {})
 end)
 
 t.test("effects toggles, adds, cancels and keeps", function()
