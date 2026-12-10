@@ -5,31 +5,48 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 1 builds on the one job record and the probe split from the
-restructure.
-
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
-- Low priority: sharing settings as a code with the version in it, maybe
-  through a small server.
 
-## Later
-- A wiki.
+## 1. Applying configs on the fly
+- `P` in the main menu opens a list of the configs in
+  `script-opts/tachytome/`, for use only, no editing.
+- Applying one layers its output options (video, audio, tracks, effects,
+  output and the like) on top of the current session, skipping UI options
+  like theme, tips, language and menu. Several stack, later ones win, like
+  the Configs list.
+- Session only, like changing an option from the menu, Load Current in
+  the Config Editor saves it.
+- e.g. `share` sets fps 60, quality 40 and mp4, `autocrop_first` turns on
+  autocrop and keeps the first track, applied one after the other.
+
+## 2. Recovering unsaved edits
+- Effects, presets, menus and the like being edited survive a crash or an
+  accidental close, and are offered back like render queues.
+
+## 3. Later features
 - Picking what a tracks layer keeps with no file loaded, today only `e`
   types it.
-- Recovering unsaved edits to effects, presets and the like.
 - Users' own translation files for effects, presets and the like, found
   by a naming convention, so community effects translate without
   `label [code]` lines.
-- Installing effects and presets others share, like sharing settings as
-  a code.
 - Customizing more of the UI than menus, e.g. lists and dialogs.
-- The installer asks which style you want, e.g. a minimal, standard or
-  advanced menu.
+- The installer configures some things, e.g. the menu, minimal, standard
+  or advanced.
 
-## 1. URL and ytdl sources [?]
+## 4. Sharing
+- Sharing settings as a code with the version in it, maybe through a small
+  server. A config from item 1 is the natural unit to share.
+- Installing effects and presets others share the same way.
+
+## 5. A wiki
+- Last before the release, so it's split from a README that has stopped
+  changing.
+
+## 6. URL and ytdl sources [?]
+- Builds on the one job record and the probe split from the restructure.
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.
