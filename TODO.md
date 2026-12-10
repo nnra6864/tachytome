@@ -10,39 +10,32 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Builtins as a pack
-- Tachytome's own effects and presets become a pack instead of always
-  existing, the `default/name=on/off` states go away.
-- The installer offers it, the 3.0.0 migration installs it for existing
-  users so chains and menus using `fade` and the like keep working.
-- Moving it to its own repo waits until the pack system is done.
-
-## 2. Installing packs
+## 1. Installing packs
 - From a repo by git clone or submodule when git is there, from an
   archive otherwise, the same way the updater gets Tachytome.
 - From the UI and the installer, the updater updates packs too.
 
-## 3. Translation mode
+## 2. Translation mode
 - While on, every key drawn is recorded, so it lists what's on the current
   screen, English on the left, the translation on the right, Enter edits.
 - Writes to the user `lang/` dir, or the pack's `lang/` for pack strings,
   never the script's, with a way to export it for contributing.
 - Warns when a translation drops a `{placeholder}`.
 
-## 4. Later features
+## 3. Later features
 - Customizing more of the UI than menus, e.g. lists and dialogs.
 - The installer configures some things, e.g. the menu, minimal, standard
   or advanced.
 
-## 5. Sharing
+## 4. Sharing
 - Sharing settings as a code with the version in it, maybe through a small
   server. A config, as applied from Presets, is the natural unit to share.
 
-## 6. A wiki
+## 5. A wiki
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 7. URL and ytdl sources [?]
+## 6. URL and ytdl sources [?]
 - Builds on the one job record and the probe split from the restructure.
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
