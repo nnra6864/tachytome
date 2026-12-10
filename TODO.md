@@ -5,7 +5,7 @@ question that needs an answer before that item starts.
 
 New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
-Item 1 builds on the view stack, items 2-3 on the one job record and the
+Item 1 builds on the view stack, item 2 on the one job record and the
 probe split, all from the restructure.
 
 ## Before bumping the version
@@ -38,11 +38,7 @@ Menus are written by hand in the config today.
   `show` line that picks the values next to a submenu's row.
 - Open question: what else it covers and where it lives in Settings.
 
-## 2. Render Queue progress
-- The Render Queue shows each render's progress and an ETA, from the
-  `speed=` and `out_time_us` ffmpeg's `-progress` already writes.
-
-## 3. URL and ytdl sources [?]
+## 2. URL and ytdl sources [?]
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
   `file_info`.

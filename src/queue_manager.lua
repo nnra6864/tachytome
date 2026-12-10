@@ -16,6 +16,7 @@ local lang        = require 'src.lang'
 local ui          = require 'src.ui'
 local view        = require 'src.view'
 local queue_edit  = require 'src.queue_edit'
+local fmt         = require 'src.fmt'
 
 local M = {}
 
@@ -33,7 +34,14 @@ function M.show(on_close, select)
                 active_title = lang.t("queue_paused_job", { name = active_title })
                 active_label = lang.t("queue_paused_job", { name = active_label })
             end
-            table.insert(new_jobs, {title = active_title, label = active_label, is_active = true, original_index = 0, job = queue.active})
+            local rt       = queue.active.runtime
+            local progress = state.opts.on_text
+            if rt.percent and rt.eta then
+                progress = lang.t("queue_progress_eta", { percent = rt.percent, eta = fmt.format_duration(rt.eta) })
+            elseif rt.percent then
+                progress = lang.t("queue_progress", { percent = rt.percent })
+            end
+            table.insert(new_jobs, {title = active_title, label = active_label, progress = progress, is_active = true, original_index = 0, job = queue.active})
         end
         for i, q_job in ipairs(queue.jobs) do
             table.insert(new_jobs, {title = q_job.settings.final_name, label = shown(q_job), is_active = false, original_index = i, job = q_job})
@@ -82,7 +90,7 @@ function M.show(on_close, select)
         local body = ui.list(#vis, ui.position(vis, cursor), function(k)
             local job    = jobs[vis[k]]
             local status = ""
-            if job.is_active then status = string.format(" %s%s", theme.c("on_color"), state.opts.on_text) end
+            if job.is_active then status = string.format(" %s%s", theme.c("on_color"), theme.escape(job.progress)) end
             if job.is_failed then status = string.format(" %s%s", theme.c("error_color"), theme.escape(lang.t("queue_failed"))) end
             return theme.escape(job.label) .. status
         end)
@@ -138,7 +146,7 @@ function M.show(on_close, select)
             changed = true
         else
             for i = 1, #jobs do
-                if jobs[i].label ~= new_jobs[i].label or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec or jobs[i].job ~= new_jobs[i].job then
+                if jobs[i].label ~= new_jobs[i].label or jobs[i].progress ~= new_jobs[i].progress or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec or jobs[i].job ~= new_jobs[i].job then
                     changed = true; break
                 end
             end

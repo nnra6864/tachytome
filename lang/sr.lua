@@ -673,6 +673,8 @@ return {
     queue_remove_confirm   = "Ukloniti iz reda?",
     queue_dismiss_confirm  = "Odbaciti neuspelo renderovanje?",
     queue_failed           = "Neuspelo",
+    queue_progress         = "{percent}%",
+    queue_progress_eta     = "{percent}%, još {eta}",
     queue_trashes          = "Premešta u smeće {path}",
     queue_active_container = "Kontejner renderovanja u toku se ne može promeniti",
     queue_source_needed    = "Renderovanja u redu posle ovog se seku iz {name}, ne može se prepisati pre njih",

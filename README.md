@@ -296,6 +296,7 @@ Only Tachytome's own git repo is updated through git, a script dir inside anothe
 | l             | Log          | Shows the failed render's ffmpeg command and its whole error.                              |
 | d             | Dismiss      | Dismisses the failed render and keeps its source.                                          |
 
+The running render shows its progress and time left.<br>
 Editing the running render keeps it going, a change other than the path, Trash Source or stats restarts it.<br>
 A render that finishes or comes up while being edited waits for the edit.<br>
 A failed render stays in the queue marked Failed, with ffmpeg's error shown below the list when it's selected.<br>

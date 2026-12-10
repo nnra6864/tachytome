@@ -82,6 +82,27 @@ local function write_log(name, lines)
     return path
 end
 
+function M.read_progress(content, runtime)
+    local function last(key)
+        local out = nil
+        for v in content:gmatch(key .. "=%s*([%d%.]+)") do out = tonumber(v) end
+        return out
+    end
+
+    local done, total, rate
+    if runtime.total_frames then
+        done, total, rate = last("frame"), runtime.total_frames, last("fps")
+    else
+        local time_us = last("out_time_us")
+        done, total, rate = time_us and time_us / 1000000, runtime.duration, last("speed")
+    end
+    if not done or not total or total <= 0 then return nil end
+
+    local percent = math.max(0, math.min(99, math.floor(done / total * 100)))
+    local eta     = (rate and rate > 0) and math.max(0, (total - done) / rate) or nil
+    return percent, eta
+end
+
 function M.cancel_render()
     mp.osd_message("", 0)
 
@@ -220,27 +241,17 @@ function M.process_queue()
                 f:seek("set", size - read_size)
                 local content = f:read("*all")
 
-                local percent = nil
-
                 -- out_time_us is the max dts over not-yet-finished muxer
                 -- streams: the stream-copied audio (source timestamps) races
                 -- ahead of the encoded video (zeroed timestamps), so it spikes
                 -- and then collapses once the audio finishes. frame= (muxed
                 -- video packets) is monotonic and time-base-independent, but
                 -- needs the output fps; out_time_us remains the fallback.
-                if runtime.total_frames then
-                    local frame = nil
-                    for fr in content:gmatch("frame=(%d+)") do frame = fr end
-                    if frame then percent = math.floor(tonumber(frame) / runtime.total_frames * 100) end
-                else
-                    local time_us = nil
-                    for t in content:gmatch("out_time_us=(%d+)") do time_us = t end
-                    if time_us then percent = math.floor((tonumber(time_us) / 1000000) / runtime.duration * 100) end
-                end
+                local percent, eta = M.read_progress(content, runtime)
 
                 if percent then
-                    if percent > 99 then percent = 99 end
-                    if percent < 0 then percent = 0 end
+                    runtime.percent = percent
+                    runtime.eta     = eta
                     progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, percent = percent }))
                     progress_overlay:update()
                 end

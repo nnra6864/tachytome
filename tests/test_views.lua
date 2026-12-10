@@ -184,6 +184,26 @@ t.test("render queue lists, deletes, dismisses and closes", function()
     queue.jobs = {}
 end)
 
+t.test("render queue shows the running render's progress and eta", function()
+    local queue         = require 'src.queue'
+    local queue_manager = require 'src.queue_manager'
+    queue.active       = { settings = { final_name = "run.mkv", input_file = "/videos/run.mkv", output_file = "/out/run.mkv" }, runtime = {} }
+    queue.is_rendering = true
+    queue_manager.show()
+    t.ok(stub.text():find(state.opts.on_text, 1, true), stub.text())
+    stub.press("ESC")
+    queue.active.runtime.percent = 42
+    queue_manager.show()
+    t.ok(stub.text():find("run.mkv 42%", 1, true), stub.text())
+    stub.press("ESC")
+    queue.active.runtime.eta = 83
+    queue_manager.show()
+    t.ok(stub.text():find("42%, 00:01:23 left", 1, true), stub.text())
+    stub.press("ESC")
+    queue.active       = nil
+    queue.is_rendering = false
+end)
+
 t.test("render queue opens empty", function()
     local queue_manager = require 'src.queue_manager'
     queue_manager.show()

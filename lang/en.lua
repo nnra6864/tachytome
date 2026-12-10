@@ -673,6 +673,8 @@ return {
     queue_remove_confirm   = "Remove from the queue?",
     queue_dismiss_confirm  = "Dismiss the failed render?",
     queue_failed           = "Failed",
+    queue_progress         = "{percent}%",
+    queue_progress_eta     = "{percent}%, {eta} left",
     queue_trashes          = "Trashes {path}",
     queue_active_container = "Can't change the container of the render in progress",
     queue_source_needed    = "Renders queued after this one are cut from {name}, it can't be overwritten before them",

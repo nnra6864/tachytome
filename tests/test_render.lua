@@ -1,0 +1,33 @@
+local t      = ...
+local render = require 'src.render'
+
+local function block(frame, fps, time_us, speed)
+    return table.concat({
+        "frame=" .. frame,
+        "fps=" .. fps,
+        "bitrate= 248.8kbits/s",
+        "out_time_us=" .. time_us,
+        "speed=" .. speed,
+        "progress=continue"
+    }, "\n") .. "\n"
+end
+
+t.test("read_progress takes frames and fps for encodes", function()
+    local content      = block(100, "25.00", 4000000, "1.00x") .. block(300, "30.00", 90000000, "2.00x")
+    local percent, eta = render.read_progress(content, { total_frames = 1200, duration = 40 })
+    t.eq(percent, 25)
+    t.eq(eta, 30)
+end)
+
+t.test("read_progress takes out_time_us and speed without a frame count", function()
+    local percent, eta = render.read_progress(block(0, "0.00", 10000000, "2.5x"), { duration = 40 })
+    t.eq(percent, 25)
+    t.eq(eta, 12)
+end)
+
+t.test("read_progress has no eta without a rate and caps at 99", function()
+    local percent, eta = render.read_progress(block(1300, "0.00", 0, "N/A"), { total_frames = 1200, duration = 40 })
+    t.eq(percent, 99)
+    t.eq(eta, nil)
+    t.eq(render.read_progress("progress=continue\n", { duration = 40 }), nil)
+end)
