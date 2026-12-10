@@ -651,6 +651,30 @@ t.test("resolution save as asks only for the name", function()
     state.load()
 end)
 
+t.test("resolution presets add after the selected layer", function()
+    local ui_resolution = require 'src.ui_resolution'
+    local resolution    = require 'src.resolution'
+    write_preset("mine.res", "half = 0.5x\n")
+    resolution.reload()
+    state.load()
+    state.set("resolution", "720p 4:3")
+    ui_resolution.show()
+    stub.press("/")
+    type_text("720p")
+    stub.press("ENTER")
+    stub.press("p")
+    stub.press("/")
+    type_text("half")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "resolution")
+    t.eq(state.opts.resolution, "720p half 4:3")
+    stub.press("ESC")
+    t.eq(no_bindings(), {})
+    os.remove(preset_dir .. "/mine.res")
+    resolution.reload()
+    state.load()
+end)
+
 t.test("resolution search moves to a match and esc clears it first", function()
     local ui_resolution = require 'src.ui_resolution'
     state.load()
@@ -673,6 +697,31 @@ t.test("resolution search moves to a match and esc clears it first", function()
     stub.press("ESC")
     t.eq(state.ui_owner, nil)
     t.eq(no_bindings(), {})
+    state.load()
+end)
+
+t.test("tracks presets add to the chain", function()
+    local ui_tracks = require 'src.ui_tracks'
+    local tracks    = require 'src.tracks'
+    stub.props["track-list"] = {
+        { type = "audio", id = 1, ["ff-index"] = 1, title = "Game" },
+        { type = "audio", id = 2, ["ff-index"] = 2, title = "Mic" }
+    }
+    write_preset("mine.trk", "solo = keep 1\n")
+    tracks.reload()
+    state.load()
+    state.set("tracks", "drop 2")
+    ui_tracks.show()
+    stub.press("p")
+    stub.press("/")
+    type_text("solo")
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "tracks")
+    t.eq(state.opts.tracks, "drop 2 solo")
+    stub.press("ESC")
+    t.eq(no_bindings(), {})
+    os.remove(preset_dir .. "/mine.trk")
+    tracks.reload()
     state.load()
 end)
 

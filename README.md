@@ -428,11 +428,11 @@ With `layer_preview=no` the title keeps the output size and each layer shows the
 The Chain row, the whole chain as one line, sits under the layers.<br>
 Modes and scalers set on the layer are highlighted, the rest come from the defaults, `-` means it doesn't apply.<br>
 The Presets row shows the [preset](#resolution-presets) in use, its list shows each preset's chain and the size it gives, numbered and searchable like the other lists.<br>
-In it 0-9/Enter replaces the whole chain with the preset and puts the cursor on it, `a` adds it after the selected layer or at the end, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
+In it 0-9/Enter adds the preset after the selected layer or at the end, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
 With no presets left the list says so, `m` and `s` still work there.<br>
 The inputs show the resulting size while typing and share a history kept across restarts, an input can hold several layers, e.g. `5:4 crop 0.5x`.<br>
 Setting a chain or using a preset turns Resolution on, an empty Chain keeps the source.<br>
-Layers added with `a`, or with `a` in the Presets list, get the cursor.
+Layers added with `a`, or from the Presets list, get the cursor.
 
 #### Tracks List
 
@@ -464,7 +464,7 @@ A layer added with `a` gets the cursor once it's kept.<br>
 
 The Chain row, the whole chain as one line, sits under the layers.<br>
 The Presets row under it shows the [preset](#track-presets) in use, its list shows each preset's chain and the `in > out` it gives, numbered and searchable like the other lists.<br>
-In it 0-9/Enter replaces the whole chain with the preset, `a` adds it after the selected layer or at the end, either way it gets the cursor, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
+In it 0-9/Enter adds the preset after the selected layer or at the end, where it gets the cursor, `m` opens the [Preset Manager](#preset-manager) and `s` [saves the chain](#saving-presets) as a new preset.<br>
 With no presets left the list says so, `m` and `s` still work there.<br>
 A preset is one layer in the list, hovering it shows the tracks after all of its layers, Enter or `e` types it, a mix from it is renamed through a `rename` layer.<br>
 
@@ -977,7 +977,7 @@ disabled 4k = 2160p
 - A mode or scaler right after a preset applies to all of its layers, e.g. `vertical fit` or `4k neighbor`.
 - Names ignore case and can't hold spaces, `=` or `/`, or be a size, mode or scaler.
 - The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/vertical`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
-- The Resolution List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `s` there or in the Resolution List saves the chain as one.
+- The Resolution List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Resolution List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled vertical = 1080x1920 cover`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, and using it says it's disabled.
 - The `#` lines right above a preset are its [description](#preset-descriptions).
@@ -1044,7 +1044,7 @@ disabled audio_only = video none
 - Names ignore case and can't hold spaces, `=`, `/`, `"`, `,` or `#`, be an op word, `all`, `none`, `at` or a number, or start with `-` or `@`.
 - A track or mix named like a preset needs quotes in lists, e.g. `keep "combined"`.
 - The same name in two files is fine, `file/name` picks a specific one, e.g. `mine/combined`, a bare name picks the last file, so yours win over the ones that come with Tachytome.
-- The Tracks List opens them with `p` or the Presets row, 0-9/Enter uses one, `a` adds it to the chain, `s` there or in the Tracks List saves the chain as one.
+- The Tracks List opens them with `p` or the Presets row, 0-9/Enter adds one to the chain, `s` there or in the Tracks List saves the chain as one.
 - `disabled` before a preset turns it off, e.g. `disabled audio_only = video none`, removing it turns the preset back on.<br>
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, using it says it's disabled, and tracks named like it don't need quotes.
 - The `#` lines right above a preset are its [description](#preset-descriptions).

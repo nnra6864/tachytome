@@ -380,11 +380,7 @@ function M.show(on_close, tips, edit)
 
         local _, in_use = load()
         local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "s", "save_as", save_preset, any = true, stay = true } }
-        if #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
-        ui_list.show(title, items, in_use, function(label)
-            set_text(label)
-            focus = 1
-        end, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys, reload = load })
+        ui_list.show(title, items, in_use, add, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "add", empty = lang.t("presets_none"), keys = keys, reload = load })
     end
 
     local function pick_option(key, options, default)

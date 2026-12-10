@@ -654,6 +654,11 @@ function M.show(on_close, tips, edit)
         end
 
         local function add(label)
+            if not at then
+                state.set("tracks", label)
+                focus = { kind = "layer", index = 1 }
+                return
+            end
             local text = layers_text(label, at, 0)
             if text then
                 state.set("tracks", text)
@@ -663,11 +668,7 @@ function M.show(on_close, tips, edit)
 
         local _, in_use = load()
         local keys      = edit and {} or { { "m", "manage", manage, any = true, stay = true }, { "s", "save_as", save_preset, any = true, stay = true } }
-        if at and #items > 0 then table.insert(keys, 1, { "a", "add", add }) end
-        ui_list.show(title, items, in_use, function(label)
-            state.set("tracks", label)
-            focus = { kind = "layer", index = 1 }
-        end, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = "use", empty = lang.t("presets_none"), keys = keys, reload = load })
+        ui_list.show(title, items, in_use, add, nil, { detail = detail, describe = function(i) return descs[list[i]] end, action = at and "add" or "use", empty = lang.t("presets_none"), keys = keys, reload = load })
     end
 
     open_picker = function(index, before)
