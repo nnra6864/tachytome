@@ -1150,3 +1150,49 @@ t.test("pack manager lists packs, updates on Enter and adds from a URL", functio
     t.eq(closed, 1)
     t.eq(no_bindings(), {})
 end)
+
+t.test("update lists packs with updates and updates them when tachytome is up to date", function()
+    local updater = require 'src.updater'
+    local pack    = stub.config_home .. "/script-opts/tachytome/packs/tachytome"
+    os.execute("cp -r '" .. pack .. "' '" .. pack .. ".keep'")
+    os.remove(stub.tmp .. "/state/tachytome/packs.json")
+    local f = assert(io.open(pack .. "/tracks.trk", "w"))
+    f:write("mine = keep 9\n")
+    f:close()
+    local replies = {
+        { "rev-parse --show-prefix", "" },
+        { "rev-list --max-parents=0 HEAD", "a1974fed6de20eb71163f9a423866a764e135054" },
+        { "rev-parse --abbrev-ref HEAD", "HEAD" },
+        { "remote get-url origin", "https://github.com/nnra6864/tachytome" },
+        { "ls-remote", "x\trefs/tags/3.0.0\n" },
+        { "releases/latest", '{"tag_name":"3.0.0"}' },
+        { "fetch", "" },
+        { "describe --tags", "3.0.0" },
+        { "rev-list --count", "0" },
+        { "show -s", "abc\nabc" }
+    }
+    local was = stub.subprocess
+    stub.subprocess = function(args)
+        local line = table.concat(args, " ")
+        for _, r in ipairs(replies) do
+            if line:find(r[1], 1, true) then return { status = 0, stdout = r[2], stderr = "" } end
+        end
+    end
+    local reloaded, completed = 0, 0
+    updater.on_packs = function() reloaded = reloaded + 1 end
+    local ok, err = pcall(function()
+        updater.run(function() completed = completed + 1 end)
+        t.ok(stub.text():find("tracks.trk", 1, true), stub.text())
+        stub.press("y")
+        t.eq(completed, 1)
+        t.eq(reloaded, 1)
+        local g = assert(io.open(pack .. "/tracks.trk"))
+        t.ok(not g:read("*a"):find("mine = keep 9", 1, true), "pack file updated")
+        g:close()
+    end)
+    stub.subprocess = was
+    updater.on_packs = nil
+    os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
+    os.remove(stub.tmp .. "/state/tachytome/packs.json")
+    assert(ok, err)
+end)

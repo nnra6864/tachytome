@@ -1,18 +1,21 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local queue      = require 'src.queue'
-local state      = require 'src.state'
-local notify     = require 'src.notify'
-local ui_confirm = require 'src.ui_confirm'
-local ui_choice  = require 'src.ui_choice'
-local lang       = require 'src.lang'
-local ver        = require 'src.version'
+local mp           = require 'mp'
+local utils        = require 'mp.utils'
+local queue        = require 'src.queue'
+local state        = require 'src.state'
+local notify       = require 'src.notify'
+local ui_confirm   = require 'src.ui_confirm'
+local ui_choice    = require 'src.ui_choice'
+local lang         = require 'src.lang'
+local ver          = require 'src.version'
+local packs        = require 'src.packs'
+local pack_install = require 'src.pack_install'
 
 local M = {}
 
 local repo        = "nnra6864/tachytome"
 local root_commit = "a1974fed6de20eb71163f9a423866a764e135054"
 local busy        = false
+local pending     = {}
 
 local function version()
     if state.opts.version == "" then return "latest" end
@@ -214,8 +217,67 @@ local function resolve(val, tags, src, callback)
 end
 
 local function done(on_complete)
-    busy = false
+    for _, p in ipairs(pending) do p.info.finish() end
+    pending = {}
+    busy    = false
     if on_complete then on_complete() end
+end
+
+local function pack_lines(lines)
+    lines = lines or {}
+    if #pending == 0 then return lines end
+    lines[#lines + 1] = lang.t("update_packs")
+    for _, p in ipairs(pending) do
+        lines[#lines + 1] = "  " .. p.name
+        for _, file in ipairs(p.info.changed) do lines[#lines + 1] = "    " .. lang.t("update_pack_changed", { file = file }) end
+    end
+    return lines
+end
+
+local function apply_packs(on_complete)
+    local i = 0
+    local function step()
+        i = i + 1
+        local p = pending[i]
+        if not p then
+            if #pending > 0 and M.on_packs then M.on_packs() end
+            return done(on_complete)
+        end
+        p.info.apply(function(ok, err)
+            if ok then
+                notify.show(lang.t("packs_updated", { name = p.name }), true)
+            else
+                notify.show(lang.t("packs_failed", { name = p.name }), true, "error")
+                if err and err ~= "" then mp.msg.error(err) end
+            end
+            step()
+        end)
+    end
+    step()
+end
+
+local function check_packs(callback)
+    local names = {}
+    for _, name in ipairs(packs.all()) do
+        if pack_install.kind(name) ~= "local" then names[#names + 1] = name end
+    end
+    local i = 0
+    local function step()
+        i = i + 1
+        local name = names[i]
+        if not name then return callback() end
+        pack_install.check(name, function(info)
+            if info.update then
+                pending[#pending + 1] = { name = name, info = info }
+            else
+                if info.err then mp.msg.warn("Couldn't check pack " .. name .. ": " .. tostring(info.err)) end
+                if info.finish then info.finish() end
+            end
+            step()
+        end)
+    end
+    if #names > 0 then notify.show(lang.t("update_checking_packs"), true) end
+    step()
 end
 
 local function fail(msg, err, on_complete)
@@ -249,7 +311,7 @@ local function apply_git(dir, t, old, new, on_complete)
     git(dir, args, function(ok, _, err)
         if not ok then return fail(failed("git checkout"), err, on_complete) end
         notify.show(lang.t("update_done_git", { old = old, new = new }), true)
-        done(on_complete)
+        apply_packs(on_complete)
     end)
 end
 
@@ -265,6 +327,13 @@ local function confirm_git(dir, t, on_complete)
                 new = new or "?"
                 local same = current == t.name
                 if same and (old == new or (not t.tag and tonumber(count) == 0)) then
+                    if #pending > 0 then
+                        return ui_confirm.show(lang.t("update_packs_title"), lang.t("update_up_to_date"), function()
+                            apply_packs(on_complete)
+                        end, function()
+                            done(on_complete)
+                        end, pack_lines())
+                    end
                     notify.show(lang.t("update_up_to_date"), true)
                     return done(on_complete)
                 end
@@ -280,13 +349,14 @@ local function confirm_git(dir, t, on_complete)
                             apply_git(dir, t, old, new, on_complete)
                         end, function()
                             done(on_complete)
-                        end)
+                        end, pack_lines())
                     end
                     local lines = {}
                     if #files > 0 then lines[#lines + 1] = lang.t("update_lose_changes") end
                     for _, file in ipairs(files) do lines[#lines + 1] = "  " .. file end
                     if #commits > 0 then lines[#lines + 1] = lang.t("update_lose_commits") end
                     for _, commit in ipairs(commits) do lines[#lines + 1] = "  " .. commit end
+                    pack_lines(lines)
                     ui_choice.show(lang.t("update_title_lose"), body, {
                         { key = "1", label = lang.t("choice_update") },
                         { key = "2", label = lang.t("choice_cancel") }
@@ -332,7 +402,7 @@ local function apply_archive(dir, t, on_complete)
             os.remove(archive)
             if not ok_tar then return fail(failed("tar"), err_tar, on_complete) end
             notify.show(lang.t("update_done_archive"), true)
-            done(on_complete)
+            apply_packs(on_complete)
         end)
     end)
 end
@@ -342,7 +412,7 @@ local function confirm_archive(dir, t, reason, on_complete)
         apply_archive(dir, t, on_complete)
     end, function()
         done(on_complete)
-    end)
+    end, pack_lines())
 end
 
 local function update_archive(dir, reason, on_complete)
@@ -445,9 +515,11 @@ function M.run(on_complete)
     end
 
     busy = true
-    in_repo(dir, function(is_repo, reason)
-        if is_repo then return update_git(dir, on_complete) end
-        update_archive(dir, reason, on_complete)
+    check_packs(function()
+        in_repo(dir, function(is_repo, reason)
+            if is_repo then return update_git(dir, on_complete) end
+            update_archive(dir, reason, on_complete)
+        end)
     end)
 end
 

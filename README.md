@@ -275,6 +275,7 @@ Pick which audio tracks are exported in the [Tracks](#tracks-list) list.
 ##### Update
 
 `u` in [Settings](#settings) updates Tachytome to the `version` option with git, or from the GitHub archive, restart mpv after.<br>
+[Packs](#pack-manager) with updates are listed in the same confirm and updated after Tachytome, or on their own when it's up to date.<br>
 The `version` option takes:
 - `latest`, the default, the release marked Latest, or the highest version tag when there's no release.
 - A branch name, e.g. `master`, following that branch.
