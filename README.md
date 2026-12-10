@@ -762,7 +762,7 @@ Every option, as listed in the [builtin config](./tachytome.conf), the Config Ed
 
 | Option | Default | Description |
 |---|---|---|
-| `audio_encoder` | `copy` | Audio encoder, all but copy re-encode every kept track.<br>copy keeps the source audio, re-encoding with its codec only when needed,.<br>e.g. for effects, mixes or a set bitrate.<br>An audio only format that can't hold the codec uses its own, e.g. aac into .opus. |
+| `audio_encoder` | `copy` | Audio encoder, all but copy re-encode every kept track.<br>copy keeps the source audio, re-encoding with its codec only when needed, e.g. for effects, mixes or a set bitrate.<br>An audio only format that can't hold the codec uses its own, e.g. aac into .opus. |
 | `audio_bitrate` |  | Audio bitrate, e.g. 128k, setting it re-encodes every kept track.<br>Empty keeps the source's with the same codec, or uses the best quality:.<br>256k per channel for opus and aac, 320k for mp3, quality 10 for vorbis.<br>flac and pcm ignore it, lossless sources aren't re-encoded just for it. |
 
 ##### Resolution
@@ -865,6 +865,7 @@ configs=work,user,!old,stream
 - Configs are named without `.conf`, later ones override earlier ones.
 - `!name` disables a config while keeping its place in the list.
 - `user` is always loaded, last when it isn't listed, `default` and `tachytome` are reserved names.
+- Names can't hold spaces, `/`, `\`, `,`, `!`, `#` or `=`, or start with `.`.
 - `tachytome.conf` only holds the order, options go in the configs, a `configs` line in a config is ignored with a warning.
 - `.conf` files in the dir that aren't listed show up as disabled.
 - Manage them from the menu with [Settings](#settings), `s-s` in the menu, which writes `tachytome.conf` and reloads options and menus.<br>
@@ -875,7 +876,8 @@ configs=work,user,!old,stream
 
 Menus are `.menu` files, the ones that come with Tachytome, `default` and `simple`, are in [`menus`](./menus), yours go in `mpv/script-opts/tachytome/`, e.g. `mine.menu`.<br>
 Pick one with `selected_menu` or in the [Menu Manager](#menu-manager), which also makes and edits them.<br>
-A file of yours named like one that comes with Tachytome isn't read, updates replace those.
+A file of yours named like one that comes with Tachytome isn't read, updates replace those.<br>
+Names can't hold spaces, `/`, `\`, `=`, `#`, `"` or braces, or start with `.`.
 
 ```
 tachytome {
