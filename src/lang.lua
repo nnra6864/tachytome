@@ -13,18 +13,43 @@ local strings    = {}
 local generation = 0
 local listener   = nil
 
-local function load_file(code)
-    local ok, tbl = pcall(dofile, utils.join_path(lang_dir, code .. ".lua"))
+local function user_dir()
+    return utils.join_path(platform.get_conf_dir(), "lang")
+end
+
+local function read_file(dir, code, quiet)
+    local path = utils.join_path(dir, code .. ".lua")
+    if quiet and not platform.file_exists(path) then return nil end
+    local ok, tbl = pcall(dofile, path)
     if ok and type(tbl) == "table" then return tbl end
     mp.msg.warn("Failed to load language '" .. code .. "': " .. tostring(tbl))
     return nil
 end
 
+local function load_file(code)
+    local base = read_file(lang_dir, code, true)
+    local user = read_file(user_dir(), code, true)
+    if not base and not user then
+        mp.msg.warn("Failed to load language '" .. code .. "': no lang/" .. code .. ".lua")
+        return nil
+    end
+    local out = {}
+    for k, v in pairs(base or {}) do out[k] = v end
+    for k, v in pairs(user or {}) do out[k] = v end
+    return out
+end
+
 function M.available()
+    local seen  = {}
     local codes = {}
-    for _, name in ipairs(utils.readdir(lang_dir, "files") or {}) do
-        local code = name:match("^(.+)%.lua$")
-        if code then codes[#codes + 1] = code end
+    for _, dir in ipairs({ lang_dir, user_dir() }) do
+        for _, name in ipairs(utils.readdir(dir, "files") or {}) do
+            local code = name:match("^(.+)%.lua$")
+            if code and not seen[code] then
+                seen[code]        = true
+                codes[#codes + 1] = code
+            end
+        end
     end
     table.sort(codes)
     return codes
@@ -70,8 +95,9 @@ local function detect_args()
 end
 
 local function apply(code)
-    M.code  = code
-    strings = code ~= "en" and load_file(code) or fallback
+    fallback = load_file("en") or {}
+    M.code   = code
+    strings  = code ~= "en" and load_file(code) or fallback
 end
 
 local function detect()
@@ -196,6 +222,16 @@ function M.pick(lines)
     return blocks.en or blocks[order[1]]
 end
 
+function M.text(lines)
+    local first = lines[1] or ""
+    if first:sub(1, 1) ~= "@" then return M.pick(lines) end
+    local key, rest = M.label_text(first)
+    if key and M.has(key) then return M.lines(key) end
+    local out = rest ~= "" and { rest } or {}
+    for i = 2, #lines do out[#out + 1] = lines[i] end
+    return out
+end
+
 function M.t(key, vars)
     local text = strings[key] or fallback[key] or key
     if not vars then return text end
@@ -204,7 +240,6 @@ function M.t(key, vars)
     end))
 end
 
-fallback = load_file("en") or {}
 M.load()
 
 return M

@@ -578,17 +578,8 @@ vertical = 1080x1920 cover
 - It's every comment line up to the first blank line above, a bare `#` is an empty line in it, indentation after `# ` is kept.
 - Presets written one after another with no blank line between share the comment above the group, unless one has its own comment right above it.
 - A comment with a blank line under it, like a file's header, belongs to no preset.
-- A `[code]` line starts a translation, e.g. `[sr]`, the lines above the first one are shown when there's none for the UI language:
-  ```
-  # Vertical 9:16 for Shorts, Reels and TikTok
-  # [sr]
-  # Vertikalno 9:16 za Shorts, Reels i TikTok
-  vertical = 1080x1920 cover
-  ```
-  The code is a language file's name, e.g. `sr`, an `[sr]` also matches `sr-RS`, without any lines above the first one `[en]` is used, or the first block.
-- An effect's name works the same way, a `label [code]` line next to its `label`, e.g. `label [sr] Pretapanje`, and so do the names of its params, `param_label [sr] curve Kriva`.<br>
-`label @key <text>` and `param_label <key> @key <text>` name a language-file key, `<text>` is the fallback, same as menu labels.
-- The presets that come with Tachytome carry these for every language Tachytome has, its effects are named from the language files.
+- A first line of `@key <text>` reads the description from a language file key, `<text>` and the lines under it are used when the key is missing, e.g. `# @my_vertical Vertical 9:16`, see [Translations](#translations).
+- An effect's name works the same way, `label @key <text>`, and so do the names of its params, `param_label <key> @key <text>`.
 
 #### Settings
 
@@ -1018,8 +1009,9 @@ return {
 - Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`. Only what's shown changes, configs keep the English value.
 - A missing name, description or value falls back to English, then to the option's key or value as written in the config.
 - Presets and effects you share can carry their own translations, see [Preset Descriptions](#preset-descriptions).
+- Your own language files go in `~~/script-opts/tachytome/lang/`, e.g. `lang/sr.lua`, their keys add to and override Tachytome's, and updates leave them alone.
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.
-- To add a language, copy `lang/en.lua` to `lang/<code>.lua` and translate the text.
+- To add a language, copy `lang/en.lua` to `~~/script-opts/tachytome/lang/<code>.lua` and translate the text.
 
 ### Recovery
 
@@ -1259,8 +1251,7 @@ effect blur_fade
     param blur 200
     param_label blur Blur
     param curve ease_out_expo
-    param_label curve Curve
-    param_label [sr] curve Kriva
+    param_label curve @my_curve Curve
 
     ramp {blur}@start {curve} 0@{in}   0@-{out} {curve} {blur}@end
     fade 0@start {curve} 1@{in}   1@-{out} {curve} 0@end
@@ -1268,7 +1259,7 @@ end
 ```
 
 - `param` values can be changed from the menu, and are used in the effect as `{name}`.
-- `param_label` gives a `param` the name shown next to it in the Effect Editor, `{name}` stays the same inside the effect, `param_label [code]` names it in that language, like `label [code]`.
+- `param_label` gives a `param` the name shown next to it in the Effect Editor, `{name}` stays the same inside the effect.
 - `param` defaults that are numbers make numeric params, an easing default is checked as an easing in the menu.
 - `label @key <text>` and `param_label <key> @key <text>` read the name from a language file key, `<text>` without it.
 - Keyframes are `value@time`, times are seconds from the start, `-0.5` before the end, `start`, `end`, `50%` or a `{param}`.<br>
@@ -1279,7 +1270,7 @@ end
 
 | Line                                     | Does                                                                                                          |
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| `label <text>`                           | Display name, the effect's name without it, `label [code] <text>` names it in that language.                  |
+| `label <text>`                           | Display name, the effect's name without it.                                                                   |
 | `param <key> <default>`                  | Value set in the menu, used as `{key}`.                                                                       |
 | `param_label <key> <text>`               | Name shown for the param.                                                                                     |
 | `fade <keyframes>`                       | Video and audio fade, 0 is black and silent, 1 untouched.                                                     |
