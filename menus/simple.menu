@@ -8,17 +8,12 @@ tachytome {
     s-o hide
 
     T   hide
-    e   hide
     P   hide
+}
 
-    p   hide
-    _   hide
-    t   hide
-    y   hide
-
-    r-p hide
-    d   hide
-
-    s-s hide
-    S   hide
+video {
+    e hide
+    k hide
+    p hide
+    r hide
 }

@@ -18,16 +18,15 @@ tachytome {
     p     path
     _     space_replacement
     t     trash_source
-    y     screenshot
 
     ENTER render
     r-q   render_queue
     r-p   render_pause
+    y     screenshot
     d     trash_source_now
 
     s-s   config_manager
     S     stats
-    ESC   close
 }
 
 video {
