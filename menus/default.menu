@@ -27,7 +27,7 @@ tachytome {
 
     s-s   config_manager
     S     stats
-    ESC   close hide
+    hide ESC close
 }
 
 video {

@@ -56,7 +56,7 @@ t.test("the builtin menus come first and default opens video and audio", functio
     t.eq(warning_keys(), {})
 end)
 
-t.test("simple is default with only the cutting items shown", function()
+t.test("simple is default with the marks' shift keys, tracks and presets hidden", function()
     menus.load()
     local shown  = {}
     local hidden = {}
@@ -69,10 +69,13 @@ t.test("simple is default with only the cutting items shown", function()
     end
     t.eq(shown, {
         "g goto", "i mark_in", "o mark_out",
-        "v video [quality fps resolution]", "a audio [audio_encoder audio_bitrate]",
-        "ENTER render", "r-q render_queue", "ESC close"
+        "v video [quality fps resolution]", "a audio [audio_encoder audio_bitrate]", "e effects",
+        "p path", "_ space_replacement", "t trash_source",
+        "ENTER render", "r-q render_queue", "r-p render_pause", "y screenshot", "d trash_source_now",
+        "s-s config_manager", "S stats"
     })
-    t.ok(hidden["S stats hidden"], "hidden keys stay bound")
+    t.ok(hidden["T tracks hidden"], "hidden keys stay bound")
+    t.ok(hidden["ESC close hidden"], "Esc closes without a row")
     t.eq(warning_keys(), {})
 end)
 
