@@ -618,6 +618,7 @@ local function draw(cached)
         text = text .. ui.tooltip({ { "Esc", "back" } })
     end
 
+    if not cached then lang.drawn() end
     menu_overlay.data = text
     menu_overlay:update()
 end

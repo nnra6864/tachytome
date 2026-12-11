@@ -13,6 +13,8 @@ local fallback   = {}
 local strings    = {}
 local generation = 0
 local listener   = nil
+local recorded   = nil
+local screen     = { list = {}, seen = {} }
 
 local function user_dir()
     return utils.join_path(platform.get_conf_dir(), "lang")
@@ -27,6 +29,23 @@ local function read_file(dir, code, quiet)
     return nil
 end
 
+function M.script_dir()
+    return lang_dir
+end
+
+M.user_dir = user_dir
+
+function M.merge(old, new)
+    if type(old) ~= "table" or type(new) ~= "table" then return new end
+    local out = {}
+    for k, v in pairs(old) do out[k] = v end
+    if #new > 0 then
+        for i = #old, 1, -1 do out[i] = nil end
+    end
+    for k, v in pairs(new) do out[k] = k == "values" and M.merge(old.values, v) or v end
+    return out
+end
+
 local function load_file(code)
     local dirs = packs.lang_dirs()
     table.insert(dirs, 1, lang_dir)
@@ -38,7 +57,7 @@ local function load_file(code)
         local tbl = read_file(dir, code, true)
         if tbl then
             found = true
-            for k, v in pairs(tbl) do out[k] = v end
+            for k, v in pairs(tbl) do out[k] = M.merge(out[k], v) end
         end
     end
     if found then return out end
@@ -104,7 +123,47 @@ end
 local function apply(code)
     fallback = load_file("en") or {}
     M.code   = code
-    strings  = code ~= "en" and load_file(code) or fallback
+    strings  = code == "en" and fallback or load_file(code) or {}
+end
+
+function M.reload()
+    apply(M.code)
+end
+
+function M.translated()
+    return strings
+end
+
+local function note(key, path)
+    local id = key .. "\0" .. table.concat(path, "\0")
+    if recorded.seen[id] then return end
+    recorded.seen[id]                 = true
+    recorded.list[#recorded.list + 1] = { key = key, path = path }
+end
+
+function M.record(on)
+    recorded = on and { list = {}, seen = {} } or nil
+end
+
+function M.drawn()
+    if not recorded then return end
+    screen = recorded
+    M.record(true)
+end
+
+function M.screen()
+    local out  = {}
+    local seen = {}
+    for _, list in ipairs({ screen.list, recorded and recorded.list or {} }) do
+        for _, entry in ipairs(list) do
+            local id = entry.key .. "\0" .. table.concat(entry.path, "\0")
+            if not seen[id] then
+                seen[id]      = true
+                out[#out + 1] = entry
+            end
+        end
+    end
+    return out
 end
 
 local function detect()
@@ -147,6 +206,7 @@ function M.has(key)
 end
 
 function M.lines(key)
+    if recorded and (strings[key] or fallback[key]) ~= nil then note(key, {}) end
     for _, tbl in ipairs({ strings, fallback }) do
         local val = tbl[key]
         if type(val) == "string" then return { val } end
@@ -168,6 +228,7 @@ function M.field(key, ...)
     local path = { ... }
     local val  = field(strings, key, path)
     if val == nil then val = field(fallback, key, path) end
+    if recorded and val ~= nil then note(key, path) end
     return val
 end
 
@@ -240,7 +301,9 @@ function M.text(lines)
 end
 
 function M.t(key, vars)
-    local text = strings[key] or fallback[key] or key
+    local text = strings[key] or fallback[key]
+    if recorded and text then note(key, {}) end
+    text = text or key
     if not vars then return text end
     return (text:gsub("{([%w_]+)}", function(k)
         if vars[k] ~= nil then return tostring(vars[k]) end

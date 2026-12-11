@@ -92,6 +92,7 @@ end
 
 function View:render(data)
     if not self.active then return end
+    lang.drawn()
     self.ov.data = data
     self.ov:update()
 end

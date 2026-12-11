@@ -585,7 +585,8 @@ Lists every config in load order, `user` included, then the `.conf` files that a
 Creating, renaming and deleting change the file right away, the list itself is saved to `script-opts/tachytome.conf` when it closes.<br>
 `user` moves like any config, toggling, renaming or deleting it says it's always loaded instead.<br>
 The selected config's options show below the list, the first 10 of them.<br>
-Menus, Packs and Update sit below the configs, Enter opens them, or their key from anywhere in the list.
+Menus, Packs and Update sit below the configs, Enter opens them, or their key from anywhere in the list.<br>
+Translation Mode sits last, Tab or Enter turns it on for the session, see [Translation Mode](#translation-mode).
 
 | Keybind      | Action    | Description                                                                     |
 |--------------|-----------|---------------------------------------------------------------------------------|
@@ -713,7 +714,7 @@ Every option, as listed in the [builtin config](./tachytome.conf), the Config Ed
 
 | Option | Default | Description |
 |---|---|---|
-| `language` | `auto` | UI language, auto detects the system language on every start.<br>Missing languages and translations fall back to English. |
+| `language` | `auto` | UI language, auto detects the system language on every start.<br>Missing languages and translations fall back to English.<br>`e` in its list types a new code, e.g. `de`, to start a language. |
 | `version` | `latest` | Version Update installs.<br>`latest` the release marked Latest, or the highest version tag<br>`master` a branch name follows that branch<br>`2.1` the newest matching version, e.g. 3 for 3.x.x, 1.2.5 for exactly that<br>A git clone uses its remote, otherwise the GitHub repo. |
 
 ##### Menu
@@ -1043,7 +1044,18 @@ return {
 - Presets and effects you share can carry their own translations in a [pack](#packs), see [Preset Descriptions](#preset-descriptions).
 - Your own language files go in `~~/script-opts/tachytome/lang/`, e.g. `lang/sr.lua`, their keys add to and override Tachytome's, and updates leave them alone.
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.
-- To add a language, copy `lang/en.lua` to `~~/script-opts/tachytome/lang/<code>.lua` and translate the text.
+- To add a language, set `language` to its code and use [Translation Mode](#translation-mode), or copy `lang/en.lua` to `~~/script-opts/tachytome/lang/<code>.lua` and translate the text.
+
+##### Translation Mode
+
+Turn it on in [Settings](#settings), then Ctrl+T on any screen lists its strings, English on the left, the current language's on the right.<br>
+Edits go to the language set in `language`, in `~~/script-opts/tachytome/lang/`, or the pack's own `lang/` for a pack's strings.<br>
+A translation missing a `{placeholder}` of the English one is marked and warned about.
+
+| Keybind | Action | Description                                                                                       |
+|---------|--------|---------------------------------------------------------------------------------------------------|
+| Enter   | Edit   | Edit the translation, empty removes it.                                                           |
+| e       | Export | Write the whole language, shipped strings and yours, to `lang/export/<code>.lua` for contributing. |
 
 ### Recovery
 

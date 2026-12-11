@@ -1,18 +1,19 @@
-local platform    = require 'src.platform'
-local paths       = require 'src.paths'
-local conf        = require 'src.conf'
-local file_lines  = require 'src.file_lines'
-local options     = require 'src.options'
-local list_search = require 'src.list_search'
-local state       = require 'src.state'
-local theme       = require 'src.theme'
-local lang        = require 'src.lang'
-local notify      = require 'src.notify'
-local ui          = require 'src.ui'
-local ui_input    = require 'src.ui_input'
-local ui_confirm  = require 'src.ui_confirm'
-local ui_choice   = require 'src.ui_choice'
-local view        = require 'src.view'
+local platform     = require 'src.platform'
+local paths        = require 'src.paths'
+local conf         = require 'src.conf'
+local file_lines   = require 'src.file_lines'
+local options      = require 'src.options'
+local list_search  = require 'src.list_search'
+local state        = require 'src.state'
+local theme        = require 'src.theme'
+local lang         = require 'src.lang'
+local notify       = require 'src.notify'
+local ui           = require 'src.ui'
+local ui_input     = require 'src.ui_input'
+local ui_confirm   = require 'src.ui_confirm'
+local ui_choice    = require 'src.ui_choice'
+local ui_translate = require 'src.ui_translate'
+local view         = require 'src.view'
 
 local M = {}
 
@@ -72,6 +73,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     if on_menus then links[#links + 1] = { label = lang.t("configs_menus"), open = on_menus } end
     if on_packs then links[#links + 1] = { label = lang.t("configs_packs"), open = on_packs } end
     if on_update then links[#links + 1] = { label = lang.t("configs_update"), open = on_update } end
+    links[#links + 1] = { label = lang.t("configs_translate"), open = ui_translate.toggle, on = function() return ui_translate.enabled end }
 
     local function taken(name, except)
         local low = name:lower()
@@ -167,6 +169,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         local body = ui.list(#shown, ui.position(shown, cursor), function(k)
             if shown[k] == 0 then return "" end
             local link = link_at(shown[k])
+            if link and link.on then return string.format("%s %s%s", theme.escape(link.label), theme.c(link.on() and "on_color" or "off_color"), link.on() and state.opts.on_text or state.opts.off_text) end
             if link then return theme.escape(link.label) end
             local row     = rows[shown[k]]
             local val     = row.pinned and string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("configs_always")))
@@ -183,7 +186,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
 
         local hints = { { "Up/Down", "navigate" } }
         if link_at(cursor) then
-            hints[#hints + 1] = { "Enter", "open" }
+            hints[#hints + 1] = link_at(cursor).on and { "Tab/Enter", "toggle" } or { "Enter", "open" }
         else
             for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" } }) do hints[#hints + 1] = hint end
         end
@@ -218,8 +221,14 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         draw()
     end
 
+    local function open_link()
+        local link = link_at(cursor)
+        link.open()
+        if link.on then draw() end
+    end
+
     local function toggle()
-        if link_at(cursor) then return link_at(cursor).open() end
+        if link_at(cursor) then return open_link() end
         local row = rows[cursor]
         if not row or #visible() == 0 or pinned_warn(row) then return end
         row.enabled = not row.enabled
@@ -228,7 +237,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     end
 
     local function edit()
-        if link_at(cursor) then return link_at(cursor).open() end
+        if link_at(cursor) then return open_link() end
         local row = rows[cursor]
         if not row or #visible() == 0 or not on_edit then return end
         local applied = changed and list() or nil

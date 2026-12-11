@@ -134,6 +134,7 @@ return {
     key_update       = "update",
     key_packs        = "packs",
     key_open         = "open",
+    key_export       = "export",
 
     choice_yes         = "Yes",
     choice_no          = "No",
@@ -350,6 +351,7 @@ return {
     configs_menus        = "Menus",
     configs_packs        = "Packs",
     configs_update       = "Update",
+    configs_translate    = "Translation Mode",
     configs_dir          = "In {dir}",
     configs_pinned       = "{name} is always loaded and can't be changed",
     configs_new          = "New Config",
@@ -366,6 +368,13 @@ return {
     configs_reset_done   = "Back to the defaults",
     configs_reset_list   = "Configs:",
     configs_sets_none    = "Sets no options",
+
+    translate_title    = "Translate {code}",
+    translate_on       = "Ctrl+T lists the strings on screen",
+    translate_empty    = "Nothing on screen yet",
+    translate_missing  = "untranslated",
+    translate_drops    = "drops {list}",
+    translate_exported = "Exported to {path}",
 
     menus_comes_with   = "built in",
     menus_base         = "base {base}",

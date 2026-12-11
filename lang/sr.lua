@@ -134,6 +134,7 @@ return {
     key_update       = "ažuriraj",
     key_packs        = "paketi",
     key_open         = "otvori",
+    key_export       = "izvezi",
 
     choice_yes         = "Da",
     choice_no          = "Ne",
@@ -350,6 +351,7 @@ return {
     configs_menus        = "Meniji",
     configs_packs        = "Paketi",
     configs_update       = "Ažuriraj",
+    configs_translate    = "Režim prevođenja",
     configs_dir          = "U {dir}",
     configs_pinned       = "{name} se uvek učitava i ne može da se menja",
     configs_new          = "Nova konfiguracija",
@@ -366,6 +368,13 @@ return {
     configs_reset_done   = "Vraćeno na podrazumevane vrednosti",
     configs_reset_list   = "Konfiguracije:",
     configs_sets_none    = "Ne postavlja nijednu opciju",
+
+    translate_title    = "Prevod {code}",
+    translate_on       = "Ctrl+T prikazuje tekstove sa ekrana",
+    translate_empty    = "Na ekranu još nema ničega",
+    translate_missing  = "nije prevedeno",
+    translate_drops    = "gubi {list}",
+    translate_exported = "Izvezeno u {path}",
 
     menus_comes_with   = "ugrađen",
     menus_base         = "osnova {base}",
@@ -608,7 +617,8 @@ return {
     opt_language = {
         name   = "Jezik",
         values = { auto = "automatski" },
-        "automatski prati jezik sistema"
+        "automatski prati jezik sistema",
+        "e upisuje nov kod, npr. de, da započne jezik"
     },
     opt_version  = {
         name = "Verzija",

@@ -74,7 +74,7 @@ local function is_easing(key)
 end
 
 function M.typed(key)
-    return key == "container" or is_easing(key)
+    return key == "container" or key == "language" or is_easing(key)
 end
 
 M.ranges = {
@@ -227,6 +227,7 @@ function M.valid(key, val, encoder)
         return false, lang.t("reason_encoder", { encoder = e.name, list = table.concat(e.presets, ", ") })
     end
     if key == "video_encoder" and encoders.find(val) then return true end
+    if key == "language" and val:match("^%a[%w_-]*$") then return true end
     local list = list_of(key)
     if not list or contains(list, val) then return true end
     if (key == "container" or key == "language") and val == "" then return true end
