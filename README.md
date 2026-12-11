@@ -507,7 +507,6 @@ Only the file's own tracks are listed, external audio files loaded into mpv aren
 | e       | Edit   | [Edit](#editing-presets) one of your presets or effects.                 |
 | n       | New    | Make a new preset or effect in the [editor](#editing-presets).           |
 | d       | Delete | Delete the preset, asks first.                                           |
-| u       | Undo   | Bring back what you just deleted or reset, for 5 seconds.                |
 | R       | Reset  | Delete your own files of that kind, asks first.                          |
 | Esc     | Back   | Go back to the list it was opened from.                                  |
 
@@ -522,7 +521,6 @@ Every change is written to the file right away, Esc just goes back.<br>
   Selected effects from a deleted file are deselected, a chain using a preset that's gone says so when it's used.
 
 Presets from [packs](#packs) are listed and changed like your own, under `pack/file`.<br>
-- Undo puts the file back as it was, the deleted file too, unless it changed since, and works until the manager closes or 5 seconds pass.
 - A file changed outside Tachytome while the manager is open is read again instead of written, the change is skipped with a warning.
 - An effect that gets disabled or deleted is deselected, a chain using a disabled or deleted preset says so when it's used.
 
@@ -598,14 +596,14 @@ The selected config's options show below the list, the first 10 of them.
 | r            | Rename    | Rename the config's file and its entry.                                         |
 | d            | Delete    | Delete the config's file, asks first.                                           |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
-| u            | Update    | Update Tachytome, see [Update](#update), or undo a reset for 5 seconds after.   |
+| u            | Update    | Update Tachytome, see [Update](#update).                                        |
 | m            | Menus     | Open the [Menu Manager](#menu-manager).                                         |
 | p            | Packs     | Open the [Pack Manager](#pack-manager).                                         |
 | Esc          | Close     | Save the list to `tachytome.conf` and reload when it changed.                   |
 
 Reset offers to empty `user.conf`, keeping your other configs, or to delete every config and empty `user.conf` too.<br>
 It lists the options set in `user.conf` and the configs there are, Enter empties `user.conf`, deleting one lists the options it sets.<br>
-The defaults apply right away, and so does undoing the reset.
+The defaults apply right away.
 
 #### Config Editor
 

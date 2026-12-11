@@ -1,4 +1,3 @@
-local mp           = require 'mp'
 local fmt          = require 'src.fmt'
 local file_lines   = require 'src.file_lines'
 local preset_files = require 'src.preset_files'
@@ -14,8 +13,6 @@ local view         = require 'src.view'
 
 local M = {}
 
-local UNDO_TIME = 5
-
 function M.show(opts)
     local kind   = opts.kind
     local v      = view.new("presets", opts.on_close)
@@ -23,8 +20,6 @@ function M.show(opts)
     local rows   = {}
     local descs  = {}
     local width  = 0
-    local undo   = nil
-    local timer  = nil
     local search
 
     local function file_name(file)
@@ -120,7 +115,6 @@ function M.show(opts)
             hints[#hints + 1] = { "n", "new" }
         end
         hints[#hints + 1] = { "d", "delete" }
-        if undo then hints[#hints + 1] = { "u", "undo" } end
         hints[#hints + 1] = { "R", "reset" }
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "back" }
@@ -173,38 +167,16 @@ function M.show(opts)
         return true
     end
 
-    local function forget_undo()
-        if timer then timer:kill() end
-        timer = nil
-        undo  = nil
-    end
-
-    local function remember(files, done)
-        forget_undo()
-        undo  = { files = files, done = done }
-        timer = mp.add_timeout(UNDO_TIME, function()
-            timer = nil
-            undo  = nil
-            if v.active then draw() end
-        end)
-    end
-
     local function remove_preset(p)
         local path, lines, eol = read_preset(p)
         if not path then return end
-        local before = {}
-        for i, line in ipairs(lines) do before[i] = line end
         local top, last = preset_files.span(lines, p.line, kind.block and p.last or p.line)
         for i = last, top, -1 do table.remove(lines, i) end
         if not write(path, p, lines, eol) then return end
         kind.reload()
-        local after = lines
-        if file_empty(p.file) then
-            os.remove(path)
-            after = nil
-        end
-        remember({ { path = path, file = p.file, before = before, after = after, eol = eol } }, lang.t("presets_restored", { name = full_name(p) }))
-        notify.show(lang.t(after and "presets_deleted" or "presets_deleted_file", { name = full_name(p), file = file_name(p.file) }), true)
+        local emptied = file_empty(p.file)
+        if emptied then os.remove(path) end
+        notify.show(lang.t(emptied and "presets_deleted_file" or "presets_deleted", { name = full_name(p), file = file_name(p.file) }), true)
         reload()
     end
 
@@ -219,41 +191,16 @@ function M.show(opts)
         ui_confirm.show(lang.t("delete_confirm", { name = full_name(p) }), "", function() remove_preset(p) end, nil, shown)
     end
 
-    local function undo_delete()
-        if not undo then return end
-        local entry = undo
-        forget_undo()
-        for _, f in ipairs(entry.files) do
-            if not file_lines.same(file_lines.read(f.path), f.after) then
-                notify.show(lang.t("presets_undo_changed", { file = file_name(f.file) }), true, "warn")
-                return draw()
-            end
-        end
-        for _, f in ipairs(entry.files) do
-            if not file_lines.write(f.path, f.before, f.eol) then
-                notify.show(lang.t("write_failed", { file = file_name(f.file) }), true, "error")
-                return reload()
-            end
-        end
-        notify.show(entry.done, true)
-        reload()
-    end
-
     local function cleanup()
         v:close()
     end
 
     local function remove_files(files)
-        local entries = {}
-        local names   = {}
+        local names = {}
         for _, file in ipairs(files) do
-            local path       = path_of(file)
-            local lines, eol = file_lines.read(path)
-            os.remove(path)
-            entries[#entries + 1] = { path = path, file = file, before = lines or {}, eol = eol }
-            names[#names + 1]     = file_name(file)
+            os.remove(path_of(file))
+            names[#names + 1] = file_name(file)
         end
-        remember(entries, lang.t("presets_reset_undone"))
         notify.show(lang.t("presets_reset_done", { list = table.concat(names, ", ") }), true)
     end
 
@@ -316,10 +263,7 @@ function M.show(opts)
             toggle_preset(rows[i].preset)
         end
     })
-    v:on_hide(function()
-        forget_undo()
-        search.close()
-    end)
+    v:on_hide(search.close)
 
     local function bind()
         local function move_up() move(-1) end
@@ -355,7 +299,6 @@ function M.show(opts)
             end)
             v:bind("n", "presets-n", function() kind.edit(nil) end)
         end
-        v:bind("u", "presets-u", undo_delete)
         v:bind("R", "presets-reset", reset)
         v:bind("/", "presets-search", search.start)
         v:bind("ESC", "presets-esc", function()

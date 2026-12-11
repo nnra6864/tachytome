@@ -1,4 +1,3 @@
-local mp          = require 'mp'
 local platform    = require 'src.platform'
 local paths       = require 'src.paths'
 local conf        = require 'src.conf'
@@ -16,8 +15,6 @@ local ui_choice   = require 'src.ui_choice'
 local view        = require 'src.view'
 
 local M = {}
-
-local UNDO_TIME = 5
 
 local function trim(s)
     return (s:match("^%s*(.-)%s*$"))
@@ -62,12 +59,6 @@ local function sets_text(lines)
     return text
 end
 
-local function copy_rows(rows)
-    local out = {}
-    for i, row in ipairs(rows) do out[i] = { name = row.name, enabled = row.enabled, exists = row.exists, pinned = row.pinned } end
-    return out
-end
-
 local function read_rows(configs)
     local out = {}
     for _, c in ipairs(configs) do out[#out + 1] = { name = c.name, enabled = c.enabled, exists = c.exists, pinned = c.name == "user" } end
@@ -77,15 +68,6 @@ end
 function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs)
     local rows    = read_rows(configs)
     local changed = false
-    local undo    = nil
-    local timer   = nil
-    local refresh = nil
-
-    local function forget_undo()
-        if timer then timer:kill() end
-        timer = nil
-        undo  = nil
-    end
 
     local function taken(name, except)
         local low = name:lower()
@@ -131,7 +113,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
 
     local function close()
         v:close(function()
-            forget_undo()
             if not changed then
                 if on_close then on_close() end
                 return
@@ -185,11 +166,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
-        if undo then
-            hints[#hints + 1] = { "u", "undo" }
-        elseif on_update then
-            hints[#hints + 1] = { "u", "update" }
-        end
+        if on_update then hints[#hints + 1] = { "u", "update" } end
         hints[#hints + 1] = { "/", "search" }
         hints[#hints + 1] = { "Esc", "close" }
         hints = search.hints(hints)
@@ -230,7 +207,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         local applied = changed and list() or nil
         changed       = false
         reread        = true
-        forget_undo()
         on_edit(applied, row)
     end
 
@@ -277,31 +253,15 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     end
 
     local function reset_to(keep_list)
-        local files = {}
-        local main  = conf.main_path()
-        local lines = file_lines.read(main) or {}
-        files[1] = { path = main, before = lines }
-        if not file_lines.write(main, {}) then
+        if not file_lines.write(conf.main_path(), {}) then
             return notify.show(lang.t("configs_write_failed", { name = "user" }), true, "error")
         end
-        local before_rows = copy_rows(rows)
         if not keep_list then
             for i = #rows, 1, -1 do
-                local path = conf.config_path(rows[i].name)
-                if rows[i].exists and not rows[i].pinned then
-                    files[#files + 1] = { path = path, before = file_lines.read(path) or {} }
-                    os.remove(path)
-                end
+                if rows[i].exists and not rows[i].pinned then os.remove(conf.config_path(rows[i].name)) end
                 if not rows[i].pinned then table.remove(rows, i) end
             end
         end
-        forget_undo()
-        undo    = { files = files, rows = before_rows, changed = changed }
-        timer   = mp.add_timeout(UNDO_TIME, function()
-            timer = nil
-            undo  = nil
-            if refresh then refresh() end
-        end)
         changed = true
         cursor  = 1
         apply_now()
@@ -339,23 +299,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         end, lines)
     end
 
-    local function undo_reset()
-        if not undo then return end
-        local entry = undo
-        forget_undo()
-        for _, f in ipairs(entry.files) do
-            if not file_lines.write(f.path, f.before) then
-                notify.show(lang.t("configs_write_failed", { name = f.path }), true, "error")
-                return draw()
-            end
-        end
-        rows    = entry.rows
-        changed = entry.changed
-        apply_now()
-        notify.show(lang.t("presets_reset_undone"), true)
-        draw()
-    end
-
     search = list_search.new({
         prefix = "cfg",
         labels = labels,
@@ -366,18 +309,14 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
             toggle()
         end
     })
-    v:on_hide(function()
-        refresh = nil
-        search.close()
-    end)
+    v:on_hide(search.close)
 
     v:on_open(function()
         if reread then
             rows   = read_rows(conf.configs)
             reread = false
         end
-        sets    = {}
-        refresh = draw
+        sets = {}
 
         v:bind("UP", "cfg-up", function() move_cursor(-1) end, {repeatable = true})
         v:bind("DOWN", "cfg-down", function() move_cursor(1) end, {repeatable = true})
@@ -393,10 +332,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         v:bind("r", "cfg-rename", rename)
         v:bind("d", "cfg-delete", delete)
         v:bind("R", "cfg-reset", reset)
-        v:bind("u", "cfg-undo", function()
-            if undo then return undo_reset() end
-            if on_update then on_update() end
-        end)
+        if on_update then v:bind("u", "cfg-update", on_update) end
         if on_menus then v:bind("m", "cfg-menus", on_menus) end
         if on_packs then v:bind("p", "cfg-packs", on_packs) end
         v:bind("/", "cfg-search", search.start)
