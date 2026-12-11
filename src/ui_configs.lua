@@ -92,18 +92,18 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         return nil
     end
 
-    local function ask_name(title, current, except, on_name, files)
+    local function ask_name(title, current, except, on_name, files, hint)
         ui_input.show({
             title     = title,
             current   = current,
-            hint      = lang.t("configs_hint_name"),
+            hint      = hint or lang.t("configs_hint_name"),
             preview   = function(input) return trim(input) ~= "" and name_error(trim(input), except, files) or "" end,
             on_submit = function(input)
                 local name = trim(input):gsub("%.conf$", "")
                 local err  = name_error(name, except, files)
                 if name == "" or err then
                     if err then notify.show(err, true, "warn") end
-                    return ask_name(title, current, except, on_name, files)
+                    return ask_name(title, current, except, on_name, files, hint)
                 end
                 on_name(name)
             end
@@ -190,7 +190,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if link_at(cursor) then
             hints[#hints + 1] = link_at(cursor).on and { "Tab/Enter", "toggle" } or { "Enter", "open" }
         else
-            for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" }, { "c", "copy" } }) do hints[#hints + 1] = hint end
+            for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" }, { "e", "export" } }) do hints[#hints + 1] = hint end
         end
         hints[#hints + 1] = { "n", "new" }
         hints[#hints + 1] = { "i", "import" }
@@ -290,14 +290,14 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         end, nil, lines)
     end
 
-    local function copy()
+    local function export()
         local row = rows[cursor]
-        if link_at(cursor) or not row or #visible() == 0 then return notify.show(lang.t("configs_copy_none"), true) end
-        if not row.exists then return notify.show(lang.t("configs_copy_missing", { name = row.name }), true, "warn") end
+        if link_at(cursor) or not row or #visible() == 0 then return notify.show(lang.t("configs_export_none"), true) end
+        if not row.exists then return notify.show(lang.t("configs_export_missing", { name = row.name }), true, "warn") end
         local code = share.encode(row.name)
-        if mp.set_property("clipboard/text", code) then return notify.show(lang.t("configs_copied", { name = row.name }), true) end
+        if mp.set_property("clipboard/text", code) then return notify.show(lang.t("configs_exported", { name = row.name }), true) end
         mp.msg.info(code)
-        notify.show(lang.t("configs_copy_failed"), true, "warn")
+        notify.show(lang.t("configs_export_failed"), true, "warn")
     end
 
     local function row_named(name)
@@ -383,7 +383,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
                 local data = share.decode(input)
                 if not data then return notify.show(lang.t("configs_bad_code"), true, "warn") end
                 if conf.config_name_error(data.name) then
-                    return ask_name(lang.t("configs_import"), nil, nil, function(name) confirm_import(data, name) end, true)
+                    return ask_name(lang.t("configs_import"), nil, nil, function(name) confirm_import(data, name) end, true, lang.t("configs_import_rename", { name = data.name }))
                 end
                 confirm_import(data, data.name)
             end
@@ -467,7 +467,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         v:bind("TAB", "cfg-tab", toggle)
         v:bind("ENTER", "cfg-enter", edit)
         v:bind("n", "cfg-new", create)
-        v:bind("c", "cfg-copy", copy)
+        v:bind("e", "cfg-export", export)
         v:bind("i", "cfg-import", import)
         v:bind("r", "cfg-rename", rename)
         v:bind("d", "cfg-delete", delete)

@@ -66,10 +66,10 @@ t.test("headers show the way through the menu", function()
 end)
 
 t.test("key hints group moving, main keys, changes, sharing and other screens on their own lines", function()
-    local text  = ui.tooltip({ { "Shift+Up/Down", "move" }, { "p", "packs" }, { "d", "delete" }, { "i", "import" }, { "Enter", "edit" }, { "c", "copy" }, { "n", "new" }, { "/", "search" }, { "Esc", "cancel" } })
+    local text  = ui.tooltip({ { "Shift+Up/Down", "move" }, { "p", "packs" }, { "d", "delete" }, { "i", "import" }, { "Enter", "edit" }, { "e", "export" }, { "n", "new" }, { "/", "search" }, { "Esc", "cancel" } })
     local lines = {}
     for line in (text:gsub("{[^}]*}", ""):gsub("\\h\\h", ", ") .. "\\N"):gmatch("(.-)\\N") do
         if line:find(" ", 1, true) then lines[#lines + 1] = line end
     end
-    t.eq(lines, { "Shift+Up/Down move, / search", "Enter edit, Esc cancel", "n new, d delete", "c copy, i import", "p packs" })
+    t.eq(lines, { "Shift+Up/Down move, / search", "Enter edit, Esc cancel", "n new, d delete", "e export, i import", "p packs" })
 end)

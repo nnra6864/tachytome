@@ -378,7 +378,7 @@ See the Input Cursor options in the [Config Editor](#config-editor) for its colo
 | 0-9         | Select        | Selects the item number, `0` is the 10th.       |
 | /           | Search        | Search the list by name.                        |
 
-Every menu lists its keys under Keys, a line each for moving around, Tab, Enter and Esc, the menu's own actions, copy and import, and other screens, each always in the same spot.<br>
+Every menu lists its keys under Keys, a line each for moving around, Tab, Enter and Esc, the menu's own actions, export and import, and other screens, each always in the same spot.<br>
 Up/Down, and Esc when it only goes back or closes, aren't listed.<br>
 Number keys are shown next to the first 10 items of lists that have them, the rest are reached with Up/Down.<br>
 Lists put what's rarely needed last, so with wrapping it's only a few Up presses away from the top.<br>
@@ -599,7 +599,7 @@ Translation Mode sits last, Tab or Enter turns it on for the session, see [Trans
 | n            | New       | Create an empty config, enabled right after the selected one.                   |
 | r            | Rename    | Rename the config's file and its entry.                                         |
 | d            | Delete    | Delete the config's file, asks first.                                           |
-| c            | Copy      | Copy the config as a code to paste to someone.                                  |
+| e            | Export    | Copy the config as a code to paste to someone.                                  |
 | i            | Import    | Paste a code to add its config, asks first.                                     |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
 | u            | Update    | Update Tachytome, see [Update](#update).                                        |
@@ -613,7 +613,7 @@ The defaults apply right away.
 
 A code carries every option the config sets, with your own presets it uses, and packs it uses by their repo URL.<br>
 Importing lists what it sets, adds and gets, the presets go in files named after the config and missing packs are installed.<br>
-A name that's taken offers to overwrite, rename or cancel.
+A name that's taken offers to overwrite, rename or cancel, a reserved one like `user` asks for another.
 
 #### Config Editor
 
