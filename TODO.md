@@ -10,18 +10,14 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Later features
+## 1. UI customization
 - Customizing more of the UI than menus, e.g. lists and dialogs.
 
-## 2. Sharing
-- Sharing settings as a code with the version in it, maybe through a small
-  server. A config, as applied from Presets, is the natural unit to share.
-
-## 3. A wiki
+## 2. A wiki
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 4. URL and ytdl sources [?]
+## 3. URL and ytdl sources [?]
 - Builds on the one job record and the probe split from the restructure.
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
@@ -33,3 +29,6 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 - Open question: read the streams mpv resolved, one `-i` per stream with
   their headers, or hand the cut to `yt-dlp --download-sections` and render
   from that.
+
+## 4. Sharing server
+- Maybe later, config codes pasted by hand cover sharing for now.
