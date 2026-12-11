@@ -10,27 +10,20 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `legacy` block and in `stats.v1.json`. Check that naming still fits the
   release it ships in.
 
-## 1. Translation mode
-- While on, every key drawn is recorded, so it lists what's on the current
-  screen, English on the left, the translation on the right, Enter edits.
-- Writes to the user `lang/` dir, or the pack's `lang/` for pack strings,
-  never the script's, with a way to export it for contributing.
-- Warns when a translation drops a `{placeholder}`.
-
-## 2. Later features
+## 1. Later features
 - Customizing more of the UI than menus, e.g. lists and dialogs.
 - The installer configures some things, e.g. the menu, minimal, standard
   or advanced.
 
-## 3. Sharing
+## 2. Sharing
 - Sharing settings as a code with the version in it, maybe through a small
   server. A config, as applied from Presets, is the natural unit to share.
 
-## 4. A wiki
+## 3. A wiki
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 5. URL and ytdl sources [?]
+## 4. URL and ytdl sources [?]
 - Builds on the one job record and the probe split from the restructure.
 - ffmpeg reads plain http(s) media URLs directly, so those mostly need the
   output name taken from `media-title`, no Trash Source, and no size from
