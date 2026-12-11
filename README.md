@@ -235,7 +235,7 @@ The `simple` menu shows only what cutting needs, its other keys still work, swit
 | r-p     | Pause Render      | Pause the current render and render queue.<br>Can only pause the render queue on Windows.    |
 | d       | Trash Source Now  | Trash the source and move on, or once its queued renders finish.                            |
 | <hr>    | <hr>              | <hr>                                                                                         |
-| s-s     | Settings          | Create, rename, delete, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
+| s-s     | Settings          | Create, rename, delete, share, enable, reorder and edit configs.<br>Learn more about [Settings](#settings) and [Configs](#configs). |
 | S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>`show_stats_with_menu=yes` shows it with the menu. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 
@@ -599,6 +599,8 @@ Translation Mode sits last, Tab or Enter turns it on for the session, see [Trans
 | n            | New       | Create an empty config, enabled right after the selected one.                   |
 | r            | Rename    | Rename the config's file and its entry.                                         |
 | d            | Delete    | Delete the config's file, asks first.                                           |
+| c            | Copy      | Copy the config as a code to paste to someone.                                  |
+| i            | Import    | Paste a code to add its config, asks first.                                     |
 | R            | Reset     | Go back to the defaults, asks first.                                            |
 | u            | Update    | Update Tachytome, see [Update](#update).                                        |
 | m            | Menus     | Open the [Menu Manager](#menu-manager).                                         |
@@ -608,6 +610,10 @@ Translation Mode sits last, Tab or Enter turns it on for the session, see [Trans
 Reset offers to empty `user.conf`, keeping your other configs, or to delete every config and empty `user.conf` too.<br>
 It lists the options set in `user.conf` and the configs there are, Enter empties `user.conf`, deleting one lists the options it sets.<br>
 The defaults apply right away.
+
+A code carries every option the config sets, with your own presets it uses, and packs it uses by their repo URL.<br>
+Importing lists what it sets, adds and gets, the presets go in files named after the config and missing packs are installed.<br>
+A name that's taken offers to overwrite, rename or cancel.
 
 #### Config Editor
 

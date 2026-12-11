@@ -1,3 +1,4 @@
+local mp           = require 'mp'
 local platform     = require 'src.platform'
 local paths        = require 'src.paths'
 local conf         = require 'src.conf'
@@ -14,6 +15,7 @@ local ui_confirm   = require 'src.ui_confirm'
 local ui_choice    = require 'src.ui_choice'
 local ui_translate = require 'src.ui_translate'
 local view         = require 'src.view'
+local share        = require 'src.share'
 
 local M = {}
 
@@ -83,25 +85,25 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         return false
     end
 
-    local function name_error(name, except)
+    local function name_error(name, except, files)
         local err = conf.config_name_error(name)
         if err then return lang.t(err, { name = name }) end
-        if taken(name, except) then return lang.t("name_taken", { name = name }) end
+        if taken(name, except) or files and #share.taken(name) > 0 then return lang.t("name_taken", { name = name }) end
         return nil
     end
 
-    local function ask_name(title, current, except, on_name)
+    local function ask_name(title, current, except, on_name, files)
         ui_input.show({
             title     = title,
             current   = current,
             hint      = lang.t("configs_hint_name"),
-            preview   = function(input) return trim(input) ~= "" and name_error(trim(input), except) or "" end,
+            preview   = function(input) return trim(input) ~= "" and name_error(trim(input), except, files) or "" end,
             on_submit = function(input)
                 local name = trim(input):gsub("%.conf$", "")
-                local err  = name_error(name, except)
+                local err  = name_error(name, except, files)
                 if name == "" or err then
                     if err then notify.show(err, true, "warn") end
-                    return ask_name(title, current, except, on_name)
+                    return ask_name(title, current, except, on_name, files)
                 end
                 on_name(name)
             end
@@ -188,9 +190,10 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if link_at(cursor) then
             hints[#hints + 1] = link_at(cursor).on and { "Tab/Enter", "toggle" } or { "Enter", "open" }
         else
-            for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" } }) do hints[#hints + 1] = hint end
+            for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" }, { "c", "copy" } }) do hints[#hints + 1] = hint end
         end
         hints[#hints + 1] = { "n", "new" }
+        hints[#hints + 1] = { "i", "import" }
         hints[#hints + 1] = { "R", "reset" }
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
@@ -287,6 +290,106 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         end, nil, lines)
     end
 
+    local function copy()
+        local row = rows[cursor]
+        if link_at(cursor) or not row or #visible() == 0 then return notify.show(lang.t("configs_copy_none"), true) end
+        if not row.exists then return notify.show(lang.t("configs_copy_missing", { name = row.name }), true, "warn") end
+        local code = share.encode(row.name)
+        if mp.set_property("clipboard/text", code) then return notify.show(lang.t("configs_copied", { name = row.name }), true) end
+        mp.msg.info(code)
+        notify.show(lang.t("configs_copy_failed"), true, "warn")
+    end
+
+    local function row_named(name)
+        local low = name:lower()
+        for i, row in ipairs(rows) do
+            if row.name:lower() == low then return i end
+        end
+        return nil
+    end
+
+    local function import_as(data, name)
+        local plan = share.plan(data, name)
+        if not share.write(plan) then
+            return notify.show(lang.t("configs_write_failed", { name = name }), true, "error")
+        end
+        share.reload()
+        local at = row_named(name)
+        if at then
+            rows[at].exists = true
+        else
+            at = math.min(cursor, #rows) + 1
+            table.insert(rows, at, { name = name, enabled = true, exists = true })
+        end
+        cursor  = at
+        changed = true
+        sets    = {}
+        notify.show(lang.t("configs_imported", { name = name }))
+        if #plan.packs == 0 then return end
+        notify.show(lang.t("packs_installing"), true)
+        share.install(plan, function(failed)
+            share.reload()
+            local names = {}
+            for _, pack in ipairs(plan.packs) do names[#names + 1] = pack.name end
+            if #failed > 0 then
+                notify.show(lang.t("packs_failed", { name = table.concat(failed, ", ") }), true, "error")
+            else
+                notify.show(lang.t("packs_installed", { name = table.concat(names, ", ") }), true)
+            end
+            draw()
+        end)
+    end
+
+    local function confirm_import(data, name)
+        local plan  = share.plan(data, name)
+        local files = share.taken(name)
+        local clash = #files > 0 or row_named(name) ~= nil
+        local lines = {}
+        local function section(title, items)
+            if #items == 0 then return end
+            lines[#lines + 1] = title
+            for _, item in ipairs(items) do lines[#lines + 1] = "  " .. item end
+        end
+        local set  = {}
+        local need = {}
+        for _, item in ipairs(plan.values) do set[#set + 1] = string.format("%s %s", item.key, item.val == "" and "\"\"" or item.val) end
+        for _, pack in ipairs(plan.packs) do need[#need + 1] = string.format("%s (%s)", pack.name, pack.url) end
+        section(lang.t("configs_import_sets"), set)
+        section(lang.t("configs_import_presets"), plan.presets)
+        section(lang.t("configs_import_packs"), need)
+        section(lang.t("configs_import_dropped"), plan.dropped)
+        section(lang.t("configs_import_replaces"), files)
+        local body    = plan.newer and lang.t("configs_import_newer", { version = data.v }) or ""
+        local choices = clash and { { label = lang.t("choice_overwrite") }, { label = lang.t("choice_rename") }, { label = lang.t("choice_cancel") } }
+            or { { label = lang.t("choice_import") }, { label = lang.t("choice_cancel") } }
+        for i, choice in ipairs(choices) do choice.key = tostring(i) end
+        local title = clash and lang.t("name_taken", { name = name }) or lang.t("configs_import_title", { name = name })
+        ui_choice.show(title, body, choices, #choices, function(idx)
+            if idx == 1 then
+                local at = row_named(name)
+                return import_as(data, at and rows[at].name or name)
+            end
+            if clash and idx == 2 then
+                ask_name(lang.t("rename_title", { name = name }), name, nil, function(new) import_as(data, new) end, true)
+            end
+        end, lines)
+    end
+
+    local function import()
+        ui_input.show({
+            title     = lang.t("configs_import"),
+            hint      = lang.t("configs_hint_code"),
+            on_submit = function(input)
+                local data = share.decode(input)
+                if not data then return notify.show(lang.t("configs_bad_code"), true, "warn") end
+                if conf.config_name_error(data.name) then
+                    return ask_name(lang.t("configs_import"), nil, nil, function(name) confirm_import(data, name) end, true)
+                end
+                confirm_import(data, data.name)
+            end
+        })
+    end
+
     local function reset_to(keep_list)
         if not file_lines.write(conf.main_path(), {}) then
             return notify.show(lang.t("configs_write_failed", { name = "user" }), true, "error")
@@ -364,6 +467,8 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         v:bind("TAB", "cfg-tab", toggle)
         v:bind("ENTER", "cfg-enter", edit)
         v:bind("n", "cfg-new", create)
+        v:bind("c", "cfg-copy", copy)
+        v:bind("i", "cfg-import", import)
         v:bind("r", "cfg-rename", rename)
         v:bind("d", "cfg-delete", delete)
         v:bind("R", "cfg-reset", reset)
