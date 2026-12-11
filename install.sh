@@ -242,6 +242,13 @@ if ( : </dev/tty ) 2>/dev/null; then
     done
 fi
 
+user_conf="$mpv_dir/script-opts/tachytome/user.conf"
+if ! grep -q "^selected_menu=" "$user_conf" 2>/dev/null && ask "Use the simple menu, showing only what cutting needs?" n; then
+    mkdir -p "$mpv_dir/script-opts/tachytome"
+    [ -s "$user_conf" ] && [ -n "$(tail -c 1 "$user_conf")" ] && printf "\n" >> "$user_conf"
+    printf "selected_menu=simple\n" >> "$user_conf" && say "Set selected_menu=simple in $user_conf" || warn "Failed to write $user_conf"
+fi
+
 if ! has ffmpeg; then
     offer FFmpeg ffmpeg || warn "Tachytome needs FFmpeg, install it before rendering"
 fi

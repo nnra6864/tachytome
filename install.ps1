@@ -198,6 +198,16 @@ function Install-Tachytome {
         Install-Pack (Split-Path $pack) $pack_line
     }
 
+    $user_conf = Join-Path $mpv_dir "script-opts\tachytome\user.conf"
+    $picked    = (Test-Path $user_conf) -and (Select-String -Path $user_conf -Pattern "^selected_menu=" -Quiet)
+    if (-not $picked -and (Ask "Use the simple menu, showing only what cutting needs?" "n")) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $user_conf) | Out-Null
+        $text   = if (Test-Path $user_conf) { Get-Content -Raw $user_conf } else { "" }
+        $prefix = if ($text -and -not $text.EndsWith("`n")) { "`n" } else { "" }
+        Add-Content -Path $user_conf -Value ($prefix + "selected_menu=simple")
+        Write-Host "Set selected_menu=simple in $user_conf"
+    }
+
     if (-not (Has "ffmpeg")) {
         if (-not (Offer "FFmpeg" "Gyan.FFmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
     }

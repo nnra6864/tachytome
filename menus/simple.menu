@@ -1,42 +1,24 @@
 # Comes with Tachytome, updates replace this file
-# Every item on a single level
+# The default menu showing only what cutting needs, the other keys still work
+
+base default
 
 tachytome {
-    i      mark_in
-    o      mark_out
-    g      goto
-    ctrl+i set_mark_in
-    ctrl+o set_mark_out
+    s-i hide
+    s-o hide
 
-    e      encoder
-    q      quality
-    F      fps
-    k      keyframes
-    ctrl+p preset
-    ctrl+r resolution
-    l      lossless_cut
-    a      accurate_cut
+    T   hide
+    e   hide
+    P   hide
 
-    ctrl+a audio_encoder
-    B      audio_bitrate
-    c      combine_audio
-    C      combined_audio_only
-    T      tracks
+    p   hide
+    _   hide
+    t   hide
+    y   hide
 
-    E      effects
-    P      presets
+    r-p hide
+    d   hide
 
-    _      space_replacement
-    p      path
-    t      trash_source
-    y      screenshot
-
-    ENTER  render
-    r      render_queue
-    R      render_pause
-    d      trash_source_now
-    s      stats
-
-    S      config_manager
-    ESC    close
+    s-s hide
+    S   hide
 }

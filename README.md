@@ -64,8 +64,9 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 - Clones the release marked Latest on GitHub with git, offering to install git when it's missing, and downloads the release archive from GitHub otherwise.
 - Offers installing the [effects and presets that come with Tachytome](#packs), copied to `mpv/script-opts/tachytome/packs/tachytome/`.
 - Asks for repo URLs of other [packs](#pack-manager) to install, one at a time, empty to move on.
+- Offers the [`simple` menu](#menu) when `user.conf` doesn't pick one.
 - Offers installing FFmpeg, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
-- When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is never touched.
+- When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is only touched to pick the menu.
 
 To install manually instead, get the dependencies and clone the repo or add it as a submodule.
 
@@ -153,8 +154,8 @@ Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out befor
 - `combined_audio_name` moves into the mix, `Combined` when it wasn't set, so the track keeps its old title, e.g. `mix "Voice"`, and Combined Only becomes `keep @mixes`.
 - Interrupted render queues are converted too, Skip leaves the old options in place, where they're ignored with a warning.
 - The `configs` menu action is renamed to `config_manager` in your menus.
-- In `simple`, `P` opens [Presets](#presets) and Preset moves to `ctrl+p`.
-- Settings is no longer a submenu, `s-s` in `default` and `S` in `simple` open it directly.<br>
+- `simple` is `default` showing only what cutting needs, the other keys still work.
+- Settings is no longer a submenu, `s-s` opens it directly.<br>
   A menu built on either that changes their Settings submenu, e.g. `s-s settings { m none }`, gets the 2.0.0 Settings items back at the top of that block, so it stays as it was.
 - `default.eff`, `default.res` and `default.trk` are deleted, the effects and presets that come with Tachytome are installed as the `tachytome` [pack](#packs) instead.<br>
   Ones you added or changed move to `user.eff`, `user.res` or `user.trk`, ones you turned on or off stay that way in the pack.<br>
@@ -208,7 +209,7 @@ Screenshot works any time, the menu or a list being open doesn't end up in it.
 The `default` menu groups related items into the Video and Audio submenus.<br>
 Keys like `s-i` are pressed one after another, `s` then `i`.<br>
 Esc steps back out of a partially typed key or a submenu, the title shows where you are, e.g. `< Tac/Video >`, lists and inputs continuing it, e.g. `Tac/Vid/Resolution`.<br>
-The `simple` menu keeps every item on a single level, switch to it with `selected_menu=simple`, in [Settings](#settings) or your config.
+The `simple` menu shows only what cutting needs, its other keys still work, switch to it with `selected_menu=simple`, in [Settings](#settings) or your config.
 
 | Keybind | Action            | Description                                                                                  |
 |---------|-------------------|----------------------------------------------------------------------------------------------|

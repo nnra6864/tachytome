@@ -56,6 +56,26 @@ t.test("the builtin menus come first and default opens video and audio", functio
     t.eq(warning_keys(), {})
 end)
 
+t.test("simple is default with only the cutting items shown", function()
+    menus.load()
+    local shown  = {}
+    local hidden = {}
+    for _, row in ipairs(tree("simple")) do
+        if type(row) == "string" and row:find(" hidden", 1, true) then
+            hidden[row] = true
+        elseif type(row) == "string" and row ~= "-" then
+            shown[#shown + 1] = row
+        end
+    end
+    t.eq(shown, {
+        "g goto", "i mark_in", "o mark_out",
+        "v video [quality fps resolution]", "a audio [audio_encoder audio_bitrate]",
+        "ENTER render", "r-q render_queue", "ESC close"
+    })
+    t.ok(hidden["S stats hidden"], "hidden keys stay bound")
+    t.eq(warning_keys(), {})
+end)
+
 t.test("a menu file patches its base block by block", function()
     write("mine.menu", table.concat({
         "base default",
