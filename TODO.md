@@ -12,8 +12,6 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
 ## 1. Later features
 - Customizing more of the UI than menus, e.g. lists and dialogs.
-- The installer configures some things, e.g. the menu, minimal, standard
-  or advanced.
 
 ## 2. Sharing
 - Sharing settings as a code with the version in it, maybe through a small
