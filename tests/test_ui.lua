@@ -64,3 +64,12 @@ t.test("headers show the way through the menu", function()
     t.eq(state.ui_owner, nil)
     state.opts.menu_path_display = style
 end)
+
+t.test("key hints group moving, main keys, changes and other screens on their own lines", function()
+    local text  = ui.tooltip({ { "Up/Down", "navigate" }, { "p", "packs" }, { "d", "delete" }, { "Enter", "edit" }, { "n", "new" }, { "/", "search" }, { "Esc", "close" } })
+    local lines = {}
+    for line in (text:gsub("{[^}]*}", ""):gsub("\\h\\h", ", ") .. "\\N"):gmatch("(.-)\\N") do
+        if line:find(" ", 1, true) then lines[#lines + 1] = line end
+    end
+    t.eq(lines, { "Up/Down navigate, / search", "Enter edit, Esc close", "n new, d delete", "p packs" })
+end)

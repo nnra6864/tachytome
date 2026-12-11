@@ -77,15 +77,16 @@ end
 
 local key_rank    = { Tab = 1, ["0-9"] = 2, Enter = 3, ["Shift+Enter"] = 4, Esc = 5 }
 local nav_rank    = { navigate = 1, history = 2, move = 3, search = 4 }
-local action_rank = { add = 1, presets = 2, save_as = 3, use = 4, type = 5, rename = 6, position = 7, mode = 8, scaler = 9, path = 10, edit = 11, audio = 12, video = 13, delete = 14 }
+local action_rank = { add = 1, new = 2, save_as = 3, use = 4, type = 5, rename = 6, position = 7, mode = 8, scaler = 9, path = 10, edit = 11, delete = 12, reset = 13, reset_all = 14 }
+local open_rank   = { presets = 1, manage = 2, audio = 3, video = 4, menus = 5, packs = 6, update = 7, log = 8 }
 
 function M.tooltip(hints)
     if not state.opts.key_hints then return "" end
-    local groups = { {}, {}, {} }
+    local groups = { {}, {}, {}, {} }
     for i, hint in ipairs(hints) do
         local key  = hint[1]:match("^[^/]+")
-        local row  = key_rank[key] and 2 or nav_rank[hint[2]] and 1 or 3
-        local rank = key_rank[key] or nav_rank[hint[2]] or action_rank[hint[2]] or 100
+        local row  = key_rank[key] and 2 or nav_rank[hint[2]] and 1 or open_rank[hint[2]] and 4 or 3
+        local rank = key_rank[key] or nav_rank[hint[2]] or open_rank[hint[2]] or action_rank[hint[2]] or 100
         local list = groups[row]
         list[#list + 1] = { rank = rank, i = i, text = lang.t("key_hint", { keys = hint[1], action = lang.t("key_" .. hint[2]) }) }
     end
