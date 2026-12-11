@@ -378,7 +378,7 @@ See the Input Cursor options in the [Config Editor](#config-editor) for its colo
 | 0-9         | Select        | Selects the item number, `0` is the 10th.       |
 | /           | Search        | Search the list by name.                        |
 
-Every menu lists its keys under Keys, moving around on the first line, the menu's own actions on the second and Tab, Enter and Esc last, each always in the same spot.<br>
+Every menu lists its keys under Keys, a line each for moving around, Tab, Enter and Esc, the menu's own actions, copy and import, and other screens, each always in the same spot.<br>
 Up/Down, and Esc when it only goes back or closes, aren't listed.<br>
 Number keys are shown next to the first 10 items of lists that have them, the rest are reached with Up/Down.<br>
 Lists put what's rarely needed last, so with wrapping it's only a few Up presses away from the top.<br>
