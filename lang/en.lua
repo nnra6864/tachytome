@@ -133,6 +133,7 @@ return {
     key_menus        = "menus",
     key_update       = "update",
     key_packs        = "packs",
+    key_open         = "open",
 
     choice_yes         = "Yes",
     choice_no          = "No",
@@ -346,6 +347,9 @@ return {
 
     configs_missing      = "(missing)",
     configs_always       = "always loaded",
+    configs_menus        = "Menus",
+    configs_packs        = "Packs",
+    configs_update       = "Update",
     configs_dir          = "In {dir}",
     configs_pinned       = "{name} is always loaded and can't be changed",
     configs_new          = "New Config",

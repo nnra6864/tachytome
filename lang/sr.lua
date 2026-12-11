@@ -133,6 +133,7 @@ return {
     key_menus        = "meniji",
     key_update       = "ažuriraj",
     key_packs        = "paketi",
+    key_open         = "otvori",
 
     choice_yes         = "Da",
     choice_no          = "Ne",
@@ -346,6 +347,9 @@ return {
 
     configs_missing      = "(nedostaje)",
     configs_always       = "uvek se učitava",
+    configs_menus        = "Meniji",
+    configs_packs        = "Paketi",
+    configs_update       = "Ažuriraj",
     configs_dir          = "U {dir}",
     configs_pinned       = "{name} se uvek učitava i ne može da se menja",
     configs_new          = "Nova konfiguracija",

@@ -584,7 +584,8 @@ vertical = 1080x1920 cover
 Lists every config in load order, `user` included, then the `.conf` files that aren't listed, disabled.<br>
 Creating, renaming and deleting change the file right away, the list itself is saved to `script-opts/tachytome.conf` when it closes.<br>
 `user` moves like any config, toggling, renaming or deleting it says it's always loaded instead.<br>
-The selected config's options show below the list, the first 10 of them.
+The selected config's options show below the list, the first 10 of them.<br>
+Menus, Packs and Update sit below the configs, Enter opens them, or their key from anywhere in the list.
 
 | Keybind      | Action    | Description                                                                     |
 |--------------|-----------|---------------------------------------------------------------------------------|

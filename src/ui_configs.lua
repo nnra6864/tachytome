@@ -68,6 +68,10 @@ end
 function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs)
     local rows    = read_rows(configs)
     local changed = false
+    local links   = {}
+    if on_menus then links[#links + 1] = { label = lang.t("configs_menus"), open = on_menus } end
+    if on_packs then links[#links + 1] = { label = lang.t("configs_packs"), open = on_packs } end
+    if on_update then links[#links + 1] = { label = lang.t("configs_update"), open = on_update } end
 
     local function taken(name, except)
         local low = name:lower()
@@ -124,11 +128,17 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     local function labels()
         local out = {}
         for i, row in ipairs(rows) do out[i] = row.name end
+        for _, link in ipairs(links) do out[#out + 1] = link.label end
         return out
     end
 
     local function visible()
-        return ui.visible(#rows, function(i) return search.keep(rows[i].name) end)
+        local all = labels()
+        return ui.visible(#all, function(i) return search.keep(all[i]) end)
+    end
+
+    local function link_at(i)
+        return i > #rows and links[i - #rows] or nil
     end
 
     local function apply_now()
@@ -149,8 +159,16 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
         local all = {}
         for i, row in ipairs(rows) do all[i] = set_lines(row) end
-        local body = ui.list(#vis, ui.position(vis, cursor), function(k)
-            local row     = rows[vis[k]]
+        local shown = {}
+        for _, i in ipairs(vis) do
+            if link_at(i) and #shown > 0 and not link_at(shown[#shown]) then shown[#shown + 1] = 0 end
+            shown[#shown + 1] = i
+        end
+        local body = ui.list(#shown, ui.position(shown, cursor), function(k)
+            if shown[k] == 0 then return "" end
+            local link = link_at(shown[k])
+            if link then return theme.escape(link.label) end
+            local row     = rows[shown[k]]
             local val     = row.pinned and string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("configs_always")))
                 or row.enabled and string.format("%s%s", theme.c("on_color"), state.opts.on_text)
                 or string.format("%s%s", theme.c("off_color"), state.opts.off_text)
@@ -163,7 +181,14 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
             body = body .. sets_text(all[cursor])
         end
 
-        local hints = { { "Up/Down", "navigate" }, { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "n", "new" }, { "r", "rename" }, { "d", "delete" }, { "R", "reset" } }
+        local hints = { { "Up/Down", "navigate" } }
+        if link_at(cursor) then
+            hints[#hints + 1] = { "Enter", "open" }
+        else
+            for _, hint in ipairs({ { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "r", "rename" }, { "d", "delete" } }) do hints[#hints + 1] = hint end
+        end
+        hints[#hints + 1] = { "n", "new" }
+        hints[#hints + 1] = { "R", "reset" }
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
         if on_update then hints[#hints + 1] = { "u", "update" } end
@@ -186,7 +211,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
 
     local function move_row(delta)
         local target = cursor + delta
-        if search.filtering() or target < 1 or target > #rows then return end
+        if search.filtering() or cursor > #rows or target < 1 or target > #rows then return end
         rows[cursor], rows[target] = rows[target], rows[cursor]
         cursor  = target
         changed = true
@@ -194,6 +219,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     end
 
     local function toggle()
+        if link_at(cursor) then return link_at(cursor).open() end
         local row = rows[cursor]
         if not row or #visible() == 0 or pinned_warn(row) then return end
         row.enabled = not row.enabled
@@ -202,6 +228,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     end
 
     local function edit()
+        if link_at(cursor) then return link_at(cursor).open() end
         local row = rows[cursor]
         if not row or #visible() == 0 or not on_edit then return end
         local applied = changed and list() or nil

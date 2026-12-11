@@ -331,16 +331,25 @@ end)
 t.test("config manager opens new, edits and closes", function()
     local ui_configs = require 'src.ui_configs'
     local conf       = require 'src.conf'
-    local closed, edited, updated = 0, nil, 0
+    local closed, edited, updated, opened = 0, nil, 0, 0
     ui_configs.show(conf.configs, function() closed = closed + 10 end, function() closed = closed + 1 end, function(_, row)
         edited = row.name
         require('src.ui_log').show("Edit", { row.name }, nil)
-    end, nil, nil, function() updated = updated + 1 end)
+    end, nil, nil, function() updated = updated + 1 end, function() opened = opened + 1 end)
     t.eq(state.ui_owner, "configs")
     t.ok(stub.text():find("tachytome", 1, true), stub.text())
-    t.ok(stub.text():find("update", 1, true), stub.text())
+    t.ok(stub.text():find("Packs", 1, true), stub.text())
     stub.press("u")
     t.eq(updated, 1)
+    stub.press("UP")
+    t.ok(stub.text():find("open", 1, true), stub.text())
+    stub.press("ENTER")
+    t.eq(updated, 2)
+    stub.press("UP")
+    stub.press("TAB")
+    t.eq(opened, 1)
+    stub.press("DOWN")
+    stub.press("DOWN")
     stub.press("n")
     t.eq(state.ui_owner, "input")
     stub.press("ESC")
