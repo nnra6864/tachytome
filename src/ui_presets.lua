@@ -109,7 +109,7 @@ function M.show(opts)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.filtering() and search.empty() or ui.dim(lang.t("presets_none")) end
         local row   = #nav > 0 and rows[cursor]
-        local hints = { { "Up/Down", "navigate" }, { "Tab/Enter/0-9", "toggle" } }
+        local hints = { { "Tab/Enter/0-9", "toggle" } }
         if kind.edit then
             if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
             hints[#hints + 1] = { "n", "new" }
@@ -117,7 +117,6 @@ function M.show(opts)
         hints[#hints + 1] = { "d", "delete" }
         hints[#hints + 1] = { "R", "reset" }
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", "back" }
         if row and row.kind == "preset" then body = body .. ui.tips(descs[row.preset]) end
         v:render(search.title(v:path(opts.title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(search.hints(hints)))
     end

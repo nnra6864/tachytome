@@ -61,10 +61,10 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
             return ui.number_prefix(k) .. theme.escape(labels[i]) .. detail .. marker
         end, described and ui.tip_lines(tips) or nil)
         if #vis == 0 then body = #items == 0 and opts.empty and ui.dim(opts.empty) or search.empty() end
-        local hints = { { "Up/Down", "navigate" }, { "0-9/Enter", opts.action or "select" } }
+        local hints = { { "0-9/Enter", opts.action or "select" } }
         for _, key in ipairs(keys) do hints[#hints + 1] = { key[1], key[2] } end
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", opts.close and "close" or "cancel" }
+        if not opts.close then hints[#hints + 1] = { "Esc", "cancel" } end
         hints             = search.hints(hints)
         if described and #vis > 0 then body = body .. ui.tips(tips[cursor]) end
         v:render(search.title(v:path(title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))

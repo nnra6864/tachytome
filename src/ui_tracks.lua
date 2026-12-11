@@ -338,17 +338,17 @@ function M.show(on_close, tips, edit)
         local hints
         if kind == "video" then
             if #rows == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_video")), theme.reset()) end
-            hints = { { "Tab/Enter/0-9", "toggle" }, { "Up/Down", "navigate" }, { "a", "audio" }, { "p", "presets" }, { "s", "save_as" }, { "Esc", "close" } }
+            hints = { { "Tab/Enter/0-9", "toggle" }, { "a", "audio" }, { "p", "presets" }, { "s", "save_as" } }
         else
             local sum = chain and summary(state.opts.tracks) or err
             if sum and sum ~= "" then head = head .. ui.dim(sum) end
             local row = rows[cursor]
-            hints     = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "v", "video" }, { "Enter", "edit" }, { "Esc", "close" } }
+            hints     = { { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "v", "video" }, { "Enter", "edit" } }
             if row and row.kind == "track" then
-                hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "r", "rename" }, { "o", "position" }, { "v", "video" }, { "Tab/Enter/0-9", "toggle" }, { "Esc", "close" } }
+                hints = { { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "r", "rename" }, { "o", "position" }, { "v", "video" }, { "Tab/Enter/0-9", "toggle" } }
             elseif row and row.kind == "layer" then
                 local layer = chain.layers[row.index]
-                hints       = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "e", "type" } }
+                hints       = { { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "e", "type" } }
                 if layer.op == "mix" then
                     hints[#hints + 1] = { "r", "rename" }
                     hints[#hints + 1] = { "o", "position" }
@@ -357,7 +357,6 @@ function M.show(on_close, tips, edit)
                 hints[#hints + 1] = { "d", "delete" }
                 if layer.op == "preset" then hints[#hints + 1] = { "x", "expand" } end
                 hints[#hints + 1] = { "Enter", "edit" }
-                hints[#hints + 1] = { "Esc", "close" }
             end
         end
         if edit then
@@ -791,7 +790,7 @@ function M.show(on_close, tips, edit)
             local sum   = summary(state.opts.tracks)
             if is_mix then sum = lang.t(exclude and "tracks_all_except" or "tracks_include") .. ", " .. sum end
             local head  = ui.title(pv:path(title)) .. ui.dim(sum)
-            local hints = { { "Up/Down", "navigate" }, { "Tab/0-9", "toggle" }, { "a", "add" }, { "Enter", "apply" }, { "Esc", "cancel" } }
+            local hints = { { "Tab/0-9", "toggle" }, { "a", "add" }, { "Enter", "apply" }, { "Esc", "cancel" } }
             if is_mix then
                 hints[#hints + 1] = { "m", "mode" }
                 hints[#hints + 1] = { "r", "rename" }
@@ -943,7 +942,7 @@ function M.show(on_close, tips, edit)
             end)
             if #out == 0 then body = string.format("\\N%s\\h\\h%s%s", theme.c("dim_text_color"), theme.escape(lang.t("tracks_no_audio")), theme.reset()) end
             local title = exists and tracks.layer_text(chain.layers[index]) or "move"
-            local hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "o", "position" }, { "Enter", "apply" }, { "Esc", "cancel" } }
+            local hints = { { "Shift+Up/Down", "move" }, { "o", "position" }, { "Enter", "apply" }, { "Esc", "cancel" } }
             mv:render(ui.title(mv:path(title)) .. ui.dim(summary(state.opts.tracks)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
         end
 

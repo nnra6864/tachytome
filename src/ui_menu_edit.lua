@@ -327,7 +327,7 @@ function M.show(opts)
         end, 2)
         if #vis == 0 then body = search.empty() end
         local row   = #vis > 0 and rows[lv.cursor] or nil
-        local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" } }
+        local hints = { { "Enter", "edit" }, { "a", "add" } }
         if row and row.node then
             if not search.filtering() then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
             if lv.depth > 0 then hints[#hints + 1] = { "e", "type" } end
@@ -335,7 +335,6 @@ function M.show(opts)
         end
         hints[#hints + 1] = { "s", "save" }
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", lv.depth > 0 and "back" or "close" }
         local tips = nil
         if row and row.virtual then
             tips = { lang.t("menu_edit_tip_virtual", { base = menu_doc.base(doc) }) }

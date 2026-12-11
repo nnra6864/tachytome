@@ -89,7 +89,7 @@ function M.show(on_close, select)
         end)
         if #vis == 0 then body = #jobs == 0 and ui.dim(lang.t("queue_empty")) or search.empty() end
         local row   = #vis > 0 and jobs[cursor] or nil
-        local hints = { { "Up/Down", "navigate" } }
+        local hints = {}
         if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
         hints[#hints + 1] = { "Enter", render.is_paused() and "resume" or "pause" }
         if row then
@@ -104,7 +104,6 @@ function M.show(on_close, select)
             hints[#hints + 1] = { "d", "delete" }
         end
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", "close" }
         local tip = row and row.is_failed and ui.note(row.rec.error) or ""
         v:render(search.title(v:path(lang.t("menu_render_queue"))) .. "\\N" .. body .. tip .. "\\N" .. ui.tooltip(search.hints(hints)))
     end

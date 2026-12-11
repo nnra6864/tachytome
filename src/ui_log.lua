@@ -43,7 +43,7 @@ function M.show(title, lines, path, on_close)
         for i = top, last do page[#page + 1] = shown[i] end
         if last < #shown then page[#page + 1] = "..." end
         local where = lang.t("log_lines", { from = top, to = last, count = #shown })
-        local hints = ui.tooltip({ { "Up/Down", "scroll" }, { "PgUp/PgDn", "page" }, { "c", "copy" }, { "Esc", "close" } })
+        local hints = ui.tooltip({ { "PgUp/PgDn", "page" }, { "c", "copy" } })
         v:render(ui.title(v:path(title)) .. (path and ui.dim(paths.display_path(path)) or "") .. ui.dim(where) .. ui.dim_lines(page) .. "\\N" .. hints)
     end
 

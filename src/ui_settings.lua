@@ -281,7 +281,7 @@ function M.show(name, enabled, pickers, on_close)
         local section = #vis > 0 and options.section(keys[cursor])
         if section then title[#title + 1] = section end
         title[#title] = title[#title] .. (dirty() and " *" or "")
-        local hints = search.hints({ { "Up/Down", "navigate" }, { "Enter", "edit" }, { "r", "reset" }, { "R", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" }, { "Esc", "close" } })
+        local hints = search.hints({ { "Enter", "edit" }, { "r", "reset" }, { "R", "reset_all" }, { "l", "load_current" }, { "s", "save" }, { "/", "search" } })
         v:render(search.title(v:path(title)) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 

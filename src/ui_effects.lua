@@ -89,11 +89,10 @@ function M.show(on_close, tips)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = search.empty() end
         local row   = #nav > 0 and rows[cursor]
-        local hints = { { "Up/Down", "navigate" }, { "Tab/Enter", "toggle" } }
+        local hints = { { "Tab/Enter", "toggle" } }
         if row and row.kind == "preset" then hints[#hints + 1] = { "e", "edit" } end
         hints[#hints + 1] = { "m", "manage" }
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", "close" }
         hints             = search.hints(hints)
         if row and row.kind == "preset" then
             body = body .. ui.tips(descs[row.preset] or tips)

@@ -264,7 +264,8 @@ function M.show(opts)
         if not effect_lines.has_atom(texts()) then head = head .. ui.dim(lang.t("effects_edit_no_atom")) end
         local e     = current()
         local kind  = e and effect_lines.split(e.text)
-        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "s", session and "save_as" or "save" }, { "Enter", "edit" }, { "Esc", session and "apply" or "close" } }
+        local hints = { { "a", "add" }, { "s", session and "save_as" or "save" }, { "Enter", "edit" } }
+        if session then hints[#hints + 1] = { "Esc", "apply" } end
         if e then
             if not search.filtering() then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
             hints[#hints + 1] = { "e", "type" }

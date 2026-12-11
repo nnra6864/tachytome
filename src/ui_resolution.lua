@@ -240,12 +240,12 @@ function M.show(on_close, tips, edit)
         end
         if summary ~= "" then head = head .. ui.dim(summary) end
 
-        local hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Enter", "edit" }, { "Esc", "close" } }
+        local hints = { { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Enter", "edit" } }
         if row and row.kind == "layer" then
-            hints = { { "Up/Down", "navigate" }, { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "m", "mode" }, { "S", "scaler" }, { "d", "delete" }, { "Enter", "edit" }, { "Esc", "close" } }
+            hints = { { "Shift+Up/Down", "move" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "m", "mode" }, { "S", "scaler" }, { "d", "delete" }, { "Enter", "edit" } }
             if layers[row.index].kind == "preset" then table.insert(hints, #hints - 1, { "x", "expand" }) end
         elseif row and row.kind == "toggle" then
-            hints = { { "Up/Down", "navigate" }, { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Tab/Enter", "toggle" }, { "Esc", "close" } }
+            hints = { { "a", "add" }, { "p", "presets" }, { "s", "save_as" }, { "Tab/Enter", "toggle" } }
         end
         if edit then
             for _, hint in ipairs(hints) do

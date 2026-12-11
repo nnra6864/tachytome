@@ -60,7 +60,7 @@ function M.show(on_close)
         end, ui.tip_lines(descs))
         if #vis == 0 then body = #rows == 0 and ui.dim(lang.t("presets_none")) or search.empty() end
         if #vis > 0 then body = body .. ui.tips(descs[cursor]) end
-        local hints = search.hints({ { "Up/Down", "navigate" }, { "Tab/Enter/0-9", "toggle" }, { "Shift+Up/Down", "move" }, { "/", "search" }, { "Esc", "back" } })
+        local hints = search.hints({ { "Tab/Enter/0-9", "toggle" }, { "Shift+Up/Down", "move" }, { "/", "search" } })
         v:render(search.title(v:path(lang.t("menu_presets"))) .. "\\N" .. body .. "\\N" .. ui.tooltip(hints))
     end
 

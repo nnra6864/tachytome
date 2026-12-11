@@ -184,7 +184,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
             body = body .. sets_text(all[cursor])
         end
 
-        local hints = { { "Up/Down", "navigate" } }
+        local hints = {}
         if link_at(cursor) then
             hints[#hints + 1] = link_at(cursor).on and { "Tab/Enter", "toggle" } or { "Enter", "open" }
         else
@@ -196,7 +196,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
         if on_update then hints[#hints + 1] = { "u", "update" } end
         hints[#hints + 1] = { "/", "search" }
-        hints[#hints + 1] = { "Esc", "close" }
         hints = search.hints(hints)
         v:render(search.title(v:path(lang.t("menu_config_manager"))) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints))
     end

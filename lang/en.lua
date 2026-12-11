@@ -86,8 +86,6 @@ return {
 
     keys_title       = "Keys",
     key_hint         = "{keys} {action}",
-    key_navigate     = "navigate",
-    key_scroll       = "scroll",
     key_select       = "select",
     key_toggle       = "toggle",
     key_edit         = "edit",
@@ -103,8 +101,6 @@ return {
     key_set          = "set",
     key_apply        = "apply",
     key_cancel       = "cancel",
-    key_close        = "close",
-    key_back         = "back",
     key_audio        = "audio",
     key_video        = "video",
     key_add          = "add",

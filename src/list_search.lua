@@ -116,7 +116,7 @@ function M.new(opts)
 
     function s.hints(hints)
         if not typing then return hints end
-        return { { "Enter", "confirm" }, { "Up/Down", "navigate" }, { "Esc", "cancel" } }
+        return { { "Enter", "confirm" }, { "Esc", "cancel" } }
     end
 
     function s.title(text)

@@ -43,9 +43,8 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
         if top > 1 then shown[1] = "..." end
         for i = top, math.min(#lines, top + visible_lines - 1) do shown[#shown + 1] = lines[i] end
         if top + visible_lines - 1 < #lines then shown[#shown + 1] = "..." end
-        local hints = scroll and "\\N" .. ui.tooltip({ { "Up/Down", "scroll" } }) or ""
-        v:render(string.format("%s%s%s%s%s%s%s\\N%s%s%s", theme.align(7), theme.f(), theme.c("warning_color"), theme.escape(title), theme.reset(),
-            table.concat(body_lines), theme.f(), ui.rows(rows), ui.dim_lines(shown), hints))
+        v:render(string.format("%s%s%s%s%s%s%s\\N%s%s", theme.align(7), theme.f(), theme.c("warning_color"), theme.escape(title), theme.reset(),
+            table.concat(body_lines), theme.f(), ui.rows(rows), ui.dim_lines(shown)))
     end
 
     local function move(delta)

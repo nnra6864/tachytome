@@ -29,7 +29,6 @@ local active_prefix = ""
 local resume_row    = nil
 local keep_path     = false
 local bound_names   = {}
-local esc_back      = false
 local flashes       = {}
 local flash_timer   = nil
 local pending_row   = nil
@@ -614,10 +613,6 @@ local function draw(cached)
         text = text .. theme.reset() .. "\\N"
     end
 
-    if esc_back then
-        text = text .. ui.tooltip({ { "Esc", "back" } })
-    end
-
     if not cached then lang.drawn() end
     menu_overlay.data = text
     menu_overlay:update()
@@ -758,14 +753,12 @@ end
 
 bind_level = function()
     unbind_all()
-    esc_back = false
     local continuations = level_keys(active_prefix)
     for key in pairs(continuations) do
         bind_key(key, "menu-" .. key, function() handle_key(key) end)
     end
     if (active_prefix ~= "" or #path > 0) and not continuations["ESC"] then
         bind_key("ESC", "menu-back", go_back)
-        esc_back = true
     end
     if active_prefix ~= "" then
         for key in pairs(level_keys("")) do

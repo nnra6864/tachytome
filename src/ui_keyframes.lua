@@ -72,7 +72,7 @@ function M.show(opts)
             local k = keys[row.key]
             return string.format("\\h%s%s%s@%s", theme.c("value_color"), theme.escape(k.value), theme.c("text_color"), theme.escape(k.time))
         end, 2)
-        local hints = { { "Up/Down", "navigate" }, { "Enter", "edit" }, { "a", "add" }, { "d", "delete" }, { "/", "search" }, { "Esc", "back" } }
+        local hints = { { "Enter", "edit" }, { "a", "add" }, { "d", "delete" }, { "/", "search" } }
         local _, on_curve = selected()
         if #vis == 0 then
             body = search.empty()

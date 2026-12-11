@@ -86,8 +86,6 @@ return {
 
     keys_title       = "Tasteri",
     key_hint         = "{keys} {action}",
-    key_navigate     = "kretanje",
-    key_scroll       = "pomeranje",
     key_select       = "izaberi",
     key_toggle       = "uključi",
     key_edit         = "izmeni",
@@ -103,8 +101,6 @@ return {
     key_set          = "postavi",
     key_apply        = "primeni",
     key_cancel       = "otkaži",
-    key_close        = "zatvori",
-    key_back         = "nazad",
     key_audio        = "audio",
     key_video        = "video",
     key_add          = "dodaj",

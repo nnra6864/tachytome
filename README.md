@@ -379,6 +379,7 @@ See the Input Cursor options in the [Config Editor](#config-editor) for its colo
 | /           | Search        | Search the list by name.                        |
 
 Every menu lists its keys under Keys, moving around on the first line, the menu's own actions on the second and Tab, Enter and Esc last, each always in the same spot.<br>
+Up/Down, and Esc when it only goes back or closes, aren't listed.<br>
 Number keys are shown next to the first 10 items of lists that have them, the rest are reached with Up/Down.<br>
 Lists put what's rarely needed last, so with wrapping it's only a few Up presses away from the top.<br>
 Enter acts on the row under the cursor, toggling it where Tab does and editing it elsewhere, `s` saves.<br>
@@ -1038,7 +1039,7 @@ return {
 - `{name}` placeholders get replaced with values, keep them as they are, their order can change.
 - Submenus are labeled by `submenu_<id>`, e.g. `submenu_video`, or their capitalized id when there's no such key, e.g. `my_stuff` shows as `My stuff`.
 - Menu item labels, `menu_<action>`, are reused as the titles of the screens they open and in their notifications, e.g. `Quality: 30`.
-- Key tooltips are built from `key_hint`, e.g. `{keys} to {action}`, and one `key_<action>` per action, e.g. `key_navigate`.
+- Key tooltips are built from `key_hint`, e.g. `{keys} to {action}`, and one `key_<action>` per action, e.g. `key_select`.
 - Each option in the Config Editor is one `opt_<option>` entry, its `name` and the lines of its description, e.g. `opt_font_size = { name = "Font Size", "Font size" }`, and their groups are `section_<group>`, e.g. `section_input_cursor`.
 - Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`. Only what's shown changes, configs keep the English value.
 - A missing name, description or value falls back to English, then to the option's key or value as written in the config.
