@@ -1,7 +1,8 @@
 # Menus
 
-Don't like my keys? Make your own menu.<br>
-Menus are `.menu` files, yours go in `mpv/script-opts/tachytome/`, e.g. `mine.menu`, pick one with `selected_menu`.
+Don't like builtin menus? Make your own.<br>
+Menus are `.menu` files, yours go in `mpv/script-opts/tachytome/`, e.g. `mine.menu`.
+Pick one with `selected_menu`.
 
 - `default` and `simple` come with Tachytome, in [`menus`](../../menus), updates replace them.
 - A file of yours named like those isn't read.
@@ -9,7 +10,8 @@ Menus are `.menu` files, yours go in `mpv/script-opts/tachytome/`, e.g. `mine.me
 
 ## Menu Manager
 
-`m` in [Settings](settings.md), lists every menu, the selected one marked.
+`m` in [Settings](settings.md) lists every menu.
+The selected one marked.
 
 | Key             | Does                                                                 |
 |-----------------|----------------------------------------------------------------------|
