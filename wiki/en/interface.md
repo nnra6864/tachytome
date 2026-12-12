@@ -77,7 +77,7 @@ Anything destructive asks first, there's no undo.
 | `?`   | Anywhere else, shows that screen's docs.         |
 | `Esc` | Cancels, before you pick a key.                  |
 
-- Submenus and keys like `r-q` wait for the rest, so `?` `v` `r` shows Resolution.
+- A submenu's key shows that submenu, `?` inside it shows its items, keys like `r-q` wait for the rest.
 - Opens the wiki in your browser, at the commit you have installed.<br>
   `help_viewer=mpv` shows it right in mpv instead, offline, `Up`/`Down` scroll, `c` copies.
 - The menu and screens with docs show `? help` as the last hint, until you first use it, see `help_hint`.

@@ -62,6 +62,8 @@ t.test("every menu action has a row in the wiki's Actions table", function()
     for _, name in ipairs(menus.action_list) do t.ok(rows[name], name) end
     t.eq(help.action("resolution"), "resolution.md")
     t.eq(help.action("help"), "interface.md#help")
+    t.eq(help.submenu("audio"), "video-audio.md#audio")
+    t.eq(help.submenu("mine"), "menu.md#mine")
 end)
 
 t.test("docs URLs follow the remote at the installed commit, GitHub at the version without git", function()
@@ -133,7 +135,14 @@ t.test("? then a key in the menu shows that item's docs, Esc cancels", function(
 
         stub.press("?")
         stub.press("v")
+        t.eq(state.ui_owner, "log")
+        t.ok(stub.text():find("Quality", 1, true), stub.text())
+        stub.press("ESC")
         t.eq(state.ui_owner, "menu")
+
+        stub.press("v")
+        stub.press("?")
+        t.ok(stub.text():find("Help: press a key", 1, true), stub.text())
         stub.press("r")
         t.eq(state.ui_owner, "log")
         t.ok(stub.text():find("Resolution List", 1, true), stub.text())

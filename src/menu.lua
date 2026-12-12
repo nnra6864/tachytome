@@ -745,6 +745,7 @@ local function bind_key(key, name, fn)
 end
 
 fire = function(row)
+    if help_mode then return show_help(row) end
     if row.level then
         path[#path + 1] = row
         sync_level()
@@ -754,7 +755,6 @@ fire = function(row)
     end
     local item = row.item
     if not item then return end
-    if help_mode then return show_help(row) end
     if item.name == "help" then
         help.used()
         help_mode     = true
@@ -784,7 +784,7 @@ fire = function(row)
 end
 
 show_help = function(row)
-    local target  = help.action(row.action)
+    local target  = row.level and help.submenu(row.action) or help.action(row.action)
     help_mode     = false
     active_prefix = ""
     if state.opts.help_viewer == "mpv" then return M.run(function(back) help.open(target, back) end) end
@@ -801,6 +801,13 @@ bind_level = function()
     end
     if (active_prefix ~= "" or #path > 0) and not continuations["ESC"] then
         bind_key("ESC", "menu-back", go_back)
+    end
+    if active_prefix == "" and #path > 0 then
+        for seq, row in pairs(root_level.map) do
+            if row.item and row.item.name == "help" and not seq:find("-", 1, true) and not continuations[seq] then
+                bind_key(seq, "menu-help-" .. seq, function() fire(row) end)
+            end
+        end
     end
     if active_prefix ~= "" then
         for key in pairs(level_keys("")) do

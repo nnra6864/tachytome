@@ -64,6 +64,11 @@ function M.action(name)
     return targets[name] or "menus.md#actions"
 end
 
+function M.submenu(name)
+    M.action(name)
+    return targets[name] or "menu.md#" .. docs.slug(name)
+end
+
 function M.url(src, code, target)
     local page, anchor = target:match("^([^#]+)#?(.*)$")
     local file         = "/wiki/" .. code .. "/" .. page .. (anchor ~= "" and "#" .. anchor or "")

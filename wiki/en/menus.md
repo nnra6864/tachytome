@@ -143,3 +143,5 @@ Everything a menu line can bind:
 | `update`                                           | [Updates](upgrading.md#update) Tachytome.    |
 | `help`                                             | [Help](interface.md#help) mode.              |
 | `close`                                            | Closes the menu.                             |
+| `video`                                            | [Video](video-audio.md) submenu.             |
+| `audio`                                            | [Audio](video-audio.md#audio) submenu.       |
