@@ -11,16 +11,6 @@ Keyboard Driven, AV1/H265/H264/Lossless, MPV Video Cutter.
 
 *Click the image to view a quick showcase of Tachytome capabilities.*
 
-## Table of Contents
-
-- [Why Tachytome?](#why-tachytome)
-- [Installation](#installation)
-- [Quickstart](#quickstart)
-- [Wiki](#wiki)
-- [Contributing](#contributing)
-- [Donations](#donations)
-- [AI](#ai)
-
 ## Why Tachytome?
 
 Cutting clips was always an exhausting chore for me.<br>
@@ -30,61 +20,55 @@ I built Tachytome to make cutting clips fun, easy and fast.<br>
 You run into a good clip, and Tachytome is right there, ready to cut the important part with the settings of your choice.<br>
 No more copying paths, no more external software with poor UX, it's all there, right in your video player.
 
+## Features
+
+- Mark in, mark out, Enter, the clip renders in the background while you keep watching.
+- AV1, H265, H264 on the CPU or Nvidia, AMD and Intel GPUs, or lossless cuts that take a second.
+- Frame accurate cuts, [Go To](wiki/en/go-to.md) like `1m`, `90%` or `[-5`.
+- [Resolution](wiki/en/resolution.md) chains that scale, crop and remove black bars, e.g. `auto 720p`.
+- [Tracks](wiki/en/tracks.md) you keep, drop, mix and rename, e.g. game and mic in one track.
+- [Effects](wiki/en/effects.md) like fades and blurs, or any ffmpeg filter.
+- A [render queue](wiki/en/render-queue.md) that survives crashes.
+- Trashes the source once it's cut, if you want it to, I go through 1TB of clips that way.
+- [Screenshots](wiki/en/screenshot.md) straight to the clipboard.
+- URLs and YouTube work too.
+- Your own [menus](wiki/en/menus.md), [presets](wiki/en/presets.md), [packs](wiki/en/packs.md) and [translations](wiki/en/translations.md), English and Serbian included.
+
 ## Installation
 
-### Installer
-
-The installer puts Tachytome in your mpv scripts dir and offers installing what's missing.
-
-- Linux, Mac
+Linux, Mac:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/nnra6864/tachytome/master/install.sh | sh
 ```
 
-- Windows (PowerShell)
+Windows (PowerShell):
 ```powershell
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
-- Installs into the dir mpv reads its config from, `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv` or `~/.config/mpv`, the Flatpak dir when that's your only mpv, and `portable_config` next to `mpv.exe`, `$MPV_HOME` or `%APPDATA%/mpv` on Windows.
-- Clones the release marked Latest on GitHub with git, offering to install git when it's missing, and downloads the release archive from GitHub otherwise.
-- Offers installing the [effects and presets that come with Tachytome](wiki/packs.md), copied to `mpv/script-opts/tachytome/packs/tachytome/`.
-- Asks for repo URLs of other [packs](wiki/packs.md#pack-manager) to install, one at a time, empty to move on.
-- Offers the [`simple` menu](wiki/usage.md#menu) when `user.conf` doesn't pick one.
-- Offers installing FFmpeg, yt-dlp, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
-- When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is only touched to pick the menu.
-
-To install manually instead, see [Installation](wiki/installation.md) in the wiki.
+It offers FFmpeg and the rest when they're missing, manual installs are in [Installation](wiki/en/installation.md).
 
 ## Quickstart
 
-- `t` to open the Tachytome menu.
-- `g` and type in `10` to go to 10 seconds of your video.
-- `i` to mark in.
-- `g` and type in `90%` to go to 90% of your video.
-- `o` to mark out.
-- `g` and `i`/`o` to make sure mark in and out are good.
-- `p` to set the name of your video.
-- `Enter` to start the render.
-- `r` then `q` to access the render queue.
+`t` opens the menu, then:
 
-Changes made in the menu, like the quality or the encoder, last the session, Load Current in the [Config Editor](wiki/config.md#config-editor) saves them.
+| Key       | Does                     |
+|-----------|--------------------------|
+| `g` `10`  | Goes to 10 seconds in.   |
+| `i`       | Marks in.                |
+| `g` `90%` | Goes to 90%.             |
+| `o`       | Marks out.               |
+| `p`       | Names the output.        |
+| `Enter`   | Renders it.              |
 
-## Wiki
-
-Everything else is in the [wiki](wiki/index.md):
-- [Installation](wiki/installation.md) and [Upgrading](wiki/upgrading.md)
-- [Usage](wiki/usage.md), the menu and its keys, and [Interface](wiki/interface.md)
-- [Go To](wiki/go-to.md), [Path](wiki/path.md), [Resolution](wiki/resolution.md), [Tracks](wiki/tracks.md), [Effects](wiki/effects.md) and the [Preset Manager](wiki/preset-manager.md)
-- [Render Queue](wiki/render-queue.md) and [Screenshot](wiki/screenshot.md)
-- [Config](wiki/config.md), [Options](wiki/options.md), [Menus](wiki/menus.md), [Packs](wiki/packs.md) and [Translations](wiki/translations.md)
+Everything else is in the [wiki](wiki/en/index.md).
 
 ## Contributing
 
 If you are interested in contributing, feel free to just open a PR.<br>
 The only thing I ask you to do is follow the [commit naming convention](https://www.conventionalcommits.org/en/v1.0.0/).<br>
 AI is allowed as long as you fully review, understand and, most importantly, test the code.<br>
-Releases and migrations are in [Contributing](wiki/contributing.md) in the wiki.
+More in [Contributing](wiki/en/contributing.md).
 
 ## Donations
 

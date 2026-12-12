@@ -11,11 +11,26 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `remote` totals. Check that naming still fits the
   release it ships in.
 
-## 1. Wiki tech
-- The README is split into plain markdown pages in `wiki/`, `index.md`
-  first.
-- [?] What serves them, e.g. GitHub's wiki, GitHub Pages or a static site
-  generator.
+## 1. Option docs from the wiki
+- The Config Editor reads option descriptions from the tables in
+  `wiki/<lang>/options.md`, falling back to English, and the `opt_`
+  descriptions leave the lang files, names and `values` stay.
+- [?] How the `resolution` and `tracks` cheat sheets, column aligned in
+  `en.lua` now, live in the wiki.
+
+## 2. Help mode
+- `?` starts help mode, cancelable, then a key shows that entry's wiki
+  docs.
+- Opens the browser by default, the git remote at the installed tag, or
+  GitHub without git, a setting shows it in mpv instead.
+
+## 3. Serbian wiki
+- `wiki/sr/`, translated from `wiki/en/` once that's settled.
+
+## 4. Wiki site
+- A separate repo builds wiki.tachytome.nnstdios.com from `wiki/`, one
+  build per release tag, 1.0.0 and 2.0.0 showing their README.
+- [?] What serves it, no codegen in this repo.
 
 ## Maybe later
 

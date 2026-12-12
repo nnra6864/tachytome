@@ -1,0 +1,33 @@
+# Recovery
+
+mpv crashed, or you closed it mid render? Nothing's lost.
+
+Render queues are kept as files tied to mpv's PID.<br>
+On start Tachytome looks for queues of an mpv that's no longer running and asks:
+
+| Choice      | Does                                          |
+|-------------|-----------------------------------------------|
+| **Recover** | Queues them again.                            |
+| **Discard** | Throws them away, asks again first.           |
+| **Ignore**  | Leaves them for next time.                    |
+
+- Failed renders aren't recovered, their logs stay.
+- Renders of URLs that needed mpv's headers are skipped, headers are never saved.
+- Unsaved changes in the Effect Editor, Menu Editor and preset editing are kept the same way, Recover reopens the editor with them.
+
+## State dir
+
+| System  | Dir                                                              |
+|---------|------------------------------------------------------------------|
+| Linux   | `$XDG_STATE_HOME/tachytome`, `~/.local/state/tachytome` without it. |
+| Mac     | `~/Library/Application Support/tachytome`                        |
+| Windows | `%LOCALAPPDATA%/tachytome`                                       |
+
+| File                       | Holds                                             |
+|----------------------------|---------------------------------------------------|
+| `history.json`             | Path history.                                     |
+| `resolution_history.json`, `tracks_history.json` | Chains and names you typed. |
+| `stats.json`               | [Stats](stats.md).                                |
+| `version`                  | The version that last ran, for [migrations](upgrading.md#migrations). |
+| `logs/`                    | The last 20 failed render logs.                   |
+| Queue files                | Render queues, per mpv.                           |

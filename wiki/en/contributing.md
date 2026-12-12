@@ -1,0 +1,34 @@
+# Contributing
+
+If you are interested in contributing, feel free to just open a PR.<br>
+The only thing I ask you to do is follow the [commit naming convention](https://www.conventionalcommits.org/en/v1.0.0/).<br>
+AI is allowed as long as you fully review, understand and, most importantly, test the code.
+
+## Tests
+
+```sh
+luajit tests/run.lua          # everything
+luajit tests/run.lua tracks   # files matching tracks
+UPDATE=1 luajit tests/run.lua # rewrites the snapshots
+```
+
+They run against a stubbed `mp` in a temp dir, no mpv needed.
+
+## Translations
+
+See [Translation Mode](translations.md#translation-mode), export and send it over, or open a PR with the `lang/` file.
+
+## Releases
+
+- Bump the version in [`src/version.lua`](../../src/version.lua).
+- Breaking old configs or files? Add a handler to [`src/migrations`](../../src/migrations), named after the version, e.g. `3_0_0.lua`, and list it in [`src/migrate.lua`](../../src/migrate.lua).
+
+| Handler   | Runs                                                   |
+|-----------|--------------------------------------------------------|
+| `detect`  | For installs without a version file.                   |
+| `prepare` | Silent moves on start.                                 |
+| `plan`    | Lists what changes, for the user to decide.            |
+| `apply`   | Migrate.                                               |
+| `skip`    | Skip, start fresh.                                     |
+
+Keep the previous version's builtin files in `src/migrations/<version>/` when the handler needs to tell your changes from the defaults.

@@ -13,9 +13,11 @@ managing multiple pending/active renders.
 1. **One task at a time.** Implement exactly one TODO item (see `TODO.md`),
    then stop and wait for input before starting the next — even if the next
    item looks small or related — unless explicitly told to continue.
-2. **Document your changes.** Update the wiki (`wiki/`), the README when
-   it covers the change, and the builtin config comments to cover what
-   you add or change, rather than leaving `TODO:` comments for the human.
+2. **Document your changes.** Update the wiki (`wiki/<lang>/`, every
+   language), the README when it covers the change, and the builtin
+   config comments to cover what you add or change, rather than leaving
+   `TODO:` comments for the human. Write like the existing pages: terse
+   tables and short lines.
 3. **Commit as you go.** Commit each self-contained step once it works,
    following the existing commit message style. Don't push.
 
