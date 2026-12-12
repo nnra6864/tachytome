@@ -197,9 +197,11 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         hints[#hints + 1] = { "n", "new" }
         hints[#hints + 1] = { "i", "import" }
         hints[#hints + 1] = { "R", "reset" }
+        if on_language then hints[#hints + 1] = { "l", "language" } end
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
         if on_update then hints[#hints + 1] = { "u", "update" } end
+        hints[#hints + 1] = { "t", "translate" }
         hints[#hints + 1] = { "/", "search" }
         hints = search.hints(hints)
         v:render(search.title(v:path(lang.t("menu_config_manager"))) .. "\\N" .. body .. "\\N" .. ui.tip(lang.t("configs_dir", { dir = paths.display_path(platform.get_conf_dir()) })) .. "\\N" .. ui.tooltip(hints))
@@ -475,8 +477,13 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         v:bind("d", "cfg-delete", delete)
         v:bind("R", "cfg-reset", reset)
         if on_update then v:bind("u", "cfg-update", on_update) end
+        if on_language then v:bind("l", "cfg-language", on_language) end
         if on_menus then v:bind("m", "cfg-menus", on_menus) end
         if on_packs then v:bind("p", "cfg-packs", on_packs) end
+        v:bind("t", "cfg-translate", function()
+            ui_translate.toggle()
+            draw()
+        end)
         v:bind("/", "cfg-search", search.start)
         v:bind("ESC", "cfg-esc", function()
             if search.filtering() then return search.clear() end

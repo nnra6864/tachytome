@@ -132,6 +132,8 @@ return {
     key_menus        = "menus",
     key_update       = "update",
     key_packs        = "packs",
+    key_language     = "language",
+    key_translate    = "translate",
     key_open         = "open",
     key_export       = "export",
 

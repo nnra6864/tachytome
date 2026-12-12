@@ -132,6 +132,8 @@ return {
     key_menus        = "meniji",
     key_update       = "ažuriraj",
     key_packs        = "paketi",
+    key_language     = "jezik",
+    key_translate    = "prevod",
     key_open         = "otvori",
     key_export       = "izvezi",
 

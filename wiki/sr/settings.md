@@ -3,27 +3,28 @@
 `s-s` u meniju.<br>
 Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
 
-| Taster                           | Radi                                                   |
-|----------------------------------|--------------------------------------------------------|
-| `Tab`                            | Uključuje ili isključuje konfiguraciju.                |
-| `Enter`                          | Otvara je u [Uređivaču konfiguracije](#config-editor). |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera je.                                             |
-| `n`                              | Nova konfiguracija, uključena, odmah posle izabrane.   |
-| `r`                              | Preimenuje je.                                         |
-| `d`                              | Briše je, prvo pita.                                   |
-| `e`                              | [Izvozi](#sharing) je kao kod.                         |
-| `i`                              | [Uvozi](#sharing) kod.                                 |
-| `R`                              | Resetuje na podrazumevano, prvo pita.                  |
-| `u`                              | [Ažurira](upgrading.md#update) Tachytome.              |
-| `m`                              | [Upravljanje menijima](menus.md#menu-manager).         |
-| `p`                              | [Upravljanje paketima](packs.md#pack-manager).         |
-| `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.        |
+| Taster                           | Radi                                                                           |
+|----------------------------------|--------------------------------------------------------------------------------|
+| `Tab`                            | Uključuje ili isključuje konfiguraciju.                                        |
+| `Enter`                          | Otvara je u [Uređivaču konfiguracije](#config-editor).                         |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera je.                                                                     |
+| `n`                              | Nova konfiguracija, uključena, odmah posle izabrane.                           |
+| `r`                              | Preimenuje je.                                                                 |
+| `d`                              | Briše je, prvo pita.                                                           |
+| `e`                              | [Izvozi](#sharing) je kao kod.                                                 |
+| `i`                              | [Uvozi](#sharing) kod.                                                         |
+| `R`                              | Resetuje na podrazumevano, prvo pita.                                          |
+| `l`                              | [Jezik](translations.md), čuva se u `user.conf`.                               |
+| `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                      |
+| `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                 |
+| `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                 |
+| `t`                              | Uključuje ili isključuje [Režim prevođenja](translations.md#translation-mode). |
+| `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.                                |
 
 - Prvih 10 opcija izabrane konfiguracije se vidi ispod.
 - Nova, preimenovanje i brisanje odmah menjaju datoteke, redosled se čuva pri zatvaranju.
 - `user` se pomera kao svaka druga, ali se uvek učitava, pa ne može da se isključi, preimenuje ili obriše.
 - Resetovanje prazni `user.conf`, ili briše sve konfiguracije i prazni `user.conf`, navodeći šta odlazi.
-- Jezik bira [jezik](translations.md), čuva se u `user.conf`.
 - Režim prevođenja uključuje [Režim prevođenja](translations.md#translation-mode) za sesiju.
 
 ## Deljenje <a id="sharing"></a>
