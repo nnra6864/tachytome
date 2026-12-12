@@ -11,14 +11,11 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `remote` totals. Check that naming still fits the
   release it ships in.
 
-## 1. UI customization
-- Customizing more of the UI than menus, e.g. lists and dialogs.
-
-## 2. A wiki
+## 1. A wiki
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 3. ytdl sources [?]
+## 2. ytdl sources [?]
 - Plain media URLs render, ytdl ones are refused with a message for now.
 - mpv plays the page URL through `stream-open-filename`, often an `edl://`
   joining separate video and audio streams with their own headers, which
@@ -27,5 +24,13 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   their headers, or hand the cut to `yt-dlp --download-sections` and render
   from that.
 
-## 4. Sharing server
-- Maybe later, config codes pasted by hand cover sharing for now.
+## Maybe later
+
+### Sharing server
+- Config codes pasted by hand cover sharing for now.
+
+### UI customization
+- Customizing more of the UI than menus, e.g. lists and dialogs.
+- Only if someone asks, e.g. for layout-specific keys or packs restyling
+  the whole UI, their keys are modal and follow conventions, and styling
+  is already global.
