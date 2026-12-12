@@ -31,6 +31,7 @@ local options       = require 'src.options'
 local updater       = require 'src.updater'
 local conf          = require 'src.conf'
 local lang          = require 'src.lang'
+local source        = require 'src.source'
 
 local M = {}
 
@@ -531,6 +532,7 @@ function M.start_render(on_complete)
     local settings = {
         input_file          = path,
         input_title         = is_url and mp.get_property("media-title") or nil,
+        input_headers       = source.has_headers(path) or nil,
         input_size          = mp.get_property_number("file-size"),
         output_file         = M.get_final_path(),
         mark_in             = state.mark_in,

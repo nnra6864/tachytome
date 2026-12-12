@@ -1,6 +1,7 @@
-local mp    = require 'mp'
-local utils = require 'mp.utils'
-local paths = require 'src.paths'
+local mp     = require 'mp'
+local utils  = require 'mp.utils'
+local paths  = require 'src.paths'
+local source = require 'src.source'
 
 local M = {}
 
@@ -69,8 +70,7 @@ end
 function M.ffprobe_get(file, args)
     local cmd = {"ffprobe", "-v", "error"}
     for _, v in ipairs(args) do table.insert(cmd, v) end
-    table.insert(cmd, file)
-    local res = run(cmd)
+    local res = run(source.input(cmd, file))
     if res.status == 0 and res.stdout then
         local clean = res.stdout:gsub("[\r\n]+$", "")
         if clean ~= "" then return clean end
@@ -164,7 +164,7 @@ function M.probe_keyframe_interval(file, on_done)
 
     local cmd = {"ffprobe", "-v", "error"}
     for _, v in ipairs(interval_query) do table.insert(cmd, v) end
-    table.insert(cmd, file)
+    source.input(cmd, file)
     mp.command_native_async({
         name           = "subprocess",
         args           = cmd,
@@ -228,7 +228,7 @@ function M.probe_keyframe_before(file, t)
     local function attempt(window)
         local cmd = {"ffprobe", "-v", "error"}
         for _, v in ipairs(keyframe_query(t, window)) do table.insert(cmd, v) end
-        table.insert(cmd, file)
+        source.input(cmd, file)
         mp.command_native_async({
             name           = "subprocess",
             args           = cmd,

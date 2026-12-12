@@ -741,6 +741,7 @@ return {
     recovery_discard_body    = "Njihove privremene datoteke se brišu, izvori ostaju",
     recovery_skipped         = "Preskočeno oporavljeno renderovanje, {reason}: {name}",
     recovery_no_source       = "izvor nedostaje",
+    recovery_no_headers      = "prijava se ne čuva",
     recovery_bad_marks       = "neispravne oznake",
     recovery_done            = "Red renderovanja je oporavljen i pauziran",
     leftovers_title          = "Ostaci prekinutog renderovanja",

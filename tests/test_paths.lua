@@ -46,6 +46,7 @@ t.test("URL sources", function()
     t.eq(paths.resolve_absolute_path_for("", o, url, "mkv", "Vol. 2: A/B"), cwd .. "/Vol._2_AB.mkv")
     t.eq(paths.resolve_absolute_path_for("./x", o, url), cwd .. "/x.webm")
     t.eq(paths.resolve_absolute_path_for("", o, "https://host/watch?v=1", nil, "Talk"), cwd .. "/Talk.mkv")
+    t.eq(paths.resolve_absolute_path_for("", o, "appending:///cache/1a2b-x.mp4.part", "mkv", "My Talk.mp4"), cwd .. "/My_Talk.mkv")
     o.output_dir = "/renders"
     t.eq(paths.resolve_absolute_path_for("", o, url), "/renders/My_Clip.webm")
     t.eq(paths.display_path(cwd .. "/a.mkv", url, true), "./a.mkv")

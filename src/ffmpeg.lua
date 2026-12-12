@@ -4,6 +4,7 @@ local encoders   = require 'src.encoders'
 local effects    = require 'src.effects'
 local resolution = require 'src.resolution'
 local tracks     = require 'src.tracks'
+local source     = require 'src.source'
 local lang       = require 'src.lang'
 
 local M = {}
@@ -598,14 +599,14 @@ function M.build_args(opts, input_file, output_file, creation_time)
             table.insert(args, "-itsoffset") table.insert(args, tostring(coarse))
             table.insert(args, "-ss")        table.insert(args, tostring(coarse))
         end
-        table.insert(args, "-i")  table.insert(args, input_file)
+        source.input(args, input_file, "-i")
         if cut_at then
             table.insert(args, "-ss") table.insert(args, tostring(cut_at))
         end
         table.insert(args, "-to") table.insert(args, tostring(opts.mark_out))
     else
         table.insert(args, "-ss") table.insert(args, tostring(opts.mark_in))
-        table.insert(args, "-i")  table.insert(args, input_file)
+        source.input(args, input_file, "-i")
         table.insert(args, "-ss") table.insert(args, "0")
         table.insert(args, "-t")  table.insert(args, tostring(duration))
     end

@@ -40,7 +40,11 @@ function M.source(input_path, title)
     end
     local file = url_file(input_path)
     local base = file:match("^(.*)%.[^%.]+$") or file
-    if title and title ~= "" and title ~= file and clean_title(title) ~= "" then base = clean_title(title) end
+    if title and title ~= "" and title ~= file and clean_title(title) ~= "" then
+        base = clean_title(title)
+        local stem, ext = base:match("^(.+)%.([^%.]+)$")
+        if stem and known_exts[ext:lower()] then base = stem end
+    end
     local cwd = utils.getcwd() or ""
     if cwd ~= "" and not cwd:match("[/\\]$") then cwd = cwd .. "/" end
     return cwd, base, file:match("^.+(%..+)$"), false

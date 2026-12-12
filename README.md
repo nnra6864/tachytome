@@ -1394,6 +1394,8 @@ Changing the path of a queued render to another container in the [Render Queue](
 #### URLs
 
 Media URLs mpv plays directly, e.g. `https://example.com/clip.mp4`, render like files, named after the title mpv shows.<br>
+The headers, user agent and referrer mpv sends go to ffmpeg too, the headers are never saved, so a recovered render that needs them is skipped.<br>
+`appending://` files still being downloaded render from the file, or from it without `.part` once it's renamed.<br>
 Pages mpv plays through yt-dlp can't be rendered yet.
 
 ### Screenshot

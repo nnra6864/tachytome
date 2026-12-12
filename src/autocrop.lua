@@ -1,5 +1,6 @@
-local mp    = require 'mp'
-local state = require 'src.state'
+local mp     = require 'mp'
+local state  = require 'src.state'
+local source = require 'src.source'
 
 local M = {}
 
@@ -87,7 +88,8 @@ local function detect(entry)
     entry.started          = true
     for i = 1, samples do
         local t    = a + (b - a) * (i - 0.5) / samples
-        local args = { "ffmpeg", "-hide_banner", "-nostdin", "-ss", string.format("%.3f", t), "-i", path, "-map", "0:v:0", "-frames:v", tostring(frames), "-vf", "cropdetect=round=2:reset=0:skip=0", "-an", "-sn", "-f", "null", "-" }
+        local args = source.input({ "ffmpeg", "-hide_banner", "-nostdin", "-ss", string.format("%.3f", t) }, path, "-i")
+        for _, v in ipairs({ "-map", "0:v:0", "-frames:v", tostring(frames), "-vf", "cropdetect=round=2:reset=0:skip=0", "-an", "-sn", "-f", "null", "-" }) do args[#args + 1] = v end
         backlog[#backlog + 1] = { entry = entry, args = args, done = function(result)
             local box = result and result.stderr and parse(result.stderr)
             if box then

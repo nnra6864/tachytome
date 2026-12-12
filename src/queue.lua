@@ -30,7 +30,7 @@ M.has_saved       = false
 M.own_pid         = own_pid
 
 M.setting_keys = {
-    "input_file", "input_title", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
+    "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
     "video_encoder", "quality", "preset", "fps_override", "keyframe_interval", "effects", "resolution",
     "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
     "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time"

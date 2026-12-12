@@ -740,6 +740,7 @@ return {
     recovery_discard_body    = "Their temp files are deleted, the sources stay",
     recovery_skipped         = "Skipped a recovered render, {reason}: {name}",
     recovery_no_source       = "source missing",
+    recovery_no_headers      = "its login isn't kept",
     recovery_bad_marks       = "invalid marks",
     recovery_done            = "Render queue recovered and paused",
     leftovers_title          = "Interrupted Render Leftovers",

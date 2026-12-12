@@ -16,6 +16,7 @@ local ui_confirm = require 'src.ui_confirm'
 local tracks     = require 'src.tracks'
 local trash      = require 'src.trash'
 local lang       = require 'src.lang'
+local source     = require 'src.source'
 
 local M = {}
 
@@ -216,6 +217,9 @@ function M.process_queue()
     runtime.pid_file    = pid_file
 
     runtime.args[runtime.output_arg_index] = runtime.temp_file
+    for i = 2, #runtime.args do
+        if runtime.args[i - 1] == "-i" then runtime.args[i] = source.file(settings.input_file) end
+    end
 
     table.insert(runtime.args, "-progress")
     table.insert(runtime.args, progress_file)
@@ -382,7 +386,7 @@ function M.process_queue()
                 end
             else
                 queue.delete_temp_file(runtime.temp_file)
-                local lines, last = failure_log(runtime.args, result and result.stderr or tostring(error))
+                local lines, last = failure_log(source.hide(runtime.args), result and result.stderr or tostring(error))
                 table.insert(queue.failed, {
                     settings = settings,
                     log      = lines,

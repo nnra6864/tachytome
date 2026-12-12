@@ -12,6 +12,7 @@ local function load()
     warnings.muted     = true
     local platform     = require 'src.platform'
     local paths        = require 'src.paths'
+    local source       = require 'src.source'
     local probe        = require 'src.probe'
     require 'src.migrate'
     local state        = require 'src.state'
@@ -105,6 +106,7 @@ local function load()
 
         local loaded_path = mp.get_property("path")
         if loaded_path then
+            source.remember(loaded_path)
             recovery.check_orphan_temp_files(paths.source_dir(loaded_path))
             check_orphans()
             probe.probe_keyframe_interval(loaded_path, menu.refresh)
