@@ -79,7 +79,7 @@ local key_rank    = { Tab = 1, ["0-9"] = 2, Enter = 3, ["Shift+Enter"] = 4, Esc 
 local nav_rank    = { history = 1, move = 2, search = 3 }
 local action_rank = { add = 1, new = 2, save_as = 3, use = 4, type = 5, rename = 6, position = 7, mode = 8, scaler = 9, path = 10, edit = 11, delete = 12, reset = 13, reset_all = 14 }
 local share_rank  = { export = 1, import = 2 }
-local open_rank   = { presets = 1, manage = 2, audio = 3, video = 4, menus = 5, packs = 6, update = 7, log = 8 }
+local open_rank   = { presets = 1, manage = 2, audio = 3, video = 4, language = 5, menus = 6, packs = 7, update = 8, translate = 9, log = 10 }
 
 function M.tooltip(hints)
     if not state.opts.key_hints or #hints == 0 then return "" end
