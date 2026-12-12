@@ -1,7 +1,8 @@
 # Stats
 
-How much space and time cutting saved you, because why not.<br>
-`S` in the menu toggles the overlay, they also show after every render.
+How much space and time cutting saved you.<br>
+`S` in the menu toggles the lifetime stats overlay.
+Per file stats also show after every render.
 
 | Stat        | Is                     |
 |-------------|------------------------|
