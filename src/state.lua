@@ -89,6 +89,7 @@ local M = {
         file_path_dir_length          = 3,
         layer_preview                 = true,
         key_hints                     = true,
+        help_viewer                   = "browser",
         key_repeat_delay              = 250,
         key_repeat_rate               = 25,
         tips                          = true,

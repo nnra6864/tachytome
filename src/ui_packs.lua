@@ -94,6 +94,7 @@ function M.show(on_change, on_close)
         M.update(name, changed)
     end, on_close, {
         stay   = true,
+        help   = "packs.md#pack-manager",
         action = "update",
         empty  = lang.t("packs_none"),
         detail = function(i) return detail(packs.all()[i]) end,

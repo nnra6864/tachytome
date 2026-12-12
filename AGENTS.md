@@ -22,6 +22,7 @@ You mark in and out, press Enter, and ffmpeg renders the cut in the background t
 | `src/ui_*.lua`               | Screens: lists, editors, dialogs.                                       |
 | `src/migrations/`            | Config migrations per release, e.g. `3_0_0.lua`.                        |
 | `src/docs.lua`               | Reads option descriptions from `wiki/<code>/options.md`.                |
+| `src/help.lua`               | `?` help mode, which wiki page each screen and action opens.            |
 | `tachytome.conf`             | Builtin config, every option and its default, grouped by `## ` headers. |
 | `lang/en.lua`, `lang/sr.lua` | UI strings, English is the fallback.                                    |
 | `menus/`                     | Builtin menus, `default` and `simple`.                                  |
@@ -60,6 +61,7 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 - [ ] New UI strings are in **every** `lang/*.lua`, `en.lua` and `sr.lua`.
 - [ ] New or changed options are in `tachytome.conf` and in **every** `wiki/*/options.md`.
 - [ ] The wiki page for the feature in `wiki/en/` says what changed, in one short line or table row.
+- [ ] A new action has a row in the Actions table of `wiki/en/menus.md`, a new screen its page in `screens` of `src/help.lua`.
 - [ ] The README only changes if its features list or quickstart is now wrong.
 - [ ] Anything that changes behavior shipped in 2.0.0 is handled in `src/migrations/3_0_0.lua`.
 - [ ] Committed, not pushed.

@@ -17,6 +17,7 @@ local screenshot = require 'src.screenshot'
 local warnings   = require 'src.warnings'
 local queue_edit = require 'src.queue_edit'
 local key_repeat = require 'src.key_repeat'
+local help       = require 'src.help'
 
 local M             = {}
 local menu_active   = false
@@ -34,6 +35,7 @@ local flash_timer   = nil
 local pending_row   = nil
 local values        = {}
 local edit_resume   = nil
+local help_mode     = false
 local load_menu
 local reload
 
@@ -349,6 +351,12 @@ local items = {
         no_edit   = true
     },
     {
+        name      = "help",
+        label_key = "menu_help",
+        action    = function() end,
+        keep_open = true
+    },
+    {
         name      = "close",
         label_key = "menu_close",
         action    = queue_edit.cancel,
@@ -613,6 +621,10 @@ local function draw(cached)
         text = text .. theme.reset() .. "\\N"
     end
 
+    if help_mode then
+        text = text .. ui.gap() .. "\\N" .. theme.f() .. theme.c("dim_text_color") .. theme.escape(lang.t("help_pick")) .. theme.reset() .. "\\N"
+    end
+
     if not cached then lang.drawn() end
     menu_overlay.data = text
     menu_overlay:update()
@@ -678,8 +690,17 @@ end
 
 local bind_level
 local fire
+local show_help
+
+local function cancel_help()
+    help_mode     = false
+    active_prefix = ""
+    bind_level()
+    draw()
+end
 
 local function handle_key(key)
+    if help_mode and key == "ESC" then return cancel_help() end
     local seq = active_prefix == "" and key or active_prefix .. "-" .. key
     local row = active_map[seq]
     if row then
@@ -698,6 +719,7 @@ local function cancel_prefix()
 end
 
 local function go_back()
+    if help_mode then return cancel_help() end
     if active_prefix ~= "" then
         active_prefix = active_prefix:match("^(.*)-[^-]*$") or ""
     elseif #path > 0 then
@@ -730,6 +752,13 @@ fire = function(row)
     end
     local item = row.item
     if not item then return end
+    if help_mode then return show_help(row) end
+    if item.name == "help" then
+        help_mode     = true
+        active_prefix = ""
+        bind_level()
+        return draw()
+    end
     if item.no_edit and queue_edit.job then return notify.show(lang.t("edit_finish_first"), true) end
     enter(path)
     if not item.keep_open then
@@ -749,6 +778,16 @@ fire = function(row)
         pending_row = nil
         resume_row  = nil
     end
+end
+
+show_help = function(row)
+    local target  = help.action(row.action)
+    help_mode     = false
+    active_prefix = ""
+    if state.opts.help_viewer == "mpv" then return M.run(function(back) help.open(target, back) end) end
+    help.open(target)
+    bind_level()
+    draw()
 end
 
 bind_level = function()
@@ -774,6 +813,7 @@ function M.close()
     menu_active    = false
     state.ui_owner = nil
     active_prefix  = ""
+    help_mode      = false
     stop_flash()
     menu_overlay:remove()
     unbind_all()

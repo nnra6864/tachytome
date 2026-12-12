@@ -34,6 +34,7 @@ Want your own? See [Menus](menus.md).
 | `d`     | Trash Source Now  | Trashes the source and moves on, or once its renders finish.            |
 | `s-s`   | Settings          | Configs, menus, packs and updates, see [Settings](settings.md).         |
 | `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md).                       |
+| `?`     | Help              | Then a key, shows its docs, see [Help](interface.md#help).              |
 | `Esc`   | Close             | Closes the menu.                                                        |
 
 ## Video

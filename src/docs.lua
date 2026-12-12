@@ -9,6 +9,7 @@ local wiki_dir = utils.join_path(mp.get_script_directory() or "", "wiki")
 local cache    = {}
 
 function M.plain(text)
+    text = text:gsub("!%[[^%]]-%]%b()", "")
     text = text:gsub("%[([^%]]-)%]%b()", "%1")
     text = text:gsub("%*%*(.-)%*%*", "%1")
     text = text:gsub("`([^`]*)`", "%1")
@@ -73,6 +74,104 @@ local function load(code)
         if f then f:close() end
     end
     return cache[code] or {}
+end
+
+function M.slug(text)
+    return (M.plain(text):lower():gsub("[^%w%s%-_\128-\255]", ""):gsub("%s", "-"))
+end
+
+local function row_lines(line)
+    local first = {}
+    local more  = {}
+    for _, cell in ipairs(cells(line)) do
+        local parts = {}
+        for part in (cell .. "<br>"):gmatch("(.-)<br>") do parts[#parts + 1] = M.plain(part) end
+        if parts[1] ~= "" then first[#first + 1] = parts[1] end
+        for i = 2, #parts do more[#more + 1] = "  " .. parts[i] end
+    end
+    local out = { table.concat(first, " · ") }
+    for _, l in ipairs(more) do out[#out + 1] = l end
+    return out
+end
+
+local function heading(line)
+    local marks, title = line:match("^(#+)%s+(.-)%s*$")
+    if marks then return #marks, title end
+end
+
+local function section(text, anchor)
+    local lines = {}
+    local fence = false
+    local level = nil
+    local title = nil
+    for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+        local depth, name = nil, nil
+        if not fence then depth, name = heading(line) end
+        if line:match("^```") then fence = not fence end
+        if level and depth and depth <= level then break end
+        if not level and depth and (not anchor or M.slug(name) == anchor) then
+            level = anchor and depth or 0
+            title = M.plain(name)
+        end
+        if level or not anchor then lines[#lines + 1] = line end
+    end
+    if anchor and not level then return section(text, nil) end
+    return lines, title
+end
+
+function M.lines(text, anchor)
+    local source, title = section(text, anchor)
+    local out   = {}
+    local fence = false
+    local function add(line)
+        if line == "" and (#out == 0 or out[#out] == "") then return end
+        out[#out + 1] = line
+    end
+    for _, line in ipairs(source) do
+        if line:match("^```") then
+            fence = not fence
+        elseif fence then
+            add("  " .. line)
+        elseif heading(line) then
+            add("")
+            add(M.plain(select(2, heading(line))))
+        elseif line:match("^|[%s:|%-]+|%s*$") then
+        elseif line:match("^|.*|%s*$") then
+            for _, l in ipairs(row_lines(line)) do add(l) end
+        else
+            for part in (line .. "<br>"):gmatch("(.-)<br>") do add(M.plain(part)) end
+        end
+    end
+    while out[#out] == "" do out[#out] = nil end
+    return out, title
+end
+
+function M.page(page)
+    for _, code in ipairs({ lang.code, "en" }) do
+        local path = utils.join_path(wiki_dir, utils.join_path(code, page))
+        local f    = io.open(path, "r")
+        if f then
+            local text = f:read("*a")
+            f:close()
+            return text, path, code
+        end
+    end
+end
+
+function M.actions(text)
+    local out = {}
+    local in_actions = false
+    for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+        local depth, name = heading(line)
+        if depth then in_actions = M.slug(name) == "actions" end
+        if in_actions and line:match("^|.*|%s*$") then
+            local row    = cells(line)
+            local target = row[2] and row[2]:match("%[[^%]]-%]%(([^%)]+)%)") or "menus.md#actions"
+            if target:match("^#") then target = "menus.md" .. target end
+            for action in (row[1] or ""):gmatch("`([%w_]+)`") do out[action] = target end
+        end
+    end
+    return out
 end
 
 function M.option(key)

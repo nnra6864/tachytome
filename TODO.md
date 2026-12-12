@@ -12,20 +12,13 @@ option descriptions in every `wiki/<lang>/options.md`.
   `remote` totals. Check that naming still fits the
   release it ships in.
 
-## 1. Help mode
-- `?` starts help mode, cancelable, then a key shows that entry's wiki
-  docs.
-- Opens the browser by default, the git remote at the installed tag, or
-  GitHub without git, a setting shows it in mpv instead.
-- The in-mpv view reads markdown as plain text, no table layout: each row
-  on its own line with its cells cleanly separated, `<br>` as a line
-  break, headers, lists, code and links readable, markup stripped.
-
-## 2. Serbian wiki
+## 1. Serbian wiki
 - `wiki/sr/`, translated from `wiki/en/` once the English wiki and help
   mode work, `options.md` is already there, moved from `sr.lua`.
+- `?` finds sections by English heading anchors, so in Serbian the in-mpv
+  viewer shows the whole page, keep the anchors working when translating.
 
-## 3. Wiki site
+## 2. Wiki site
 - A separate repo builds wiki.tachytome.nnstdios.com from `wiki/`, one
   build per release tag, 1.0.0 and 2.0.0 showing their README.
 - [?] What serves it, no codegen in this repo.

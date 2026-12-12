@@ -46,6 +46,7 @@ local choices = {
     screenshot_format = screenshot.formats,
     cursor_style      = text_edit.cursor_styles,
     tracks_type       = { "audio", "video" },
+    help_viewer       = { "browser", "mpv" },
     menu_path_display = { "full", "short", "last" },
     file_path_display = { "absolute", "full", "short", "last" },
     stats_scope       = { "trashed", "all" },

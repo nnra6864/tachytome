@@ -9,6 +9,7 @@ local lang         = require 'src.lang'
 local ver          = require 'src.version'
 local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
+local remote       = require 'src.remote'
 
 local M = {}
 
@@ -136,19 +137,10 @@ local function local_losses(dir, t, callback)
 end
 
 local function latest_api(url)
-    local scheme, host, path = url:match("^(%a[%w+.-]*)://([^/]+)/(.+)$")
-    if not host then
-        host, path = url:match("^[^@/]+@([^:/]+):(.+)$")
-    end
-    if not host then return nil end
-    host = host:gsub("^.*@", "")
-    path = path:gsub("^/+", ""):gsub("/+$", ""):gsub("%.git$", "")
-    if scheme ~= "http" and scheme ~= "https" then
-        host   = host:gsub(":%d+$", "")
-        scheme = "https"
-    end
-    if host == "github.com" then return "https://api.github.com/repos/" .. path .. "/releases/latest" end
-    return scheme .. "://" .. host .. "/api/v1/repos/" .. path .. "/releases/latest"
+    local r = remote.parse(url)
+    if not r then return nil end
+    if r.host == "github.com" then return "https://api.github.com/repos/" .. r.path .. "/releases/latest" end
+    return r.scheme .. "://" .. r.host .. "/api/v1/repos/" .. r.path .. "/releases/latest"
 end
 
 local github = { api = "https://api.github.com/repos/" .. repo .. "/releases/latest" }
@@ -157,7 +149,7 @@ local function git_source(dir, callback)
     local function from(remote)
         if remote == "" or remote == "." then remote = "origin" end
         git(dir, {"remote", "get-url", remote}, function(ok, url)
-            callback({ remote = remote, api = ok and latest_api(url) or nil })
+            callback({ remote = remote, url = ok and url or nil, api = ok and latest_api(url) or nil })
         end)
     end
     git(dir, {"rev-parse", "--abbrev-ref", "HEAD"}, function(ok, branch)
@@ -423,6 +415,19 @@ local function update_archive(dir, reason, on_complete)
         resolve(version(), tags, github, function(t)
             if not t then return no_release(on_complete) end
             confirm_archive(dir, t, reason, on_complete)
+        end)
+    end)
+end
+
+function M.source(callback)
+    local dir = mp.get_script_directory()
+    in_repo(dir, function(ok)
+        if not ok then return callback(nil) end
+        git_source(dir, function(src)
+            git(dir, {"rev-parse", "HEAD"}, function(ok_head, sha)
+                if not (src.url and ok_head) then return callback(nil) end
+                callback({ url = src.url, sha = sha })
+            end)
         end)
     end)
 end

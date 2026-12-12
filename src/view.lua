@@ -6,6 +6,8 @@ local key_repeat = require 'src.key_repeat'
 
 local M = {}
 
+M.help = nil
+
 local stack = {}
 
 local View = {}
@@ -57,6 +59,8 @@ function View:open()
     self.active    = true
     state.ui_owner = self.owner
     key_repeat.sync()
+    local target = M.help and M.help.screen(stack)
+    if target then self:bind("?", "view-help", function() M.help.open(target) end) end
     for _, fn in ipairs(self.opens) do
         if not self.active then return end
         fn()

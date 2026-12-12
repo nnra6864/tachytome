@@ -35,6 +35,7 @@ return {
     menu_language            = "Jezik",
     menu_version             = "Verzija",
     menu_update              = "Ažuriraj",
+    menu_help                = "Pomoć",
     menu_close               = "Zatvori",
     menu_busy                = "Tachytome meni je već otvoren",
 
@@ -566,6 +567,10 @@ return {
     opt_file_path_dir_length = { name = "Dužina foldera u putanji fajla" },
     opt_layer_preview        = { name = "Pregled sloja" },
     opt_key_hints            = { name = "Prikaz tastera" },
+    opt_help_viewer          = {
+        name   = "Prikaz pomoći",
+        values = { browser = "brauzer", mpv = "mpv" }
+    },
     opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera" },
     opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera" },
     opt_tips                 = { name = "Opisi i saveti" },
@@ -657,6 +662,11 @@ return {
     screenshot_copy_failed_saved = "Kopiranje nije uspelo, sačuvano u {path}",
     screenshot_no_tool           = "Kopiranje nije uspelo, instalirajte wl-clipboard ili xclip",
     screenshot_no_tool_saved     = "Kopiranje nije uspelo, instalirajte wl-clipboard ili xclip, sačuvano u {path}",
+
+    help_pick        = "Pomoć: pritisnite taster, Esc otkazuje",
+    help_opened      = "Dokumentacija je otvorena u brauzeru",
+    help_open_failed = "Otvaranje {url} nije uspelo",
+    help_missing     = "Nema dokumentacije na {page}",
 
     log_lines       = "Redovi {from}-{to} od {count}",
     log_copied      = "Zapis je kopiran",

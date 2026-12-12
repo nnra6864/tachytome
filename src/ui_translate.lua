@@ -84,6 +84,7 @@ local function show(entries, on_done)
 
     ui_list.show(lang.t("translate_title", { code = lang.code }), entries, nil, edit, finish, {
         stay     = true,
+        help     = "translations.md#translation-mode",
         action   = "edit",
         close    = true,
         label    = function(entry) return flat(source(entry) or id(entry)) end,

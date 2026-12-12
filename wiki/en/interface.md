@@ -69,6 +69,19 @@ Each screen lists its own at the bottom, under Keys.
 A dialog that changes things you can't see lists them under its choices, `Up`/`Down` scroll a long list.<br>
 Anything destructive asks first, there's no undo.
 
+## Help
+
+| Key   | Does                                             |
+|-------|--------------------------------------------------|
+| `?`   | In the menu, waits for a key and shows its docs. |
+| `?`   | Anywhere else, shows that screen's docs.         |
+| `Esc` | Cancels, before you pick a key.                  |
+
+- Submenus and keys like `r-q` wait for the rest, so `?` `v` `r` shows Resolution.
+- Opens the wiki in your browser, at the commit you have installed.<br>
+  `help_viewer=mpv` shows it right in mpv instead, offline, `Up`/`Down` scroll, `c` copies.
+- Inputs don't take `?`, you might be typing one.
+
 ## Held keys
 
 While Tachytome is open, held keys repeat `key_repeat_rate` times a second after `key_repeat_delay` ms.<br>

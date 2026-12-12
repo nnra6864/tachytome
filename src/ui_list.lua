@@ -12,6 +12,7 @@ function M.show(title, items, current_val, on_select, on_cancel, opts)
     opts = opts or {}
 
     local v         = view.new("list")
+    v.help          = opts.help
     local cursor    = 1
     local keys      = opts.keys or {}
     local width     = 0

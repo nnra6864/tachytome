@@ -35,6 +35,7 @@ return {
     menu_language            = "Language",
     menu_version             = "Version",
     menu_update              = "Update",
+    menu_help                = "Help",
     menu_close               = "Close",
     menu_busy                = "A Tachytome menu is already open",
 
@@ -566,6 +567,10 @@ return {
     opt_file_path_dir_length = { name = "File Path Dir Length" },
     opt_layer_preview        = { name = "Layer Preview" },
     opt_key_hints            = { name = "Key Hints" },
+    opt_help_viewer          = {
+        name   = "Help Viewer",
+        values = { browser = "browser", mpv = "mpv" }
+    },
     opt_key_repeat_delay     = { name = "Key Repeat Delay" },
     opt_key_repeat_rate      = { name = "Key Repeat Rate" },
     opt_tips                 = { name = "Tips" },
@@ -657,6 +662,11 @@ return {
     screenshot_copy_failed_saved = "Couldn't copy, saved to {path}",
     screenshot_no_tool           = "Couldn't copy, install wl-clipboard or xclip",
     screenshot_no_tool_saved     = "Couldn't copy, install wl-clipboard or xclip, saved to {path}",
+
+    help_pick        = "Help: press a key, Esc cancels",
+    help_opened      = "Opened the docs in your browser",
+    help_open_failed = "Couldn't open {url}",
+    help_missing     = "No docs at {page}",
 
     log_lines       = "Lines {from}-{to} of {count}",
     log_copied      = "Copied the log",

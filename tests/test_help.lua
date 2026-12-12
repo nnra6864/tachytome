@@ -1,0 +1,135 @@
+local t     = ...
+local stub  = t.stub
+local state = require 'src.state'
+local docs  = require 'src.docs'
+local help  = require 'src.help'
+local menu  = require 'src.menu'
+local menus = require 'src.menus'
+
+local sample = table.concat({
+    "# Page",
+    "",
+    "Intro with a [link](other.md#x) and **bold**.<br>Second line.",
+    "",
+    "## Keys",
+    "",
+    "| Key   | Does                  |",
+    "|-------|-----------------------|",
+    "| `a`   | Adds<br>one more line |",
+    "| `d`   |                       |",
+    "",
+    "```",
+    "# not a heading",
+    "```",
+    "",
+    "### Sub",
+    "",
+    "- In the section",
+    "",
+    "## Next",
+    "",
+    "Outside"
+}, "\n")
+
+t.test("a page reads as plain lines, an anchor picks its section", function()
+    local lines, title = docs.lines(sample, "keys")
+    t.eq(title, "Keys")
+    t.eq(lines, { "Keys", "", "Key · Does", "a · Adds", "  one more line", "d", "", "  # not a heading", "", "Sub", "", "- In the section" })
+    local all = docs.lines(sample, "nope")
+    t.eq(all[1], "Page")
+    t.eq(all[3], "Intro with a link and bold.")
+    t.eq(all[4], "Second line.")
+    t.eq(all[#all], "Outside")
+    t.eq(docs.slug("Closed mpv mid render?"), "closed-mpv-mid-render")
+end)
+
+t.test("actions point at the first link of their row in the Actions table", function()
+    local actions = docs.actions(table.concat({
+        "## Actions",
+        "| Action                | Does               |",
+        "|-----------------------|--------------------|",
+        "| `fps`, `quality`      | [Video](video.md). |",
+        "| `combine_audio`       | [Mix](#combine).   |",
+        "| `mark_in`             | Marks in.          |",
+        "## Other",
+        "| `close`               | [X](x.md)          |"
+    }, "\n"))
+    t.eq(actions, { fps = "video.md", quality = "video.md", combine_audio = "menus.md#combine", mark_in = "menus.md#actions" })
+end)
+
+t.test("every menu action has a row in the wiki's Actions table", function()
+    local rows = docs.actions(docs.page("menus.md"))
+    for _, name in ipairs(menus.action_list) do t.ok(rows[name], name) end
+    t.eq(help.action("resolution"), "resolution.md")
+    t.eq(help.action("help"), "interface.md#help")
+end)
+
+t.test("docs URLs follow the remote at the installed commit, GitHub at the version without git", function()
+    local ver = require 'src.version'
+    t.eq(help.url({ url = "https://git.nnstdios.com/nnra6864/tachytome", sha = "abc" }, "en", "tracks.md#chain"),
+        "https://git.nnstdios.com/nnra6864/tachytome/src/commit/abc/wiki/en/tracks.md#chain")
+    t.eq(help.url({ url = "git@github.com:me/tachytome.git", sha = "abc" }, "sr", "options.md"),
+        "https://github.com/me/tachytome/blob/abc/wiki/sr/options.md")
+    t.eq(help.url({ url = "https://gitlab.com/me/tachytome.git", sha = "abc" }, "en", "options.md"),
+        "https://gitlab.com/me/tachytome/-/blob/abc/wiki/en/options.md")
+    t.eq(help.url(nil, "en", "go-to.md"), "https://github.com/nnra6864/tachytome/blob/" .. ver.current .. "/wiki/en/go-to.md")
+end)
+
+t.test("screens find their page, lists and dialogs use the screen under them", function()
+    t.eq(help.screen({ { owner = "tracks" } }), "tracks.md#tracks-list")
+    t.eq(help.screen({ { owner = "tracks" }, { owner = "list" } }), "tracks.md#tracks-list")
+    t.eq(help.screen({ { owner = "tracks" }, { owner = "input" } }), nil)
+    t.eq(help.screen({ { owner = "list" } }), nil)
+    t.eq(help.screen({ { owner = "list", help = "packs.md" } }), "packs.md")
+end)
+
+local function with_viewer(viewer, fn)
+    local was = state.opts.help_viewer
+    state.opts.help_viewer = viewer
+    local ok, err = pcall(fn)
+    state.opts.help_viewer = was
+    if menu then menu.close() end
+    while state.ui_owner do stub.press("ESC") end
+    assert(ok, err)
+end
+
+t.test("? then a key in the menu shows that item's docs, Esc cancels", function()
+    with_viewer("mpv", function()
+        menu.open()
+        stub.press("?")
+        t.ok(stub.text():find("Help: press a key", 1, true), stub.text())
+        stub.press("ESC")
+        t.eq(state.ui_owner, "menu")
+        t.ok(not stub.text():find("Help: press a key", 1, true), stub.text())
+
+        stub.press("?")
+        stub.press("v")
+        t.eq(state.ui_owner, "menu")
+        stub.press("r")
+        t.eq(state.ui_owner, "log")
+        t.ok(stub.text():find("Resolution List", 1, true), stub.text())
+        stub.press("ESC")
+        t.eq(state.ui_owner, "menu")
+        t.ok(stub.text():find("Video", 1, true), stub.text())
+    end)
+end)
+
+t.test("? in a screen opens its page in the browser", function()
+    local opened = nil
+    stub.subprocess = function(args)
+        if args[1] == "git" then return { status = 128, stdout = "", stderr = "" } end
+        if args[1] == "xdg-open" then
+            opened = args[2]
+            return { status = 0, stdout = "", stderr = "" }
+        end
+    end
+    with_viewer("browser", function()
+        local ui_tracks = require 'src.ui_tracks'
+        state.load()
+        ui_tracks.show(function() end)
+        stub.press("?")
+        t.ok(opened and opened:find("/wiki/en/tracks.md#tracks-list", 1, true), tostring(opened))
+        t.eq(state.ui_owner, "tracks")
+    end)
+    stub.subprocess = nil
+end)

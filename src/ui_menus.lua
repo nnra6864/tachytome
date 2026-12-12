@@ -191,6 +191,7 @@ function M.show(opts)
 
     local items, selected = current()
     ui_list.show(lang.t("menu_menu_preset"), items, selected, opts.on_select, opts.on_cancel, {
+        help   = "menus.md#menu-manager",
         detail = function(i) return detail(items[i]) end,
         reload = function()
             items, selected = current()

@@ -141,4 +141,5 @@ Everything a menu line can bind:
 | `language`                                         | Switches the language, saved to `user.conf`. |
 | `version`                                          | Switches the version, saved to `user.conf`.  |
 | `update`                                           | [Updates](upgrading.md#update) Tachytome.    |
+| `help`                                             | [Help](interface.md#help) mode.              |
 | `close`                                            | Closes the menu.                             |
