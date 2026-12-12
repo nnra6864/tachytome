@@ -1,5 +1,4 @@
-local mp    = require 'mp'
-local utils = require 'mp.utils'
+local mp = require 'mp'
 
 local script_dir = mp.get_script_directory()
 if script_dir then package.path = package.path .. ";" .. script_dir .. "/src/?.lua" end
@@ -12,6 +11,7 @@ local function load()
     local warnings     = require 'src.warnings'
     warnings.muted     = true
     local platform     = require 'src.platform'
+    local paths        = require 'src.paths'
     local probe        = require 'src.probe'
     require 'src.migrate'
     local state        = require 'src.state'
@@ -105,7 +105,7 @@ local function load()
 
         local loaded_path = mp.get_property("path")
         if loaded_path then
-            recovery.check_orphan_temp_files(utils.split_path(loaded_path))
+            recovery.check_orphan_temp_files(paths.source_dir(loaded_path))
             check_orphans()
             probe.probe_keyframe_interval(loaded_path, menu.refresh)
         end

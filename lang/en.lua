@@ -176,6 +176,7 @@ return {
     goto_invalid      = "Can't read that, e.g. 1:30, 90s, 1m30s, +10, -5%, 120f",
 
     trash_no_tool        = "Trash utility not found",
+    trash_url            = "Can't trash a URL",
     trash_confirm        = "Move the current file to the trash?",
     trash_confirm_queued = "Queued renders still use it, trash it once they finish?",
     trash_waiting        = "{name} goes to the trash once its renders finish",
@@ -690,6 +691,7 @@ return {
     render_invalid_marks      = "Invalid marks, In {mark_in} must be before Out {mark_out}",
     render_exists             = "File already exists",
     render_exists_source      = "That's the source file",
+    render_ytdl               = "yt-dlp sources can't be rendered yet",
     render_bad_video          = "{container} can't hold {codec} video, use mkv or another encoder",
     render_losses_title       = "Render anyway?",
     render_overwrite_trash    = "The old file goes to the trash once it renders",

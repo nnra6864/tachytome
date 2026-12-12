@@ -17,15 +17,11 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 3. URL and ytdl sources [?]
-- Builds on the one job record and the probe split from the restructure.
-- ffmpeg reads plain http(s) media URLs directly, so those mostly need the
-  output name taken from `media-title`, no Trash Source, and no size from
-  `file_info`.
-- ytdl sources aren't trivial: mpv plays the page URL through
-  `stream-open-filename`, often an `edl://` joining separate video and audio
-  streams with their own headers, which ffmpeg can't read, and the stream
-  URLs expire.
+## 3. ytdl sources [?]
+- Plain media URLs render, ytdl ones are refused with a message for now.
+- mpv plays the page URL through `stream-open-filename`, often an `edl://`
+  joining separate video and audio streams with their own headers, which
+  ffmpeg can't read, and the stream URLs expire.
 - Open question: read the streams mpv resolved, one `-i` per stream with
   their headers, or hand the cut to `yt-dlp --download-sections` and render
   from that.

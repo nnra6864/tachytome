@@ -29,6 +29,28 @@ t.test("resolve_absolute_path", function()
     t.eq(paths.resolve_absolute_path_for("", o, "/other/a b.mov", "mp4"), "/renders/a_b.mp4")
 end)
 
+t.test("URL sources", function()
+    local o = {}
+    for k, v in pairs(state.opts) do o[k] = v end
+    o.output_dir        = ""
+    o.container         = ""
+    o.suffix            = " Remuxed"
+    o.space_replacement = "_"
+    local cwd = t.stub.root
+    local url = "https://host/dav/My%20Clip.webm?token=a#t"
+    t.ok(paths.is_url(url))
+    t.ok(not paths.is_url("/videos/a.mkv"))
+    t.ok(not paths.is_url("C:\\videos\\a.mkv"))
+    t.eq(paths.resolve_absolute_path_for("", o, url), cwd .. "/My_Clip.webm")
+    t.eq(paths.resolve_absolute_path_for("", o, url, nil, "My Clip.webm"), cwd .. "/My_Clip.webm")
+    t.eq(paths.resolve_absolute_path_for("", o, url, "mkv", "Vol. 2: A/B"), cwd .. "/Vol._2_AB.mkv")
+    t.eq(paths.resolve_absolute_path_for("./x", o, url), cwd .. "/x.webm")
+    t.eq(paths.resolve_absolute_path_for("", o, "https://host/watch?v=1", nil, "Talk"), cwd .. "/Talk.mkv")
+    o.output_dir = "/renders"
+    t.eq(paths.resolve_absolute_path_for("", o, url), "/renders/My_Clip.webm")
+    t.eq(paths.display_path(cwd .. "/a.mkv", url, true), "./a.mkv")
+end)
+
 t.test("display_path", function()
     t.eq(paths.display_path("/videos/a/b.mkv", "/videos/My Clip.mp4"), "./a/b.mkv")
     t.eq(paths.display_path(home .. "/x.mkv"), "~/x.mkv")

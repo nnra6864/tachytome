@@ -1,5 +1,6 @@
 local mp    = require 'mp'
 local utils = require 'mp.utils'
+local paths = require 'src.paths'
 
 local M = {}
 
@@ -12,6 +13,12 @@ local interval_pending   = {}
 local interval_query     = {"-select_streams", "v:0", "-read_intervals", "%+60", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
 local resumers           = {}
 local unpack_all         = table.unpack or unpack
+local url_stamp          = { mtime = 0, size = 0 }
+
+local function stamp(file)
+    if paths.is_url(file) then return url_stamp end
+    return utils.file_info(file)
+end
 
 local function pack(...)
     return { n = select("#", ...), ... }
@@ -102,7 +109,7 @@ local function last_keyframe(raw, t)
 end
 
 local function keyframe_marks(file)
-    local info = utils.file_info(file)
+    local info = stamp(file)
     if not info then return nil end
     local cached = keyframe_cache[file]
     if not cached or cached.mtime ~= info.mtime or cached.size ~= info.size then
@@ -132,7 +139,7 @@ local function cached_interval(file, info)
 end
 
 function M.get_keyframe_interval(file)
-    local info = utils.file_info(file)
+    local info = stamp(file)
     if not info then return nil end
 
     local cached = cached_interval(file, info)
@@ -144,14 +151,14 @@ function M.get_keyframe_interval(file)
 end
 
 function M.peek_keyframe_interval(file)
-    local info   = utils.file_info(file)
+    local info   = stamp(file)
     local cached = info and cached_interval(file, info)
     if not cached then return nil, false end
     return cached.interval, true
 end
 
 function M.probe_keyframe_interval(file, on_done)
-    local info = utils.file_info(file)
+    local info = stamp(file)
     if not info or cached_interval(file, info) or interval_pending[file] then return end
     interval_pending[file] = true
 

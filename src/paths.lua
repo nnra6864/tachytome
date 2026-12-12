@@ -20,20 +20,50 @@ local function dir_key(dir)
     return (dir:gsub("[/\\]+", "/"):gsub("/%./", "/"):gsub("/%.$", ""):gsub("/$", ""))
 end
 
-local function resolve_absolute_path_base(custom, opts, input_path, container)
+function M.is_url(path)
+    return path ~= nil and path:match("^%a[%w+.-]*://") ~= nil
+end
+
+local function url_file(url)
+    local name = url:gsub("[?#].*$", ""):match("([^/]+)/*$") or ""
+    return (name:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+local function clean_title(title)
+    return (title:gsub("[/\\:*?\"<>|%c]", ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+function M.source(input_path, title)
+    if not M.is_url(input_path) then
+        local name = input_path:match("([^/\\]+)$") or ""
+        return utils.split_path(input_path), name:match("^(.*)%.[^%.]+$") or name, name:match("^.+(%..+)$"), true
+    end
+    local file = url_file(input_path)
+    local base = file:match("^(.*)%.[^%.]+$") or file
+    if title and title ~= "" and title ~= file and clean_title(title) ~= "" then base = clean_title(title) end
+    local cwd = utils.getcwd() or ""
+    if cwd ~= "" and not cwd:match("[/\\]$") then cwd = cwd .. "/" end
+    return cwd, base, file:match("^.+(%..+)$"), false
+end
+
+function M.source_dir(input_path)
+    if not input_path or input_path == "" then return nil end
+    return (M.source(input_path))
+end
+
+local function resolve_absolute_path_base(custom, opts, input_path, container, title)
     if not input_path or input_path == "" then return "" end
 
-    local input_dir   = utils.split_path(input_path)
-    local input_name  = input_path:match("([^/\\]+)$") or ""
-    local base_name   = input_name:match("^(.*)%.[^%.]+$") or input_name
-    local default_ext = container or (opts.container ~= "" and opts.container or (input_name:match("^.+(%..+)$") or ".mkv"))
+    local input_dir, base_name, input_ext, is_local = M.source(input_path, title)
+
+    local default_ext = container or (opts.container ~= "" and opts.container or (input_ext or ".mkv"))
     if default_ext:sub(1,1) ~= "." then default_ext = "." .. default_ext end
 
     local base_output_dir = (opts.output_dir == "") and input_dir or platform.expand_path(opts.output_dir)
     if not base_output_dir:match("[/\\]$") then base_output_dir = base_output_dir .. "/" end
 
     local function suffix(dir)
-        return dir_key(dir) == dir_key(input_dir) and opts.suffix or ""
+        return is_local and dir_key(dir) == dir_key(input_dir) and opts.suffix or ""
     end
 
     if not custom or custom == "" then
@@ -80,11 +110,11 @@ local function resolve_absolute_path_base(custom, opts, input_path, container)
 end
 
 function M.resolve_absolute_path(custom, opts, container)
-    return resolve_absolute_path_base(custom, opts, mp.get_property("path"), container)
+    return resolve_absolute_path_base(custom, opts, mp.get_property("path"), container, mp.get_property("media-title"))
 end
 
-function M.resolve_absolute_path_for(custom, opts, input_path, container)
-    return resolve_absolute_path_base(custom, opts, input_path, container)
+function M.resolve_absolute_path_for(custom, opts, input_path, container, title)
+    return resolve_absolute_path_base(custom, opts, input_path, container, title)
 end
 
 local function path_under(path, dir, windows)
@@ -120,7 +150,7 @@ function M.display_path(path, input_path, full)
         return windows and (path:gsub("/", "\\")) or path
     end
     local home       = os.getenv(windows and "USERPROFILE" or "HOME")
-    local input_dir  = (input_path and input_path ~= "") and utils.split_path(input_path) or nil
+    local input_dir  = M.source_dir(input_path)
     local best       = path
     local candidates = {
         { prefix = ".", rest = path_under(path, input_dir, windows) },

@@ -1,7 +1,8 @@
 local mp         = require 'mp'
 local utils      = require 'mp.utils'
 local platform   = require 'src.platform'
-local process    = require 'src.process'
+local paths      = require 'src.paths'
+local process   = require 'src.process'
 local queue      = require 'src.queue'
 local state      = require 'src.state'
 local notify     = require 'src.notify'
@@ -223,7 +224,7 @@ local function adopt_orphan_queue(file, on_done)
             local settings = it.settings
             queue.delete_temp_file(it.runtime.temp_file)
 
-            if not utils.file_info(settings.input_file) then
+            if not paths.is_url(settings.input_file) and not utils.file_info(settings.input_file) then
                 notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
             elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
                 notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = settings.final_name }), true, "warn")

@@ -176,6 +176,7 @@ return {
     goto_invalid      = "Nije moguće pročitati, npr. 1:30, 90s, 1m30s, +10, -5%, 120f",
 
     trash_no_tool        = "Alatka za smeće nije pronađena",
+    trash_url            = "Link ne može u smeće",
     trash_confirm        = "Premestiti trenutnu datoteku u smeće?",
     trash_confirm_queued = "Renderi u redu ga još koriste, u smeće kad se završe?",
     trash_waiting        = "{name} ide u smeće kad se njena renderovanja završe",
@@ -691,6 +692,7 @@ return {
     render_invalid_marks      = "Neispravne oznake, početak {mark_in} mora biti pre kraja {mark_out}",
     render_exists             = "Datoteka već postoji",
     render_exists_source      = "To je izvorna datoteka",
+    render_ytdl               = "yt-dlp izvori još ne mogu da se renderuju",
     render_bad_video          = "{container} ne može da sadrži {codec} video, koristite mkv ili drugi enkoder",
     render_losses_title       = "Svejedno renderovati?",
     render_overwrite_trash    = "Stara datoteka ide u smeće kad se renderuje",

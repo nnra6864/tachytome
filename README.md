@@ -745,10 +745,10 @@ Every option, as listed in the [builtin config](./tachytome.conf), the Config Ed
 
 | Option | Default | Description |
 |---|---|---|
-| `output_dir` | `~/Videos/tachytome` | Dir renders go to, a typed path is relative to it.<br>Empty uses the source's dir, a path starting with ./ does too. |
+| `output_dir` | `~/Videos/tachytome` | Dir renders go to, a typed path is relative to it.<br>Empty uses the source's dir, a path starting with ./ does too, mpv's working dir for a URL. |
 | `container` | `mkv` | Output container, mkv supports the most, empty uses the source's.<br>Tracks another container can't hold are converted or left out after asking, video it can't hold stops the render.<br>An extension typed in the path wins for that render, e.g. clip.mp4.<br>mka, opus, ogg, oga, m4a, mp3, aac, flac and wav are audio only.<br>opus, mp3, aac, flac and wav hold one track, the first mix or kept track.<br>With no video kept, the default name uses the track's own format, or mka for several. |
 | `suffix` | ` Remuxed` | Added to the default output name next to the source, so it doesn't overwrite it. |
-| `trash_source` | `yes` | Moves the source to the trash after a render.<br>It waits for the source's other queued renders, then playback moves on to the next file. |
+| `trash_source` | `yes` | Moves the source to the trash after a render, never a URL.<br>It waits for the source's other queued renders, then playback moves on to the next file. |
 | `space_replacement` | `_` | Replaces spaces in output names, a space keeps them, empty removes them. |
 
 ##### Video
@@ -1344,13 +1344,13 @@ Overwriting an existing file, the source included, moves the old one to the tras
 
 #### Prefixes
 
-| Prefix | Resolves To                                    |
-|--------|------------------------------------------------|
-|        | Relative to the configured output_dir.         |
-| ~      | Home on Unix, user directory on Windows.       |
-| /      | Root directory.                                |
-| ./     | Directory where the source file is.            |
-| ../    | Parent directory of the configured output_dir. |
+| Prefix | Resolves To                                                            |
+|--------|------------------------------------------------------------------------|
+|        | Relative to the configured output_dir.                                 |
+| ~      | Home on Unix, user directory on Windows.                               |
+| /      | Root directory.                                                        |
+| ./     | Directory where the source file is, mpv's working directory for a URL. |
+| ../    | Parent directory of the configured output_dir.                         |
 
 #### Examples
 
@@ -1390,6 +1390,11 @@ Changing the path of a queued render to another container in the [Render Queue](
 - Cover pictures the container can't hold are left out.
 - Video the container can't hold stops the render before it's queued.<br>
   `webm` holds AV1 and VP9, `mov` H.264 and H.265, `m4v` H.264 and `wmv` anything but H.265.
+
+#### URLs
+
+Media URLs mpv plays directly, e.g. `https://example.com/clip.mp4`, render like files, named after the title mpv shows.<br>
+Pages mpv plays through yt-dlp can't be rendered yet.
 
 ### Screenshot
 

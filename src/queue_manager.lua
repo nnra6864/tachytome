@@ -177,7 +177,7 @@ function M.show(on_close, select)
 
         local function resolve(input)
             local ext = ext_of(current_output)
-            return paths.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil)
+            return paths.resolve_absolute_path_for(input, state.opts, q_job.settings.input_file, ext ~= "" and ext or nil, q_job.settings.input_title)
         end
 
         local function change_to(input, new_output)

@@ -129,7 +129,7 @@ end
 
 function M.start(job, on_done)
     local input = job.settings.input_file
-    if not utils.file_info(input) then
+    if not paths.is_url(input) and not utils.file_info(input) then
         local _, name = utils.split_path(input)
         notify.show(lang.t("edit_source_missing", { name = name }), true, "error")
         return on_done()
