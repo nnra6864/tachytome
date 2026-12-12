@@ -1,14 +1,16 @@
-local mp       = require 'mp'
-local state    = require 'src.state'
-local lang     = require 'src.lang'
-local notify   = require 'src.notify'
-local docs     = require 'src.docs'
-local remote   = require 'src.remote'
-local platform = require 'src.platform'
-local ver      = require 'src.version'
-local updater  = require 'src.updater'
-local ui_log   = require 'src.ui_log'
-local view     = require 'src.view'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local state      = require 'src.state'
+local lang       = require 'src.lang'
+local notify     = require 'src.notify'
+local docs       = require 'src.docs'
+local remote     = require 'src.remote'
+local platform   = require 'src.platform'
+local ver        = require 'src.version'
+local updater    = require 'src.updater'
+local ui_log     = require 'src.ui_log'
+local view       = require 'src.view'
+local file_lines = require 'src.file_lines'
 
 local M = {}
 
@@ -27,7 +29,25 @@ local screens = {
     tracks      = "tracks.md#tracks-list",
     menu_edit   = "menus.md#menu-editor"
 }
-local targets = nil
+local targets   = nil
+local used_path = utils.join_path(platform.get_state_dir(), "help_used")
+local used      = nil
+
+function M.used()
+    if used == nil then used = platform.file_exists(used_path) end
+    if not used then
+        used = true
+        file_lines.write_text(used_path, "")
+    end
+end
+
+function M.hint()
+    local mode = state.opts.help_hint
+    if mode == "show" then return true end
+    if mode == "hide" then return false end
+    if used == nil then used = platform.file_exists(used_path) end
+    return not used
+end
 
 function M.screen(stack)
     for i = #stack, 1, -1 do
@@ -83,6 +103,7 @@ local function view_in_mpv(target, code, on_close)
 end
 
 function M.open(target, on_close)
+    M.used()
     local _, _, code = docs.page(target:match("^[^#]+"))
     code = code or "en"
     if state.opts.help_viewer == "mpv" then return view_in_mpv(target, code, on_close) end

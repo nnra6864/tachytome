@@ -572,6 +572,10 @@ return {
         name   = "Prikaz pomoći",
         values = { browser = "pretraživač", mpv = "mpv" }
     },
+    opt_help_hint            = {
+        name   = "Savet za pomoć",
+        values = { auto = "automatski", show = "prikaži", hide = "sakrij" }
+    },
     opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera" },
     opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera" },
     opt_tips                 = { name = "Opisi i saveti" },

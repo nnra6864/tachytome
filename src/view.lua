@@ -98,7 +98,7 @@ end
 function View:render(data)
     if not self.active then return end
     lang.drawn()
-    self.ov.data = self.help_hint and data .. ui.help_hint() or data
+    self.ov.data = self.help_hint and M.help.hint() and data .. ui.help_hint() or data
     self.ov:update()
 end
 

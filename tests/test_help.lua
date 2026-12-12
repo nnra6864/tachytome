@@ -83,11 +83,40 @@ t.test("screens find their page, lists and dialogs use the screen under them", f
     t.eq(help.screen({ { owner = "list", help = "packs.md" } }), "packs.md")
 end)
 
+local function last_line()
+    local lines = {}
+    for line in stub.text():gmatch("[^\n]+") do lines[#lines + 1] = line end
+    return lines[#lines]
+end
+
+t.test("the ? help hint shows until ? is used, show and hide override it", function()
+    local platform = require 'src.platform'
+    local mode     = state.opts.help_hint
+    local path     = platform.get_state_dir() .. "/help_used"
+    os.remove(path)
+    menu.open()
+    t.eq(last_line(), "? help")
+    stub.press("?")
+    t.ok(platform.file_exists(path), "used is saved")
+    stub.press("ESC")
+    t.ok(last_line() ~= "? help", stub.text())
+    state.opts.help_hint = "show"
+    menu.refresh()
+    t.eq(last_line(), "? help")
+    state.opts.help_hint = "hide"
+    menu.refresh()
+    t.ok(last_line() ~= "? help", stub.text())
+    state.opts.help_hint = mode
+    menu.close()
+end)
+
 local function with_viewer(viewer, fn)
-    local was = state.opts.help_viewer
+    local was  = state.opts.help_viewer
+    local hint = state.opts.help_hint
     state.opts.help_viewer = viewer
     local ok, err = pcall(fn)
     state.opts.help_viewer = was
+    state.opts.help_hint   = hint
     if menu then menu.close() end
     while state.ui_owner do stub.press("ESC") end
     assert(ok, err)
@@ -126,10 +155,9 @@ t.test("? in a screen opens its page in the browser", function()
     with_viewer("browser", function()
         local ui_tracks = require 'src.ui_tracks'
         state.load()
+        state.opts.help_hint = "show"
         ui_tracks.show(function() end)
-        local lines = {}
-        for line in stub.text():gmatch("[^\n]+") do lines[#lines + 1] = line end
-        t.eq(lines[#lines], "? help")
+        t.eq(last_line(), "? help")
         stub.press("?")
         t.ok(opened and opened:find("/wiki/en/tracks.md#tracks-list", 1, true), tostring(opened))
         t.eq(state.ui_owner, "tracks")

@@ -623,6 +623,8 @@ local function draw(cached)
 
     if help_mode then
         text = text .. ui.gap() .. "\\N" .. theme.f() .. theme.c("dim_text_color") .. theme.escape(lang.t("help_pick")) .. theme.reset() .. "\\N"
+    elseif help.hint() then
+        text = text .. ui.gap() .. ui.help_hint()
     end
 
     if not cached then lang.drawn() end
@@ -754,6 +756,7 @@ fire = function(row)
     if not item then return end
     if help_mode then return show_help(row) end
     if item.name == "help" then
+        help.used()
         help_mode     = true
         active_prefix = ""
         bind_level()

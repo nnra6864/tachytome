@@ -572,6 +572,10 @@ return {
         name   = "Help Viewer",
         values = { browser = "browser", mpv = "mpv" }
     },
+    opt_help_hint            = {
+        name   = "Help Hint",
+        values = { auto = "auto", show = "show", hide = "hide" }
+    },
     opt_key_repeat_delay     = { name = "Key Repeat Delay" },
     opt_key_repeat_rate      = { name = "Key Repeat Rate" },
     opt_tips                 = { name = "Tips" },

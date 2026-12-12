@@ -90,6 +90,7 @@ local M = {
         layer_preview                 = true,
         key_hints                     = true,
         help_viewer                   = "browser",
+        help_hint                     = "auto",
         key_repeat_delay              = 250,
         key_repeat_rate               = 25,
         tips                          = true,
