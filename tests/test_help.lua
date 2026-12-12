@@ -127,6 +127,9 @@ t.test("? in a screen opens its page in the browser", function()
         local ui_tracks = require 'src.ui_tracks'
         state.load()
         ui_tracks.show(function() end)
+        local lines = {}
+        for line in stub.text():gmatch("[^\n]+") do lines[#lines + 1] = line end
+        t.eq(lines[#lines], "? help")
         stub.press("?")
         t.ok(opened and opened:find("/wiki/en/tracks.md#tracks-list", 1, true), tostring(opened))
         t.eq(state.ui_owner, "tracks")

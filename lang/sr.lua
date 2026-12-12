@@ -126,6 +126,7 @@ return {
     key_dismiss      = "odbaci",
     key_page         = "strana",
     key_copy         = "kopiraj",
+    key_help         = "pomoć",
     key_import       = "uvezi",
     key_clear        = "očisti",
     key_menus        = "meniji",
@@ -569,7 +570,7 @@ return {
     opt_key_hints            = { name = "Prikaz tastera" },
     opt_help_viewer          = {
         name   = "Prikaz pomoći",
-        values = { browser = "brauzer", mpv = "mpv" }
+        values = { browser = "pretraživač", mpv = "mpv" }
     },
     opt_key_repeat_delay     = { name = "Kašnjenje ponavljanja tastera" },
     opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera" },
@@ -664,7 +665,7 @@ return {
     screenshot_no_tool_saved     = "Kopiranje nije uspelo, instalirajte wl-clipboard ili xclip, sačuvano u {path}",
 
     help_pick        = "Pomoć: pritisnite taster, Esc otkazuje",
-    help_opened      = "Dokumentacija je otvorena u brauzeru",
+    help_opened      = "Dokumentacija je otvorena u pretraživaču",
     help_open_failed = "Otvaranje {url} nije uspelo",
     help_missing     = "Nema dokumentacije na {page}",
 

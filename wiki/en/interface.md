@@ -80,6 +80,7 @@ Anything destructive asks first, there's no undo.
 - Submenus and keys like `r-q` wait for the rest, so `?` `v` `r` shows Resolution.
 - Opens the wiki in your browser, at the commit you have installed.<br>
   `help_viewer=mpv` shows it right in mpv instead, offline, `Up`/`Down` scroll, `c` copies.
+- Screens with docs show `? help` as the last hint.
 - Inputs don't take `?`, you might be typing one.
 
 ## Held keys

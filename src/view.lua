@@ -59,7 +59,8 @@ function View:open()
     self.active    = true
     state.ui_owner = self.owner
     key_repeat.sync()
-    local target = M.help and M.help.screen(stack)
+    local target   = M.help and M.help.screen(stack)
+    self.help_hint = target ~= nil
     if target then self:bind("?", "view-help", function() M.help.open(target) end) end
     for _, fn in ipairs(self.opens) do
         if not self.active then return end
@@ -97,7 +98,7 @@ end
 function View:render(data)
     if not self.active then return end
     lang.drawn()
-    self.ov.data = data
+    self.ov.data = self.help_hint and data .. ui.help_hint() or data
     self.ov:update()
 end
 

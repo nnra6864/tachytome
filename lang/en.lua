@@ -126,6 +126,7 @@ return {
     key_dismiss      = "dismiss",
     key_page         = "page",
     key_copy         = "copy",
+    key_help         = "help",
     key_import       = "import",
     key_clear        = "clear",
     key_menus        = "menus",

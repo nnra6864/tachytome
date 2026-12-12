@@ -106,6 +106,12 @@ function M.tooltip(hints)
     return out .. theme.reset()
 end
 
+function M.help_hint()
+    if not state.opts.key_hints then return "" end
+    local text = lang.t("key_hint", { keys = "?", action = lang.t("key_help") })
+    return string.format("\\N%s%s%s%s", theme.f(true), theme.c("dim_text_color"), theme.escape(text), theme.reset())
+end
+
 function M.wrap(index, delta, count)
     if count < 1 then return index end
     return (index - 1 + delta) % count + 1
