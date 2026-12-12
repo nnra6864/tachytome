@@ -11,9 +11,11 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
   `remote` totals. Check that naming still fits the
   release it ships in.
 
-## 1. A wiki
-- Last before the release, so it's split from a README that has stopped
-  changing.
+## 1. Wiki tech
+- The README is split into plain markdown pages in `wiki/`, `index.md`
+  first.
+- [?] What serves them, e.g. GitHub's wiki, GitHub Pages or a static site
+  generator.
 
 ## Maybe later
 
