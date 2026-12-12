@@ -18,7 +18,7 @@ That's it, the clip is in `~/Videos/tachytome/funny_clip.mkv`.
 
 > [!NOTE]
 > `trash_source=yes` by default, the source goes to the trash once its renders finish and playback moves on to the next file.<br>
-> That's how I go through 1TB of clips, turn it off in the menu with `t` if that's not you.
+> That's how I go through 1TB of clips, turn it off in settings or the menu with `t` if that's not you.
 
 ## How the menu works
 
