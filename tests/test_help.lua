@@ -173,3 +173,18 @@ t.test("? in a screen opens its page in the browser", function()
     end)
     stub.subprocess = nil
 end)
+
+t.test("in Serbian the mpv viewer opens the section by its English anchor", function()
+    local lang = require 'src.lang'
+    local was  = state.opts.language
+    state.override("language", "sr")
+    lang.load()
+    with_viewer("mpv", function()
+        help.open("tracks.md#tracks-list")
+        t.eq(state.ui_owner, "log")
+        t.ok(stub.text():find("Lista Trake", 1, true), stub.text())
+        t.ok(not stub.text():find("<a id", 1, true), stub.text())
+    end)
+    state.override("language", was)
+    lang.load()
+end)

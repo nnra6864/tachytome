@@ -63,3 +63,61 @@ t.test("a language without a wiki page uses its lang file, then English", functi
     end)
     os.remove(dir .. "/de.lua")
 end)
+
+local function read(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local text = f:read("*a")
+    f:close()
+    return text
+end
+
+local function anchors(text)
+    local out   = {}
+    local fence = false
+    for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+        if line:match("^```") then fence = not fence end
+        local marks, title = line:match("^(##+)%s+(.-)%s*$")
+        if marks and not fence then out[#out + 1] = { id = docs.anchor(title), own = title:match("<a id=") ~= nil } end
+    end
+    return out
+end
+
+t.test("a heading's own anchor finds its section and stays out of the text", function()
+    local text         = "# Strana\n\n## Lista Trake <a id=\"tracks-list\"></a>\n\nUnutra\n\n## Dalje\n\nNapolju"
+    local lines, title = docs.lines(text, "tracks-list")
+    t.eq(title, "Lista Trake")
+    t.eq(lines, { "Lista Trake", "", "Unutra" })
+    t.eq(docs.anchor("Dalje"), "dalje")
+    t.eq(docs.plain("`## X <a id=\"x\"></a>` kept"), "## X <a id=\"x\"></a> kept")
+end)
+
+t.test("every Serbian wiki page keeps the English page's anchors and links to them", function()
+    local pipe  = io.popen("ls wiki/en")
+    local pages = {}
+    for name in pipe:lines() do pages[name] = true end
+    pipe:close()
+    local ids = {}
+    for name in pairs(pages) do
+        ids[name] = {}
+        for _, a in ipairs(anchors(read("wiki/en/" .. name))) do ids[name][a.id] = true end
+    end
+    for name in pairs(pages) do
+        local text = read("wiki/sr/" .. name)
+        t.ok(text, "wiki/sr/" .. name)
+        local own = {}
+        for _, a in ipairs(anchors(text or "")) do
+            t.ok(a.own, name .. " heading " .. a.id .. " has no <a id>")
+            own[a.id] = true
+        end
+        for id in pairs(ids[name]) do t.ok(own[id], name .. "#" .. id) end
+        for target in (text or ""):gmatch("%]%(([^%)]+)%)") do
+            local page, id = target:match("^([%w%-]*%.?m?d?)#(.+)$")
+            if id then
+                page = page == "" and name or page
+                t.ok(ids[page] and ids[page][id], name .. " links to " .. target)
+            end
+        end
+    end
+    t.eq(docs.actions(read("wiki/sr/menus.md")), docs.actions(read("wiki/en/menus.md")))
+end)

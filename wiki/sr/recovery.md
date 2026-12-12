@@ -1,0 +1,33 @@
+# Oporavak
+
+mpv se srušio, ili ste ga zatvorili usred rendera? Ništa nije izgubljeno.
+
+Redovi renderovanja se čuvaju kao datoteke vezane za mpv-ov PID.<br>
+Pri pokretanju Tachytome traži redove mpv-a koji više ne radi i pita:
+
+| Izbor        | Radi                           |
+|--------------|--------------------------------|
+| **Oporavi**  | Ponovo ih stavlja u red.       |
+| **Odbaci**   | Baca ih, prvo još jednom pita. |
+| **Ignoriši** | Ostavlja ih za sledeći put.    |
+
+- Neuspeli renderi se ne oporavljaju, njihovi zapisi ostaju.
+- Renderi linkova kojima su trebala mpv-ova zaglavlja se preskaču, zaglavlja se nikad ne čuvaju.
+- Nesačuvane izmene u Uređivaču efekata, Uređivaču menija i izmeni preseta se čuvaju na isti način, Oporavi ponovo otvara uređivač sa njima.
+
+## Folder stanja <a id="state-dir"></a>
+
+| Sistem  | Folder                                                             |
+|---------|--------------------------------------------------------------------|
+| Linux   | `$XDG_STATE_HOME/tachytome`, bez njega `~/.local/state/tachytome`. |
+| Mac     | `~/Library/Application Support/tachytome`                          |
+| Windows | `%LOCALAPPDATA%/tachytome`                                         |
+
+| Datoteka                                         | Sadrži                                                                  |
+|--------------------------------------------------|-------------------------------------------------------------------------|
+| `history.json`                                   | Istoriju putanja.                                                       |
+| `resolution_history.json`, `tracks_history.json` | Lance i imena koje ste upisali.                                         |
+| `stats.json`                                     | [Statistike](stats.md).                                                 |
+| `version`                                        | Verziju koja je poslednja radila, za [prenos](upgrading.md#migrations). |
+| `logs/`                                          | Zapise poslednjih 20 neuspelih rendera.                                 |
+| Datoteke redova                                  | Redove renderovanja, po mpv-u.                                          |

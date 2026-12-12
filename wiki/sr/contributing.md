@@ -1,0 +1,36 @@
+# Doprinos
+
+Ako želite da doprinesete, slobodno otvorite PR.<br>
+Jedino što tražim je da pratite [konvenciju imenovanja komita](https://www.conventionalcommits.org/en/v1.0.0/).<br>
+AI je dozvoljen dok god kod potpuno pregledate, razumete i, najvažnije, testirate.
+
+## Testovi <a id="tests"></a>
+
+```sh
+luajit tests/run.lua          # sve
+luajit tests/run.lua tracks   # datoteke koje se poklapaju sa tracks
+UPDATE=1 luajit tests/run.lua # ponovo piše snimke ekrana testova
+```
+
+Rade nad lažnim `mp` u privremenom folderu, mpv nije potreban.
+
+## Prevodi <a id="translations"></a>
+
+Vidi [Režim prevođenja](translations.md#translation-mode), izvezite i pošaljite, ili otvorite PR sa `lang/` datotekom.<br>
+Opisi opcija žive u `wiki/<kod>/options.md`, Uređivač konfiguracije čita kolonu Opis, `<br>` počinje liniju, a blok koda označen opcijom, npr. ```` ```resolution ````, ide ispod njene prve linije.<br>
+Ostatak wikija je u `wiki/<kod>/`, naslovi zadržavaju engleska sidra, npr. `## Lista Trake <a id="tracks-list"></a>`, da bi linkovi i `?` radili.
+
+## Izdanja <a id="releases"></a>
+
+- Podignite verziju u [`src/version.lua`](../../src/version.lua).
+- Kvarite stare konfiguracije ili datoteke? Dodajte handler u [`src/migrations`](../../src/migrations), nazvan po verziji, npr. `3_0_0.lua`, i navedite ga u [`src/migrate.lua`](../../src/migrate.lua).
+
+| Handler   | Radi                                     |
+|-----------|------------------------------------------|
+| `detect`  | Za instalacije bez datoteke verzije.     |
+| `prepare` | Tiha premeštanja pri pokretanju.         |
+| `plan`    | Navodi šta se menja, da korisnik odluči. |
+| `apply`   | Prenesi.                                 |
+| `skip`    | Preskoči, kreni ispočetka.               |
+
+Čuvajte ugrađene datoteke prethodne verzije u `src/migrations/<verzija>/` kad handler treba da razlikuje vaše izmene od podrazumevanih.

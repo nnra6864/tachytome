@@ -9,6 +9,7 @@ local wiki_dir = utils.join_path(mp.get_script_directory() or "", "wiki")
 local cache    = {}
 
 function M.plain(text)
+    text = text:gsub("%s*<a id=\"[^\"]*\"></a>%s*$", "")
     text = text:gsub("!%[[^%]]-%]%b()", "")
     text = text:gsub("%[([^%]]-)%]%b()", "%1")
     text = text:gsub("%*%*(.-)%*%*", "%1")
@@ -80,6 +81,10 @@ function M.slug(text)
     return (M.plain(text):lower():gsub("[^%w%s%-_\128-\255]", ""):gsub("%s", "-"))
 end
 
+function M.anchor(title)
+    return title:match("<a id=\"([^\"]+)\"></a>%s*$") or M.slug(title)
+end
+
 local function row_lines(line)
     local first = {}
     local more  = {}
@@ -109,7 +114,7 @@ local function section(text, anchor)
         if not fence then depth, name = heading(line) end
         if line:match("^```") then fence = not fence end
         if level and depth and depth <= level then break end
-        if not level and depth and (not anchor or M.slug(name) == anchor) then
+        if not level and depth and (not anchor or M.anchor(name) == anchor) then
             level = anchor and depth or 0
             title = M.plain(name)
         end
@@ -163,7 +168,7 @@ function M.actions(text)
     local in_actions = false
     for line in (text .. "\n"):gmatch("(.-)\r?\n") do
         local depth, name = heading(line)
-        if depth then in_actions = M.slug(name) == "actions" end
+        if depth then in_actions = M.anchor(name) == "actions" end
         if in_actions and line:match("^|.*|%s*$") then
             local row    = cells(line)
             local target = row[2] and row[2]:match("%[[^%]]-%]%(([^%)]+)%)") or "menus.md#actions"

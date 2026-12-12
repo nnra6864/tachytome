@@ -12,13 +12,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   `remote` totals. Check that naming still fits the
   release it ships in.
 
-## 1. Serbian wiki
-- `wiki/sr/`, translated from `wiki/en/` once the English wiki and help
-  mode work, `options.md` is already there, moved from `sr.lua`.
-- `?` finds sections by English heading anchors, so in Serbian the in-mpv
-  viewer shows the whole page, keep the anchors working when translating.
-
-## 2. Wiki site
+## 1. Wiki site
 - A separate repo builds wiki.tachytome.nnstdios.com from `wiki/`, one
   build per release tag, 1.0.0 and 2.0.0 showing their README.
 - [?] What serves it, no codegen in this repo.

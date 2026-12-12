@@ -99,19 +99,19 @@ local function browse(target, code)
     end)
 end
 
-local function view_in_mpv(target, code, on_close)
+local function view_in_mpv(target, on_close)
     local page, anchor = target:match("^([^#]+)#?(.*)$")
     local text, path   = docs.page(page)
     if not text then return notify.show(lang.t("help_missing", { page = page }), true, "warn") end
-    local lines, title = docs.lines(text, code == "en" and anchor ~= "" and anchor or nil)
+    local lines, title = docs.lines(text, anchor ~= "" and anchor or nil)
     ui_log.show(title or page, lines, path, on_close)
 end
 
 function M.open(target, on_close)
     M.used()
+    if state.opts.help_viewer == "mpv" then return view_in_mpv(target, on_close) end
     local _, _, code = docs.page(target:match("^[^#]+"))
     code = code or "en"
-    if state.opts.help_viewer == "mpv" then return view_in_mpv(target, code, on_close) end
     browse(target, code)
     if on_close then on_close() end
 end

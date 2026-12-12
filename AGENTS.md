@@ -28,7 +28,7 @@ You mark in and out, press Enter, and ffmpeg renders the cut in the background t
 | `menus/`                     | Builtin menus, `default` and `simple`.                                  |
 | `packs/tachytome/`           | Effects and presets that ship with Tachytome, installed as a pack.      |
 | `presets/`                   | Builtin `P` presets, e.g. `sharing.conf`.                               |
-| `wiki/en/`, `wiki/sr/`       | The docs, `index.md` first. `wiki/sr/` only has `options.md` so far.    |
+| `wiki/en/`, `wiki/sr/`       | The docs, `index.md` first, headings in `sr` keep the English anchors.  |
 | `tests/`                     | `test_*.lua` against a stubbed `mp`, `snapshots/` for screens.          |
 | `script-opts/tachytome/`     | The maintainer's own config, tracked on purpose. Don't touch it.        |
 | `install.sh`, `install.ps1`  | The installers.                                                         |

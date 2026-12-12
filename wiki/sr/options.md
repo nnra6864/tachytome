@@ -1,13 +1,20 @@
 # Opcije
 
-## Opšte
+Svaka opcija, njen tip i podrazumevana vrednost.<br>
+Postavljaju se u [Uređivaču konfiguracije](settings.md#config-editor) ili u [konfiguraciji](config.md), npr. `quality=40`.
+
+## Opšte <a id="general"></a>
+
+Vidi [Prevodi](translations.md) i [Ažuriranje](upgrading.md#update).
 
 | Opcija     | Opis                                                                                                                         | Tip    | Podrazumevano |
 |------------|------------------------------------------------------------------------------------------------------------------------------|--------|---------------|
 | `language` | automatski prati jezik sistema<br>e upisuje nov kod, npr. de, da započne jezik                                               | string | `auto`        |
 | `version`  | Verzija koju Ažuriranje instalira<br>`latest` najnovije izdanje<br>`master` grana<br>`2.1` najnovija verzija koja se poklapa | string | `latest`      |
 
-## Meni
+## Meni <a id="menu"></a>
+
+Vidi [Meni](menu.md), [Interfejs](interface.md) i [Putanja](path.md#display).
 
 | Opcija                 | Opis                                                                                                                                                                       | Tip                                 | Podrazumevano |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|---------------|
@@ -25,7 +32,9 @@
 | `file_path_display`    | Kako se prikazuju putanje fajlova<br>`apsolutna` /home/me/Videos/clips/test.mkv<br>`cela` ~/Videos/clips/test.mkv<br>`skraćena` ~/Vid/cli/test.mkv<br>`poslednji` test.mkv | `absolute`, `full`, `short`, `last` | `short`       |
 | `file_path_dir_length` | Koliko slova skraćene putanje čuvaju po folderu                                                                                                                            | int                                 | `3`           |
 
-## Izlaz
+## Izlaz <a id="output"></a>
+
+Vidi [Putanja](path.md) i [Kontejneri](containers.md).
 
 | Opcija              | Opis                                                                                                                                                                       | Tip    | Podrazumevano        |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|----------------------|
@@ -35,7 +44,9 @@
 | `trash_source`      | Baca izvor u smeće kad se njegovi renderi završe                                                                                                                           | bool   | `yes`                |
 | `space_replacement` | Zamenjuje razmake u imenima izlaza, prazno ih uklanja                                                                                                                      | string | `_`                  |
 
-## Video
+## Video <a id="video"></a>
+
+Vidi [Video i audio](video-audio.md).
 
 | Opcija              | Opis                                                                                                                                           | Tip                                | Podrazumevano |
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|---------------|
@@ -47,14 +58,18 @@
 | `accurate_cut`      | Seče na tačan frejm, ne na najbliži ključni                                                                                                    | bool                               | `yes`         |
 | `keyframe_interval` | Najviše frejmova, npr. 120, ili sekundi, npr. 2s, između ključnih frejmova<br>Kraći brže premotava ali pravi veće datoteke, prazno prati izvor | int or `Ns`                        |               |
 
-## Audio
+## Audio <a id="audio"></a>
+
+Vidi [Video i audio](video-audio.md#audio).
 
 | Opcija          | Opis                                                                                       | Tip                                                   | Podrazumevano |
 |-----------------|--------------------------------------------------------------------------------------------|-------------------------------------------------------|---------------|
 | `audio_encoder` | copy zadržava audio izvora, ostali ponovo enkodiraju svaku zadržanu traku                  | `copy`, `opus`, `aac`, `mp3`, `flac`, `vorbis`, `pcm` | `copy`        |
 | `audio_bitrate` | npr. 128k, ponovo enkodira svaku zadržanu traku, prazno zadržava izvorni ili bira najbolji | string                                                |               |
 
-## Rezolucija
+## Rezolucija <a id="resolution"></a>
+
+Vidi [Rezolucija](resolution.md).
 
 | Opcija               | Opis                                                                                                                                                                                                          | Tip                               | Podrazumevano |
 |----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|---------------|
@@ -73,7 +88,9 @@ auto       seče crne trake
 halfres    preset
 ```
 
-## Trake
+## Trake <a id="tracks"></a>
+
+Vidi [Trake](tracks.md).
 
 | Opcija        | Opis                                                                                                                 | Tip                      | Podrazumevano |
 |---------------|----------------------------------------------------------------------------------------------------------------------|--------------------------|---------------|
@@ -90,14 +107,18 @@ video <lista>                zadržane video trake
 combined                     preset
 ```
 
-## Efekti
+## Efekti <a id="effects"></a>
+
+Vidi [Efekti](effects.md).
 
 | Opcija            | Opis                                                | Tip  | Podrazumevano |
 |-------------------|-----------------------------------------------------|------|---------------|
 | `effects_enabled` | Primenjuje izabrane efekte na rendere               | bool | `no`          |
 | `effects_presets` | Efekti izabrani pri pokretanju, npr. fade,blur_fade | list |               |
 
-## Snimak ekrana
+## Snimak ekrana <a id="screenshot"></a>
+
+Vidi [Snimak ekrana](screenshot.md).
 
 | Opcija                          | Opis                                                                                         | Tip                                 | Podrazumevano                     |
 |---------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------|-----------------------------------|
@@ -121,7 +142,9 @@ combined                     preset
 | `screenshot_avif_opts`          | ključ=vrednost,..., crf je kvalitet, manje je bolje<br>Podrazumevane rade samo sa libaom-av1 | string                              | `usage=allintra,crf=0,cpu-used=8` |
 | `screenshot_sw`                 | Renderuje ih softverski umesto na grafičkoj                                                  | bool                                | `no`                              |
 
-## Statistike
+## Statistike <a id="stats"></a>
+
+Vidi [Statistike](stats.md).
 
 | Opcija                 | Opis                                                                                                 | Tip              | Podrazumevano |
 |------------------------|------------------------------------------------------------------------------------------------------|------------------|---------------|
@@ -131,7 +154,7 @@ combined                     preset
 | `stats_osd_time`       | Koliko sekundi statistike ostaju                                                                     | float            | `8`           |
 | `stats_scope`          | Šta statistike broje<br>`u smeću` izvore koje je Tachytome bacio u smeće<br>`sve` svako renderovanje | `trashed`, `all` | `trashed`     |
 
-## Tekst
+## Tekst <a id="text"></a>
 
 | Opcija            | Opis                                       | Tip    | Podrazumevano |
 |-------------------|--------------------------------------------|--------|---------------|
@@ -142,7 +165,7 @@ combined                     preset
 | `glow_blur`       | Od 0 oštre ivice do 1 potpuno zamućeno     | float  | `0.5`         |
 | `glow_color`      | RRGGBB ili RRGGBBAA                        | color  | `000000FF`    |
 
-## Boje
+## Boje <a id="colors"></a>
 
 | Opcija           | Opis                                  | Tip    | Podrazumevano |
 |------------------|---------------------------------------|--------|---------------|
@@ -157,7 +180,9 @@ combined                     preset
 | `error_color`    | Boja grešaka                          | color  | `ba5b64`      |
 | `flash_color`    | Boja kojom zatreperi pokrenuta stavka | color  | `4eb0b5`      |
 
-## Kursor unosa
+## Kursor unosa <a id="input-cursor"></a>
+
+Vidi [Interfejs](interface.md#inputs).
 
 | Opcija              | Opis                                                                                           | Tip                         | Podrazumevano |
 |---------------------|------------------------------------------------------------------------------------------------|-----------------------------|---------------|
@@ -168,7 +193,7 @@ combined                     preset
 | `cursor_glow_color` | Boja sjaja kursora                                                                             | color                       | `000000FF`    |
 | `cursor_text_color` | Znak ispod blok kursora, prazno obrće boju                                                     | color                       |               |
 
-## Animacije
+## Animacije <a id="animations"></a>
 
 | Opcija               | Opis                                                      | Tip                          | Podrazumevano    |
 |----------------------|-----------------------------------------------------------|------------------------------|------------------|
