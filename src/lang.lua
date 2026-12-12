@@ -215,6 +215,17 @@ function M.lines(key)
     return {}
 end
 
+function M.own_lines(key)
+    if strings == fallback then return {} end
+    local val = strings[key]
+    if type(val) == "string" then return { val } end
+    local out = {}
+    if type(val) == "table" then
+        for i, line in ipairs(val) do out[i] = line end
+    end
+    return out
+end
+
 local function field(tbl, key, path)
     local val = tbl[key]
     for _, k in ipairs(path) do

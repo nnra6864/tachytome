@@ -72,20 +72,38 @@ See [Resolution](resolution.md).
 | Option               | Description                                                                                                                                                                                       | Type                              | Default   |
 |----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|-----------|
 | `resolution_enabled` | Applies the resolution chain to renders                                                                                                                                                           | bool                              | `no`      |
-| `resolution`         | Layers applied in order, empty keeps the source, e.g. `auto 720p`, see [Chain](resolution.md#chain)                                                                                               | [chain](resolution.md#chain)      |           |
+| `resolution`         | Layers applied in order, empty keeps the source<br>A mode or scaler after a size applies to it, e.g. `4:3 crop`                                                                                   | [chain](resolution.md#chain)      |           |
 | `resolution_mode`    | Mode for boxes and aspects that don't set one<br>`fit` fits inside, pads the rest<br>`cover` covers, crops the overflow<br>`stretch` ignores the aspect<br>`crop` cuts the center out, no scaling | `fit`, `cover`, `stretch`, `crop` | `fit`     |
 | `scaler_down`        | For shrinking, lanczos is the sharpest, area softer                                                                                                                                               | [scaler](resolution.md#chain)     | `lanczos` |
 | `scaler_up`          | For growing, neighbor keeps hard pixel edges                                                                                                                                                      | [scaler](resolution.md#chain)     | `lanczos` |
 | `pad_color`          | Color of the bars fit adds, e.g. black or 0x202020                                                                                                                                                | ffmpeg color                      | `black`   |
 
+```resolution
+0.5x, 50%  multiplier    1920x1080  box, filled by the mode
+1280w      width         720h       height
+720p       short side    4:3        aspect
+auto       crops black bars
+halfres    a preset
+```
+
 ## Tracks
 
 See [Tracks](tracks.md).
 
-| Option        | Description                                                                                            | Type                     | Default |
-|---------------|--------------------------------------------------------------------------------------------------------|--------------------------|---------|
-| `tracks`      | Layers applied in order, empty keeps every track, e.g. `mix keep @mixes`, see [Chain](tracks.md#chain) | [chain](tracks.md#chain) |         |
-| `tracks_type` | Type the Tracks list opens on                                                                          | `audio`, `video`         | `audio` |
+| Option        | Description                                                                                                           | Type                     | Default |
+|---------------|-----------------------------------------------------------------------------------------------------------------------|--------------------------|---------|
+| `tracks`      | Layers applied in order, empty keeps every track<br>Lists are numbers or names, `all`, `none`, `@mixes` or `@sources` | [chain](tracks.md#chain) |         |
+| `tracks_type` | Type the Tracks list opens on                                                                                         | `audio`, `video`         | `audio` |
+
+```tracks
+keep <list>                 keeps only these
+drop <list>                 drops these
+mix [list] ["name"] [at N]  adds a mix
+rename <track> "name"       sets a title
+move <track> at N           moves a track
+video <list>                video tracks kept
+combined                    a preset
+```
 
 ## Effects
 

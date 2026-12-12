@@ -7,6 +7,7 @@ local resolution = require 'src.resolution'
 local text_edit  = require 'src.text_edit'
 local menus      = require 'src.menus'
 local lang       = require 'src.lang'
+local docs       = require 'src.docs'
 local screenshot = require 'src.screenshot'
 local state      = require 'src.state'
 local theme      = require 'src.theme'
@@ -144,7 +145,7 @@ local families = { "av1", "h265", "h264" }
 
 function M.describe(key, encoder)
     local out = {}
-    for _, line in ipairs(lang.lines("opt_" .. key)) do out[#out + 1] = line end
+    for _, line in ipairs(docs.option(key)) do out[#out + 1] = line end
     local e = M.encoder(encoder)
     if key == "video_encoder" then
         for _, family in ipairs(families) do out[#out + 1] = string.format("  %-5s %s", family, lang.t("encoder_" .. family)) end

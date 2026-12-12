@@ -38,17 +38,18 @@ return {
 }
 ```
 
-| Key                        | Is                                                                                                                     |
-|----------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `menu_<action>`            | A menu item, also the title of what it opens and its notifications.                                                    |
-| `submenu_<name>`           | A submenu, its capitalized name without it, `my_stuff` is `My stuff`.                                                  |
-| `key_hint`, `key_<action>` | The Keys at the bottom, e.g. `{keys} to {action}`.                                                                     |
-| `opt_<option>`             | An option's `name`, description lines and `values`, e.g. `opt_font_size = { name = "Font Size", "Size of the text" }`. |
-| `section_<group>`          | An option group, e.g. `section_input_cursor`.                                                                          |
+| Key                        | Is                                                                              |
+|----------------------------|---------------------------------------------------------------------------------|
+| `menu_<action>`            | A menu item, also the title of what it opens and its notifications.             |
+| `submenu_<name>`           | A submenu, its capitalized name without it, `my_stuff` is `My stuff`.           |
+| `key_hint`, `key_<action>` | The Keys at the bottom, e.g. `{keys} to {action}`.                              |
+| `opt_<option>`             | An option's `name` and `values`, e.g. `opt_font_size = { name = "Font Size" }`. |
+| `section_<group>`          | An option group, e.g. `section_input_cursor`.                                   |
 
 - Missing keys fall back to English, a partial translation is fine.
 - Keep `{placeholders}` as they are, their order can change.
 - `values` only change what's shown, configs keep the English value.
 - Your files add to and override Tachytome's, updates leave them alone.
 - Chain words and names don't translate, `mix`, `all`, `Mix`, `Combined`, so chains work in every language.
+- Option descriptions come from the [Options](options.md) page of your language's wiki, `wiki/<code>/options.md`, see [Contributing](contributing.md#translations).
 - Presets, effects and menus can be translated too, with `@key`, see [Descriptions](preset-manager.md#descriptions) and [Menus](menus.md#writing-menus).

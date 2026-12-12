@@ -6,6 +6,7 @@ local list_search = require 'src.list_search'
 local state       = require 'src.state'
 local theme       = require 'src.theme'
 local lang        = require 'src.lang'
+local docs        = require 'src.docs'
 local notify      = require 'src.notify'
 local ui          = require 'src.ui'
 local ui_input    = require 'src.ui_input'
@@ -300,7 +301,7 @@ function M.show(name, enabled, pickers, on_close)
         local key   = keys[cursor]
         local label = options.name(key)
         local cur   = value(key) or conf.format(effective[key])
-        local tips  = lang.lines("opt_" .. key)
+        local tips  = docs.option(key)
         if type(conf.default(key)) == "boolean" then
             changed(key, conf.format(cur ~= "yes"))
             return draw()

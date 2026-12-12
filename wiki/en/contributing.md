@@ -16,7 +16,8 @@ They run against a stubbed `mp` in a temp dir, no mpv needed.
 
 ## Translations
 
-See [Translation Mode](translations.md#translation-mode), export and send it over, or open a PR with the `lang/` file.
+See [Translation Mode](translations.md#translation-mode), export and send it over, or open a PR with the `lang/` file.<br>
+Option descriptions live in `wiki/<code>/options.md`, the Config Editor reads the Description column, `<br>` starts a line, and a code block tagged with an option, e.g. ```` ```resolution ````, goes under its first line.
 
 ## Releases
 
