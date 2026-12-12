@@ -373,6 +373,36 @@ t.test("config manager opens new, edits and closes", function()
     t.eq(no_bindings(), {})
 end)
 
+t.test("Language in Settings sits above Menus, picks a language and comes back translated", function()
+    local actions = require 'src.actions'
+    local conf    = require 'src.conf'
+    local lang    = require 'src.lang'
+    local was     = state.opts.language
+    local closed  = 0
+    actions.select_configs(function() end, function() closed = closed + 1 end)
+    t.eq(state.ui_owner, "configs")
+    local text = stub.text()
+    t.ok(text:find("Language auto", 1, true) and text:find("Language", 1, true) < text:find("Menus", 1, true), text)
+    for _ = 1, 20 do
+        if stub.text():find("Enter open", 1, true) then break end
+        stub.press("DOWN")
+    end
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "list")
+    stub.press("/")
+    for c in ("sr"):gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "configs")
+    t.eq(state.opts.language, "sr")
+    t.ok(stub.text():find("Jezik sr", 1, true) and stub.text():find("Meniji", 1, true), stub.text())
+    stub.press("ESC")
+    t.eq(closed, 1)
+    state.set("language", was)
+    conf.write_option("language", was)
+    lang.load()
+    t.eq(no_bindings(), {})
+end)
+
 t.test("resolution toggles, adds a layer and closes", function()
     local ui_resolution = require 'src.ui_resolution'
     state.load()

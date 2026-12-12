@@ -1,7 +1,7 @@
 # Podešavanja
 
 `s-s` u meniju.<br>
-Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Menije, Pakete, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
+Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
 
 | Taster                           | Radi                                                   |
 |----------------------------------|--------------------------------------------------------|
@@ -23,6 +23,7 @@ Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Me
 - Nova, preimenovanje i brisanje odmah menjaju datoteke, redosled se čuva pri zatvaranju.
 - `user` se pomera kao svaka druga, ali se uvek učitava, pa ne može da se isključi, preimenuje ili obriše.
 - Resetovanje prazni `user.conf`, ili briše sve konfiguracije i prazni `user.conf`, navodeći šta odlazi.
+- Jezik bira [jezik](translations.md), čuva se u `user.conf`.
 - Režim prevođenja uključuje [Režim prevođenja](translations.md#translation-mode) za sesiju.
 
 ## Deljenje <a id="sharing"></a>

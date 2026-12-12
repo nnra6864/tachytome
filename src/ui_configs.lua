@@ -68,14 +68,15 @@ local function read_rows(configs)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs, on_language)
     local rows    = read_rows(configs)
     local changed = false
     local links   = {}
-    if on_menus then links[#links + 1] = { label = lang.t("configs_menus"), open = on_menus } end
-    if on_packs then links[#links + 1] = { label = lang.t("configs_packs"), open = on_packs } end
-    if on_update then links[#links + 1] = { label = lang.t("configs_update"), open = on_update } end
-    links[#links + 1] = { label = lang.t("configs_translate"), open = ui_translate.toggle, on = function() return ui_translate.enabled end }
+    if on_language then links[#links + 1] = { label = "menu_language", open = on_language, value = lang.display } end
+    if on_menus then links[#links + 1] = { label = "configs_menus", open = on_menus } end
+    if on_packs then links[#links + 1] = { label = "configs_packs", open = on_packs } end
+    if on_update then links[#links + 1] = { label = "configs_update", open = on_update } end
+    links[#links + 1] = { label = "configs_translate", open = ui_translate.toggle, on = function() return ui_translate.enabled end }
 
     local function taken(name, except)
         local low = name:lower()
@@ -132,7 +133,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     local function labels()
         local out = {}
         for i, row in ipairs(rows) do out[i] = row.name end
-        for _, link in ipairs(links) do out[#out + 1] = link.label end
+        for _, link in ipairs(links) do out[#out + 1] = lang.t(link.label) end
         return out
     end
 
@@ -171,8 +172,9 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         local body = ui.list(#shown, ui.position(shown, cursor), function(k)
             if shown[k] == 0 then return "" end
             local link = link_at(shown[k])
-            if link and link.on then return string.format("%s %s%s", theme.escape(link.label), theme.c(link.on() and "on_color" or "off_color"), link.on() and state.opts.on_text or state.opts.off_text) end
-            if link then return theme.escape(link.label) end
+            if link and link.on then return string.format("%s %s%s", theme.escape(lang.t(link.label)), theme.c(link.on() and "on_color" or "off_color"), link.on() and state.opts.on_text or state.opts.off_text) end
+            if link and link.value then return string.format("%s %s%s", theme.escape(lang.t(link.label)), theme.c("value_color"), theme.escape(link.value())) end
+            if link then return theme.escape(lang.t(link.label)) end
             local row     = rows[shown[k]]
             local val     = row.pinned and string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("configs_always")))
                 or row.enabled and string.format("%s%s", theme.c("on_color"), state.opts.on_text)

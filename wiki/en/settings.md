@@ -1,7 +1,7 @@
 # Settings
 
 `s-s` in the menu.<br>
-Lists your [configs](config.md#configs) in load order, then Menus, Packs, Update and Translation Mode, each opens with Enter or its key.
+Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Update and Translation Mode, each opens with Enter or its key.
 
 | Key                              | Does                                             |
 |----------------------------------|--------------------------------------------------|
@@ -23,6 +23,7 @@ Lists your [configs](config.md#configs) in load order, then Menus, Packs, Update
 - New, rename and delete change the files right away, the order is saved on close.
 - `user` moves like any other, but it's always loaded, so it can't be turned off, renamed or deleted.
 - Reset empties `user.conf`, or deletes every config and empties `user.conf`, listing what goes.
+- Language picks the [language](translations.md), saved to `user.conf`.
 - Translation Mode turns on [Translation Mode](translations.md#translation-mode) for the session.
 
 ## Sharing

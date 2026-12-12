@@ -328,11 +328,7 @@ local items = {
     {
         name      = "language",
         label_key = "menu_language",
-        get_val   = function()
-            local val = state.opts.language
-            if val == "auto" then val = val .. " (" .. lang.code .. ")" end
-            return v(theme.escape(val))
-        end,
+        get_val   = function() return v(theme.escape(lang.display())) end,
         action    = function() actions.select_language(M.open) end,
         keep_open = false
     },

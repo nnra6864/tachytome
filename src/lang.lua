@@ -201,6 +201,12 @@ function M.load()
     apply(val)
 end
 
+function M.display()
+    local val = state.opts.language
+    if val == "auto" then return val .. " (" .. M.code .. ")" end
+    return val
+end
+
 function M.has(key)
     return strings[key] ~= nil or fallback[key] ~= nil
 end
