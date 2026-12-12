@@ -54,7 +54,7 @@ function M.command(exe, url, from, to, base, progress, raw)
         "--downloader-args", string.format("ffmpeg_o:-output_ts_offset %.3f -progress %s", from, shell_quote(progress)),
         "-o", base:gsub("%%", "%%%%") .. ".dl.%(ext)s",
         "--print", "after_move:filepath",
-        "--", url
+        "--", (url:gsub("^ytdl://", ""))
     }
     for _, v in ipairs(tail) do cmd[#cmd + 1] = v end
     return cmd

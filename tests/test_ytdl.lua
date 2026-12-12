@@ -44,6 +44,11 @@ t.test("the command keeps mpv's raw options, the timeline and the progress file"
     t.eq(ytdl.command("yt-dlp", "u", 0, 1, "/a%b/1-1", "p", nil)[11], "/a%%b/1-1.dl.%(ext)s")
 end)
 
+t.test("yt-dlp gets the URL without mpv's ytdl:// prefix", function()
+    local cmd = ytdl.command("yt-dlp", "ytdl://ytsearch:big buck bunny", 0, 1, "b", "p", nil)
+    t.eq(cmd[#cmd], "ytsearch:big buck bunny")
+end)
+
 t.test("errors show yt-dlp's ERROR line, or the last one", function()
     t.eq(ytdl.error_line("[youtube] x: Downloading\nERROR: [youtube] x: Video unavailable\n"), "[youtube] x: Video unavailable")
     t.eq(ytdl.error_line("one\nlast line\n\n"), "last line")
