@@ -29,7 +29,7 @@ It finds your mpv config dir, installs the latest release and asks about the res
 |--------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
 | [mpv](https://mpv.io/) 0.33+                                                                                 | Everything, 0.40+ to paste into inputs.           |
 | [FFmpeg](https://ffmpeg.org/)                                                                                | Everything.                                       |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp)                                                                   | Optional, cutting [pages](path.md#urls) like YouTube. |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp)                                                                   | Optional, processing [pages](path.md#urls) like YouTube.|
 | [gio](https://www.gtk.org/docs/architecture/glib) or [trash-cli](https://github.com/andreafrancia/trash-cli) | Trashing on Linux, gio is preinstalled on most distros. |
 | [wl-clipboard](https://github.com/bugaevc/wl-clipboard) or [xclip](https://github.com/astrand/xclip)        | [Screenshots](screenshot.md) on Linux, Wayland or X11. |
 

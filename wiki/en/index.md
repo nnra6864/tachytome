@@ -6,8 +6,8 @@ Tome &nbsp;&nbsp;(τομή) &nbsp;– Cut
 Keyboard driven AV1/H265/H264/Lossless video cutter, right inside mpv.<br>
 Mark in, mark out, Enter, done.
 
-New here? [Install](installation.md) it and do the [Quickstart](quickstart.md), it takes a minute.<br>
-Looking for something specific? Search, every option, key and syntax is in here somewhere.
+New here? [Install](installation.md) it and follow [Quickstart](quickstart.md), it takes a minute.<br>
+Looking for something specific? Search. Every option, key and syntax is in here somewhere.
 
 ## Getting Started
 
