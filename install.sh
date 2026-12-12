@@ -261,6 +261,31 @@ if [ "$platform" = "linux" ] && ! has gio && ! has trash-put && ! has trash; the
     offer trash-cli trash-cli || warn "Trash Source needs gio or trash-cli"
 fi
 
+if [ "$platform" = "linux" ] && ! has wl-copy && ! has xclip; then
+    clip="xclip"
+    hint="[w/X/n]"
+    if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+        clip="wl-clipboard"
+        hint="[W/x/n]"
+    fi
+    if ( : </dev/tty ) 2>/dev/null; then
+        printf "Screenshots need a clipboard tool, install wl-clipboard (Wayland) or xclip (X11)? %s " "$hint" >/dev/tty
+        read -r answer </dev/tty || answer=""
+        case "$answer" in
+            [wW]*) clip="wl-clipboard" ;;
+            [xX]*) clip="xclip" ;;
+            [nN]*) clip="" ;;
+        esac
+    else
+        say "Screenshots need a clipboard tool $hint n (no terminal)"
+        clip=""
+    fi
+    if [ -z "$clip" ] || ! pkg_install "$clip"; then
+        [ -n "$clip" ] && warn "Failed to install $clip"
+        warn "Copying screenshots needs wl-clipboard or xclip"
+    fi
+fi
+
 say ""
 say "Tachytome is installed at $target"
 say "Restart mpv and press t to open the Tachytome menu"

@@ -15,14 +15,18 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 - The Config Editor reads option descriptions from the tables in
   `wiki/<lang>/options.md`, falling back to English, and the `opt_`
   descriptions leave the lang files, names and `values` stay.
-- [?] How the `resolution` and `tracks` cheat sheets, column aligned in
-  `en.lua` now, live in the wiki.
+- The `resolution` and `tracks` cheat sheets, column aligned in `en.lua`
+  now, go in a code block under the Options table tagged with the option,
+  e.g. ```` ```resolution ````, shown under its description.
 
 ## 2. Help mode
 - `?` starts help mode, cancelable, then a key shows that entry's wiki
   docs.
 - Opens the browser by default, the git remote at the installed tag, or
   GitHub without git, a setting shows it in mpv instead.
+- The in-mpv view reads markdown as plain text, no table layout: each row
+  on its own line with its cells cleanly separated, `<br>` as a line
+  break, headers, lists, code and links readable, markup stripped.
 
 ## 3. Serbian wiki
 - `wiki/sr/`, translated from `wiki/en/` once that's settled.

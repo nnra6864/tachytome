@@ -20,13 +20,12 @@ It finds your mpv config dir, installs the latest release and asks about the res
 | Tachytome    | Clones the release marked Latest with git, offers to install git, downloads the release archive without it.                                                                   |
 | Packs        | Offers the [`tachytome` pack](packs.md), the effects and presets that come with Tachytome.<br>Then asks for repo URLs of other packs, empty moves on.                         |
 | Menu         | Offers the [`simple` menu](menu.md) when your `user.conf` doesn't pick one.                                                                                                   |
-| Dependencies | Offers FFmpeg, yt-dlp and gio or trash-cli on Linux, with your package manager, `brew` or `winget`.                                                                           |
+| Dependencies | Offers FFmpeg, yt-dlp, and on Linux gio or trash-cli and wl-clipboard or xclip, whichever fits your session, with your package manager, `brew` or `winget`.                   |
 | Reinstall    | Asks first, moves the old install next to the scripts dir, only touches your config to pick the menu.                                                                         |
 
 ## Dependencies
 
-Only needed for [manual](#manual) installs, the [installer](#installer) offers them.<br>
-Except mpv and the clipboard tools, those are always on you.
+Only needed for [manual](#manual) installs, the [installer](#installer) offers all but mpv.
 
 | Dependency                                                                                                   | Needed for                                               |
 |--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
