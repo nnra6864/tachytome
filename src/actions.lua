@@ -1,4 +1,5 @@
 local mp            = require 'mp'
+local utils         = require 'mp.utils'
 local paths         = require 'src.paths'
 local probe         = require 'src.probe'
 local fmt           = require 'src.fmt'
@@ -32,6 +33,8 @@ local updater       = require 'src.updater'
 local conf          = require 'src.conf'
 local lang          = require 'src.lang'
 local source        = require 'src.source'
+local queue         = require 'src.queue'
+local ytdl          = require 'src.ytdl'
 
 local M = {}
 
@@ -515,15 +518,41 @@ function M.set_path(on_complete)
     })
 end
 
+local function download_page(settings, res, on_complete)
+    settings.final_name = select(2, utils.split_path(settings.output_file))
+    local function begin()
+        ytdl.start(settings, function(s)
+            resolution.prepare(res, function(ready)
+                s.resolution = ready
+                render.start(s, { later = true, checked = true, on_complete = function() queue.release(s) end })
+            end, { path = s.input_file, a = s.mark_in, b = s.mark_out })
+        end)
+        if on_complete then on_complete() end
+    end
+    if not queue.is_path_in_use(settings.output_file) then return begin() end
+    render.show_exists(settings.input_file, settings.output_file, function()
+        M.set_path(function()
+            if mp.get_property("path") ~= settings.input_file then
+                if on_complete then on_complete() end
+                return
+            end
+            settings.output_file = M.get_final_path()
+            download_page(settings, res, on_complete)
+        end)
+    end, begin, on_complete)
+end
+
 function M.start_render(on_complete)
     local res, err = resolution.snapshot()
     if not err then
         local ok, tracks_err = tracks.current()
         if not ok then err = tracks_err end
     end
-    local path   = mp.get_property("path")
-    local is_url = paths.is_url(path)
-    if not err and is_url and mp.get_property("stream-open-filename") ~= path then err = lang.t("render_ytdl") end
+    local path     = mp.get_property("path")
+    local is_url   = paths.is_url(path)
+    local page     = is_url and ytdl.page(path)
+    local download = path and queue.download_of(path)
+    if not err and page and not ytdl.exe() then err = lang.t("render_ytdl") end
     if err then
         notify.show(err, true, "error")
         if on_complete then on_complete() end
@@ -531,8 +560,8 @@ function M.start_render(on_complete)
     end
     local settings = {
         input_file          = path,
-        input_title         = path and paths.title(path),
-        input_headers       = source.has_headers(path) or nil,
+        input_title         = download and download.input_title or (path and paths.title(path)),
+        input_headers       = not page and source.has_headers(path) or nil,
         input_size          = mp.get_property_number("file-size"),
         output_file         = M.get_final_path(),
         mark_in             = state.mark_in,
@@ -550,13 +579,15 @@ function M.start_render(on_complete)
         audio_encoder       = state.opts.audio_encoder,
         audio_bitrate       = state.opts.audio_bitrate,
         tracks              = state.opts.tracks,
-        trash_source        = state.opts.trash_source and not is_url,
+        trash_source        = state.opts.trash_source and not is_url and not download,
         trash_path          = state.trash_path,
         space_replacement   = state.opts.space_replacement,
         show_stats_screen   = state.opts.show_stats_screen,
         show_stats_terminal = state.opts.show_stats_terminal,
-        stats_osd_time      = state.opts.stats_osd_time
+        stats_osd_time      = state.opts.stats_osd_time,
+        download            = download and download.download or nil
     }
+    if page then return download_page(settings, res, on_complete) end
     local waiting = resolution.prepare(res, function(ready)
         if mp.get_property("path") ~= path then
             if on_complete then on_complete() end

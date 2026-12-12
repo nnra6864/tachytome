@@ -253,6 +253,10 @@ if ! has ffmpeg; then
     offer FFmpeg ffmpeg || warn "Tachytome needs FFmpeg, install it before rendering"
 fi
 
+if ! has yt-dlp; then
+    offer yt-dlp yt-dlp || say "Rendering videos from sites like YouTube needs yt-dlp"
+fi
+
 if [ "$platform" = "linux" ] && ! has gio && ! has trash-put && ! has trash; then
     offer trash-cli trash-cli || warn "Trash Source needs gio or trash-cli"
 fi

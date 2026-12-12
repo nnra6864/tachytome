@@ -362,15 +362,20 @@ local function has_auto(layers)
     return false
 end
 
-function M.prepare(res, on_ready)
+function M.prepare(res, on_ready, file)
     if not res or not has_auto(res.layers) then
         on_ready(res)
         return false
     end
-    local _, waiting = autocrop.request(function(box)
+    local function got(box)
         res.crop = box
         on_ready(res)
-    end)
+    end
+    if file then
+        autocrop.detect_file(file.path, file.a, file.b, got)
+        return true
+    end
+    local _, waiting = autocrop.request(got)
     return waiting == true
 end
 

@@ -671,6 +671,9 @@ return {
     queue_source_needed    = "Kasniji renderi još seku {name}, ne može se još prepisati",
     queue_move_source      = "{name} ne može da se prepiše pre nego što se iseče",
     queue_updated          = "Izmenjeno u redu: {name}",
+    queue_downloading      = "Preuzimanje {progress}",
+    queue_wait_download    = "Još se preuzima: {name}",
+    queue_cancel_download  = "Otkazati preuzimanje?",
 
     edit_finish_first   = "Prvo sačuvaj ili otkaži izmene",
     edit_source_missing = "Izvor nije pronađen: {name}",
@@ -692,11 +695,16 @@ return {
     render_invalid_marks      = "Neispravne oznake, početak {mark_in} mora biti pre kraja {mark_out}",
     render_exists             = "Datoteka već postoji",
     render_exists_source      = "To je izvorna datoteka",
-    render_ytdl               = "yt-dlp izvori još ne mogu da se renderuju",
+    render_ytdl               = "Za ovo renderovanje treba yt-dlp",
     render_bad_video          = "{container} ne može da sadrži {codec} video, koristite mkv ili drugi enkoder",
     render_losses_title       = "Svejedno renderovati?",
     render_overwrite_trash    = "Stara datoteka ide u smeće kad se renderuje",
     render_source_overwritten = "Renderovanje u redu prepisuje {name}, iz nje se ne mogu dodati nova renderovanja",
+
+    download_progress  = "Preuzimanje {name}: {progress}",
+    download_started   = "Preuzimanje počelo: {name}",
+    download_failed    = "Preuzimanje nije uspelo: {name}, {error}",
+    download_cancelled = "Preuzimanje otkazano: {name}",
 
     loss_unsupported  = "Nije podržano u {container}:",
     loss_supported    = "Podržano u:",

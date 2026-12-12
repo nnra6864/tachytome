@@ -670,6 +670,9 @@ return {
     queue_source_needed    = "Later renders still cut {name}, it can't be overwritten yet",
     queue_move_source      = "{name} can't be overwritten before it's cut",
     queue_updated          = "Updated in the queue: {name}",
+    queue_downloading      = "Downloading {progress}",
+    queue_wait_download    = "Still downloading: {name}",
+    queue_cancel_download  = "Cancel the download?",
 
     edit_finish_first   = "Save or cancel the edit first",
     edit_source_missing = "Source not found: {name}",
@@ -691,11 +694,16 @@ return {
     render_invalid_marks      = "Invalid marks, In {mark_in} must be before Out {mark_out}",
     render_exists             = "File already exists",
     render_exists_source      = "That's the source file",
-    render_ytdl               = "yt-dlp sources can't be rendered yet",
+    render_ytdl               = "Rendering this needs yt-dlp",
     render_bad_video          = "{container} can't hold {codec} video, use mkv or another encoder",
     render_losses_title       = "Render anyway?",
     render_overwrite_trash    = "The old file goes to the trash once it renders",
     render_source_overwritten = "A queued render overwrites {name}, no more renders can be added from it",
+
+    download_progress  = "Downloading {name}: {progress}",
+    download_started   = "Download started: {name}",
+    download_failed    = "Download failed: {name}, {error}",
+    download_cancelled = "Download cancelled: {name}",
 
     loss_unsupported  = "Unsupported in {container}:",
     loss_supported    = "Supported in:",

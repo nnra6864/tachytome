@@ -16,6 +16,7 @@ local lang        = require 'src.lang'
 local ui          = require 'src.ui'
 local view        = require 'src.view'
 local queue_edit  = require 'src.queue_edit'
+local ytdl        = require 'src.ytdl'
 
 local M = {}
 
@@ -26,6 +27,9 @@ function M.show(on_close, select)
 
     local function rebuild_jobs()
         local new_jobs = {}
+        for _, d in ipairs(queue.downloads) do
+            table.insert(new_jobs, {title = d.settings.final_name, label = shown(d), progress = lang.t("queue_downloading", { progress = ytdl.progress_text(d) }), is_download = true, download = d})
+        end
         if queue.is_rendering and queue.active then
             local active_title = queue.active.settings.final_name
             local active_label = shown(queue.active)
@@ -83,16 +87,16 @@ function M.show(on_close, select)
         local body = ui.list(#vis, ui.position(vis, cursor), function(k)
             local job    = jobs[vis[k]]
             local status = ""
-            if job.is_active then status = string.format(" %s%s", theme.c("value_color"), theme.escape(job.progress)) end
+            if job.is_active or job.is_download then status = string.format(" %s%s", theme.c("value_color"), theme.escape(job.progress)) end
             if job.is_failed then status = string.format(" %s%s", theme.c("error_color"), theme.escape(lang.t("queue_failed"))) end
             return theme.escape(job.label) .. status
         end)
         if #vis == 0 then body = #jobs == 0 and ui.dim(lang.t("queue_empty")) or search.empty() end
         local row   = #vis > 0 and jobs[cursor] or nil
         local hints = {}
-        if row and not row.is_active and not row.is_failed and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
+        if row and not row.is_active and not row.is_failed and not row.is_download and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
         hints[#hints + 1] = { "Enter", render.is_paused() and "resume" or "pause" }
-        if row then
+        if row and not row.is_download then
             hints[#hints + 1] = { "e", "edit" }
             hints[#hints + 1] = { "p", "path" }
         end
@@ -138,7 +142,7 @@ function M.show(on_close, select)
             changed = true
         else
             for i = 1, #jobs do
-                if jobs[i].label ~= new_jobs[i].label or jobs[i].progress ~= new_jobs[i].progress or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec or jobs[i].job ~= new_jobs[i].job then
+                if jobs[i].label ~= new_jobs[i].label or jobs[i].progress ~= new_jobs[i].progress or jobs[i].is_active ~= new_jobs[i].is_active or jobs[i].rec ~= new_jobs[i].rec or jobs[i].job ~= new_jobs[i].job or jobs[i].download ~= new_jobs[i].download then
                     changed = true; break
                 end
             end
@@ -151,9 +155,16 @@ function M.show(on_close, select)
         end
     end
 
+    local function downloading(row)
+        if not row.is_download then return false end
+        notify.show(lang.t("queue_wait_download", { name = row.title }), true)
+        return true
+    end
+
     local function change_path_selected()
         local sel = jobs[cursor]
         if not sel then return notify.show(lang.t("queue_empty"), true) end
+        if downloading(sel) then return end
 
         local q_job = job_of(sel)
         if not q_job or not q_job.settings.output_file then return end
@@ -232,7 +243,7 @@ function M.show(on_close, select)
     local function move_job(delta)
         if search.filtering() then return end
         local row = jobs[cursor]
-        if not row or row.is_active or row.is_failed then return end
+        if not row or row.is_active or row.is_failed or row.is_download then return end
         local ok, source = queue.move(row.original_index, delta)
         if source then
             local _, name = utils.split_path(source)
@@ -267,6 +278,9 @@ function M.show(on_close, select)
         local function delete_selected()
             local job = jobs[cursor]
             if not job then return notify.show(lang.t("queue_empty"), true) end
+            if job.is_download then
+                return ui_confirm.show(lang.t("queue_cancel_download"), job.title, function() ytdl.cancel(job.download) end)
+            end
             local q_job = job_of(job)
             if not q_job then return end
             local input = q_job.settings.input_file
@@ -282,6 +296,7 @@ function M.show(on_close, select)
                     notify.show(lang.t("queue_removed", { name = job.title }), true)
                     queue.save()
                     trash.settle(input)
+                    queue.release(q_job.settings)
                 end
             end
 
@@ -307,6 +322,7 @@ function M.show(on_close, select)
         v:bind("e", "qm-edit", function()
             local row = jobs[cursor]
             if not row then return notify.show(lang.t("queue_empty"), true) end
+            if downloading(row) then return end
             local job = row.job or row.rec
             if not listed(job) then return refresh() end
             v:close(function() end)

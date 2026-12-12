@@ -18,6 +18,7 @@ local temp_seed = tostring(os.time()) .. "-" .. tostring(math.floor(mp.get_time(
 
 M.temp_prefix     = ".tachytome_tmp_"
 M.jobs            = {}
+M.downloads       = {}
 M.active          = nil
 M.failed          = {}
 M.editing         = nil
@@ -33,7 +34,7 @@ M.setting_keys = {
     "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
     "video_encoder", "quality", "preset", "fps_override", "keyframe_interval", "effects", "resolution",
     "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
-    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time"
+    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download"
 }
 
 M.light_keys = {
@@ -211,6 +212,23 @@ function M.overwriter(path)
     for _, q_job in ipairs(M.jobs) do
         if paths.same_path(q_job.settings.output_file, path) then return q_job end
     end
+    for _, d in ipairs(M.downloads) do
+        if paths.same_path(d.settings.output_file, path) then return d end
+    end
+end
+
+function M.download_of(path)
+    local lists = { M.active and { M.active } or {}, M.jobs, M.failed }
+    for _, list in ipairs(lists) do
+        for _, j in ipairs(list) do
+            if j.settings.download and paths.same_path(j.settings.input_file, path) then return j.settings end
+        end
+    end
+end
+
+function M.release(settings)
+    if not settings.download or M.download_of(settings.input_file) then return end
+    M.delete_temp_file(settings.input_file)
 end
 
 function M.read_later(job, path)

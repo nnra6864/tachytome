@@ -15,15 +15,6 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 - Last before the release, so it's split from a README that has stopped
   changing.
 
-## 2. ytdl sources [?]
-- Plain media URLs render, ytdl ones are refused with a message for now.
-- mpv plays the page URL through `stream-open-filename`, often an `edl://`
-  joining separate video and audio streams with their own headers, which
-  ffmpeg can't read, and the stream URLs expire.
-- Open question: read the streams mpv resolved, one `-i` per stream with
-  their headers, or hand the cut to `yt-dlp --download-sections` and render
-  from that.
-
 ## Maybe later
 
 ### Sharing server

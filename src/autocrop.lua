@@ -180,6 +180,19 @@ function M.request(on_done)
     return entry.box
 end
 
+function M.detect_file(path, a, b, on_done)
+    mp.command_native_async({
+        name           = "subprocess",
+        args           = source.input({ "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0" }, path),
+        playback_only  = false,
+        capture_stdout = true
+    }, function(_, result)
+        local w, h = ((result and result.stdout) or ""):match("(%d+),(%d+)")
+        if not w then return on_done(false) end
+        detect({ key = key(path, a, b), path = path, a = a, b = b, w = tonumber(w), h = tonumber(h), pending = true, waiting = { on_done } })
+    end)
+end
+
 function M.forget()
     local path, a, b = current()
     if not path then return end

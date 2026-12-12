@@ -291,6 +291,7 @@ function M.process_queue()
             queue.render_paused = false
             queue.active        = nil
             current_req         = nil
+            queue.release(settings)
             if #queue.jobs == 0 then
                 queue.total_jobs      = 0
                 queue.current_job_num = 0
@@ -322,7 +323,7 @@ function M.process_queue()
                 local output_size = output_info and output_info.size or 0
 
                 local rendered = {
-                    input_file      = settings.input_file,
+                    input_file      = settings.download or settings.input_file,
                     input_size      = settings.input_size,
                     input_duration  = settings.input_duration,
                     output_size     = output_size,
@@ -473,6 +474,7 @@ end
 function M.dismiss(rec)
     remove_failed(rec)
     trash.cancel(rec.settings.input_file)
+    queue.release(rec.settings)
 end
 
 function M.confirm_losses(job, on_yes, on_no)
@@ -519,6 +521,11 @@ local function verify_and_queue(job, opts)
     end)
 end
 
+local function when_free(fn)
+    if not state.ui_owner then return fn() end
+    mp.add_timeout(0.3, function() when_free(fn) end)
+end
+
 function M.start(settings, opts)
     local function done()
         if opts.on_complete then opts.on_complete() end
@@ -543,9 +550,14 @@ function M.start(settings, opts)
             notify.show(err, true, level or "error")
             return done()
         end
-        M.confirm_losses(job, function()
-            verify_and_queue(job, opts)
-        end, done)
+        local function confirm()
+            M.confirm_losses(job, function()
+                if opts.checked then return queue_job(job, opts.on_complete) end
+                verify_and_queue(job, opts)
+            end, done)
+        end
+        if opts.later and #job.runtime.losses.losses > 0 then return when_free(confirm) end
+        confirm()
     end)
 end
 

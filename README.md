@@ -65,7 +65,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 - Offers installing the [effects and presets that come with Tachytome](#packs), copied to `mpv/script-opts/tachytome/packs/tachytome/`.
 - Asks for repo URLs of other [packs](#pack-manager) to install, one at a time, empty to move on.
 - Offers the [`simple` menu](#menu) when `user.conf` doesn't pick one.
-- Offers installing FFmpeg, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
+- Offers installing FFmpeg, yt-dlp, and gio or trash-cli on Linux, with your package manager, `brew` on Mac or `winget` on Windows.
 - When Tachytome is already installed, it asks before reinstalling and moves the current install next to the scripts dir, your config is only touched to pick the menu.
 
 To install manually instead, get the dependencies and clone the repo or add it as a submodule.
@@ -74,6 +74,7 @@ To install manually instead, get the dependencies and clone the repo or add it a
 
 - [mpv](https://mpv.io/) 0.33 or newer, 0.40 or newer for pasting into text inputs.
 - [ffmpeg](https://ffmpeg.org/) - needed for all the video operations.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) - optional, needed for rendering [pages](#urls) like YouTube.
 - [gio](https://www.gtk.org/docs/architecture/glib)/[trash](https://github.com/andreafrancia/trash-cli) - needed on Linux for trashing files.
 - [wl-clipboard](https://github.com/bugaevc/wl-clipboard) on Wayland or [xclip](https://github.com/astrand/xclip) on X11 - needed on Linux for copying [screenshots](#screenshot).
 
@@ -81,17 +82,18 @@ To install manually instead, get the dependencies and clone the repo or add it a
 
 - Arch
 ```sh
-sudo pacman -S ffmpeg
+sudo pacman -S ffmpeg yt-dlp
 ```
 
 - Mac
 ```sh
-brew install ffmpeg
+brew install ffmpeg yt-dlp
 ```
 
 - Windows
 ```sh
 winget install -e --id Gyan.FFmpeg
+winget install -e --id yt-dlp.yt-dlp
 ```
 
 ### Clone
@@ -300,12 +302,12 @@ Only Tachytome's own git repo is updated through git, a script dir inside anothe
 | Shift+Up/Down | Move         | Moves a queued render up or down, also K/J.<br>The running render stays first.             |
 | e             | Edit         | Opens the menu with the render's settings, Save Changes puts it back in the queue.<br>Its source opens at Mark In, Esc goes back to your file and settings. |
 | p             | Change Path  | Change output path, a failed render keeps it for its retry.<br>Another container [asks first](#containers) if it loses anything, the active render keeps its own. |
-| d             | Delete       | Deletes the item, asks first if it cancels a render or trashes the source.                 |
+| d             | Delete       | Deletes the item, asks first if it cancels a render or download, or trashes the source.    |
 | r             | Retry        | Retry the failed render with the same settings.                                            |
 | l             | Log          | Shows the failed render's ffmpeg command and its whole error.                              |
 | d             | Dismiss      | Dismisses the failed render and keeps its source.                                          |
 
-The running render shows its progress and time left, also in the top right while rendering.<br>
+The running render shows its progress and time left, also in the top right while rendering, downloads too.<br>
 Editing the running render keeps it going, a change other than the path, Trash Source or stats restarts it.<br>
 A render that finishes or comes up while being edited waits for the edit.<br>
 A failed render stays in the queue marked Failed, with ffmpeg's error shown below the list when it's selected.<br>
@@ -1396,7 +1398,8 @@ Changing the path of a queued render to another container in the [Render Queue](
 Media URLs mpv plays directly, e.g. `https://example.com/clip.mp4`, render like files, named after the title mpv shows.<br>
 The headers, user agent and referrer mpv sends go to ffmpeg too, the headers are never saved, so a recovered render that needs them is skipped.<br>
 `appending://` files still being downloaded render from the file, or from it without `.part` once it's renamed.<br>
-Pages mpv plays through yt-dlp can't be rendered yet.
+Pages mpv plays through yt-dlp, e.g. YouTube, download the cut in the best quality first, then queue like a file.<br>
+yt-dlp is the one mpv uses, with its `ytdl-raw-options`, the download is deleted once its renders are done.
 
 ### Screenshot
 

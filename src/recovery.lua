@@ -3,7 +3,7 @@ local utils      = require 'mp.utils'
 local platform   = require 'src.platform'
 local paths      = require 'src.paths'
 local source     = require 'src.source'
-local process   = require 'src.process'
+local process    = require 'src.process'
 local queue      = require 'src.queue'
 local state      = require 'src.state'
 local notify     = require 'src.notify'
@@ -12,6 +12,7 @@ local ui_confirm = require 'src.ui_confirm'
 local lang       = require 'src.lang'
 local probe      = require 'src.probe'
 local drafts     = require 'src.drafts'
+local ytdl       = require 'src.ytdl'
 
 local editors = {
     eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
@@ -302,7 +303,10 @@ local function startup_recovery()
 end
 
 prompt_orphan_queues = function(orphans, idx)
-    if idx > #orphans then return next_draft(drafts.scan(), 1) end
+    if idx > #orphans then
+        ytdl.clean()
+        return next_draft(drafts.scan(), 1)
+    end
 
     local file = orphans[idx]
     mp.msg.info(string.format("Found interrupted render queue%s: %d item(s)",

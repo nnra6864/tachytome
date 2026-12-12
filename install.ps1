@@ -212,6 +212,10 @@ function Install-Tachytome {
         if (-not (Offer "FFmpeg" "Gyan.FFmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
     }
 
+    if (-not (Has "yt-dlp")) {
+        if (-not (Offer "yt-dlp" "yt-dlp.yt-dlp")) { Write-Host "Rendering videos from sites like YouTube needs yt-dlp" }
+    }
+
     Write-Host ""
     Write-Host "Tachytome is installed at $target"
     Write-Host "Restart mpv and press t to open the Tachytome menu"
