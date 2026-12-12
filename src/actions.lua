@@ -531,7 +531,7 @@ function M.start_render(on_complete)
     end
     local settings = {
         input_file          = path,
-        input_title         = is_url and mp.get_property("media-title") or nil,
+        input_title         = path and paths.title(path),
         input_headers       = source.has_headers(path) or nil,
         input_size          = mp.get_property_number("file-size"),
         output_file         = M.get_final_path(),

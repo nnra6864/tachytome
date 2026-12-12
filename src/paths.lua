@@ -33,19 +33,22 @@ local function clean_title(title)
     return (title:gsub("[/\\:*?\"<>|%c]", ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+local function titled(base, file, title)
+    if not title or title == "" or title == file or clean_title(title) == "" then return base end
+    local name      = clean_title(title)
+    local stem, ext = name:match("^(.+)%.([^%.]+)$")
+    if stem and known_exts[ext:lower()] then return stem end
+    return name
+end
+
 function M.source(input_path, title)
     if not M.is_url(input_path) then
         local name = input_path:match("([^/\\]+)$") or ""
-        return utils.split_path(input_path), name:match("^(.*)%.[^%.]+$") or name, name:match("^.+(%..+)$"), true
+        return utils.split_path(input_path), titled(name:match("^(.*)%.[^%.]+$") or name, name, title), name:match("^.+(%..+)$"), true
     end
     local file = url_file(input_path)
-    local base = file:match("^(.*)%.[^%.]+$") or file
-    if title and title ~= "" and title ~= file and clean_title(title) ~= "" then
-        base = clean_title(title)
-        local stem, ext = base:match("^(.+)%.([^%.]+)$")
-        if stem and known_exts[ext:lower()] then base = stem end
-    end
-    local cwd = utils.getcwd() or ""
+    local base = titled(file:match("^(.*)%.[^%.]+$") or file, file, title)
+    local cwd  = utils.getcwd() or ""
     if cwd ~= "" and not cwd:match("[/\\]$") then cwd = cwd .. "/" end
     return cwd, base, file:match("^.+(%..+)$"), false
 end
@@ -113,8 +116,15 @@ local function resolve_absolute_path_base(custom, opts, input_path, container, t
     return utils.join_path(target_dir, replace_spaces(target_name, opts.space_replacement))
 end
 
+function M.title(path)
+    if M.is_url(path) then return mp.get_property("media-title") end
+    local forced = mp.get_property("force-media-title")
+    return forced ~= "" and forced or nil
+end
+
 function M.resolve_absolute_path(custom, opts, container)
-    return resolve_absolute_path_base(custom, opts, mp.get_property("path"), container, mp.get_property("media-title"))
+    local path = mp.get_property("path")
+    return resolve_absolute_path_base(custom, opts, path, container, path and M.title(path))
 end
 
 function M.resolve_absolute_path_for(custom, opts, input_path, container, title)

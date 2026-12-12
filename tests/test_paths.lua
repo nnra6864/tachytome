@@ -49,6 +49,13 @@ t.test("URL sources", function()
     t.eq(paths.resolve_absolute_path_for("", o, "appending:///cache/1a2b-x.mp4.part", "mkv", "My Talk.mp4"), cwd .. "/My_Talk.mkv")
     o.output_dir = "/renders"
     t.eq(paths.resolve_absolute_path_for("", o, url), "/renders/My_Clip.webm")
+    t.eq(paths.resolve_absolute_path_for("", o, "/cache/204aafd5-talk.mp4", nil, "talk.mp4"), "/renders/talk.mp4")
+    t.stub.props.path                 = "/cache/204aafd5-talk.mp4"
+    t.stub.props["force-media-title"] = "talk.mp4"
+    t.eq(paths.resolve_absolute_path("", o, "mkv"), "/renders/talk.mkv")
+    t.stub.props["force-media-title"] = ""
+    t.eq(paths.resolve_absolute_path("", o, "mkv"), "/renders/204aafd5-talk.mkv")
+    t.stub.props["force-media-title"] = nil
     t.eq(paths.display_path(cwd .. "/a.mkv", url, true), "./a.mkv")
 end)
 
