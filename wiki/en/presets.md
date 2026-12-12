@@ -3,10 +3,10 @@
 Options you turn on and off from the menu, e.g. `sharing` for quality 50 mp4s you can send anywhere.<br>
 `P` in the menu lists the presets that come with Tachytome, then your [configs](config.md#configs), except `user`.
 
-| Key                   | Does                                       |
-|-----------------------|--------------------------------------------|
-| `Tab`/`Enter`/`0`-`9` | Turns the preset on or off.                |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it, lower ones win.       |
+| Key                              | Does                        |
+|----------------------------------|-----------------------------|
+| `Tab`/`Enter`/`0`-`9`            | Turns the preset on or off. |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it, lower ones win.   |
 
 - Hovering one shows what it sets.
 - On sets its options right away, you can still change them from the menu after.

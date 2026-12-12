@@ -3,14 +3,14 @@
 Manages [resolution presets](resolution.md#presets), [track presets](tracks.md#presets) and [effects](effects.md).<br>
 `m` in their Presets lists or the Effects list opens it.
 
-| Key           | Does                                              |
-|---------------|---------------------------------------------------|
-| `Tab`/`0`-`9` | Turns the preset on or off, Enter too.            |
-| `e`           | [Edits](#editing) one of yours.                   |
-| `n`           | Makes a new one.                                  |
-| `d`           | Deletes it, asks first.                           |
-| `R`           | Resets your files of that kind, asks first.       |
-| `Esc`         | Back.                                             |
+| Key           | Does                                        |
+|---------------|---------------------------------------------|
+| `Tab`/`0`-`9` | Turns the preset on or off, Enter too.      |
+| `e`           | [Edits](#editing) one of yours.             |
+| `n`           | Makes a new one.                            |
+| `d`           | Deletes it, asks first.                     |
+| `R`           | Resets your files of that kind, asks first. |
+| `Esc`         | Back.                                       |
 
 - Lists every preset of that kind under its file, the disabled ones too, [pack](packs.md) ones under `pack/file`.
 - Every change is written to the file right away.
@@ -23,11 +23,11 @@ Manages [resolution presets](resolution.md#presets), [track presets](tracks.md#p
 
 ## Preset files
 
-| Kind               | Files  | Look like                         |
-|--------------------|--------|-----------------------------------|
-| Resolution presets | `.res` | `vertical = 1080x1920 cover`      |
-| Track presets      | `.trk` | `voice_mix = mix 2,3 "Voices"`    |
-| Effects            | `.eff` | `effect fade` ... `end`           |
+| Kind               | Files  | Look like                      |
+|--------------------|--------|--------------------------------|
+| Resolution presets | `.res` | `vertical = 1080x1920 cover`   |
+| Track presets      | `.trk` | `voice_mix = mix 2,3 "Voices"` |
+| Effects            | `.eff` | `effect fade` ... `end`        |
 
 - They live in `mpv/script-opts/tachytome/` and in [packs](packs.md), every file is read, in alphabetical order, `#` starts a comment.
 - Names ignore case, the last of a name in a file wins with a warning, two files can each have their own.
@@ -72,24 +72,24 @@ vertical = 1080x1920 cover
 
 Effects open here instead, the same rows on top and a row per line of the [effect](effects.md#writing-effects), a red `!` marks a line that isn't valid.
 
-| Key              | Does                                                           |
-|------------------|----------------------------------------------------------------|
-| `a`              | Adds a line after the cursor, with its defaults.               |
-| `Enter`          | Picks a value of the line to change, or Name/File/Description. |
-| `e`              | Types the whole line, or a `#` comment.                        |
-| `d`              | Deletes the line.                                              |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the line.                                |
-| `s`              | Saves, it needs at least one effect line.                      |
-| `Esc`            | Closes, asks when something changed.                           |
+| Key                              | Does                                                           |
+|----------------------------------|----------------------------------------------------------------|
+| `a`                              | Adds a line after the cursor, with its defaults.               |
+| `Enter`                          | Picks a value of the line to change, or Name/File/Description. |
+| `e`                              | Types the whole line, or a `#` comment.                        |
+| `d`                              | Deletes the line.                                              |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the line.                                                |
+| `s`                              | Saves, it needs at least one effect line.                      |
+| `Esc`                            | Closes, asks when something changed.                           |
 
 - Adding only asks for values with no default, like `video`'s filter, fades and ramps come with keyframes.
 - Comments and blank lines are kept.
 
 Enter on keyframes lists them, with the curve between each two:
 
-| Key     | Does                                                   |
-|---------|--------------------------------------------------------|
+| Key     | Does                                                          |
+|---------|---------------------------------------------------------------|
 | `Enter` | Changes the value or time, or picks the curve, `e` types one. |
-| `a`     | Adds one after the cursor, as `value@time`.            |
-| `d`     | Deletes it, or resets the curve to linear.             |
-| `Esc`   | Back to the Effect Editor.                             |
+| `a`     | Adds one after the cursor, as `value@time`.                   |
+| `d`     | Deletes it, or resets the curve to linear.                    |
+| `Esc`   | Back to the Effect Editor.                                    |

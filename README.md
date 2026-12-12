@@ -52,14 +52,14 @@ It offers FFmpeg and the rest when they're missing, manual installs are in [Inst
 
 `t` opens the menu, then:
 
-| Key       | Does                     |
-|-----------|--------------------------|
-| `g` `10`  | Goes to 10 seconds in.   |
-| `i`       | Marks in.                |
-| `g` `90%` | Goes to 90%.             |
-| `o`       | Marks out.               |
-| `p`       | Names the output.        |
-| `Enter`   | Renders it.              |
+| Key       | Does                   |
+|-----------|------------------------|
+| `g` `10`  | Goes to 10 seconds in. |
+| `i`       | Marks in.              |
+| `g` `90%` | Goes to 90%.           |
+| `o`       | Marks out.             |
+| `p`       | Names the output.      |
+| `Enter`   | Renders it.            |
 
 Everything else is in the [wiki](wiki/en/index.md).
 

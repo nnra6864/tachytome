@@ -9,12 +9,12 @@ Fades, blurs and anything else ffmpeg can do, applied to the output.<br>
 
 ## Effects List
 
-| Key             | Does                                             |
-|-----------------|--------------------------------------------------|
-| `Tab`/`Enter`   | Selects or deselects the effect, or toggles Effects. |
-| `e`             | Edits the effect for this session.               |
-| `m`             | Opens the [Preset Manager](preset-manager.md).   |
-| `Esc`           | Closes, keeping the changes.                     |
+| Key           | Does                                                 |
+|---------------|------------------------------------------------------|
+| `Tab`/`Enter` | Selects or deselects the effect, or toggles Effects. |
+| `e`           | Edits the effect for this session.                   |
+| `m`           | Opens the [Preset Manager](preset-manager.md).       |
+| `Esc`         | Closes, keeping the changes.                         |
 
 Every `.eff` file is its own section:
 ```
@@ -45,20 +45,20 @@ effect blur_fade
 end
 ```
 
-| Line                                     | Does                                                                     |
-|------------------------------------------|--------------------------------------------------------------------------|
-| `label <text>`                           | Name shown, the effect's name without it.                                |
-| `param <key> <default>`                  | Value you set in the list, used as `{key}`.                              |
-| `param_label <key> <text>`               | Name shown for the param.                                                |
-| `fade <keyframes>`                       | Video and audio fade, `0` black and silent, `1` untouched.               |
-| `vfade`, `afade <keyframes>`             | Video or audio fade only.                                                |
-| `ramp <keyframes> [angle]`               | Directional blur of that amount, angle `0` is x, `90` is y.              |
-| `blur <amount> [angle]`                  | Static directional blur.                                                 |
-| `tmix <frames>`                          | Motion blur, blends frames together.                                     |
-| `vanimate <filter> <option> <keyframes>` | Animates a video filter option that takes commands, e.g. `gblur@soft`.   |
-| `aanimate <filter> <option> <keyframes>` | Same for audio.                                                          |
-| `video`, `audio <filter>`                | Raw ffmpeg filter, as many as you want.                                  |
-| `tracks "Mic", 2`                        | Audio only on these output tracks, every track without it.               |
+| Line                                     | Does                                                                   |
+|------------------------------------------|------------------------------------------------------------------------|
+| `label <text>`                           | Name shown, the effect's name without it.                              |
+| `param <key> <default>`                  | Value you set in the list, used as `{key}`.                            |
+| `param_label <key> <text>`               | Name shown for the param.                                              |
+| `fade <keyframes>`                       | Video and audio fade, `0` black and silent, `1` untouched.             |
+| `vfade`, `afade <keyframes>`             | Video or audio fade only.                                              |
+| `ramp <keyframes> [angle]`               | Directional blur of that amount, angle `0` is x, `90` is y.            |
+| `blur <amount> [angle]`                  | Static directional blur.                                               |
+| `tmix <frames>`                          | Motion blur, blends frames together.                                   |
+| `vanimate <filter> <option> <keyframes>` | Animates a video filter option that takes commands, e.g. `gblur@soft`. |
+| `aanimate <filter> <option> <keyframes>` | Same for audio.                                                        |
+| `video`, `audio <filter>`                | Raw ffmpeg filter, as many as you want.                                |
+| `tracks "Mic", 2`                        | Audio only on these output tracks, every track without it.             |
 
 - A number default makes a number param, an easing default is checked as an easing.
 - `label @key <text>` and `param_label <key> @key <text>` are [translatable](translations.md), `<text>` is the fallback.
@@ -68,13 +68,13 @@ end
 
 `value@time`, with an easing between two to shape the change, e.g. `0@start ease_out_expo 1@0.5`.
 
-| Time       | Means                          |
-|------------|--------------------------------|
-| `0.5`      | Seconds from the start.        |
-| `-0.5`     | Seconds before the end.        |
-| `start`, `end` | The start, the end.        |
-| `50%`      | Half way.                      |
-| `{in}`     | A param.                       |
+| Time           | Means                   |
+|----------------|-------------------------|
+| `0.5`          | Seconds from the start. |
+| `-0.5`         | Seconds before the end. |
+| `start`, `end` | The start, the end.     |
+| `50%`          | Half way.               |
+| `{in}`         | A param.                |
 
 - Linear without an easing, two at the same time jump.
 - The value holds before the first and after the last.
@@ -82,10 +82,10 @@ end
 
 ### Vars
 
-| Var          | Is                                   |
-|--------------|--------------------------------------|
-| `{param}`    | That param's value.                  |
-| `{duration}` | Length of the cut.                   |
+| Var           | Is                                   |
+|---------------|--------------------------------------|
+| `{param}`     | That param's value.                  |
+| `{duration}`  | Length of the cut.                   |
 | `{d}`, `{st}` | Old style duration and start, below. |
 
 ### Easings

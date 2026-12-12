@@ -3,16 +3,16 @@
 `r-q` in the menu.<br>
 Every render you start waits here, downloads of [pages](path.md#urls) too, the running one shows its progress and time left, also in the top right.
 
-| Key                              | Does                                                                     |
-|----------------------------------|--------------------------------------------------------------------------|
-| `Enter`                          | Pauses or resumes, only the queue on Windows.                            |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves a queued render, the running one stays first.                      |
-| `e`                              | [Edits](#editing) it.                                                    |
-| `p`                              | Changes its path, another container [asks first](containers.md) if it loses anything. |
+| Key                              | Does                                                                                                                              |
+|----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `Enter`                          | Pauses or resumes, only the queue on Windows.                                                                                     |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves a queued render, the running one stays first.                                                                               |
+| `e`                              | [Edits](#editing) it.                                                                                                             |
+| `p`                              | Changes its path, another container [asks first](containers.md) if it loses anything.                                             |
 | `d`                              | Deletes it, asks first if that cancels a render or download or trashes the source.<br>Dismisses a failed one, keeping its source. |
-| `r`                              | Retries a failed one with the same settings.                             |
-| `l`                              | Shows a failed one's [log](#log).                                        |
-| `/`                              | Searches.                                                                |
+| `r`                              | Retries a failed one with the same settings.                                                                                      |
+| `l`                              | Shows a failed one's [log](#log).                                                                                                 |
+| `/`                              | Searches.                                                                                                                         |
 
 ## Editing
 
@@ -33,12 +33,12 @@ Esc goes back to your file and settings.
 
 `l` shows the ffmpeg command and its whole error.
 
-| Key                 | Does                                        |
-|---------------------|---------------------------------------------|
-| `Up`/`Down`, `j`/`k` | Scrolls a line.                            |
-| `PgUp`/`PgDn`       | Scrolls a page, `Home`/`End` jump to the ends. |
-| `c`                 | Copies the whole log, e.g. for an issue.    |
-| `Esc`               | Back to the queue.                          |
+| Key                  | Does                                           |
+|----------------------|------------------------------------------------|
+| `Up`/`Down`, `j`/`k` | Scrolls a line.                                |
+| `PgUp`/`PgDn`        | Scrolls a page, `Home`/`End` jump to the ends. |
+| `c`                  | Copies the whole log, e.g. for an issue.       |
+| `Esc`                | Back to the queue.                             |
 
 ## Closed mpv mid render?
 

@@ -9,16 +9,16 @@ Changing a queued render's path to another container asks the same.
 
 ## What they hold
 
-| Container          | Video                 | Audio not held becomes | Subtitles                         | Other                                    |
-|--------------------|-----------------------|------------------------|-----------------------------------|------------------------------------------|
-| `mkv`              | Anything              | -                      | Anything                          | Attachments, e.g. fonts, timecode.       |
-| `mp4`              | Anything              | -                      | `mov_text`                        | Timecode, GoPro telemetry.               |
-| `mov`              | H264, H265            | AAC                    | `mov_text`                        | Timecode, GoPro telemetry.               |
-| `m4v`              | H264                  | AAC                    | `mov_text`                        |                                          |
-| `webm`             | AV1, VP9, VP8         | Opus                   | WebVTT                            | Timecode.                                |
-| `wmv`              | H264, AV1, VP9        | AAC                    | None                              |                                          |
-| `avi`, `flv`       | Anything              | AAC                    | None                              |                                          |
-| `ts`               | Anything              | -                      | DVB only                          |                                          |
+| Container    | Video          | Audio not held becomes | Subtitles  | Other                              |
+|--------------|----------------|------------------------|------------|------------------------------------|
+| `mkv`        | Anything       | -                      | Anything   | Attachments, e.g. fonts, timecode. |
+| `mp4`        | Anything       | -                      | `mov_text` | Timecode, GoPro telemetry.         |
+| `mov`        | H264, H265     | AAC                    | `mov_text` | Timecode, GoPro telemetry.         |
+| `m4v`        | H264           | AAC                    | `mov_text` |                                    |
+| `webm`       | AV1, VP9, VP8  | Opus                   | WebVTT     | Timecode.                          |
+| `wmv`        | H264, AV1, VP9 | AAC                    | None       |                                    |
+| `avi`, `flv` | Anything       | AAC                    | None       |                                    |
+| `ts`         | Anything       | -                      | DVB only   |                                    |
 
 - Styled ASS/SSA subtitles lose fonts, colors and positions in `mov_text` and WebVTT, picture ones like PGS are left out.
 - Attachments only go in `mkv`.
@@ -31,9 +31,9 @@ Changing a queued render's path to another container asks the same.
 
 End the path with an audio extension, e.g. `clip.opus`, video and subtitles are dropped.
 
-| Format                       | Holds                                                     |
-|------------------------------|-----------------------------------------------------------|
-| `mka`, `ogg`, `oga`, `m4a`   | Every kept track.                                         |
+| Format                              | Holds                                              |
+|-------------------------------------|----------------------------------------------------|
+| `mka`, `ogg`, `oga`, `m4a`          | Every kept track.                                  |
 | `opus`, `mp3`, `aac`, `flac`, `wav` | One track, the first mix, or the first kept track. |
 
 - With `copy` the audio is copied when the format can hold it, otherwise it gets the format's codec, e.g. Opus for `.opus`, AAC for `.m4a`.

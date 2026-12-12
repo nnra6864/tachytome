@@ -4,13 +4,13 @@
 
 `u` in [Settings](settings.md) updates Tachytome to the `version` option, restart mpv after.
 
-| `version`    | Installs                                                                      |
-|--------------|-------------------------------------------------------------------------------|
-| `latest`     | The release marked Latest, or the highest version tag. Default.               |
-| `master`     | That branch, any branch name works.                                           |
-| `3`          | The newest 3.x.x.                                                             |
-| `2.1`        | The newest 2.1.x.                                                             |
-| `1.2.5`      | Exactly 1.2.5.                                                                |
+| `version` | Installs                                                        |
+|-----------|-----------------------------------------------------------------|
+| `latest`  | The release marked Latest, or the highest version tag. Default. |
+| `master`  | That branch, any branch name works.                             |
+| `3`       | The newest 3.x.x.                                               |
+| `2.1`     | The newest 2.1.x.                                               |
+| `1.2.5`   | Exactly 1.2.5.                                                  |
 
 - Tags look like `v1.2.5` or `1.2.5`, others like `v2.0-rc1` are skipped.
 - The `version` list shows the branches and every release, e.g. `2  newest 2.x.x, now 2.0.0`.
@@ -19,11 +19,11 @@
 
 ### Where it updates from
 
-| Install                         | Updates from                                                                 |
-|---------------------------------|------------------------------------------------------------------------------|
-| Git clone                       | Its remote, `origin` when detached at a release, switching to the branch or release. |
-| Inside another repo, e.g. dotfiles | GitHub.                                                                   |
-| No git                          | GitHub.                                                                      |
+| Install                            | Updates from                                                                         |
+|------------------------------------|--------------------------------------------------------------------------------------|
+| Git clone                          | Its remote, `origin` when detached at a release, switching to the branch or release. |
+| Inside another repo, e.g. dotfiles | GitHub.                                                                              |
+| No git                             | GitHub.                                                                              |
 
 - The Latest release is asked from GitHub and Forgejo/Gitea hosts, others fall back to the highest tag.
 - Uncommitted changes or local commits the update would throw away are listed first.
@@ -32,11 +32,11 @@
 
 When a new version changes the config format, the first start after updating shows what changes and asks:
 
-| Choice                 | Does                                                        |
-|------------------------|-------------------------------------------------------------|
-| **Migrate**            | Converts your config, the old files stay as `.bak`.         |
-| **Skip, start fresh**  | Uses the new defaults, the old files stay as `.bak`.        |
-| **Later**              | Asks again next start, uses the defaults until then.        |
+| Choice                | Does                                                 |
+|-----------------------|------------------------------------------------------|
+| **Migrate**           | Converts your config, the old files stay as `.bak`.  |
+| **Skip, start fresh** | Uses the new defaults, the old files stay as `.bak`. |
+| **Later**             | Asks again next start, uses the defaults until then. |
 
 The version it last ran is kept in the [state dir](recovery.md#state-dir).
 

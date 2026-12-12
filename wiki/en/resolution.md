@@ -9,18 +9,18 @@ Scales, crops and pads the output.<br>
 
 ## Resolution List
 
-| Key              | Does                                                            |
-|------------------|-----------------------------------------------------------------|
-| `Tab`            | Turns Resolution on or off.                                     |
-| `Enter`          | Types the chain, opens Presets or replaces the layer.           |
-| `a`              | Adds layers after the selected one, or at the end.              |
-| `p`              | Opens [Presets](#presets).                                      |
-| `s`              | [Saves](preset-manager.md#saving) the chain as a preset.        |
-| `m`              | Picks the layer's mode, Default follows `resolution_mode`.      |
-| `S`              | Picks the layer's scaler, Default follows `scaler_down`/`scaler_up`. |
-| `d`              | Deletes the layer.                                              |
-| `x`              | Expands a preset into its layers.                               |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the layer.                                |
+| Key                              | Does                                                                 |
+|----------------------------------|----------------------------------------------------------------------|
+| `Tab`                            | Turns Resolution on or off.                                          |
+| `Enter`                          | Types the chain, opens Presets or replaces the layer.                |
+| `a`                              | Adds layers after the selected one, or at the end.                   |
+| `p`                              | Opens [Presets](#presets).                                           |
+| `s`                              | [Saves](preset-manager.md#saving) the chain as a preset.             |
+| `m`                              | Picks the layer's mode, Default follows `resolution_mode`.           |
+| `S`                              | Picks the layer's scaler, Default follows `scaler_down`/`scaler_up`. |
+| `d`                              | Deletes the layer.                                                   |
+| `x`                              | Expands a preset into its layers.                                    |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the layer.                                                     |
 
 - The title shows the source and output size.
 - Hovering a layer previews it, e.g. `After 0.5x: 1920x1080 -> 960x540`.<br>
@@ -34,22 +34,22 @@ Scales, crops and pads the output.<br>
 
 Layers are applied in order, each size starts a new one, a mode or scaler after it applies to it.
 
-| Layer          | Does                                                        |
-|----------------|-------------------------------------------------------------|
-| `0.5x`, `50%`  | Multiplies, keeps the aspect.                               |
-| `1920x1080`    | Box, the mode decides how the frame gets in.                |
-| `1280w`        | Width, keeps the aspect.                                    |
-| `720h`         | Height, keeps the aspect.                                   |
-| `720p`         | Short side, keeps the aspect, so vertical works too.        |
-| `4:3`          | Aspect, the mode decides the box.                           |
-| `auto`         | Crops black bars, see [Auto Crop](#auto-crop).              |
-| `halfres`      | A [preset](#presets), its layers run in place.              |
+| Layer         | Does                                                 |
+|---------------|------------------------------------------------------|
+| `0.5x`, `50%` | Multiplies, keeps the aspect.                        |
+| `1920x1080`   | Box, the mode decides how the frame gets in.         |
+| `1280w`       | Width, keeps the aspect.                             |
+| `720h`        | Height, keeps the aspect.                            |
+| `720p`        | Short side, keeps the aspect, so vertical works too. |
+| `4:3`         | Aspect, the mode decides the box.                    |
+| `auto`        | Crops black bars, see [Auto Crop](#auto-crop).       |
+| `halfres`     | A [preset](#presets), its layers run in place.       |
 
-| Mode      | Does                                                               |
-|-----------|--------------------------------------------------------------------|
-| `fit`     | Fits inside, pads the rest with `pad_color`. Default.              |
-| `cover`   | Covers it, crops the overflow from the center.                     |
-| `stretch` | Exact size, ignores the aspect.                                    |
+| Mode      | Does                                                                 |
+|-----------|----------------------------------------------------------------------|
+| `fit`     | Fits inside, pads the rest with `pad_color`. Default.                |
+| `cover`   | Covers it, crops the overflow from the center.                       |
+| `stretch` | Exact size, ignores the aspect.                                      |
 | `crop`    | Cuts the center out without scaling, can't be bigger than the frame. |
 
 - Modes only matter for boxes and aspects, layers without one use `resolution_mode`.
@@ -60,16 +60,16 @@ Layers are applied in order, each size starts a new one, a mode or scaler after 
 
 ## Examples
 
-| Chain             | 1920x1080 source becomes                                      |
-|-------------------|---------------------------------------------------------------|
-| `0.5x`            | 960x540                                                       |
-| `720p`            | 1280x720                                                      |
-| `1080x1920 cover` | Vertical 1080x1920, sides cut off.                            |
-| `1080x1920`       | Vertical 1080x1920, the whole frame with bars.                |
-| `4:3 stretch`     | 1440x1080, squeezed.                                          |
-| `200% neighbor`   | 3840x2160, hard pixel edges.                                  |
+| Chain             | 1920x1080 source becomes                                          |
+|-------------------|-------------------------------------------------------------------|
+| `0.5x`            | 960x540                                                           |
+| `720p`            | 1280x720                                                          |
+| `1080x1920 cover` | Vertical 1080x1920, sides cut off.                                |
+| `1080x1920`       | Vertical 1080x1920, the whole frame with bars.                    |
+| `4:3 stretch`     | 1440x1080, squeezed.                                              |
+| `200% neighbor`   | 3840x2160, hard pixel edges.                                      |
 | `5:4 crop 0.5x`   | Side bars cut off a stretched 5:4 game, halved, 675x540 with av1. |
-| `auto 720p`       | Black bars gone, then 720p.                                   |
+| `auto 720p`       | Black bars gone, then 720p.                                       |
 
 > [!TIP]
 > Recorded a 1280x1024 game stretched to 2560x1440?<br>

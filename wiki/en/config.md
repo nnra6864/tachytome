@@ -2,15 +2,15 @@
 
 Everything lives in `mpv/script-opts/tachytome/`:
 
-| File             | Holds                                                                   |
-|------------------|-------------------------------------------------------------------------|
-| `user.conf`      | Your options, made empty on the first start.                            |
-| `*.conf`         | More [configs](#configs), e.g. `work.conf`.                             |
-| `tachytome.conf` | Internal options such as config load order.                                     |
-| `*.res`, `*.trk`, `*.eff` | Your [presets and effects](preset-manager.md#preset-files).    |
-| `*.menu`         | Your [menus](menus.md).                                                 |
-| `packs/`         | [Packs](packs.md).                                                      |
-| `lang/`          | Your [translations](translations.md).                                   |
+| File                      | Holds                                                       |
+|---------------------------|-------------------------------------------------------------|
+| `user.conf`               | Your options, made empty on the first start.                |
+| `*.conf`                  | More [configs](#configs), e.g. `work.conf`.                 |
+| `tachytome.conf`          | Internal options such as config load order.                 |
+| `*.res`, `*.trk`, `*.eff` | Your [presets and effects](preset-manager.md#preset-files). |
+| `*.menu`                  | Your [menus](menus.md).                                     |
+| `packs/`                  | [Packs](packs.md).                                          |
+| `lang/`                   | Your [translations](translations.md).                       |
 
 Put only what you want to change in `user.conf`, the rest comes from the [builtin config](../../tachytome.conf):
 ```

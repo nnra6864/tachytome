@@ -7,20 +7,20 @@ Only the file's own tracks count, external audio loaded into mpv isn't rendered.
 
 ## Tracks List
 
-| Key              | Does                                                                 |
-|------------------|----------------------------------------------------------------------|
-| `Tab`/`0`-`9`    | Keeps or drops the track.                                            |
-| `Enter`          | Opens the layer's [picker](#pickers), types the chain or opens Presets. |
-| `a`              | Adds a layer, `mix`, `keep`, `drop`, `move` or Type..., its picker opens right away. |
-| `e`              | Types the layer, replacing it.                                       |
-| `r`              | Renames the track or mix, empty restores its name.                   |
-| `o`              | Moves the track to a position, or sets a mix's position.             |
-| `p`              | Opens [Presets](#presets).                                           |
-| `s`              | [Saves](preset-manager.md#saving) the chain as a preset.             |
-| `d`              | Deletes the layer.                                                   |
-| `x`              | Expands a preset into its layers.                                    |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the layer or track.                            |
-| `v`              | Shows the video tracks, `a` goes back to audio.                      |
+| Key                              | Does                                                                                 |
+|----------------------------------|--------------------------------------------------------------------------------------|
+| `Tab`/`0`-`9`                    | Keeps or drops the track.                                                            |
+| `Enter`                          | Opens the layer's [picker](#pickers), types the chain or opens Presets.              |
+| `a`                              | Adds a layer, `mix`, `keep`, `drop`, `move` or Type..., its picker opens right away. |
+| `e`                              | Types the layer, replacing it.                                                       |
+| `r`                              | Renames the track or mix, empty restores its name.                                   |
+| `o`                              | Moves the track to a position, or sets a mix's position.                             |
+| `p`                              | Opens [Presets](#presets).                                                           |
+| `s`                              | [Saves](preset-manager.md#saving) the chain as a preset.                             |
+| `d`                              | Deletes the layer.                                                                   |
+| `x`                              | Expands a preset into its layers.                                                    |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves the layer or track.                                                            |
+| `v`                              | Shows the video tracks, `a` goes back to audio.                                      |
 
 It has two parts:
 - **Tracks**, what's left before the Combine Audio tail, toggling one writes a trailing `drop`, so Combine Audio mixes the ones that are on.
@@ -40,11 +40,11 @@ It has two parts:
 
 Enter on a layer opens its picker, listing the tracks present at that layer, `Tab`/`0`-`9` toggles one.
 
-| Layer  | ON means  | Writes                                                    |
-|--------|-----------|-----------------------------------------------------------|
-| `keep` | Kept      | The ones on, e.g. `keep 1,3`, `keep all` when all are.    |
-| `drop` | Kept      | The ones off, e.g. `drop 2`, so it works on files with more tracks. |
-| `mix`  | Mixed     | The ones on, `m` switches to All except, writing the ones off, e.g. `mix -2`. `r` renames, `o` sets the position. |
+| Layer  | ON means | Writes                                                                                                            |
+|--------|----------|-------------------------------------------------------------------------------------------------------------------|
+| `keep` | Kept     | The ones on, e.g. `keep 1,3`, `keep all` when all are.                                                            |
+| `drop` | Kept     | The ones off, e.g. `drop 2`, so it works on files with more tracks.                                               |
+| `mix`  | Mixed    | The ones on, `m` switches to All except, writing the ones off, e.g. `mix -2`. `r` renames, `o` sets the position. |
 
 - All mixes and All sources pick the whole group, `@mixes` or `@sources`.
 - `a` types tracks to pick, e.g. `1,2,5`, `Voice`, `@mixes` or `-2`, even ones the file doesn't have, shown as `not in file`.
@@ -55,27 +55,27 @@ Enter on a layer opens its picker, listing the tracks present at that layer, `Ta
 
 Each layer works on what the ones before it left.
 
-| Layer                        | Does                                                                |
-|------------------------------|---------------------------------------------------------------------|
-| `keep <list>`                | Keeps only these.                                                   |
-| `drop <list>`                | Drops these.                                                        |
+| Layer                        | Does                                                                               |
+|------------------------------|------------------------------------------------------------------------------------|
+| `keep <list>`                | Keeps only these.                                                                  |
+| `drop <list>`                | Drops these.                                                                       |
 | `mix [list] ["name"] [at N]` | Adds a mix of the list, or of every kept track, at position N, the end by default. |
-| `rename <track> "name" ...`  | Sets titles, e.g. `rename 1 "Game" 3 "Mic"`.                        |
-| `move <track> at N ...`      | Moves tracks to position N.                                         |
-| `video <list>`               | Video tracks kept, `video none` renders audio only.                 |
-| `combined`                   | A [preset](#presets), its layers run in place.                      |
+| `rename <track> "name" ...`  | Sets titles, e.g. `rename 1 "Game" 3 "Mic"`.                                       |
+| `move <track> at N ...`      | Moves tracks to position N.                                                        |
+| `video <list>`               | Video tracks kept, `video none` renders audio only.                                |
+| `combined`                   | A [preset](#presets), its layers run in place.                                     |
 
 ### Lists
 
-| List              | Means                                                        |
-|-------------------|--------------------------------------------------------------|
-| `1,3`             | Tracks 1 and 3.                                              |
-| `Voice,4`         | The track named Voice and track 4.                           |
-| `all`, `none`     | Everything, nothing.                                         |
-| `@mixes`          | Every mix so far.                                            |
-| `@sources`        | Every track of the file still there.                         |
+| List                 | Means                                                            |
+|----------------------|------------------------------------------------------------------|
+| `1,3`                | Tracks 1 and 3.                                                  |
+| `Voice,4`            | The track named Voice and track 4.                               |
+| `all`, `none`        | Everything, nothing.                                             |
+| `@mixes`             | Every mix so far.                                                |
+| `@sources`           | Every track of the file still there.                             |
 | `-2,-5`, `all -2,-5` | Everything but 2 and 5, keeps working on files with more tracks. |
-| `-2,5`            | Same as `-2,-5`, a leading `-` excludes the whole list.      |
+| `-2,5`               | Same as `-2,-5`, a leading `-` excludes the whole list.          |
 
 - Numbers are positions in what's left, from 1, so in `drop 1 keep 2` the 2 is the file's third track.
 - Names don't shift like numbers do, renamed tracks can be used by their new name, e.g. `rename 1 "Game" mix Game,3`.

@@ -3,21 +3,21 @@
 `s-s` in the menu.<br>
 Lists your [configs](config.md#configs) in load order, then Menus, Packs, Update and Translation Mode, each opens with Enter or its key.
 
-| Key              | Does                                                         |
-|------------------|--------------------------------------------------------------|
-| `Tab`            | Turns the config on or off.                                  |
-| `Enter`          | Opens it in the [Config Editor](#config-editor).             |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it.                                    |
-| `n`              | New config, on, right after the selected one.                |
-| `r`              | Renames it.                                                  |
-| `d`              | Deletes it, asks first.                                      |
-| `e`              | [Exports](#sharing) it as a code.                            |
-| `i`              | [Imports](#sharing) a code.                                  |
-| `R`              | Resets to the defaults, asks first.                          |
-| `u`              | [Updates](upgrading.md#update) Tachytome.                    |
-| `m`              | [Menu Manager](menus.md#menu-manager).                       |
-| `p`              | [Pack Manager](packs.md#pack-manager).                       |
-| `Esc`            | Saves the order and reloads if it changed.                   |
+| Key                              | Does                                             |
+|----------------------------------|--------------------------------------------------|
+| `Tab`                            | Turns the config on or off.                      |
+| `Enter`                          | Opens it in the [Config Editor](#config-editor). |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it.                                        |
+| `n`                              | New config, on, right after the selected one.    |
+| `r`                              | Renames it.                                      |
+| `d`                              | Deletes it, asks first.                          |
+| `e`                              | [Exports](#sharing) it as a code.                |
+| `i`                              | [Imports](#sharing) a code.                      |
+| `R`                              | Resets to the defaults, asks first.              |
+| `u`                              | [Updates](upgrading.md#update) Tachytome.        |
+| `m`                              | [Menu Manager](menus.md#menu-manager).           |
+| `p`                              | [Pack Manager](packs.md#pack-manager).           |
+| `Esc`                            | Saves the order and reloads if it changed.       |
 
 - The selected config's first 10 options show below.
 - New, rename and delete change the files right away, the order is saved on close.
@@ -38,15 +38,15 @@ It carries every option it sets, your presets it uses, and the packs it uses by 
 
 Every option of one config, grouped like Video and Colors, with the hovered one's description below.
 
-| Key     | Does                                                                  |
-|---------|-----------------------------------------------------------------------|
-| `Enter` | Toggles, picks or types the value.                                    |
-| `r`     | Resets the option, it inherits again.                                 |
-| `R`     | Resets every option, asks first.                                      |
-| `l`     | Load Current, sets every option your session changed, asks first.     |
-| `s`     | Saves, asks first.                                                    |
-| `/`     | Searches.                                                             |
-| `Esc`   | Back, asks first when something isn't saved.                          |
+| Key     | Does                                                              |
+|---------|-------------------------------------------------------------------|
+| `Enter` | Toggles, picks or types the value.                                |
+| `r`     | Resets the option, it inherits again.                             |
+| `R`     | Resets every option, asks first.                                  |
+| `l`     | Load Current, sets every option your session changed, asks first. |
+| `s`     | Saves, asks first.                                                |
+| `/`     | Searches.                                                         |
+| `Esc`   | Back, asks first when something isn't saved.                      |
 
 - Options the file sets are bright, marked `*` until saved, the rest dim, showing what they inherit.
 - One overridden by a later config says what it's overridden to.

@@ -10,10 +10,10 @@ packs/nnra/
   lang/sr.lua
 ```
 
-| Thing                  | Named          | e.g.                  |
-|------------------------|----------------|-----------------------|
-| Presets and effects    | `pack/file/name` | `nnra/fades/blur_in` |
-| Menus                  | `pack/name`    | `nnra/mine`           |
+| Thing               | Named            | e.g.                 |
+|---------------------|------------------|----------------------|
+| Presets and effects | `pack/file/name` | `nnra/fades/blur_in` |
+| Menus               | `pack/name`      | `nnra/mine`          |
 
 - A bare name picks your own files first, then packs.
 - Its `lang/` adds to Tachytome's [translations](translations.md), your own `lang/` wins.
@@ -24,11 +24,11 @@ packs/nnra/
 
 `p` in [Settings](settings.md), lists your packs and where they come from.
 
-| Key               | Does                                 |
-|-------------------|--------------------------------------|
-| `Enter`/`0`-`9`   | Updates the pack.                    |
-| `a`               | Installs one from a repo URL.        |
-| `d`               | Deletes it, asks first.              |
+| Key             | Does                          |
+|-----------------|-------------------------------|
+| `Enter`/`0`-`9` | Updates the pack.             |
+| `a`             | Installs one from a repo URL. |
+| `d`             | Deletes it, asks first.       |
 
 - Installing clones it with git, or downloads its latest release, or its default branch without one, from GitHub or Forgejo/Gitea.
 - Updating pulls a git pack, downloads the latest release again otherwise, `tachytome` updates from Tachytome's own copy.

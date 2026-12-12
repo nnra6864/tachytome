@@ -2,17 +2,17 @@
 
 Open a video, then:
 
-| Key     | Does                                            |
-|---------|-------------------------------------------------|
-| `t`     | Opens the Tachytome menu.                       |
-| `g` `10` | Goes to 10 seconds in, Enter confirms.          |
-| `i`     | Marks in.                                       |
+| Key       | Does                                          |
+|-----------|-----------------------------------------------|
+| `t`       | Opens the Tachytome menu.                     |
+| `g` `10`  | Goes to 10 seconds in, Enter confirms.        |
+| `i`       | Marks in.                                     |
 | `g` `90%` | Goes to 90% of the video.                     |
-| `o`     | Marks out.                                      |
-| `g` `i` | Goes to Mark In to check it, `g` `o` for Out.   |
-| `p`     | Names the output, e.g. `funny_clip`.            |
-| `Enter` | Renders it.                                     |
-| `r-q`   | Shows the render queue.                         |
+| `o`       | Marks out.                                    |
+| `g` `i`   | Goes to Mark In to check it, `g` `o` for Out. |
+| `p`       | Names the output, e.g. `funny_clip`.          |
+| `Enter`   | Renders it.                                   |
+| `r-q`     | Shows the render queue.                       |
 
 That's it, the clip is in `~/Videos/tachytome/funny_clip.mkv`.
 
