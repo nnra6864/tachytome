@@ -1,6 +1,6 @@
 # Packs
 
-A pack is a dir in `~~/script-opts/tachytome/packs/`, e.g. a cloned repo or a submodule, holding `.eff`, `.res`, `.trk` and `.menu` files and its own `lang/<code>.lua`:
+A pack is a dir in `mpv/script-opts/tachytome/packs/`, e.g. a cloned repo or a submodule, holding `.eff`, `.res`, `.trk` and `.menu` files and its own `lang/<code>.lua`:
 ```
 packs/nnra/
   fades.eff

@@ -122,4 +122,4 @@ disabled audio_only = video none
   A disabled preset isn't listed, a bare name skips it for the previous file that defines it, using it says it's disabled, and tracks named like it don't need quotes.
 - The `#` lines right above a preset are its [description](preset-manager.md#preset-descriptions).
 
-The [`tachytome`](packs.md) pack comes with `combined` and `combined_only`, like Combine Audio and Combine Audio with Combined Only with the mix named `Combined`, and disabled examples to turn on in the [Preset Manager](preset-manager.md): `voice_mix` and `audio_only`.
+The [`tachytome`](packs.md) pack comes with `first_only`, `audio_only`, `combined` and `combined_only`, the last two like Combine Audio and Combine Audio with Combined Only with the mix named `Combined`, and a disabled example to turn on in the [Preset Manager](preset-manager.md): `voice_mix`.

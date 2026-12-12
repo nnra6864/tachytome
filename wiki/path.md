@@ -1,7 +1,7 @@
 # Path
 
-Tachytome offers powerful path resolution.<br>
-Config includes the `output_dir` option which you can set to the path you most commonly use, by default `~/Videos/tachytome`.<br>
+Path, `p` in the menu, sets the output file.<br>
+A typed path is relative to `output_dir`, `~/Videos/tachytome` by default.<br>
 The default name is the source's name, or the title an app sets with mpv's `force-media-title`, with `suffix`, ` Remuxed` by default, added only when it goes in the source's own directory, so it never overwrites the source.<br>
 Overwriting an existing file, the source included, moves the old one to the trash once the render finishes.
 

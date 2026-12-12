@@ -1,7 +1,6 @@
 # Effects
 
-Tachytome offers a powerful effects and presets engine.<br>
-These are extremely useful for adding transitions such as video/audio fade and blur.
+Effects, `e` in the menu, add transitions like fades and blurs to renders.
 
 Effects are defined in `.eff` files in `mpv/script-opts/tachytome/` and in [packs](packs.md).<br>
 The ones that come with Tachytome are [here](../packs/tachytome/effects.eff).

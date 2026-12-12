@@ -7,7 +7,7 @@ Keyboard Driven, AV1/H265/H264/Lossless, MPV Video Cutter.
 - [Installation](installation.md)
 - [Upgrading](upgrading.md)
 - [Usage](usage.md)
-- [Inputs and Lists](interface.md)
+- [Interface](interface.md)
 
 ## Cutting
 

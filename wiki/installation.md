@@ -9,8 +9,8 @@ The installer puts Tachytome in your mpv scripts dir and offers installing what'
 curl -fsSL https://raw.githubusercontent.com/nnra6864/tachytome/master/install.sh | sh
 ```
 
-- Windows (Powershell)
-```sh
+- Windows (PowerShell)
+```powershell
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
@@ -59,8 +59,8 @@ You may clone the repo directly to your config:
 git clone https://github.com/nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```
 
-- Windows (Powershell)
-```sh
+- Windows (PowerShell)
+```powershell
 git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachytome"
 ```
 
@@ -73,8 +73,8 @@ If you are source controlling your dotfiles, consider adding Tachytome as a subm
 git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```
 
-- Windows (Powershell)
-```sh
+- Windows (PowerShell)
+```powershell
 git submodule add ../../nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachytome"
 ```
 

@@ -1,7 +1,7 @@
 # Go To
 
-Tachytome includes a really powerful Go To implementation.<br>
-On top of many input types, it also supports relative jumps.
+Go To, `g` in the menu, jumps to a typed time, or one relative to the current time or the marks.<br>
+Set In and Set Out, `s-i` and `s-o`, take the same input.
 
 ## Keys
 

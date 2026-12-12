@@ -52,7 +52,7 @@ Every option, as listed in the [builtin config](../tachytome.conf), the Config E
 | Option | Default | Description |
 |---|---|---|
 | `audio_encoder` | `copy` | Audio encoder, all but copy re-encode every kept track.<br>copy keeps the source audio, re-encoding with its codec only when needed, e.g. for effects, mixes or a set bitrate.<br>An audio only format that can't hold the codec uses its own, e.g. aac into .opus. |
-| `audio_bitrate` |  | Audio bitrate, e.g. 128k, setting it re-encodes every kept track.<br>Empty keeps the source's with the same codec, or uses the best quality:.<br>256k per channel for opus and aac, 320k for mp3, quality 10 for vorbis.<br>flac and pcm ignore it, lossless sources aren't re-encoded just for it. |
+| `audio_bitrate` |  | Audio bitrate, e.g. 128k, setting it re-encodes every kept track.<br>Empty keeps the source's with the same codec, or uses the best quality:<br>256k per channel for opus and aac, 320k for mp3, quality 10 for vorbis.<br>flac and pcm ignore it, lossless sources aren't re-encoded just for it. |
 
 ## Resolution
 
@@ -108,23 +108,23 @@ See [Screenshot](screenshot.md).
 
 | Option | Default | Description |
 |---|---|---|
-| `text_color` | `B8DEE6` | Color of the text. |
-| `dim_text_color` | `8FADB3` | Color of dim text, e.g. hints, descriptions and current values. |
-| `value_color` | `369DB2` | Color of values, e.g. 30. |
+| `text_color` | `c3e6ed` | Color of the text. |
+| `dim_text_color` | `a3c5cc` | Color of dim text, e.g. hints, descriptions and current values. |
+| `value_color` | `51a6b8` | Color of values, e.g. 30. |
 | `on_text` | `🞜` | Text for on, next to toggles and selected list items. |
-| `on_color` | `47B270` | Color of on. |
+| `on_color` | `5eb97e` | Color of on. |
 | `off_text` | `🞖` | Text for off. |
-| `off_color` | `B24754` | Color of off. |
-| `warning_color` | `8EB247` | Color of warnings, like the config mistakes listed under the menu. |
-| `error_color` | `B24754` | Color of errors. |
-| `flash_color` | `45CAE5` | Color a triggered item flashes. |
+| `off_color` | `ba5b64` | Color of off. |
+| `warning_color` | `98b95d` | Color of warnings, like the config mistakes listed under the menu. |
+| `error_color` | `ba5b64` | Color of errors. |
+| `flash_color` | `4eb0b5` | Color a triggered item flashes. |
 
 ## Input Cursor
 
 | Option | Default | Description |
 |---|---|---|
 | `cursor_style` | `bar` | Shape of the input cursor.<br>`bar` thin line before the character<br>`underline` line under the character<br>`block` fills the character, redrawn on top in the cursor text color |
-| `cursor_color` | `B8DEE6` | Color of the input cursor, empty uses the value color. |
+| `cursor_color` | `c3e6ed` | Color of the input cursor, empty uses the value color. |
 | `cursor_glow_size` | `1.5` | Size of the cursor glow, 0 turns it off. |
 | `cursor_glow_blur` | `0.5` | Blur of the cursor glow, 0 for hard edges to 1 for fully blurred. |
 | `cursor_glow_color` | `000000FF` | Color of the cursor glow. |

@@ -9,18 +9,6 @@ The easiest way to change settings is the [Config Editor](#config-editor): open 
 It describes every option in your language and shows the change right away, the builtin config only lists the options and their defaults, grouped under `## ` headers like Video, Audio and Colors.<br>
 The chains for `resolution` and `tracks` are only summed up in their description, their full syntax is in [Resolution](resolution.md) and [Tracks](tracks.md).
 
-> [!NOTE]
-> Coming from 1.0.0, which used `mpv/script-opts/tachytome.conf`? See [Upgrading](upgrading.md).
-
-To access exposed Tachytome functions, add the following to your `mpv/input.conf`:
-```
-t script-binding tachytome/menu
-g script-binding tachytome/goto
-d script-binding tachytome/trash
-s script-binding tachytome/screenshot
-```
-Replace `t`, `g`, `d` and `s` with keys of your choice, `s` here replaces mpv's own screenshot.
-
 ## Configs
 
 `mpv/script-opts/tachytome/` can hold more `.conf` files next to `user.conf`, e.g. `work.conf` and `stream.conf`, loaded in the order of the `configs` line in `mpv/script-opts/tachytome/tachytome.conf`:

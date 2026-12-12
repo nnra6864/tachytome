@@ -1,7 +1,7 @@
 # Track presets that come with Tachytome
 # Yours go in `.trk` files in `~~/script-opts/tachytome/`, e.g. `user.trk`, `m` in the Presets list manages them
 # `<name> = <chain>`, `disabled` in front turns one off, the `#` lines above are its description
-# See Track Presets in the README for the details
+# See Track Presets in the wiki for the details
 
 # @desc_trk_first_only Only the first audio track
 first_only = keep 1

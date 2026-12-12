@@ -31,14 +31,14 @@ return {
 - Options with fixed values can translate them in `values`, e.g. `values = { trashed = "trashed", all = "all" }` in `opt_stats_scope`. Only what's shown changes, configs keep the English value.
 - A missing name, description or value falls back to English, then to the option's key or value as written in the config.
 - Presets and effects you share can carry their own translations in a [pack](packs.md), see [Preset Descriptions](preset-manager.md#preset-descriptions).
-- Your own language files go in `~~/script-opts/tachytome/lang/`, e.g. `lang/sr.lua`, their keys add to and override Tachytome's, and updates leave them alone.
+- Your own language files go in `mpv/script-opts/tachytome/lang/`, e.g. `lang/sr.lua`, their keys add to and override Tachytome's, and updates leave them alone.
 - Chain words and names chains can refer to aren't translated, e.g. `mix`, `all` and the default mix names `Mix` and `Combined`, so a chain works the same in every language.
-- To add a language, set `language` to its code and use [Translation Mode](#translation-mode), or copy `lang/en.lua` to `~~/script-opts/tachytome/lang/<code>.lua` and translate the text.
+- To add a language, set `language` to its code and use [Translation Mode](#translation-mode), or copy `lang/en.lua` to `mpv/script-opts/tachytome/lang/<code>.lua` and translate the text.
 
 ## Translation Mode
 
 Turn it on in [Settings](config.md#settings), then Ctrl+T on any screen lists its strings, English on the left, the current language's on the right.<br>
-Edits go to the language set in `language`, in `~~/script-opts/tachytome/lang/`, or the pack's own `lang/` for a pack's strings.<br>
+Edits go to the language set in `language`, in `mpv/script-opts/tachytome/lang/`, or the pack's own `lang/` for a pack's strings.<br>
 A translation missing a `{placeholder}` of the English one is marked and warned about.
 
 | Keybind | Action | Description                                                                                       |

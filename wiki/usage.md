@@ -1,8 +1,7 @@
 # Usage
 
 Tachytome is entirely keyboard driven.<br>
-All the binds are isolated into a submap (Tachytome menu), which you can access by pressing `t` by default.<br>
-This is done to avoid global bind conflicts.
+Its keys live in the Tachytome menu, opened with `t`, so they don't clash with mpv's own.
 
 ## Quickstart
 
@@ -23,9 +22,18 @@ Changes made in the menu, like the quality or the encoder, last the session, Loa
 | Keybind | Action     | Description                                                                             |
 |---------|------------|-----------------------------------------------------------------------------------------|
 | t       | Menu       | Open the Tachytome menu.                                                                |
-| nil     | Go To      | Open the Go To menu.                                                                    |
-| nil     | Trash      | Trash current file.                                                                     |
-| nil     | Screenshot | Copy the current frame to the clipboard.<br>Learn more about [Screenshot](screenshot.md). |
+| -       | Go To      | Open the Go To prompt.                                                                  |
+| -       | Trash      | Trash current file.                                                                     |
+| -       | Screenshot | Copy the current frame to the clipboard.<br>Learn more about [Screenshot](screenshot.md). |
+
+Go To, Trash and Screenshot have no key by default, bind them in your `mpv/input.conf`, the menu too to change its key:
+```
+t script-binding tachytome/menu
+g script-binding tachytome/goto
+d script-binding tachytome/trash
+s script-binding tachytome/screenshot
+```
+Replace `t`, `g`, `d` and `s` with keys of your choice, `s` here replaces mpv's own screenshot.
 
 Go To and Trash hide the Tachytome menu while they're open and bring it back where you left it once they close.<br>
 They do nothing while another list, prompt or dialog is open, close it first.<br>
@@ -55,14 +63,14 @@ The `simple` menu shows only what cutting needs, its other keys still work, swit
 | p       | Path              | Set Output path.<br>Learn more about [Path](path.md).                                          |
 | _       | Space Replacement | Set the character to replace spaces with.                                                    |
 | t       | Trash Source      | Trash the source once its last queued render finishes, playback moves on.                   |
-| y       | Screenshot        | Copy the current frame to the clipboard, the menu stays open.<br>Learn more about [Screenshot](screenshot.md). |
 | <hr>    | <hr>              | <hr>                                                                                         |
 | Enter   | Render            | Start the render of the output file.                                                         |
 | r-q     | Render Queue      | Open the render queue menu.                                                                  |
 | r-p     | Pause Render      | Pause the current render and render queue.<br>Can only pause the render queue on Windows.    |
+| y       | Screenshot        | Copy the current frame to the clipboard, the menu stays open.<br>Learn more about [Screenshot](screenshot.md). |
 | d       | Trash Source Now  | Trash the source and move on, or once its queued renders finish.                            |
 | <hr>    | <hr>              | <hr>                                                                                         |
-| s-s     | Settings          | Create, rename, delete, share, enable, reorder and edit configs.<br>Learn more about [Settings](config.md#settings) and [Configs](config.md#configs). |
+| s-s     | Settings          | Manage configs, menus and packs, and update Tachytome.<br>Learn more about [Settings](config.md#settings). |
 | S       | Stats             | Toggle the Tachytome stats overlay, it counts the sources Tachytome trashed and their renders.<br>Set `stats_scope=all` to count every render.<br>`show_stats_with_menu=yes` shows it with the menu. |
 | Esc     | Close             | Close the currently active menu.                                                             |
 

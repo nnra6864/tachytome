@@ -41,8 +41,8 @@ The installer puts Tachytome in your mpv scripts dir and offers installing what'
 curl -fsSL https://raw.githubusercontent.com/nnra6864/tachytome/master/install.sh | sh
 ```
 
-- Windows (Powershell)
-```sh
+- Windows (PowerShell)
+```powershell
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
@@ -74,7 +74,7 @@ Changes made in the menu, like the quality or the encoder, last the session, Loa
 
 Everything else is in the [wiki](wiki/index.md):
 - [Installation](wiki/installation.md) and [Upgrading](wiki/upgrading.md)
-- [Usage](wiki/usage.md), the menu and its keys, and [Inputs and Lists](wiki/interface.md)
+- [Usage](wiki/usage.md), the menu and its keys, and [Interface](wiki/interface.md)
 - [Go To](wiki/go-to.md), [Path](wiki/path.md), [Resolution](wiki/resolution.md), [Tracks](wiki/tracks.md), [Effects](wiki/effects.md) and the [Preset Manager](wiki/preset-manager.md)
 - [Render Queue](wiki/render-queue.md) and [Screenshot](wiki/screenshot.md)
 - [Config](wiki/config.md), [Options](wiki/options.md), [Menus](wiki/menus.md), [Packs](wiki/packs.md) and [Translations](wiki/translations.md)

@@ -3,6 +3,7 @@
 ## Update
 
 `u` in [Settings](config.md#settings) updates Tachytome to the `version` option with git, or from the GitHub archive, restart mpv after.<br>
+Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out before installing.<br>
 [Packs](packs.md#pack-manager) with updates are listed in the same confirm and updated after Tachytome, or on their own when it's up to date.<br>
 The `version` option takes:
 - `latest`, the default, the release marked Latest, or the highest version tag when there's no release.
@@ -10,7 +11,7 @@ The `version` option takes:
 - A full or partial version, pinning the highest version tag it matches, e.g. `3` for the newest 3.x.x, `2.1` for the newest 2.1.x, or `1.2.5` for exactly 1.2.5.
 
 Version tags look like `v1.2.5` or `1.2.5`, others like `v2.0-rc1` are skipped.<br>
-Version lists `latest`, the branches and every release with its partial versions, each partial one noting the release it installs now, e.g. `2  newest 2.x.x, now 2.0.0`.<br>
+Its list, in the Config Editor or the `version` menu action, shows `latest`, the branches and every release with its partial versions, each partial one noting the release it installs now, e.g. `2  newest 2.x.x, now 2.0.0`.<br>
 A git clone reads them from the remote of the current branch, or `origin` when it's detached at a release, and asks that remote's host which release is Latest.<br>
 GitHub and Forgejo/Gitea hosts are supported, other hosts fall back to the highest version tag.<br>
 Without git, everything comes from the GitHub repo.<br>
@@ -26,9 +27,6 @@ When a new version changes the config format, the first start after updating sho
 - **Migrate** converts your config, keeping the old files next to it with a `.bak` extension.
 - **Skip, start fresh** uses the new defaults, keeping the old files as `.bak` too.
 - **Later** asks again on the next start, using the defaults until then.
-
-Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, are pointed out before installing.
-
 
 ### 1.0.0 -> 2.0.0
 

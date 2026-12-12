@@ -1,7 +1,6 @@
 # Resolution
 
 The `resolution` option sets the chain you start with, layers applied in order, empty keeps the source.<br>
-It defaults to `auto` with `resolution_enabled` off, so turning Resolution on crops black bars right away.<br>
 Change it on the fly in the [Resolution List](#resolution-list), Video > Resolution.<br>
 It's applied while `resolution_enabled` is on, which stays on across files like Effects, and is incompatible with Lossless Cut, turning either on turns the other off.<br>
 Each size token starts a new layer, a mode or scaler word right after it applies to that layer.
