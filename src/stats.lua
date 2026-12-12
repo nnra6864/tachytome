@@ -28,7 +28,7 @@ local function add(into, from)
 end
 
 local function fresh()
-    return { version = 2, renders = totals(), trashed = { after_render = totals(), trash_now = totals() }, kept = {} }
+    return { version = 2, renders = { ["local"] = totals(), remote = totals() }, trashed = { after_render = totals(), trash_now = totals() }, kept = {} }
 end
 
 local function write(data)
@@ -45,15 +45,21 @@ local function from_v1(parsed)
         render_time     = parsed.render_time
     })
     local data = fresh()
-    add(data.renders, old)
+    add(data.renders["local"], old)
     add(data.trashed.after_render, old)
     data.legacy = parsed
     return data
 end
 
 local function normalize(parsed)
-    local data = fresh()
-    data.renders              = totals(parsed.renders)
+    local data    = fresh()
+    local renders = type(parsed.renders) == "table" and parsed.renders or {}
+    if renders["local"] or renders.remote then
+        data.renders["local"] = totals(renders["local"])
+        data.renders.remote   = totals(renders.remote)
+    else
+        data.renders["local"] = totals(renders)
+    end
     local trashed             = type(parsed.trashed) == "table" and parsed.trashed or {}
     data.trashed.after_render = totals(trashed.after_render)
     data.trashed.trash_now    = totals(trashed.trash_now)
@@ -106,13 +112,14 @@ end
 M.on_update = nil
 
 function M.record_render(r)
-    local data = load()
-    add(data.renders, totals(r))
+    local data   = load()
+    local remote = paths.is_url(r.input_file)
+    add(data.renders[remote and "remote" or "local"], totals(r))
 
     for key in pairs(data.kept) do
         if not paths.same_path(key, r.input_file) and not utils.file_info(key) then data.kept[key] = nil end
     end
-    if r.input_file then
+    if r.input_file and not remote then
         local key   = find_kept(data, r.input_file) or r.input_file
         local entry = data.kept[key] or totals({ input_size = r.input_size, input_duration = r.input_duration })
         add(entry, totals({ output_size = r.output_size, output_duration = r.output_duration, render_time = r.render_time }))
@@ -132,11 +139,14 @@ end
 
 function M.totals(scope)
     local data = load()
-    if scope == "all" then return data.renders end
+    local all  = totals()
+    add(all, data.renders["local"])
+    add(all, data.renders.remote)
+    if scope == "all" then return all end
     local out = totals()
     add(out, data.trashed.after_render)
     add(out, data.trashed.trash_now)
-    out.render_time = data.renders.render_time
+    out.render_time = all.render_time
     return out
 end
 

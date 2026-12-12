@@ -807,7 +807,7 @@ See [Screenshot](#screenshot).
 | `show_stats_terminal` | `yes` | Prints the stats to the terminal after a render. |
 | `show_stats_with_menu` | `no` | Shows the stats overlay while the menu is open, Stats in the menu hides it for the session. |
 | `stats_osd_time` | `8` | Seconds the stats screen stays up. |
-| `stats_scope` | `trashed` | Which renders the stats overlay counts, Render Time always counts every render.<br>`trashed` only sources Tachytome trashed, each counted once with its renders<br>`all` every render, a source cut 3 times counts 3 times |
+| `stats_scope` | `trashed` | Which renders the stats overlay counts, Render Time always counts every render.<br>`trashed` only sources Tachytome trashed, each counted once with its renders<br>`all` every render, a source cut 3 times counts 3 times, URLs included, they keep their own totals in `stats.json` |
 
 ##### Text
 

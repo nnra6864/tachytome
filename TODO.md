@@ -7,7 +7,8 @@ New strings go in every language file, `lang/en.lua` and `lang/sr.lua`.
 
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
-  `legacy` block and in `stats.v1.json`. Check that naming still fits the
+  `legacy` block and in `stats.v1.json`, and renders split into `local` and
+  `remote` totals. Check that naming still fits the
   release it ships in.
 
 ## 1. UI customization
