@@ -1,0 +1,77 @@
+# Установка
+
+## Установщик <a id="installer"></a>
+
+Linux, Mac:
+```sh
+curl -fsSL https://raw.githubusercontent.com/nnra6864/tachytome/master/install.sh | sh
+```
+
+Windows (PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
+```
+
+Он находит вашу папку конфига mpv, устанавливает последний релиз и спрашивает про остальное:
+
+| Шаг           | Что делает                                                                                                                                                                      |
+|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Куда          | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, папка Flatpak, если у вас только этот mpv.<br>Windows: `portable_config` рядом с `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`. |
+| Tachytome     | Клонирует релиз с меткой Latest через git, предлагает установить git, без него скачивает архив релиза.                                                                          |
+| Паки          | Предлагает [пак `tachytome`](packs.md): эффекты и пресеты, которые идут с Tachytome.<br>Затем спрашивает URL репозиториев других паков, пустой ввод — дальше.                   |
+| Меню          | Предлагает [меню `simple`](menu.md), если ваш `user.conf` не выбирает другое.                                                                                                   |
+| Зависимости   | Предлагает FFmpeg, yt-dlp, а на Linux gio или trash-cli и wl-clipboard или xclip, что подходит к вашей сессии, через ваш пакетный менеджер, `brew` или `winget`.                |
+| Переустановка | Сначала спрашивает, переносит старую установку рядом с папкой скриптов, конфиг трогает только для выбора меню.                                                                  |
+
+## Зависимости <a id="dependencies"></a>
+
+Нужны только при [ручной](#manual) установке, [установщик](#installer) предлагает всё, кроме mpv.
+
+| Зависимость                                                                                                   | Нужна для                                                         |
+|---------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|
+| [mpv](https://mpv.io/) 0.33+                                                                                  | Всего, 0.40+ для вставки в поля ввода.                            |
+| [FFmpeg](https://ffmpeg.org/)                                                                                 | Всего.                                                            |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp)                                                                    | Необязательно, обработка [страниц](path.md#urls) вроде YouTube.   |
+| [gio](https://www.gtk.org/docs/architecture/glib) или [trash-cli](https://github.com/andreafrancia/trash-cli) | Корзины на Linux, gio предустановлен в большинстве дистрибутивов. |
+| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) или [xclip](https://github.com/astrand/xclip)         | [Скриншотов](screenshot.md) на Linux, Wayland или X11.            |
+
+Arch:
+```sh
+sudo pacman -S ffmpeg yt-dlp
+```
+
+Mac:
+```sh
+brew install ffmpeg yt-dlp
+```
+
+Windows:
+```powershell
+winget install -e --id Gyan.FFmpeg
+winget install -e --id yt-dlp.yt-dlp
+```
+
+## Вручную <a id="manual"></a>
+
+Установите [зависимости](#dependencies), затем клонируйте его в папку скриптов mpv.
+
+Linux, Mac:
+```sh
+git clone https://github.com/nnra6864/tachytome ~/.config/mpv/scripts/tachytome
+```
+
+Windows (PowerShell):
+```powershell
+git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachytome"
+```
+
+### Сабмодуль <a id="submodule"></a>
+
+Храните dotfiles в git? Добавьте его как сабмодуль:
+```sh
+git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
+```
+
+> [!NOTE]
+> `../../` заставляет git использовать тот же сервер, что и для ваших dotfiles.<br>
+> `https://github.com/name/dotfiles` поднимается на два уровня до `https://github.com/`, затем добавляет `nnra6864/tachytome`.

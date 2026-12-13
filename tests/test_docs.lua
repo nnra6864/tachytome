@@ -49,6 +49,10 @@ t.test("each language reads its own wiki page", function()
         t.eq(docs.option("fps"), { "FPS rendera, prazno koristi FPS izvora" })
         t.eq(docs.option("stats_scope")[2], "  u smeću  izvore koje je Tachytome bacio u smeće")
     end)
+    in_language("ru", function()
+        t.eq(docs.option("fps"), { "FPS рендеров, пусто — FPS исходника" })
+        t.eq(docs.option("stats_scope")[2], "  в корзине  исходники, которые Tachytome отправил в корзину")
+    end)
 end)
 
 t.test("a language without a wiki page uses its lang file, then English", function()
@@ -92,7 +96,7 @@ t.test("a heading's own anchor finds its section and stays out of the text", fun
     t.eq(docs.plain("`## X <a id=\"x\"></a>` kept"), "## X <a id=\"x\"></a> kept")
 end)
 
-t.test("every Serbian wiki page keeps the English page's anchors and links to them", function()
+t.test("every translated wiki page keeps the English page's anchors and links to them", function()
     local pipe  = io.popen("ls wiki/en")
     local pages = {}
     for name in pipe:lines() do pages[name] = true end
@@ -102,22 +106,28 @@ t.test("every Serbian wiki page keeps the English page's anchors and links to th
         ids[name] = {}
         for _, a in ipairs(anchors(read("wiki/en/" .. name))) do ids[name][a.id] = true end
     end
-    for name in pairs(pages) do
-        local text = read("wiki/sr/" .. name)
-        t.ok(text, "wiki/sr/" .. name)
-        local own = {}
-        for _, a in ipairs(anchors(text or "")) do
-            t.ok(a.own, name .. " heading " .. a.id .. " has no <a id>")
-            own[a.id] = true
-        end
-        for id in pairs(ids[name]) do t.ok(own[id], name .. "#" .. id) end
-        for target in (text or ""):gmatch("%]%(([^%)]+)%)") do
-            local page, id = target:match("^([%w%-]*%.?m?d?)#(.+)$")
-            if id then
-                page = page == "" and name or page
-                t.ok(ids[page] and ids[page][id], name .. " links to " .. target)
+    local codes = io.popen("ls wiki")
+    for code in codes:lines() do
+        if code ~= "en" then
+            for name in pairs(pages) do
+                local text = read("wiki/" .. code .. "/" .. name)
+                t.ok(text, "wiki/" .. code .. "/" .. name)
+                local own = {}
+                for _, a in ipairs(anchors(text or "")) do
+                    t.ok(a.own, code .. "/" .. name .. " heading " .. a.id .. " has no <a id>")
+                    own[a.id] = true
+                end
+                for id in pairs(ids[name]) do t.ok(own[id], code .. "/" .. name .. "#" .. id) end
+                for target in (text or ""):gmatch("%]%(([^%)]+)%)") do
+                    local page, id = target:match("^([%w%-]*%.?m?d?)#(.+)$")
+                    if id then
+                        page = page == "" and name or page
+                        t.ok(ids[page] and ids[page][id], code .. "/" .. name .. " links to " .. target)
+                    end
+                end
             end
+            t.eq(docs.actions(read("wiki/" .. code .. "/menus.md")), docs.actions(read("wiki/en/menus.md")))
         end
     end
-    t.eq(docs.actions(read("wiki/sr/menus.md")), docs.actions(read("wiki/en/menus.md")))
+    codes:close()
 end)
