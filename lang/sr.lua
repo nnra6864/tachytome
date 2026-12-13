@@ -131,6 +131,7 @@ return {
     key_clear        = "očisti",
     key_menus        = "meniji",
     key_update       = "ažuriraj",
+    key_version      = "verzija",
     key_packs        = "paketi",
     key_language     = "jezik",
     key_translate    = "prevod",

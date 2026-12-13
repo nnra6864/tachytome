@@ -618,28 +618,40 @@ function M.update(on_complete)
     updater.run(on_complete)
 end
 
-function M.select_version(on_complete)
+local function pick_version(on_pick, on_cancel, tips)
     notify.show(lang.t("update_fetching_versions"), true)
     updater.versions(function(list, err, details)
         if not list then
             notify.show(lang.t("update_versions_failed"), true, "error")
             if err and err ~= "" then mp.msg.error(err) end
+            if on_cancel then on_cancel() end
+            return
+        end
+        ui_list.show(lang.t("menu_version"), list, state.opts.version, on_pick, on_cancel, {
+            detail = function(i) return details[list[i]] or "" end,
+            tips   = tips
+        })
+    end)
+end
+
+function M.select_version(on_complete)
+    pick_version(function(name)
+        if name == state.opts.version then
+            notify_set("version", name)
             if on_complete then on_complete() end
             return
         end
-        ui_list.show(lang.t("menu_version"), list, state.opts.version, function(name)
-            if name == state.opts.version then
-                notify_set("version", name)
-                if on_complete then on_complete() end
-                return
-            end
-            state.set("version", name)
-            conf.write_option("version", name)
-            M.update(on_complete)
-        end, on_complete, {
-            detail = function(i) return details[list[i]] or "" end
-        })
-    end)
+        state.set("version", name)
+        conf.write_option("version", name)
+        M.update(on_complete)
+    end, on_complete)
+end
+
+function M.set_version(on_complete, tips)
+    pick_version(function(name)
+        state.set("version", name)
+        if on_complete then on_complete() end
+    end, on_complete, tips)
 end
 
 function M.select_menu(on_select, on_complete)
@@ -710,7 +722,8 @@ local function setting_pickers()
         space_replacement = M.set_space_replacement,
         resolution        = M.resolution_menu,
         tracks            = M.tracks_menu,
-        effects_presets   = M.effects_menu
+        effects_presets   = M.effects_menu,
+        version           = M.set_version
     }
 end
 
@@ -721,7 +734,7 @@ function M.select_configs(on_reload, on_complete)
     end, on_complete, function(list, row)
         if list then apply_configs(list, on_reload) end
         ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), on_reload)
-    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end, function() M.update(on_reload) end, function() M.select_packs(on_reload) end, function() M.select_language() end)
+    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end, function() M.update(on_reload) end, function() M.select_packs(on_reload) end, function() M.select_language() end, function() M.select_version() end)
 end
 
 function M.select_language(on_complete)

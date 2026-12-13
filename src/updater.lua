@@ -452,10 +452,10 @@ function M.versions(callback)
             list[#list + 1] = name
             details[name]   = detail
         end
-        add("latest", lang.t("version_latest"))
         for _, b in ipairs(refs.branches) do
             if b == "master" then add(b, lang.t("version_branch")) end
         end
+        add("latest", lang.t("version_latest"))
         for _, b in ipairs(refs.branches) do add(b, lang.t("version_branch")) end
         for _, r in ipairs(rels) do
             for i = 1, #r.nums - 1 do

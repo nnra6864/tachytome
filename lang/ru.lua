@@ -131,6 +131,7 @@ return {
     key_clear        = "очистить",
     key_menus        = "меню",
     key_update       = "обновить",
+    key_version      = "версия",
     key_packs        = "паки",
     key_language     = "язык",
     key_translate    = "перевод",

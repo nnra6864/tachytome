@@ -106,3 +106,14 @@ t.test("the update check is opt in, runs once a session and says so once per ver
     updater.available       = nil
     os.remove(seen)
 end)
+
+t.test("the version list puts master above latest", function()
+    with_replies({
+        { "ls-remote", "x\trefs/heads/dev\nx\trefs/heads/master\nx\trefs/tags/2.0.0\n" },
+        { "releases/latest", '{"tag_name":"2.0.0"}' }
+    }, function()
+        local list
+        updater.versions(function(l) list = l end)
+        t.eq({ list[1], list[2], list[3] }, { "master", "latest", "dev" })
+    end)
+end)

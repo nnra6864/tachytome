@@ -1287,3 +1287,35 @@ t.test("backspace goes back in the menu and closes it at the root", function()
     stub.press("BS")
     t.eq(state.ui_owner, nil)
 end)
+
+t.test("Version in Settings and the Config Editor is a list, the editor sets it without updating", function()
+    local ui_settings = require 'src.ui_settings'
+    local actions     = require 'src.actions'
+    local updater     = require 'src.updater'
+    local was         = updater.versions
+    updater.versions  = function(cb) cb({ "master", "latest", "2.0.0" }, nil, {}) end
+    state.load()
+    actions.select_configs(function() end, function() end)
+    t.ok(stub.text():find("Version latest", 1, true), stub.text())
+    stub.press("v")
+    t.eq(state.ui_owner, "list")
+    t.ok(stub.text():find("master", 1, true) < stub.text():find("latest", 1, true), stub.text())
+    stub.press("ESC")
+    t.eq(state.ui_owner, "configs")
+    stub.press("ESC")
+    local closed = 0
+    ui_settings.show("tachytome", true, { version = actions.set_version }, function() closed = closed + 1 end)
+    stub.press("/")
+    for c in ("version"):gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+    t.eq(state.ui_owner, "list")
+    stub.press("1")
+    t.eq(state.ui_owner, "settings")
+    t.ok(stub.text():find("master", 1, true), stub.text())
+    stub.press("r")
+    stub.press("ESC")
+    t.eq(closed, 1)
+    updater.versions = was
+    state.load()
+    t.eq(no_bindings(), {})
+end)

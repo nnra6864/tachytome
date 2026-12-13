@@ -1,7 +1,7 @@
 # Podešavanja
 
 `s-s` u meniju.<br>
-Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
+Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Verziju, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
 
 | Taster                           | Radi                                                                           |
 |----------------------------------|--------------------------------------------------------------------------------|
@@ -15,6 +15,7 @@ Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Je
 | `i`                              | [Uvozi](#sharing) kod.                                                         |
 | `R`                              | Resetuje na podrazumevano, prvo pita.                                          |
 | `l`                              | [Jezik](translations.md), čuva se u `user.conf`.                               |
+| `v`                              | [Verzija](upgrading.md#update), druga pita da ažurira odmah.                   |
 | `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                      |
 | `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                 |
 | `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                 |

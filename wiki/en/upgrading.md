@@ -13,8 +13,8 @@
 | `1.2.5`   | Exactly 1.2.5.                                                  |
 
 - Tags look like `v1.2.5` or `1.2.5`, others like `v2.0-rc1` are skipped.
-- The `version` list shows the branches and every release, e.g. `2  newest 2.x.x, now 2.0.0`.
-- Picking another version there asks to update right away.
+- `v` in Settings lists `master`, `latest`, the other branches and every release, e.g. `2  newest 2.x.x, now 2.0.0`, `/` searches.
+- Picking another version there asks to update right away, the Config Editor only sets it.
 - Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, say so before installing, older versions warn they're unsupported.
 - [Packs](packs.md) with updates are listed in the same confirm and updated after Tachytome.
 - `update_check=yes` checks in the background when the menu first opens, says so once per version and shows it next to Update.

@@ -1,7 +1,7 @@
 # Settings
 
 `s-s` in the menu.<br>
-Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Update and Translation Mode, each opens with Enter or its key.
+Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Version, Update and Translation Mode, each opens with Enter or its key.
 
 | Key                              | Does                                                                  |
 |----------------------------------|-----------------------------------------------------------------------|
@@ -15,6 +15,7 @@ Lists your [configs](config.md#configs) in load order, then Language, Menus, Pac
 | `i`                              | [Imports](#sharing) a code.                                           |
 | `R`                              | Resets to the defaults, asks first.                                   |
 | `l`                              | [Language](translations.md), saved to `user.conf`.                    |
+| `v`                              | [Version](upgrading.md#update), picking another asks to update.       |
 | `u`                              | [Updates](upgrading.md#update) Tachytome.                             |
 | `m`                              | [Menu Manager](menus.md#menu-manager).                                |
 | `p`                              | [Pack Manager](packs.md#pack-manager).                                |
