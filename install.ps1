@@ -251,7 +251,7 @@ function Install-Tachytome {
             [Console]::CursorVisible = $false
             Clear-Host
             Write-Host "Tachytome installer`n"
-            if (Test-Path $target) { Write-Host "Already installed at $target, installing moves it to a backup first`n" }
+            if (Test-Path $target) { Write-Host "$note`n" }
             for ($i = 0; $i -lt $rows.Count; $i++) { Show-Row ("{0,-11}{1}" -f $labels[$rows[$i]], (Row-Value $rows[$i])) ($i -eq $cur) }
             Write-Host ""
             if ($script:msg) { Write-Host $script:msg }
@@ -301,6 +301,19 @@ function Install-Tachytome {
     $state_dir   = Join-Path $env:LOCALAPPDATA "tachytome"
     $interactive = -not [Console]::IsInputRedirected
 
+    $changed = $false
+    if (Test-Path (Join-Path $target ".git")) {
+        $changed = $true
+        if (Has "git") {
+            $files = @(git -C $target status --porcelain 2>$null)
+            if ($LASTEXITCODE -eq 0) {
+                $commits = git -C $target rev-list --count HEAD --not --remotes --tags 2>$null
+                if ($LASTEXITCODE -eq 0 -and $files.Count -eq 0 -and [int]$commits -eq 0) { $changed = $false }
+            }
+        }
+    }
+    $note = if ($changed) { "Already installed at $target, it has local changes, installing backs it up first" } else { "Already installed at $target, installing replaces it" }
+
     if ((Test-Path $target) -and -not $interactive) {
         Write-Host "Tachytome is already installed at $target, use Update from the Tachytome menu"
         return
@@ -339,9 +352,14 @@ function Install-Tachytome {
     if ($interactive -and -not (Screen)) { return }
 
     if (Test-Path $target) {
-        $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
-        Move-Item -Path $target -Destination $backup
-        Write-Host "Moved the current install to $backup"
+        if ($changed) {
+            $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
+            Move-Item -Path $target -Destination $backup
+            Write-Host "Moved the current install to $backup"
+        } else {
+            Remove-Item -Recurse -Force $target
+            Write-Host "Removed the current install"
+        }
     }
 
     foreach ($name in $deps.Keys) {

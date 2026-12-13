@@ -469,12 +469,22 @@ interactive=false
 if ( : </dev/tty ) 2>/dev/null; then interactive=true; fi
 
 note=""
+changed=false
 if [ -e "$target" ]; then
+    if [ -e "$target/.git" ]; then
+        changed=true
+        if git_ok && git -C "$target" status --porcelain >/dev/null 2>&1; then
+            files=$(git -C "$target" status --porcelain | wc -l)
+            commits=$(git -C "$target" rev-list --count HEAD --not --remotes --tags 2>/dev/null || echo 1)
+            [ "$files" -eq 0 ] && [ "$commits" -eq 0 ] && changed=false
+        fi
+    fi
     if [ "$interactive" = false ]; then
         say "Tachytome is already installed at $target, use Update from the Tachytome menu"
         exit 0
     fi
-    note="Already installed at $target, installing moves it to a backup first"
+    note="Already installed at $target, installing replaces it"
+    [ "$changed" = true ] && note="Already installed at $target, it has local changes, installing backs it up first"
 fi
 
 say "Fetching versions..."
@@ -539,9 +549,14 @@ else
 fi
 
 if [ -e "$target" ]; then
-    backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
-    mv "$target" "$backup"
-    say "Moved the current install to $backup"
+    if [ "$changed" = true ]; then
+        backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
+        mv "$target" "$backup"
+        say "Moved the current install to $backup"
+    else
+        rm -rf "$target"
+        say "Removed the current install"
+    fi
 fi
 
 install_packages
