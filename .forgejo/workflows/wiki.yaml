@@ -2,24 +2,18 @@ on:
   push:
     branches: [master]
     tags: ["*"]
-  workflow_dispatch:
+    paths: ["wiki/**", "README.md", "assets/**"]
 
 jobs:
-  wiki:
-    runs-on: node22-slim
-    container:
-      volumes:
-        - /srv/www/tachytome-wiki:/srv/www/tachytome-wiki
+  notify:
+    runs-on: alpine
     steps:
-      - run: apt-get update && apt-get install -y --no-install-recommends git rsync ca-certificates
+      - name: Install deps
+        run: apk add --no-cache curl
 
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - run: |
-          ORIGIN_URL=$(git remote get-url origin)
-          git clone --depth 1 "${ORIGIN_URL%/*}/tachytome-wiki" site
-
-      - run: cd site && npm ci && node scripts/build.mjs ..
-
-      - run: rsync -a --delete site/dist/ /srv/www/tachytome-wiki/
+      - name: Trigger wiki build
+        run: >-
+          curl -fsS -X POST "http://forgejo:3000/api/v1/repos/nnra6864/tachytome-wiki/actions/workflows/build.yaml/dispatches"
+          -H "Authorization: token ${{ secrets.TOKEN }}"
+          -H "Content-Type: application/json"
+          -d '{ "ref": "master", "inputs": {} }'
