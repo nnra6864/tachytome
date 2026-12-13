@@ -674,6 +674,10 @@ return {
     help_opened      = "Dokumentacija je otvorena u pretraživaču",
     help_open_failed = "Otvaranje {url} nije uspelo",
     help_missing     = "Nema dokumentacije na {page}",
+    help_ask         = "Otvori dokumentaciju u",
+    help_ask_later   = "Kasnije se menja u Prikaz pomoći",
+    help_ask_browser = "Pretraživaču",
+    help_ask_mpv     = "mpv-u",
     welcome          = "Pritisnite {key} za Tachytome",
 
     log_lines       = "Redovi {from}-{to} od {count}",

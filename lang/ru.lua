@@ -674,6 +674,10 @@ return {
     help_opened      = "Справка открыта в браузере",
     help_open_failed = "Не удалось открыть {url}",
     help_missing     = "Нет справки по {page}",
+    help_ask         = "Открывать справку в",
+    help_ask_later   = "Позже меняется в «Просмотр справки»",
+    help_ask_browser = "Браузере",
+    help_ask_mpv     = "mpv",
     welcome          = "Нажмите {key}, чтобы открыть Tachytome",
 
     log_lines       = "Строки {from}-{to} из {count}",

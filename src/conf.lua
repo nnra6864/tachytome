@@ -314,7 +314,13 @@ function M.write_options(list)
     if not M.user_path or M.hold then return false end
     local lines = read_lines(M.user_path)
     for _, o in ipairs(list) do put_option(lines, o.key, o.val) end
-    return write_lines(M.user_path, lines, "options")
+    if not write_lines(M.user_path, lines, "options") then return false end
+    for _, o in ipairs(list) do origins[o.key] = origins[o.key] or M.user_path end
+    return true
+end
+
+function M.origin(key)
+    return origins[key]
 end
 
 function M.write_option(key, val)

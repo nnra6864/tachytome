@@ -11,6 +11,8 @@ local updater    = require 'src.updater'
 local ui_log     = require 'src.ui_log'
 local view       = require 'src.view'
 local file_lines = require 'src.file_lines'
+local conf       = require 'src.conf'
+local ui_choice  = require 'src.ui_choice'
 
 local M = {}
 
@@ -32,6 +34,7 @@ local screens = {
 local targets   = nil
 local used_path = utils.join_path(platform.get_state_dir(), "help_used")
 local used      = nil
+local picked    = false
 
 function M.used()
     if used == nil then used = platform.file_exists(used_path) end
@@ -107,8 +110,32 @@ local function view_in_mpv(target, on_close)
     ui_log.show(title or page, lines, path, on_close)
 end
 
+function M.undecided()
+    return not picked and not conf.origin("help_viewer") and state.session.help_viewer == nil
+end
+
+local function ask(target, on_close)
+    local viewers = { "browser", "mpv" }
+    ui_choice.show(lang.t("help_ask"), lang.t("help_ask_later"), {
+        { key = "1", label = lang.t("help_ask_browser") },
+        { key = "2", label = lang.t("help_ask_mpv") },
+        { key = "3", label = lang.t("choice_cancel") }
+    }, 3, function(idx)
+        local viewer = viewers[idx]
+        if not viewer then
+            if on_close then on_close() end
+            return
+        end
+        picked = true
+        state.set("help_viewer", viewer)
+        conf.write_option("help_viewer", viewer)
+        M.open(target, on_close)
+    end)
+end
+
 function M.open(target, on_close)
     M.used()
+    if M.undecided() then return ask(target, on_close) end
     if state.opts.help_viewer == "mpv" then return view_in_mpv(target, on_close) end
     local _, _, code = docs.page(target:match("^[^#]+"))
     code = code or "en"

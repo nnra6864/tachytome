@@ -784,7 +784,7 @@ show_help = function(row)
     local target  = row.level and help.submenu(row.action) or help.action(row.action)
     help_mode     = false
     active_prefix = ""
-    if state.opts.help_viewer == "mpv" then return M.run(function(back) help.open(target, back) end) end
+    if state.opts.help_viewer == "mpv" or help.undecided() then return M.run(function(back) help.open(target, back) end) end
     help.open(target)
     bind_level()
     draw()

@@ -113,10 +113,14 @@ t.test("the ? help hint shows until ? is used, show and hide override it", funct
 end)
 
 local function with_viewer(viewer, fn)
-    local was  = state.opts.help_viewer
-    local hint = state.opts.help_hint
+    local conf   = require 'src.conf'
+    local was    = state.opts.help_viewer
+    local hint   = state.opts.help_hint
+    local origin = conf.origin
+    conf.origin            = function() return "test" end
     state.opts.help_viewer = viewer
     local ok, err = pcall(fn)
+    conf.origin            = origin
     state.opts.help_viewer = was
     state.opts.help_hint   = hint
     if menu then menu.close() end
@@ -187,4 +191,29 @@ t.test("in Serbian the mpv viewer opens the section by its English anchor", func
     end)
     state.override("language", was)
     lang.load()
+end)
+
+t.test("the first ? asks where to open the docs and saves the pick", function()
+    local conf       = require 'src.conf'
+    local file_lines = require 'src.file_lines'
+    local path       = conf.main_path()
+    local before     = file_lines.read_text(path) or ""
+    state.load()
+    t.ok(help.undecided(), "nothing picked yet")
+    help.open("tracks.md#tracks-list")
+    t.eq(state.ui_owner, "dialog")
+    t.ok(stub.text():find("Open the docs in", 1, true), stub.text())
+    stub.press("ESC")
+    t.eq(state.ui_owner, nil)
+    t.ok(help.undecided(), "cancel asks again")
+    help.open("tracks.md#tracks-list")
+    stub.press("2")
+    t.eq(state.ui_owner, "log")
+    t.eq(state.opts.help_viewer, "mpv")
+    t.ok(not help.undecided(), "asked once")
+    local text = file_lines.read_text(path) or ""
+    t.ok(text:find("help_viewer=mpv", 1, true), text)
+    stub.press("ESC")
+    file_lines.write_text(path, before)
+    state.load()
 end)
