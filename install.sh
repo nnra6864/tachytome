@@ -204,6 +204,7 @@ lang_name() {
 row_label() {
     case "$1" in
         version)  printf "Version" ;;
+        updates)  printf "Updates" ;;
         language) printf "Language" ;;
         menu)     printf "Menu" ;;
         presets)  printf "Presets" ;;
@@ -224,6 +225,7 @@ row_value() {
     case "$1" in
         version)
             if [ "$sel_version" = "latest" ] && [ -n "$latest_tag" ]; then printf "latest (%s)" "$latest_tag"; else printf "%s" "$sel_version"; fi ;;
+        updates)  printf "%s" "$sel_updates" ;;
         language) lang_name "$sel_language" ;;
         menu)     printf "%s" "$sel_menu" ;;
         presets)  printf "%s" "$sel_presets" ;;
@@ -296,6 +298,7 @@ change() {
                 none)  msg="No package manager found" ;;
                 *)     if pick "Clipboard" "$clip_items" "$sel_clip"; then sel_clip=$picked; fi ;;
             esac ;;
+        updates)  if [ "$sel_updates" = "on" ]; then sel_updates=off; else sel_updates=on; fi ;;
         menu)     if [ "$sel_menu" = "simple" ]; then sel_menu=default; else sel_menu=simple; fi ;;
         presets)
             case "$sel_presets" in
@@ -506,6 +509,8 @@ off           skip"
 sel_version=$(conf_get version latest)
 sel_language=$(conf_get language auto)
 sel_menu=$(conf_get selected_menu default)
+sel_updates="on"
+[ "$(conf_get update_check yes)" = "no" ] && sel_updates="off"
 sel_presets="on"
 [ -e "$pack" ] && sel_presets="installed"
 packs=""
@@ -519,7 +524,7 @@ dep_init mpv "$mpv_found"
 dep_init ffmpeg "$(has ffmpeg && echo true || echo false)"
 dep_init ytdlp "$(has yt-dlp && echo true || echo false)"
 dep_init git "$has_git"
-rows="version language menu presets packs mpv ffmpeg ytdlp git"
+rows="version updates language menu presets packs mpv ffmpeg ytdlp git"
 
 if [ "$platform" = "linux" ]; then
     dep_init trash "$has_trash"
@@ -582,6 +587,7 @@ done
 conf_set language "$sel_language" auto
 conf_set selected_menu "$sel_menu" default
 conf_set version "$sel_version" latest
+if [ "$sel_updates" = "on" ]; then conf_set update_check yes no; else conf_set update_check no no; fi
 
 if ! has mpv && [ ! -d "/Applications/mpv.app" ] && [ "$mpv_found" = false ]; then warn "mpv not found, install it from https://mpv.io/installation"; fi
 has ffmpeg || warn "Tachytome needs FFmpeg, install it before rendering"

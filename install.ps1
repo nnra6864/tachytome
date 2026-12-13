@@ -214,6 +214,7 @@ function Install-Tachytome {
         switch ($id) {
             "version"  { if ($sel.version -eq "latest" -and $latest) { return "latest ($latest)" } else { return $sel.version } }
             "language" { if ($sel.language -eq "auto") { return "auto" }; return ($language_items | Where-Object { $_[0] -eq $sel.language } | ForEach-Object { $_[1] }) }
+            "updates"  { return $sel.updates }
             "menu"     { return $sel.menu }
             "presets"  { return $sel.presets }
             "packs"    { if ($packs.Count -eq 0) { return "none" } else { return (($packs | ForEach-Object { ($_.TrimEnd("/") -replace "\.git$", "" -split "[/:]")[-1] }) -join ", ") } }
@@ -244,6 +245,7 @@ function Install-Tachytome {
         switch ($id) {
             "version"  { $v = Pick "Version" $version_items $sel.version; if ($v) { $sel.version = $v } }
             "language" { $v = Pick "Language" $language_items $sel.language; if ($v) { $sel.language = $v } }
+            "updates"  { $sel.updates = if ($sel.updates -eq "on") { "off" } else { "on" } }
             "menu"     { $sel.menu = if ($sel.menu -eq "simple") { "default" } else { "simple" } }
             "presets"  {
                 if ($sel.presets -eq "installed") { $script:msg = "Already installed" }
@@ -362,6 +364,7 @@ function Install-Tachytome {
     $sel = @{
         version  = Conf-Get "version" "latest"
         language = Conf-Get "language" "auto"
+        updates  = if ((Conf-Get "update_check" "yes") -eq "no") { "off" } else { "on" }
         menu     = Conf-Get "selected_menu" "default"
         presets  = if (Test-Path $pack) { "installed" } else { "on" }
     }
@@ -378,8 +381,8 @@ function Install-Tachytome {
         $d.State = if ($d.Found) { "found" } else { "on" }
         if (-not $interactive -and $d.State -eq "on") { $d.State = "off" }
     }
-    $rows   = @("version", "language", "menu", "presets", "packs", "winget", "mpv", "ffmpeg", "ytdlp", "git")
-    $labels = @{ version = "Version"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
+    $rows   = @("version", "updates", "language", "menu", "presets", "packs", "winget", "mpv", "ffmpeg", "ytdlp", "git")
+    $labels = @{ version = "Version"; updates = "Updates"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
     $script:msg = ""
 
     if ($interactive -and -not (Screen)) { return }
@@ -431,6 +434,7 @@ function Install-Tachytome {
     Conf-Set "language" $sel.language "auto"
     Conf-Set "selected_menu" $sel.menu "default"
     Conf-Set "version" $sel.version "latest"
+    Conf-Set "update_check" $(if ($sel.updates -eq "on") { "yes" } else { "no" }) "no"
 
     if (-not ((Has "mpv") -or (Test-Path (Join-Path $env:ProgramFiles "MPV Player\mpv.exe")))) { Write-Warning "mpv not found, install it from https://mpv.io/installation" }
     if (-not (Has "ffmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
