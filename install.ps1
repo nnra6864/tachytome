@@ -119,7 +119,7 @@ function Install-Tachytome {
         $ver.Tags   = @(Fetch-Tags)
         $ver.Latest = Latest-Release
         if (-not $ver.Latest -and $ver.Tags.Count -gt 0) { $ver.Latest = $ver.Tags[0] }
-        $ver.Items = @(@("latest", $(if ($ver.Latest) { $ver.Latest } else { "no release yet" })), @("master", "branch, unreleased changes"))
+        $ver.Items = @(@("master", "branch, unreleased changes"), @("latest", $(if ($ver.Latest) { $ver.Latest } else { "no release yet" })))
         foreach ($t in $ver.Tags) { $ver.Items += , @($t, "") }
     }
 
@@ -274,7 +274,10 @@ function Install-Tachytome {
     }
 
     function Read-Key {
-        $k = [Console]::ReadKey($true)
+        return Key-Name ([Console]::ReadKey($true))
+    }
+
+    function Key-Name($k) {
         switch ($k.Key) {
             "UpArrow"   { return "up" }
             "DownArrow" { return "down" }
@@ -343,6 +346,7 @@ function Install-Tachytome {
     function Row-Value($id) {
         switch ($id) {
             "version"  { if ($sel.version -eq "latest" -and $ver.Latest) { return "latest ($($ver.Latest))" } else { return $sel.version } }
+            "dir"      { return Pretty $mpv_dir }
             "method"   { if ($sel.method -eq "submodule") { return "submodule of $(Pretty $sub.Parent)" } else { return $sel.method } }
             "server"   { return $sel.server }
             "relative" { if ($sel.relative -eq "on") { return "on, $(Relative-Url)" } else { return "off" } }
@@ -377,6 +381,7 @@ function Install-Tachytome {
     function Change($id) {
         switch ($id) {
             "version"  { $v = Pick "Version" $ver.Items $sel.version; if ($v) { $sel.version = $v } }
+            "dir"      { $v = Pick-Dir; if ($v) { $ui.Dir = $v } }
             "method"   { Pick-Method }
             "server"   { Pick-Server }
             "relative" { $sel.relative = if ($sel.relative -eq "on") { "off" } else { "on" } }
@@ -420,7 +425,7 @@ function Install-Tachytome {
     }
 
     function Rows-Now {
-        $list = @("version", "method")
+        $list = @("version", "dir", "method")
         if ($sel.method -ne "archive" -and -not $sub.Existing) { $list += "server" }
         if ($sel.method -eq "submodule" -and -not $sub.Existing -and (Relative-Ok)) { $list += "relative" }
         return $list + $base_rows
@@ -441,6 +446,64 @@ function Install-Tachytome {
         }
     }
 
+    function Dir-Items {
+        $items = @()
+        if ($exe_dir) { $items += [pscustomobject]@{ Path = (Join-Path $exe_dir "portable_config"); Note = "portable" } }
+        if ($env:MPV_HOME) { $items += [pscustomobject]@{ Path = $env:MPV_HOME; Note = "MPV_HOME" } }
+        $items += [pscustomobject]@{ Path = (Join-Path $env:APPDATA "mpv"); Note = "" }
+        $seen = @{}
+        return $items | Where-Object { -not $seen.ContainsKey($_.Path) } | ForEach-Object { $seen[$_.Path] = $true; $_ }
+    }
+
+    function Full-Path($p) {
+        $p = [Environment]::ExpandEnvironmentVariables($p.Trim().Trim('"'))
+        if ($p -eq "~" -or $p.StartsWith("~\") -or $p.StartsWith("~/")) { $p = $env:USERPROFILE + $p.Substring(1) }
+        return [IO.Path]::GetFullPath($p).TrimEnd("\", "/")
+    }
+
+    function Pick-Dir {
+        $items = @(Dir-Items)
+        $field = $items.Count
+        $at    = $field
+        $buf   = Pretty $mpv_dir
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            if ($items[$i].Path -eq $mpv_dir) {
+                $at  = $i
+                $buf = ""
+            }
+        }
+        $width = ($items | ForEach-Object { (Pretty $_.Path).Length } | Measure-Object -Maximum).Maximum
+        while ($true) {
+            Clear-Host
+            Write-Host "mpv dir`n"
+            for ($i = 0; $i -lt $items.Count; $i++) { Show-Row (("{0,-$width}  {1}" -f (Pretty $items[$i].Path), $items[$i].Note).TrimEnd()) ($i -eq $at) }
+            if ($at -eq $field) {
+                Show-Row "Path: ${buf}_" $true
+                Write-Host "`nUp move  Enter pick  Ctrl+U clear  Esc back"
+            } else {
+                Show-Row $(if ($buf) { "Path: $buf" } else { "Path: type one" }) $false
+                Write-Host "`nUp/Down move  Enter pick  Esc back"
+            }
+            $k = [Console]::ReadKey($true)
+            if ($at -eq $field) {
+                if ($k.Key -eq "UpArrow") { $at-- }
+                elseif ($k.Key -eq "Escape") { return $null }
+                elseif ($k.Key -eq "Enter") { if ($buf) { return Full-Path $buf } }
+                elseif ($k.Key -eq "Backspace") { if ($buf) { $buf = $buf.Substring(0, $buf.Length - 1) } }
+                elseif ($k.Key -eq "U" -and ($k.Modifiers -band [ConsoleModifiers]::Control)) { $buf = "" }
+                elseif (-not [char]::IsControl($k.KeyChar)) { $buf += $k.KeyChar }
+                continue
+            }
+            switch (Key-Name $k) {
+                "up"    { if ($at -gt 0) { $at-- } }
+                "down"  { $at++ }
+                "enter" { return $items[$at].Path }
+                "back"  { return $null }
+                "q"     { return $null }
+            }
+        }
+    }
+
     function Pick-Server {
         $current = if ($sel.server -eq "github.com") { "github.com" } else { "other" }
         $v = Pick "Server" @(@("github.com", "default"), @("other", "type a host or repo URL")) $current
@@ -457,10 +520,10 @@ function Install-Tachytome {
     }
 
     function Screen {
-        $cur = 0
         while ($true) {
             $rows = @(Rows-Now)
-            if ($cur -ge $rows.Count) { $cur = $rows.Count - 1 }
+            if ($ui.Cur -ge $rows.Count) { $ui.Cur = $rows.Count - 1 }
+            $cur  = $ui.Cur
             $id   = $rows[$cur]
             $hint = if ($id -eq "packs" -and $packs.Count -gt 0) { "Up/Down move  Enter add  d clear" } else { "Up/Down move  Enter change" }
             $hint += "  i install"
@@ -476,9 +539,12 @@ function Install-Tachytome {
             Write-Host $hint
             $script:msg = ""
             switch (Read-Key) {
-                "up"    { if ($cur -gt 0) { $cur-- } }
-                "down"  { if ($cur -lt $rows.Count - 1) { $cur++ } }
-                "enter" { Change $id }
+                "up"    { if ($cur -gt 0) { $ui.Cur-- } }
+                "down"  { if ($cur -lt $rows.Count - 1) { $ui.Cur++ } }
+                "enter" {
+                    Change $id
+                    if ($ui.Dir -ne $mpv_dir) { return "dir" }
+                }
                 "d"     { if ($id -eq "packs") { $packs.Clear() } }
                 "i"     { [Console]::CursorVisible = $true; Clear-Host; return $true }
                 "u"     { if ((Test-Path $target) -and (Uninstall)) { [Console]::CursorVisible = $true; return $false } }
@@ -502,6 +568,7 @@ function Install-Tachytome {
     }
 
     $mpv     = Get-Command mpv -ErrorAction SilentlyContinue
+    $exe_dir = $null
     $mpv_dir = $null
     if ($mpv) {
         $exe_dir = Split-Path $mpv.Source
@@ -513,53 +580,19 @@ function Install-Tachytome {
     if (-not $mpv_dir) { $mpv_dir = Join-Path $env:APPDATA "mpv" }
 
     $mpv_found   = $mpv -or (Test-Path (Join-Path $env:ProgramFiles "MPV Player\mpv.exe"))
-    $target      = Join-Path $mpv_dir "scripts\tachytome"
-    $user_conf   = Join-Path $mpv_dir "script-opts\tachytome\user.conf"
-    $pack        = Join-Path $mpv_dir "script-opts\tachytome\packs\tachytome"
     $state_dir   = Join-Path $env:LOCALAPPDATA "tachytome"
     $interactive = -not [Console]::IsInputRedirected
-
-    $changed = $false
-    if (Test-Path (Join-Path $target ".git")) {
-        $changed = $true
-        if (Has "git") {
-            $files = @(git -C $target status --porcelain 2>$null)
-            if ($LASTEXITCODE -eq 0) {
-                $commits = git -C $target rev-list --count HEAD --not --remotes --tags 2>$null
-                if ($LASTEXITCODE -eq 0 -and $files.Count -eq 0 -and [int]$commits -eq 0) { $changed = $false }
-            }
-        }
-    }
-    $scripts_dir = Join-Path $mpv_dir "scripts"
-    $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false }
-    $look = if (Test-Path $scripts_dir) { $scripts_dir } elseif (Test-Path $mpv_dir) { $mpv_dir } else { $null }
-    $found = if ($look) { Find-Parent $look } else { $null }
-    if ($found) {
-        $sub.Parent   = $found.Top
-        $sub.Path     = $found.Prefix + $(if ($look -eq $scripts_dir) { "tachytome" } else { "scripts/tachytome" })
-        $sub.Existing = Test-Path (Join-Path $target ".git") -PathType Leaf
-        if (Has "git") {
-            $sub.Remote = [string](git -C $sub.Parent remote get-url origin 2>$null)
-            if (-not $sub.Existing -and (git -C $sub.Parent ls-files -- $sub.Path 2>$null | Select-Object -First 1)) { $sub.Tracked = $true }
-        }
-    }
-
-    $note = if ($changed) { "Already installed at $target, it has local changes, installing backs it up first" } else { "Already installed at $target, installing replaces it" }
-    if ($sub.Existing) { $note = "Already a submodule of $(Pretty $sub.Parent), installing switches it to the picked version" }
-
-    if ((Test-Path $target) -and -not $interactive) {
-        Write-Host "Tachytome is already installed at $target, use Update from the Tachytome menu"
-        return
-    }
 
     $language_items = @(@("auto", "system language"), @("en", "English"), @("sr", "Srpski"), @("ru", "Русский"))
 
     $sel = @{
-        version  = Conf-Get "version" "latest"
-        language = Conf-Get "language" "auto"
-        updates  = if ((Conf-Get "update_check" "yes") -eq "no") { "off" } else { "on" }
-        menu     = Conf-Get "selected_menu" "default"
-        presets  = if (Test-Path $pack) { "installed" } else { "on" }
+        version  = "latest"
+        language = "auto"
+        updates  = "on"
+        menu     = "default"
+        presets  = "on"
+        server   = "github.com"
+        relative = "on"
     }
     $packs  = New-Object System.Collections.ArrayList
     $kind   = Winget-State
@@ -574,16 +607,73 @@ function Install-Tachytome {
         $d.State = if ($d.Found) { "found" } else { "on" }
         if (-not $interactive -and $d.State -eq "on") { $d.State = "off" }
     }
-    $sel.method   = if ($sub.Existing) { "submodule" } elseif (Git-Will) { "clone" } else { "archive" }
-    $sel.server   = "github.com"
-    $sel.relative = "on"
-    Write-Host "Fetching versions..."
-    Load-Versions
     $base_rows = @("updates", "language", "menu", "presets", "packs", "winget", "mpv", "ffmpeg", "ytdlp", "git")
-    $labels = @{ version = "Version"; method = "Method"; server = "Server"; relative = "Relative"; updates = "Updates"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
+    $labels = @{ version = "Version"; dir = "mpv dir"; method = "Method"; server = "Server"; relative = "Relative"; updates = "Updates"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
     $script:msg = ""
 
-    if ($interactive -and -not (Screen)) { return }
+    function Conf-Sels {
+        $u = if ((Conf-Get "update_check" "yes") -eq "no") { "off" } else { "on" }
+        return "$(Conf-Get "version" "latest")|$(Conf-Get "language" "auto")|$(Conf-Get "selected_menu" "default")|$u"
+    }
+
+    $ui        = @{ Dir = $mpv_dir; Cur = 0 }
+    $user_conf = $null
+    while ($true) {
+        $before    = if ($user_conf) { Conf-Sels } else { "latest|auto|default|on" }
+        $mpv_dir   = $ui.Dir
+        $target    = Join-Path $mpv_dir "scripts\tachytome"
+        $user_conf = Join-Path $mpv_dir "script-opts\tachytome\user.conf"
+        $pack      = Join-Path $mpv_dir "script-opts\tachytome\packs\tachytome"
+        if ($before -eq "$($sel.version)|$($sel.language)|$($sel.menu)|$($sel.updates)") {
+            $sel.version  = Conf-Get "version" "latest"
+            $sel.language = Conf-Get "language" "auto"
+            $sel.updates  = if ((Conf-Get "update_check" "yes") -eq "no") { "off" } else { "on" }
+            $sel.menu     = Conf-Get "selected_menu" "default"
+        }
+        if (Test-Path $pack) { $sel.presets = "installed" } elseif ($sel.presets -eq "installed") { $sel.presets = "on" }
+
+        $changed = $false
+        if (Test-Path (Join-Path $target ".git")) {
+            $changed = $true
+            if (Has "git") {
+                $files = @(git -C $target status --porcelain 2>$null)
+                if ($LASTEXITCODE -eq 0) {
+                    $commits = git -C $target rev-list --count HEAD --not --remotes --tags 2>$null
+                    if ($LASTEXITCODE -eq 0 -and $files.Count -eq 0 -and [int]$commits -eq 0) { $changed = $false }
+                }
+            }
+        }
+        $scripts_dir = Join-Path $mpv_dir "scripts"
+        $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false }
+        $look = if (Test-Path $scripts_dir) { $scripts_dir } elseif (Test-Path $mpv_dir) { $mpv_dir } else { $null }
+        $found = if ($look) { Find-Parent $look } else { $null }
+        if ($found) {
+            $sub.Parent   = $found.Top
+            $sub.Path     = $found.Prefix + $(if ($look -eq $scripts_dir) { "tachytome" } else { "scripts/tachytome" })
+            $sub.Existing = Test-Path (Join-Path $target ".git") -PathType Leaf
+            if (Has "git") {
+                $sub.Remote = [string](git -C $sub.Parent remote get-url origin 2>$null)
+                if (-not $sub.Existing -and (git -C $sub.Parent ls-files -- $sub.Path 2>$null | Select-Object -First 1)) { $sub.Tracked = $true }
+            }
+        }
+
+        $note = if ($changed) { "Already installed at $target, it has local changes, installing backs it up first" } else { "Already installed at $target, installing replaces it" }
+        if ($sub.Existing) { $note = "Already a submodule of $(Pretty $sub.Parent), installing switches it to the picked version" }
+
+        if ((Test-Path $target) -and -not $interactive) {
+            Write-Host "Tachytome is already installed at $target, use Update from the Tachytome menu"
+            return
+        }
+
+        $sel.method = if ($sub.Existing) { "submodule" } elseif (Git-Will) { "clone" } else { "archive" }
+        if (-not $ver.Url) { Write-Host "Fetching versions..." }
+        Load-Versions
+        if (-not $interactive) { break }
+        $r = Screen
+        if ("dir" -eq $r) { continue }
+        if (-not $r) { return }
+        break
+    }
 
     if ($sub.Existing) {
     } elseif (Test-Path $target) {

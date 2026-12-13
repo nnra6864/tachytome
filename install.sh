@@ -328,6 +328,7 @@ lang_name() {
 row_label() {
     case "$1" in
         version)  printf "Version" ;;
+        dir)      printf "mpv dir" ;;
         method)   printf "Method" ;;
         server)   printf "Server" ;;
         relative) printf "Relative" ;;
@@ -352,6 +353,7 @@ row_value() {
     case "$1" in
         version)
             if [ "$sel_version" = "latest" ] && [ -n "$latest_tag" ]; then printf "latest (%s)" "$latest_tag"; else printf "%s" "$sel_version"; fi ;;
+        dir)      pretty "$mpv_dir" ;;
         method)
             if [ "$sel_method" = "submodule" ]; then printf "submodule of %s" "$(pretty "$parent")"; else printf "%s" "$sel_method"; fi ;;
         server)   printf "%s" "$sel_server" ;;
@@ -405,6 +407,83 @@ pick() {
     done
 }
 
+dir_items() {
+    {
+        if [ -n "${MPV_HOME:-}" ]; then printf "%s\tMPV_HOME\n" "$MPV_HOME"; fi
+        printf "%s\t\n" "$xdg_dir"
+        if [ "$mpv_flatpak" = true ]; then printf "%s\tFlatpak\n" "$flat_dir"; fi
+    } | awk -F "\t" '!seen[$1]++'
+}
+
+full_path() {
+    case "$1" in
+        "~")   p="$HOME" ;;
+        "~/"*) p="$HOME/${1#"~/"}" ;;
+        /*)    p="$1" ;;
+        *)     p="$PWD/$1" ;;
+    esac
+    while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+    printf "%s" "$p"
+}
+
+pick_dir() {
+    items=$(dir_items)
+    count=$(printf "%s\n" "$items" | wc -l)
+    field=$((count + 1))
+    at=$field
+    buf=$(pretty "$mpv_dir")
+    i=1
+    while [ "$i" -le "$count" ]; do
+        if [ "$(printf "%s\n" "$items" | sed -n "${i}p" | cut -f 1)" = "$mpv_dir" ]; then
+            at=$i
+            buf=""
+        fi
+        i=$((i + 1))
+    done
+    list=$(printf "%s\n" "$items" | while IFS="$tab" read -r p d; do printf "%s\t%s\n" "$(pretty "$p")" "$d"; done | awk -F "\t" '
+        { w[NR] = $1; d[NR] = $2; if (length($1) > m) m = length($1) }
+        END { for (i = 1; i <= NR; i++) { line = sprintf("%-" m "s  %s", w[i], d[i]); sub(/ +$/, "", line); print line } }')
+    while :; do
+        {
+            printf "\033[H\033[2Jmpv dir\n\n"
+            i=1
+            printf "%s\n" "$list" | while IFS= read -r line; do
+                if [ "$i" -eq "$at" ]; then printf "\033[7m> %s\033[0m\n" "$line"; else printf "  %s\n" "$line"; fi
+                i=$((i + 1))
+            done
+            if [ "$at" -eq "$field" ]; then
+                printf "\033[7m> Path: %s_\033[0m\n\nUp move  Enter pick  Ctrl+U clear  Esc back\n" "$buf"
+            else
+                if [ -n "$buf" ]; then printf "  Path: %s\n" "$buf"; else printf "  Path: type one\n"; fi
+                printf "\nUp/Down move  Enter pick  Esc back\n"
+            fi
+        } >/dev/tty
+        read_key
+        if [ "$at" -eq "$field" ]; then
+            case "$raw" in
+                "${esc}[A"|"${esc}OA") at=$count ;;
+                "$esc")                return 1 ;;
+                "$esc"*)               ;;
+                "")
+                    if [ -n "$buf" ]; then
+                        picked=$(full_path "$buf")
+                        return 0
+                    fi ;;
+                "$del"|"$bs")          buf=$(printf "%s" "$buf" | sed 's/.$//') ;;
+                "$ctrl_u")             buf="" ;;
+                *)                     buf="$buf$(printf "%s" "$raw" | tr -d '\000-\037\177')" ;;
+            esac
+        else
+            case "$key" in
+                up)     if [ "$at" -gt 1 ]; then at=$((at - 1)); fi ;;
+                down)   at=$((at + 1)) ;;
+                enter)  picked=$(printf "%s\n" "$items" | sed -n "${at}p" | cut -f 1); return 0 ;;
+                back|q) return 1 ;;
+            esac
+        fi
+    done
+}
+
 ask_line() {
     stty "$tty_mode" </dev/tty
     printf "\033[?25h\n%s" "$1" >/dev/tty
@@ -414,7 +493,7 @@ ask_line() {
 }
 
 rows_now() {
-    rows="version method"
+    rows="version dir method"
     if [ "$sel_method" != "archive" ] && [ "$is_submodule" = false ]; then rows="$rows server"; fi
     if [ "$sel_method" = "submodule" ] && [ "$is_submodule" = false ] && relative_ok; then rows="$rows relative"; fi
     rows="$rows $base_rows"
@@ -466,8 +545,8 @@ load_versions() {
     tags=$(fetch_tags)
     latest_tag=$(latest_release)
     [ -n "$latest_tag" ] || latest_tag=$(printf "%s\n" "$tags" | sed -n 1p)
-    version_items="latest  ${latest_tag:-no release yet}
-master  branch, unreleased changes"
+    version_items="master branch, unreleased changes
+latest ${latest_tag:-no release yet}"
     [ -z "$tags" ] || version_items="$version_items
 $tags"
 }
@@ -482,6 +561,7 @@ row_at() {
 change() {
     case "$row" in
         version)  if pick "Version" "$version_items" "$sel_version"; then sel_version=$picked; fi ;;
+        dir)      if pick_dir && [ "$picked" != "$mpv_dir" ]; then use_dir "$picked"; load_versions; fi ;;
         method)   pick_method ;;
         server)   pick_server ;;
         relative) if [ "$sel_relative" = "on" ]; then sel_relative=off; else sel_relative=on; fi ;;
@@ -648,68 +728,101 @@ elif has zypper; then
     pm="zypper"
 fi
 
+mpv_native=false
+if has mpv || { [ "$platform" = "macos" ] && [ -d "/Applications/mpv.app" ]; }; then mpv_native=true; fi
+mpv_flatpak=false
+if [ "$platform" = "linux" ] && has flatpak && flatpak info io.mpv.Mpv >/dev/null 2>&1; then mpv_flatpak=true; fi
 mpv_found=false
-if has mpv || { [ "$platform" = "macos" ] && [ -d "/Applications/mpv.app" ]; }; then mpv_found=true; fi
+if [ "$mpv_native" = true ] || [ "$mpv_flatpak" = true ]; then mpv_found=true; fi
+xdg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/mpv"
+flat_dir="$HOME/.var/app/io.mpv.Mpv/config/mpv"
 
 if [ -n "${MPV_HOME:-}" ]; then
-    mpv_dir="$MPV_HOME"
-elif [ "$platform" = "linux" ] && [ "$mpv_found" = false ] && has flatpak && flatpak info io.mpv.Mpv >/dev/null 2>&1; then
-    mpv_dir="$HOME/.var/app/io.mpv.Mpv/config/mpv"
-    mpv_found=true
+    start_dir="$MPV_HOME"
+elif [ "$mpv_native" = false ] && [ "$mpv_flatpak" = true ]; then
+    start_dir="$flat_dir"
 else
-    mpv_dir="${XDG_CONFIG_HOME:-$HOME/.config}/mpv"
+    start_dir="$xdg_dir"
 fi
 
-target="$mpv_dir/scripts/tachytome"
-user_conf="$mpv_dir/script-opts/tachytome/user.conf"
-pack="$mpv_dir/script-opts/tachytome/packs/tachytome"
 esc=$(printf "\033")
+tab=$(printf "\t")
+del=$(printf "\177")
+bs=$(printf "\010")
+ctrl_u=$(printf "\025")
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tachytome"
 [ "$platform" = "macos" ] && state_dir="$HOME/Library/Application Support/tachytome"
 
 interactive=false
 if ( : </dev/tty ) 2>/dev/null; then interactive=true; fi
 
-scripts_dir="$mpv_dir/scripts"
-[ -d "$scripts_dir" ] || scripts_dir="$mpv_dir"
-parent=""
-sub_path=""
-parent_remote=""
-is_submodule=false
-tracked=false
-if [ -d "$scripts_dir" ]; then
-    phys=$(cd "$scripts_dir" && pwd -P)
-    [ "$scripts_dir" = "$mpv_dir" ] && phys="$phys/scripts"
-    parent=$(find_parent "$(cd "$scripts_dir" && pwd -P)")
-fi
-if [ -n "$parent" ]; then
-    if [ "$phys" = "$parent" ]; then sub_path="tachytome"; else sub_path="${phys#"$parent"/}/tachytome"; fi
-    [ -f "$target/.git" ] && is_submodule=true
-    if git_ok; then
-        parent_remote=$(git -C "$parent" remote get-url origin 2>/dev/null || true)
-        if [ "$is_submodule" = false ] && [ -n "$(git -C "$parent" ls-files -- "$sub_path" 2>/dev/null | head -n 1)" ]; then tracked=true; fi
-    fi
-fi
+conf_sels() {
+    u=on
+    if [ "$(conf_get update_check yes)" = "no" ]; then u=off; fi
+    printf "%s|%s|%s|%s" "$(conf_get version latest)" "$(conf_get language auto)" "$(conf_get selected_menu default)" "$u"
+}
 
-note=""
-changed=false
-if [ -e "$target" ]; then
-    if [ -e "$target/.git" ]; then
-        changed=true
-        if git_ok && git -C "$target" status --porcelain >/dev/null 2>&1; then
-            files=$(git -C "$target" status --porcelain | wc -l)
-            commits=$(git -C "$target" rev-list --count HEAD --not --remotes --tags 2>/dev/null || echo 1)
-            [ "$files" -eq 0 ] && [ "$commits" -eq 0 ] && changed=false
+use_dir() {
+    before=$(conf_sels)
+    mpv_dir="$1"
+    target="$mpv_dir/scripts/tachytome"
+    user_conf="$mpv_dir/script-opts/tachytome/user.conf"
+    pack="$mpv_dir/script-opts/tachytome/packs/tachytome"
+    if [ "$before" = "$sel_version|$sel_language|$sel_menu|$sel_updates" ]; then
+        sel_version=$(conf_get version latest)
+        sel_language=$(conf_get language auto)
+        sel_menu=$(conf_get selected_menu default)
+        sel_updates=on
+        if [ "$(conf_get update_check yes)" = "no" ]; then sel_updates=off; fi
+    fi
+    if [ -e "$pack" ]; then
+        sel_presets="installed"
+    elif [ "$sel_presets" = "installed" ]; then
+        sel_presets="on"
+    fi
+
+    scripts_dir="$mpv_dir/scripts"
+    [ -d "$scripts_dir" ] || scripts_dir="$mpv_dir"
+    parent=""
+    sub_path=""
+    parent_remote=""
+    is_submodule=false
+    tracked=false
+    if [ -d "$scripts_dir" ]; then
+        phys=$(cd "$scripts_dir" && pwd -P)
+        [ "$scripts_dir" = "$mpv_dir" ] && phys="$phys/scripts"
+        parent=$(find_parent "$(cd "$scripts_dir" && pwd -P)")
+    fi
+    if [ -n "$parent" ]; then
+        if [ "$phys" = "$parent" ]; then sub_path="tachytome"; else sub_path="${phys#"$parent"/}/tachytome"; fi
+        [ -f "$target/.git" ] && is_submodule=true
+        if git_ok; then
+            parent_remote=$(git -C "$parent" remote get-url origin 2>/dev/null || true)
+            if [ "$is_submodule" = false ] && [ -n "$(git -C "$parent" ls-files -- "$sub_path" 2>/dev/null | head -n 1)" ]; then tracked=true; fi
         fi
     fi
-    if [ "$interactive" = false ]; then
-        say "Tachytome is already installed at $target, use Update from the Tachytome menu"
-        exit 0
+
+    note=""
+    changed=false
+    if [ -e "$target" ]; then
+        if [ -e "$target/.git" ]; then
+            changed=true
+            if git_ok && git -C "$target" status --porcelain >/dev/null 2>&1; then
+                files=$(git -C "$target" status --porcelain | wc -l)
+                commits=$(git -C "$target" rev-list --count HEAD --not --remotes --tags 2>/dev/null || echo 1)
+                if [ "$files" -eq 0 ] && [ "$commits" -eq 0 ]; then changed=false; fi
+            fi
+        fi
+        note="Already installed at $target, installing replaces it"
+        if [ "$changed" = true ]; then note="Already installed at $target, it has local changes, installing backs it up first"; fi
+        if [ "$is_submodule" = true ]; then note="Already a submodule of $(pretty "$parent"), installing switches it to the picked version"; fi
     fi
-    note="Already installed at $target, installing replaces it"
-    [ "$changed" = true ] && note="Already installed at $target, it has local changes, installing backs it up first"
-    [ "$is_submodule" = true ] && note="Already a submodule of $(pretty "$parent"), installing switches it to the picked version"
-fi
+
+    sel_method=clone
+    if [ "$is_submodule" = true ]; then sel_method=submodule; fi
+    if ! git_will; then sel_method=archive; fi
+    if [ "$interactive" = false ] && ! git_ok; then sel_method=archive; fi
+}
 
 language_items="auto  system language
 en    English
@@ -719,13 +832,11 @@ clip_items="wl-clipboard  Wayland
 xclip         X11
 off           skip"
 
-sel_version=$(conf_get version latest)
-sel_language=$(conf_get language auto)
-sel_menu=$(conf_get selected_menu default)
-sel_updates="on"
-[ "$(conf_get update_check yes)" = "no" ] && sel_updates="off"
-sel_presets="on"
-[ -e "$pack" ] && sel_presets="installed"
+sel_version=latest
+sel_language=auto
+sel_menu=default
+sel_updates=on
+sel_presets=on
 packs=""
 
 has_git=false
@@ -754,10 +865,13 @@ if [ "$platform" = "linux" ]; then
 fi
 sel_clip="${sel_clip:-found}"
 
-sel_method=clone
-[ "$is_submodule" = true ] && sel_method=submodule
-git_will || sel_method=archive
-[ "$interactive" = true ] || git_ok || sel_method=archive
+user_conf=""
+use_dir "$start_dir"
+if [ -e "$target" ] && [ "$interactive" = false ]; then
+    say "Tachytome is already installed at $target, use Update from the Tachytome menu"
+    exit 0
+fi
+
 sel_server=github.com
 sel_relative=on
 url=""
