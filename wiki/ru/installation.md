@@ -18,6 +18,9 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 | Строка                   | Что делает                                                                                                                                                                                    |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Version                  | `latest`, `master` или релиз, сохраняется как [`version`](upgrading.md#update).                                                                                                               |
+| Method                   | `clone`, `submodule` репозитория, где лежит конфиг mpv, с коммитом только его, или `archive` без git. Переустановка сабмодуля меняет его на месте.                                            |
+| Server                   | Только для git, `github.com` или введённый хост или URL репозитория.                                                                                                                          |
+| Relative                 | Только сабмодули, если родительский репозиторий на том же сервере, добавляет его относительным URL.                                                                                           |
 | Updates                  | Включено по умолчанию, проверяет обновления при первом открытии меню, сохраняется как [`update_check`](upgrading.md#update).                                                                  |
 | Language                 | `auto` или язык, сохраняется как `language`.                                                                                                                                                  |
 | Menu                     | `default` или [меню `simple`](menu.md), сохраняется как `selected_menu`.                                                                                                                      |
@@ -74,7 +77,8 @@ git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachyt
 
 ### Сабмодуль <a id="submodule"></a>
 
-Храните dotfiles в git? Добавьте его как сабмодуль:
+Храните dotfiles в git? Добавьте его как сабмодуль.<br>
+Установщик делает это, если выбрать `submodule` в Method, или вручную:
 ```sh
 git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```

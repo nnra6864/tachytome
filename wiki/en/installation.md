@@ -18,6 +18,9 @@ Without a terminal it installs the defaults and no packages.
 | Row                      | What it does                                                                                                                                                                                                       |
 |--------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Version                  | `latest`, `master` or a release, saved as [`version`](upgrading.md#update).                                                                                                                                        |
+| Method                   | `clone`, a `submodule` of the repo your mpv config is in, committing only that, or an `archive` without git. Reinstalling a submodule switches it in place.                                                        |
+| Server                   | Git methods only, `github.com` or a host or repo URL you type.                                                                                                                                                     |
+| Relative                 | Submodules only, when the parent repo is on the same server, adds it with a relative URL.                                                                                                                          |
 | Updates                  | On by default, checks for updates when the menu first opens, saved as [`update_check`](upgrading.md#update).                                                                                                       |
 | Language                 | `auto` or a language, saved as `language`.                                                                                                                                                                         |
 | Menu                     | `default` or the [`simple` menu](menu.md), saved as `selected_menu`.                                                                                                                                               |
@@ -74,7 +77,8 @@ git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachyt
 
 ### Submodule
 
-Keeping your dotfiles in git? Add it as a submodule instead:
+Keeping your dotfiles in git? Add it as a submodule instead.<br>
+The installer does this when you pick `submodule` as Method, or by hand:
 ```sh
 git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```

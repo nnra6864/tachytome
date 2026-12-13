@@ -18,6 +18,9 @@ Bez terminala instalira podrazumevano, bez paketa sistema.
 | Red                      | Šta radi                                                                                                                                                                                                 |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Version                  | `latest`, `master` ili izdanje, čuva se kao [`version`](upgrading.md#update).                                                                                                                            |
+| Method                   | `clone`, `submodule` repoa u kom je mpv konfiguracija, komituje samo to, ili `archive` bez gita. Ponovna instalacija podmodula ga menja na mestu.                                                        |
+| Server                   | Samo git metode, `github.com` ili host ili URL repoa koji upišete.                                                                                                                                       |
+| Relative                 | Samo podmoduli, kad je roditeljski repo na istom serveru, dodaje ga relativnim URL-om.                                                                                                                   |
 | Updates                  | Uključeno podrazumevano, proverava ažuriranja kad se meni prvi put otvori, čuva se kao [`update_check`](upgrading.md#update).                                                                            |
 | Language                 | `auto` ili jezik, čuva se kao `language`.                                                                                                                                                                |
 | Menu                     | `default` ili [`simple` meni](menu.md), čuva se kao `selected_menu`.                                                                                                                                     |
@@ -74,7 +77,8 @@ git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachyt
 
 ### Podmodul <a id="submodule"></a>
 
-Držite dotfajlove u git-u? Dodajte ga kao podmodul:
+Držite dotfajlove u git-u? Dodajte ga kao podmodul.<br>
+Instaler to radi kad izaberete `submodule` za Method, ili ručno:
 ```sh
 git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```

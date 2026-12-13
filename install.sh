@@ -67,13 +67,22 @@ fetch_tags() {
     if git_ok; then
         git ls-remote --tags --refs "$url.git" 2>/dev/null | sorted_tags
     elif has curl; then
-        curl -fsSL "https://api.github.com/repos/$repo/tags?per_page=100" 2>/dev/null | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' | sorted_tags
+        curl -fsSL "$(api_url)/tags?per_page=100" 2>/dev/null | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' | sorted_tags
+    fi
+}
+
+api_url() {
+    host=$(host_of "$url")
+    if [ "$host" = "github.com" ]; then
+        printf "https://api.github.com/repos/%s" "$(path_of "$url")"
+    else
+        printf "https://%s/api/v1/repos/%s" "$host" "$(path_of "$url")"
     fi
 }
 
 latest_release() {
     has curl || return 0
-    curl -fsSL "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
+    curl -fsSL "$(api_url)/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
 }
 
 install_git() {
@@ -84,6 +93,121 @@ install_git() {
     else
         git clone -q -b "$ref_name" "$url.git" "$target"
     fi
+}
+
+pretty() {
+    case "$1" in
+        "$HOME"/*) printf "~/%s" "${1#"$HOME"/}" ;;
+        *)         printf "%s" "$1" ;;
+    esac
+}
+
+host_of() {
+    printf "%s" "$1" | sed -e 's#^[a-zA-Z][a-zA-Z0-9+.-]*://##' -e 's#^[^@/]*@##' -e 's#[:/].*##'
+}
+
+path_of() {
+    printf "%s" "$1" | sed -e 's#^[a-zA-Z][a-zA-Z0-9+.-]*://[^/]*/##' -e 's#^[^@/:]*@[^:/]*:##' -e 's#/*$##' -e 's#\.git$##'
+}
+
+server_url() {
+    if [ "$is_submodule" = true ] && git_ok; then
+        git -C "$target" remote get-url origin 2>/dev/null | sed -e 's#/*$##' -e 's#\.git$##'
+        return 0
+    fi
+    if [ "$sel_method" = "archive" ]; then
+        printf "https://github.com/%s" "$repo"
+        return 0
+    fi
+    case "$sel_server" in
+        */*) printf "%s" "$sel_server" | sed -e 's#/*$##' -e 's#\.git$##' ;;
+        *)   printf "https://%s/%s" "$sel_server" "$repo" ;;
+    esac
+}
+
+relative_ok() {
+    [ -n "$parent_remote" ] && [ "$(host_of "$parent_remote")" = "$(host_of "$url")" ]
+}
+
+relative_url() {
+    up=$(path_of "$parent_remote" | awk -F/ '{ s = ""; for (i = 1; i <= NF; i++) s = s "../"; printf "%s", s }')
+    printf "%s%s.git" "$up" "$(path_of "$url")"
+}
+
+gitmodules_clean() {
+    if git -C "$parent" rev-parse --verify -q HEAD >/dev/null; then
+        git -C "$parent" diff --quiet HEAD -- .gitmodules
+    else
+        [ ! -e "$parent/.gitmodules" ]
+    fi
+}
+
+commit_parent() {
+    message="$1"
+    shift
+    if [ "$clean" = false ]; then
+        say "Staged in $(pretty "$parent"), not committed, .gitmodules has other changes"
+    elif git -C "$parent" commit -q --only -m "$message" -- "$@"; then
+        say "Committed \"$message\" in $(pretty "$parent")"
+    else
+        warn "Failed to commit in $(pretty "$parent"), the change is staged"
+    fi
+}
+
+add_submodule() {
+    sub_url="$url.git"
+    if [ "$sel_relative" = "on" ] && relative_ok; then sub_url=$(relative_url); fi
+    clean=true
+    gitmodules_clean || clean=false
+    say "Adding Tachytome $ref_name as a submodule of $(pretty "$parent")..."
+    if [ "$ref_kind" = "tag" ]; then
+        git -C "$parent" submodule add -q "$sub_url" "$sub_path" || die "Failed to add the submodule"
+        git -C "$target" -c advice.detachedHead=false checkout -q "$ref_name" || die "Failed to check out $ref_name"
+        git -C "$parent" add "$sub_path"
+    else
+        git -C "$parent" submodule add -q -b "$ref_name" "$sub_url" "$sub_path" || die "Failed to add the submodule"
+    fi
+    commit_parent "Add Tachytome $ref_name" .gitmodules "$sub_path"
+}
+
+update_submodule() {
+    say "Switching the submodule to $ref_name..."
+    if [ "$ref_kind" = "tag" ]; then
+        git -C "$target" fetch -q origin "+refs/tags/$ref_name:refs/tags/$ref_name" || die "Failed to fetch $ref_name"
+        git -C "$target" -c advice.detachedHead=false checkout -q --detach "$ref_name" || die "Failed to check out $ref_name, commit or stash the changes in $target first"
+    else
+        git -C "$target" fetch -q origin "$ref_name" || die "Failed to fetch $ref_name"
+        git -C "$target" checkout -q -B "$ref_name" FETCH_HEAD || die "Failed to check out $ref_name, commit or stash the changes in $target first"
+    fi
+    git -C "$parent" add "$sub_path"
+    if git -C "$parent" diff --cached --quiet -- "$sub_path"; then
+        say "Already on $ref_name"
+        return 0
+    fi
+    clean=true
+    commit_parent "Update Tachytome to $ref_name" "$sub_path"
+}
+
+remove_submodule() {
+    clean=true
+    gitmodules_clean || clean=false
+    git -C "$parent" rm -q -f "$sub_path" || die "Failed to remove the submodule from $(pretty "$parent")"
+    commit_parent "Remove Tachytome" .gitmodules "$sub_path"
+}
+
+find_parent() {
+    dir="$1"
+    if git_ok; then
+        git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true
+        return 0
+    fi
+    while [ -n "$dir" ] && [ "$dir" != "/" ]; do
+        if [ -e "$dir/.git" ]; then
+            printf "%s" "$dir"
+            return 0
+        fi
+        dir="${dir%/*}"
+    done
 }
 
 install_archive() {
@@ -204,6 +328,9 @@ lang_name() {
 row_label() {
     case "$1" in
         version)  printf "Version" ;;
+        method)   printf "Method" ;;
+        server)   printf "Server" ;;
+        relative) printf "Relative" ;;
         updates)  printf "Updates" ;;
         language) printf "Language" ;;
         menu)     printf "Menu" ;;
@@ -225,6 +352,10 @@ row_value() {
     case "$1" in
         version)
             if [ "$sel_version" = "latest" ] && [ -n "$latest_tag" ]; then printf "latest (%s)" "$latest_tag"; else printf "%s" "$sel_version"; fi ;;
+        method)
+            if [ "$sel_method" = "submodule" ]; then printf "submodule of %s" "$(pretty "$parent")"; else printf "%s" "$sel_method"; fi ;;
+        server)   printf "%s" "$sel_server" ;;
+        relative) if [ "$sel_relative" = "on" ]; then printf "on, %s" "$(relative_url)"; else printf "off"; fi ;;
         updates)  printf "%s" "$sel_updates" ;;
         language) lang_name "$sel_language" ;;
         menu)     printf "%s" "$sel_menu" ;;
@@ -282,7 +413,67 @@ ask_line() {
     printf "\033[?25l" >/dev/tty
 }
 
+rows_now() {
+    rows="version method"
+    if [ "$sel_method" != "archive" ] && [ "$is_submodule" = false ]; then rows="$rows server"; fi
+    if [ "$sel_method" = "submodule" ] && [ "$is_submodule" = false ] && relative_ok; then rows="$rows relative"; fi
+    rows="$rows $base_rows"
+}
+
+git_will() {
+    git_ok || [ "${dep_git:-}" = "on" ]
+}
+
+pick_method() {
+    items="clone      git clone"
+    [ -n "$parent" ] && items="$items
+submodule  part of $(pretty "$parent")"
+    items="$items
+archive    no git, updates from GitHub"
+    pick "Method" "$items" "$sel_method" || return 0
+    if [ "$is_submodule" = true ] && [ "$picked" != "submodule" ]; then
+        msg="Already a submodule of $(pretty "$parent")"
+    elif [ "$picked" != "archive" ] && ! git_will; then
+        msg="Needs git"
+    elif [ "$picked" = "submodule" ] && [ "$tracked" = true ]; then
+        msg="$(pretty "$parent") tracks $sub_path, remove it there first"
+    else
+        sel_method=$picked
+        load_versions
+    fi
+}
+
+pick_server() {
+    current="$sel_server"
+    [ "$current" = "github.com" ] || current="other"
+    pick "Server" "github.com  default
+other       type a host or repo URL" "$current" || return 0
+    if [ "$picked" = "other" ]; then
+        ask_line "Host or repo URL, empty to cancel: "
+        [ -n "$line" ] || return 0
+        sel_server=$line
+    else
+        sel_server=github.com
+    fi
+    load_versions
+}
+
+load_versions() {
+    new_url=$(server_url)
+    [ "$new_url" = "$url" ] && [ -n "${versions_loaded:-}" ] && return 0
+    url=$new_url
+    versions_loaded=yes
+    tags=$(fetch_tags)
+    latest_tag=$(latest_release)
+    [ -n "$latest_tag" ] || latest_tag=$(printf "%s\n" "$tags" | sed -n 1p)
+    version_items="latest  ${latest_tag:-no release yet}
+master  branch, unreleased changes"
+    [ -z "$tags" ] || version_items="$version_items
+$tags"
+}
+
 row_at() {
+    rows_now
     set -- $rows
     eval "row=\${$cur}"
     rows_count=$#
@@ -291,6 +482,9 @@ row_at() {
 change() {
     case "$row" in
         version)  if pick "Version" "$version_items" "$sel_version"; then sel_version=$picked; fi ;;
+        method)   pick_method ;;
+        server)   pick_server ;;
+        relative) if [ "$sel_relative" = "on" ]; then sel_relative=off; else sel_relative=on; fi ;;
         language) if pick "Language" "$language_items" "$sel_language"; then sel_language=$picked; fi ;;
         clip)
             case "$sel_clip" in
@@ -316,7 +510,12 @@ change() {
                 off)   eval "dep_$row=on" ;;
                 found) msg="Already installed" ;;
                 none)  msg="No package manager found" ;;
-            esac ;;
+            esac
+            if [ "$row" = "git" ] && [ "$sel_method" != "archive" ] && ! git_will; then
+                sel_method=archive
+                msg="Method is archive without git"
+                load_versions
+            fi ;;
     esac
 }
 
@@ -381,7 +580,7 @@ cancel  Cancel" keep || return 0
     [ "$picked" = "cancel" ] && return 0
     stty "$tty_mode" </dev/tty
     printf "\033[?25h\033[H\033[2J" >/dev/tty
-    rm -rf "$target"
+    if [ "$is_submodule" = true ] && git_ok; then remove_submodule; else rm -rf "$target"; fi
     say "Removed $target"
     if [ "$picked" = "remove" ]; then
         rm -rf "${user_conf%/*}" "$state_dir"
@@ -471,6 +670,27 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tachytome"
 interactive=false
 if ( : </dev/tty ) 2>/dev/null; then interactive=true; fi
 
+scripts_dir="$mpv_dir/scripts"
+[ -d "$scripts_dir" ] || scripts_dir="$mpv_dir"
+parent=""
+sub_path=""
+parent_remote=""
+is_submodule=false
+tracked=false
+if [ -d "$scripts_dir" ]; then
+    phys=$(cd "$scripts_dir" && pwd -P)
+    [ "$scripts_dir" = "$mpv_dir" ] && phys="$phys/scripts"
+    parent=$(find_parent "$(cd "$scripts_dir" && pwd -P)")
+fi
+if [ -n "$parent" ]; then
+    if [ "$phys" = "$parent" ]; then sub_path="tachytome"; else sub_path="${phys#"$parent"/}/tachytome"; fi
+    [ -f "$target/.git" ] && is_submodule=true
+    if git_ok; then
+        parent_remote=$(git -C "$parent" remote get-url origin 2>/dev/null || true)
+        if [ "$is_submodule" = false ] && [ -n "$(git -C "$parent" ls-files -- "$sub_path" 2>/dev/null | head -n 1)" ]; then tracked=true; fi
+    fi
+fi
+
 note=""
 changed=false
 if [ -e "$target" ]; then
@@ -488,16 +708,9 @@ if [ -e "$target" ]; then
     fi
     note="Already installed at $target, installing replaces it"
     [ "$changed" = true ] && note="Already installed at $target, it has local changes, installing backs it up first"
+    [ "$is_submodule" = true ] && note="Already a submodule of $(pretty "$parent"), installing switches it to the picked version"
 fi
 
-say "Fetching versions..."
-tags=$(fetch_tags)
-latest_tag=$(latest_release)
-[ -n "$latest_tag" ] || latest_tag=$(printf "%s\n" "$tags" | sed -n 1p)
-version_items="latest  ${latest_tag:-no release yet}
-master  branch, unreleased changes"
-[ -z "$tags" ] || version_items="$version_items
-$tags"
 language_items="auto  system language
 en    English
 sr    Srpski
@@ -524,7 +737,7 @@ dep_init mpv "$mpv_found"
 dep_init ffmpeg "$(has ffmpeg && echo true || echo false)"
 dep_init ytdlp "$(has yt-dlp && echo true || echo false)"
 dep_init git "$has_git"
-rows="version updates language menu presets packs mpv ffmpeg ytdlp git"
+base_rows="updates language menu presets packs mpv ffmpeg ytdlp git"
 
 if [ "$platform" = "linux" ]; then
     dep_init trash "$has_trash"
@@ -537,9 +750,20 @@ if [ "$platform" = "linux" ]; then
     else
         sel_clip="xclip"
     fi
-    rows="$rows trash clip"
+    base_rows="$base_rows trash clip"
 fi
 sel_clip="${sel_clip:-found}"
+
+sel_method=clone
+[ "$is_submodule" = true ] && sel_method=submodule
+git_will || sel_method=archive
+[ "$interactive" = true ] || git_ok || sel_method=archive
+sel_server=github.com
+sel_relative=on
+url=""
+
+say "Fetching versions..."
+load_versions
 
 if [ "$interactive" = true ]; then
     screen
@@ -553,7 +777,9 @@ else
     esac
 fi
 
-if [ -e "$target" ]; then
+if [ "$is_submodule" = true ]; then
+    :
+elif [ -e "$target" ]; then
     if [ "$changed" = true ]; then
         backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
         mv "$target" "$backup"
@@ -568,12 +794,20 @@ install_packages
 
 resolve_ref
 mkdir -p "$mpv_dir/scripts"
-if git_ok; then
-    install_git
-else
-    say "Installing without git, Update will download releases from GitHub"
-    install_archive
+if [ "$sel_method" != "archive" ] && ! git_ok; then
+    [ "$sel_method" = "submodule" ] && die "git is needed to add the submodule"
+    warn "git isn't available, installing the archive"
+    sel_method=archive
+    url=$(server_url)
 fi
+case "$sel_method" in
+    clone) install_git ;;
+    submodule)
+        if [ "$is_submodule" = true ]; then update_submodule; else add_submodule; fi ;;
+    *)
+        say "Installing without git, Update will download releases from GitHub"
+        install_archive ;;
+esac
 
 if [ "$sel_presets" = "on" ] && [ -d "$target/packs/tachytome" ]; then
     mkdir -p "${pack%/*}"
