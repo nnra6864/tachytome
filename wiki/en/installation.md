@@ -12,20 +12,25 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
-It finds your mpv config dir, installs the latest release and asks about the rest:
+It finds your mpv config dir and opens a screen with every choice set, `j`/`k` move, Enter changes a row, `i` installs, `u` uninstalls, `q` quits.<br>
+Without a terminal it installs the defaults and no packages.
 
-| Step         | What it does                                                                                                                                                                  |
-|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Where        | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak's dir when that's your only mpv.<br>Windows: `portable_config` next to `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`. |
-| Tachytome    | Clones the release marked Latest with git, offers to install git, downloads the release archive without it.                                                                   |
-| Packs        | Offers the [`tachytome` pack](packs.md), the effects and presets that come with Tachytome.<br>Then asks for repo URLs of other packs, empty moves on.                         |
-| Menu         | Offers the [`simple` menu](menu.md) when your `user.conf` doesn't pick one.                                                                                                   |
-| Dependencies | Offers FFmpeg, yt-dlp, and on Linux gio or trash-cli and wl-clipboard or xclip, whichever fits your session, with your package manager, `brew` or `winget`.                   |
-| Reinstall    | Asks first, moves the old install next to the scripts dir, only touches your config to pick the menu.                                                                         |
+| Row                      | What it does                                                                                                                                                                                                       |
+|--------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Version                  | `latest`, `master` or a release, saved as [`version`](upgrading.md#update).                                                                                                                                        |
+| Language                 | `auto` or a language, saved as `language`.                                                                                                                                                                         |
+| Menu                     | `default` or the [`simple` menu](menu.md), saved as `selected_menu`.                                                                                                                                               |
+| Presets                  | The [`tachytome` pack](packs.md), the effects and presets that come with Tachytome.                                                                                                                                |
+| Packs                    | Enter adds a pack by repo URL, `d` clears them.                                                                                                                                                                    |
+| mpv, FFmpeg, yt-dlp, git | Installs what's missing with your package manager, `brew` or `winget`.<br>mpv is `shinchiro.mpv` on Windows, with a Start menu shortcut, `stolendata-mpv` on Mac.<br>Without git it downloads the release archive. |
+| Trash, Clipboard         | Linux, trash-cli and wl-clipboard or xclip, whichever fits your session.                                                                                                                                           |
+| Where                    | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak's dir when that's your only mpv.<br>Windows: `portable_config` next to `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                                      |
+| Reinstall                | Moves the old install next to the scripts dir first.                                                                                                                                                               |
+| Uninstall                | Removes Tachytome, asks whether to keep your config and state dir.                                                                                                                                                 |
 
 ## Dependencies
 
-Only needed for [manual](#manual) installs, the [installer](#installer) offers all but mpv.
+Only needed for [manual](#manual) installs, the [installer](#installer) offers them all.
 
 | Dependency                                                                                                   | Needed for                                               |
 |--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|

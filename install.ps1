@@ -10,41 +10,32 @@ function Install-Tachytome {
         [bool](Get-Command $name -ErrorAction SilentlyContinue)
     }
 
-    function Ask($question, $default) {
-        $hint   = if ($default -eq "y") { "[Y/n]" } else { "[y/N]" }
-        $answer = Read-Host "$question $hint"
-        if ([string]::IsNullOrWhiteSpace($answer)) { $answer = $default }
-        return $answer -match "^[yY]"
-    }
-
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
     }
 
-    function Offer($name, $id) {
-        if (-not (Ask "$name is missing, install it?" "y")) { return $false }
-        if (-not (Has "winget")) {
-            Write-Warning "winget not found, install App Installer from the Microsoft Store"
-            return $false
-        }
-        winget install -e --id $id --accept-source-agreements --accept-package-agreements | Out-Host
-        $ok = $LASTEXITCODE -eq 0
-        Refresh-Path
-        if (-not $ok) { Write-Warning "Failed to install $name" }
-        return $ok
-    }
-
-    function Newest-Tag($names) {
+    function Sorted-Tags($names) {
         $tags = foreach ($name in $names) {
             $v = $name -replace "^v", ""
             if ($v -notmatch "^\d+(\.\d+)*$") { continue }
-            $parts = @($v.Split(".") | ForEach-Object { [int]$_ })
+            $parts  = @($v.Split(".") | ForEach-Object { [int]$_ })
             $padded = $parts + @(0, 0, 0, 0)
             $key    = (($padded[0..3] | ForEach-Object { "{0:D6}" -f $_ }) -join "") + ("{0:D2}" -f $parts.Count)
             [pscustomobject]@{ Key = $key; Name = $name }
         }
-        if (-not $tags) { return $null }
-        return ($tags | Sort-Object Key | Select-Object -Last 1).Name
+        return @($tags | Sort-Object Key -Descending | ForEach-Object { $_.Name })
+    }
+
+    function Fetch-Tags {
+        try {
+            if (Has "git") {
+                $names = git ls-remote --tags --refs "$url.git" | ForEach-Object { ($_ -split "/")[-1] }
+                if ($LASTEXITCODE -eq 0) { return Sorted-Tags $names }
+            }
+            return Sorted-Tags (Invoke-RestMethod "https://api.github.com/repos/$repo/tags?per_page=100").name
+        } catch {
+            return @()
+        }
     }
 
     function Latest-Release {
@@ -55,41 +46,27 @@ function Install-Tachytome {
         }
     }
 
-    function Install-Git($target) {
-        $tag = Latest-Release
-        if (-not $tag) {
-            $names = git ls-remote --tags --refs "$url.git" | ForEach-Object { ($_ -split "/")[-1] }
-            if ($LASTEXITCODE -ne 0) { throw "Failed to list the releases of $url" }
-            $tag = Newest-Tag $names
-        }
-        if ($tag) {
-            Write-Host "Cloning Tachytome $tag into $target..."
+    function Install-Git($target, $ref) {
+        Write-Host "Cloning Tachytome $($ref.Name) into $target..."
+        if ($ref.Tag) {
             git clone -q --no-checkout "$url.git" $target
             if ($LASTEXITCODE -ne 0) { throw "Failed to clone $url" }
-            git -C $target -c advice.detachedHead=false checkout -q $tag
-            if ($LASTEXITCODE -ne 0) { throw "Failed to check out $tag" }
+            git -C $target -c advice.detachedHead=false checkout -q $ref.Name
+            if ($LASTEXITCODE -ne 0) { throw "Failed to check out $($ref.Name)" }
         } else {
-            Write-Host "No release found, cloning master into $target..."
-            git clone -q "$url.git" $target
+            git clone -q -b $ref.Name "$url.git" $target
             if ($LASTEXITCODE -ne 0) { throw "Failed to clone $url" }
         }
     }
 
-    function Install-Archive($target) {
-        $tag = Latest-Release
-        if (-not $tag) { $tag = Newest-Tag (Invoke-RestMethod "https://api.github.com/repos/$repo/tags?per_page=100").name }
-        $ref   = "refs/heads/master"
-        $label = "master"
-        if ($tag) {
-            $ref   = "refs/tags/$tag"
-            $label = $tag
-        }
-        Write-Host "Downloading Tachytome $label into $target..."
+    function Install-Archive($target, $ref) {
+        $path = if ($ref.Tag) { "refs/tags/$($ref.Name)" } else { "refs/heads/$($ref.Name)" }
+        Write-Host "Downloading Tachytome $($ref.Name) into $target..."
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("tachytome_" + [guid]::NewGuid())
         New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             $zip = Join-Path $tmp "tachytome.zip"
-            Invoke-WebRequest -UseBasicParsing -Uri "$url/archive/$ref.zip" -OutFile $zip
+            Invoke-WebRequest -UseBasicParsing -Uri "$url/archive/$path.zip" -OutFile $zip
             Expand-Archive -Path $zip -DestinationPath $tmp
             $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
             New-Item -ItemType Directory -Force -Path $target | Out-Null
@@ -149,6 +126,163 @@ function Install-Tachytome {
         }
     }
 
+    function Conf-Get($key, $default) {
+        if (-not (Test-Path $user_conf)) { return $default }
+        $line = Select-String -Path $user_conf -Pattern "^$key=(.*)$" | Select-Object -Last 1
+        if ($line -and $line.Matches[0].Groups[1].Value) { return $line.Matches[0].Groups[1].Value }
+        return $default
+    }
+
+    function Conf-Set($key, $value, $default) {
+        if ($value -eq (Conf-Get $key $default)) { return }
+        New-Item -ItemType Directory -Force -Path (Split-Path $user_conf) | Out-Null
+        $lines = @()
+        if (Test-Path $user_conf) { $lines = @(Get-Content $user_conf | Where-Object { $_ -notmatch "^$key=" }) }
+        $lines += "$key=$value"
+        Set-Content -Path $user_conf -Value $lines
+        Write-Host "Set $key=$value in $user_conf"
+    }
+
+    function Read-Key {
+        $k = [Console]::ReadKey($true)
+        switch ($k.Key) {
+            "UpArrow"   { return "up" }
+            "DownArrow" { return "down" }
+            "Enter"     { return "enter" }
+            "Spacebar"  { return "enter" }
+            "Escape"    { return "back" }
+        }
+        switch -CaseSensitive ([string]$k.KeyChar) {
+            "k" { return "up" }
+            "j" { return "down" }
+        }
+        return [string]$k.KeyChar
+    }
+
+    function Show-Row($text, $selected) {
+        if ($selected) { Write-Host ("> " + $text) -ForegroundColor Black -BackgroundColor Gray } else { Write-Host ("  " + $text) }
+    }
+
+    function Pick($title, $items, $current) {
+        $at = 0
+        for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i][0] -eq $current) { $at = $i } }
+        while ($true) {
+            Clear-Host
+            Write-Host "$title`n"
+            for ($i = 0; $i -lt $items.Count; $i++) { Show-Row ("{0,-8}{1}" -f $items[$i][0], $items[$i][1]) ($i -eq $at) }
+            Write-Host "`nj/k move  Enter pick  Esc back"
+            switch (Read-Key) {
+                "up"    { if ($at -gt 0) { $at-- } }
+                "down"  { if ($at -lt $items.Count - 1) { $at++ } }
+                "enter" { return $items[$at][0] }
+                "back"  { return $null }
+                "q"     { return $null }
+            }
+        }
+    }
+
+    function Dep-Text($state) {
+        switch ($state) {
+            "found" { return "found" }
+            "on"    { return "install (winget)" }
+            "off"   { return "skip" }
+            "none"  { return "missing, no winget" }
+        }
+    }
+
+    function Row-Value($id) {
+        switch ($id) {
+            "version"  { if ($sel.version -eq "latest" -and $latest) { return "latest ($latest)" } else { return $sel.version } }
+            "language" { if ($sel.language -eq "auto") { return "auto" }; return ($language_items | Where-Object { $_[0] -eq $sel.language } | ForEach-Object { $_[1] }) }
+            "menu"     { return $sel.menu }
+            "presets"  { return $sel.presets }
+            "packs"    { if ($packs.Count -eq 0) { return "none" } else { return (($packs | ForEach-Object { ($_.TrimEnd("/") -replace "\.git$", "" -split "[/:]")[-1] }) -join ", ") } }
+        }
+        return Dep-Text $deps[$id].State
+    }
+
+    function Uninstall {
+        $config = Split-Path $user_conf
+        $picked = Pick "Uninstall Tachytome?" @(@("keep", "Keep your config"), @("remove", "Remove your config too, $config and $state_dir"), @("cancel", "Cancel")) "keep"
+        if (-not $picked -or $picked -eq "cancel") { return $false }
+        Clear-Host
+        Remove-Item -Recurse -Force $target
+        Write-Host "Removed $target"
+        if ($picked -eq "remove") {
+            Remove-Item -Recurse -Force $config, $state_dir -ErrorAction SilentlyContinue
+            Write-Host "Removed $config and $state_dir"
+        }
+        return $true
+    }
+
+    function Change($id) {
+        switch ($id) {
+            "version"  { $v = Pick "Version" $version_items $sel.version; if ($v) { $sel.version = $v } }
+            "language" { $v = Pick "Language" $language_items $sel.language; if ($v) { $sel.language = $v } }
+            "menu"     { $sel.menu = if ($sel.menu -eq "simple") { "default" } else { "simple" } }
+            "presets"  {
+                if ($sel.presets -eq "installed") { $script:msg = "Already installed" }
+                else { $sel.presets = if ($sel.presets -eq "on") { "off" } else { "on" } }
+            }
+            "packs"    {
+                [Console]::CursorVisible = $true
+                $line = Read-Host "`nPack repo URL, empty to cancel"
+                if (-not [string]::IsNullOrWhiteSpace($line)) { $packs.Add($line.Trim()) | Out-Null }
+            }
+            default    {
+                switch ($deps[$id].State) {
+                    "on"    { $deps[$id].State = "off" }
+                    "off"   { $deps[$id].State = "on" }
+                    "found" { $script:msg = "Already installed" }
+                    "none"  { $script:msg = "winget not found, install App Installer from the Microsoft Store" }
+                }
+            }
+        }
+    }
+
+    function Screen {
+        $cur = 0
+        while ($true) {
+            $id   = $rows[$cur]
+            $hint = if ($id -eq "packs" -and $packs.Count -gt 0) { "j/k move  Enter add  d clear" } else { "j/k move  Enter change" }
+            $hint += "  i install"
+            if (Test-Path $target) { $hint += "  u uninstall" }
+            $hint += "  q quit"
+            [Console]::CursorVisible = $false
+            Clear-Host
+            Write-Host "Tachytome installer`n"
+            if (Test-Path $target) { Write-Host "Already installed at $target, installing moves it to a backup first`n" }
+            for ($i = 0; $i -lt $rows.Count; $i++) { Show-Row ("{0,-11}{1}" -f $labels[$rows[$i]], (Row-Value $rows[$i])) ($i -eq $cur) }
+            Write-Host ""
+            if ($script:msg) { Write-Host $script:msg }
+            Write-Host $hint
+            $script:msg = ""
+            switch (Read-Key) {
+                "up"    { if ($cur -gt 0) { $cur-- } }
+                "down"  { if ($cur -lt $rows.Count - 1) { $cur++ } }
+                "enter" { Change $id }
+                "d"     { if ($id -eq "packs") { $packs.Clear() } }
+                "i"     { [Console]::CursorVisible = $true; Clear-Host; return $true }
+                "u"     { if ((Test-Path $target) -and (Uninstall)) { [Console]::CursorVisible = $true; return $false } }
+                "q"     { [Console]::CursorVisible = $true; Clear-Host; Write-Host "Nothing installed"; return $false }
+                "back"  { [Console]::CursorVisible = $true; Clear-Host; Write-Host "Nothing installed"; return $false }
+            }
+        }
+    }
+
+    function Resolve-Ref {
+        switch ($sel.version) {
+            "latest" { if ($latest) { return @{ Name = $latest; Tag = $true } } else { return @{ Name = "master"; Tag = $false } } }
+            "master" { return @{ Name = "master"; Tag = $false } }
+        }
+        $want = $sel.version -replace "^v", ""
+        foreach ($t in $tags) {
+            $v = $t -replace "^v", ""
+            if ($v -eq $want -or $v.StartsWith("$want.")) { return @{ Name = $t; Tag = $true } }
+        }
+        return @{ Name = $sel.version; Tag = $false }
+    }
+
     $mpv     = Get-Command mpv -ErrorAction SilentlyContinue
     $mpv_dir = $null
     if ($mpv) {
@@ -156,65 +290,94 @@ function Install-Tachytome {
         if ($mpv.Source -match "\\scoop\\shims\\") { $exe_dir = Join-Path (Split-Path $exe_dir) "apps\mpv\current" }
         $portable = Join-Path $exe_dir "portable_config"
         if (Test-Path $portable) { $mpv_dir = $portable }
-    } else {
-        Write-Warning "mpv not found, install it from https://mpv.io/installation"
     }
     if (-not $mpv_dir -and $env:MPV_HOME) { $mpv_dir = $env:MPV_HOME }
     if (-not $mpv_dir) { $mpv_dir = Join-Path $env:APPDATA "mpv" }
 
-    $target = Join-Path $mpv_dir "scripts\tachytome"
+    $mpv_found   = $mpv -or (Test-Path (Join-Path $env:ProgramFiles "MPV Player\mpv.exe"))
+    $target      = Join-Path $mpv_dir "scripts\tachytome"
+    $user_conf   = Join-Path $mpv_dir "script-opts\tachytome\user.conf"
+    $pack        = Join-Path $mpv_dir "script-opts\tachytome\packs\tachytome"
+    $state_dir   = Join-Path $env:LOCALAPPDATA "tachytome"
+    $interactive = -not [Console]::IsInputRedirected
+
+    if ((Test-Path $target) -and -not $interactive) {
+        Write-Host "Tachytome is already installed at $target, use Update from the Tachytome menu"
+        return
+    }
+
+    Write-Host "Fetching versions..."
+    $tags   = @(Fetch-Tags)
+    $latest = Latest-Release
+    if (-not $latest -and $tags.Count -gt 0) { $latest = $tags[0] }
+    $version_items = @(@("latest", $(if ($latest) { $latest } else { "no release yet" })), @("master", "branch, unreleased changes"))
+    foreach ($t in $tags) { $version_items += , @($t, "") }
+    $language_items = @(@("auto", "system language"), @("en", "English"), @("sr", "Srpski"), @("ru", "Русский"))
+
+    $sel = @{
+        version  = Conf-Get "version" "latest"
+        language = Conf-Get "language" "auto"
+        menu     = Conf-Get "selected_menu" "default"
+        presets  = if (Test-Path $pack) { "installed" } else { "on" }
+    }
+    $packs  = New-Object System.Collections.ArrayList
+    $winget = Has "winget"
+    $deps   = [ordered]@{
+        mpv    = @{ Id = "shinchiro.mpv";  Found = [bool]$mpv_found }
+        ffmpeg = @{ Id = "Gyan.FFmpeg";    Found = (Has "ffmpeg") }
+        ytdlp  = @{ Id = "yt-dlp.yt-dlp";  Found = (Has "yt-dlp") }
+        git    = @{ Id = "Git.Git";        Found = (Has "git") }
+    }
+    foreach ($d in $deps.Values) {
+        $d.State = if ($d.Found) { "found" } elseif ($winget) { "on" } else { "none" }
+        if (-not $interactive -and $d.State -eq "on") { $d.State = "off" }
+    }
+    $rows   = @("version", "language", "menu", "presets", "packs", "mpv", "ffmpeg", "ytdlp", "git")
+    $labels = @{ version = "Version"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
+    $script:msg = ""
+
+    if ($interactive -and -not (Screen)) { return }
 
     if (Test-Path $target) {
-        Write-Host "Tachytome is already installed at $target"
-        if (-not (Ask "Reinstall it? The current install is moved out of the scripts dir first" "n")) {
-            Write-Host "Nothing to do, use Update from the Tachytome menu to update it"
-            return
-        }
         $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
         Move-Item -Path $target -Destination $backup
         Write-Host "Moved the current install to $backup"
     }
 
-    New-Item -ItemType Directory -Force -Path (Join-Path $mpv_dir "scripts") | Out-Null
+    foreach ($name in $deps.Keys) {
+        $d = $deps[$name]
+        if ($d.State -ne "on") { continue }
+        Write-Host "Installing $($labels[$name]) with winget..."
+        winget install -e --id $d.Id --accept-source-agreements --accept-package-agreements | Out-Host
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to install $($labels[$name])" }
+    }
+    Refresh-Path
 
-    if ((Has "git") -or ((Offer "git" "Git.Git") -and (Has "git"))) {
-        Install-Git $target
+    New-Item -ItemType Directory -Force -Path (Join-Path $mpv_dir "scripts") | Out-Null
+    $ref = Resolve-Ref
+    if (Has "git") {
+        Install-Git $target $ref
     } else {
         Write-Host "Installing without git, Update will download releases from GitHub"
-        Install-Archive $target
+        Install-Archive $target $ref
     }
 
-    $pack = Join-Path $mpv_dir "script-opts\tachytome\packs\tachytome"
     $from = Join-Path $target "packs\tachytome"
-    if (-not (Test-Path $pack) -and (Test-Path $from) -and (Ask "Install the effects and presets that come with Tachytome?" "y")) {
+    if ($sel.presets -eq "on" -and (Test-Path $from)) {
         New-Item -ItemType Directory -Force -Path (Split-Path $pack) | Out-Null
         Copy-Item -Path $from -Destination $pack -Recurse
-        Write-Host "Installed them at $pack"
+        Write-Host "Installed the presets at $pack"
     }
 
-    while ($true) {
-        $pack_line = Read-Host "Repo URL of a pack to install, empty to skip"
-        if ([string]::IsNullOrWhiteSpace($pack_line)) { break }
-        Install-Pack (Split-Path $pack) $pack_line
-    }
+    foreach ($p in $packs) { Install-Pack (Split-Path $pack) $p }
 
-    $user_conf = Join-Path $mpv_dir "script-opts\tachytome\user.conf"
-    $picked    = (Test-Path $user_conf) -and (Select-String -Path $user_conf -Pattern "^selected_menu=" -Quiet)
-    if (-not $picked -and (Ask "Use the simple menu, showing only what cutting needs?" "n")) {
-        New-Item -ItemType Directory -Force -Path (Split-Path $user_conf) | Out-Null
-        $text   = if (Test-Path $user_conf) { Get-Content -Raw $user_conf } else { "" }
-        $prefix = if ($text -and -not $text.EndsWith("`n")) { "`n" } else { "" }
-        Add-Content -Path $user_conf -Value ($prefix + "selected_menu=simple")
-        Write-Host "Set selected_menu=simple in $user_conf"
-    }
+    Conf-Set "language" $sel.language "auto"
+    Conf-Set "selected_menu" $sel.menu "default"
+    Conf-Set "version" $sel.version "latest"
 
-    if (-not (Has "ffmpeg")) {
-        if (-not (Offer "FFmpeg" "Gyan.FFmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
-    }
-
-    if (-not (Has "yt-dlp")) {
-        if (-not (Offer "yt-dlp" "yt-dlp.yt-dlp")) { Write-Host "Rendering videos from sites like YouTube needs yt-dlp" }
-    }
+    if (-not ((Has "mpv") -or (Test-Path (Join-Path $env:ProgramFiles "MPV Player\mpv.exe")))) { Write-Warning "mpv not found, install it from https://mpv.io/installation" }
+    if (-not (Has "ffmpeg")) { Write-Warning "Tachytome needs FFmpeg, install it before rendering" }
+    if (-not (Has "yt-dlp")) { Write-Host "Rendering videos from sites like YouTube needs yt-dlp" }
 
     Write-Host ""
     Write-Host "Tachytome is installed at $target"

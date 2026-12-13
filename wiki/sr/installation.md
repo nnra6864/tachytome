@@ -12,20 +12,25 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
-Pronalazi vaš mpv konfiguracioni folder, instalira najnovije izdanje i pita za ostalo:
+Pronalazi vaš mpv konfiguracioni folder i otvara ekran sa već izabranim podešavanjima, `j`/`k` pomeraju, Enter menja red, `i` instalira, `u` deinstalira, `q` izlazi.<br>
+Bez terminala instalira podrazumevano, bez paketa sistema.
 
-| Korak               | Šta radi                                                                                                                                                                       |
-|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Gde                 | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov folder kad je to vaš jedini mpv.<br>Windows: `portable_config` pored `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`. |
-| Tachytome           | Klonira izdanje označeno kao Latest pomoću git-a, nudi da instalira git, bez njega preuzima arhivu izdanja.                                                                    |
-| Paketi              | Nudi [`tachytome` paket](packs.md), efekte i presete koji dolaze uz Tachytome.<br>Zatim traži linkove repoa drugih paketa, prazno ide dalje.                                   |
-| Meni                | Nudi [`simple` meni](menu.md) kad vaš `user.conf` ne bira neki.                                                                                                                |
-| Zavisnosti          | Nudi FFmpeg, yt-dlp, a na Linuxu gio ili trash-cli i wl-clipboard ili xclip, šta god odgovara vašoj sesiji, preko vašeg menadžera paketa, `brew` ili `winget`.                 |
-| Ponovna instalacija | Prvo pita, premešta staru instalaciju pored foldera skripti, vašu konfiguraciju dira samo da izabere meni.                                                                     |
+| Red                      | Šta radi                                                                                                                                                                                                 |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Version                  | `latest`, `master` ili izdanje, čuva se kao [`version`](upgrading.md#update).                                                                                                                            |
+| Language                 | `auto` ili jezik, čuva se kao `language`.                                                                                                                                                                |
+| Menu                     | `default` ili [`simple` meni](menu.md), čuva se kao `selected_menu`.                                                                                                                                     |
+| Presets                  | [`tachytome` paket](packs.md), efekti i preseti koji dolaze uz Tachytome.                                                                                                                                |
+| Packs                    | Enter dodaje paket preko linka repoa, `d` ih briše.                                                                                                                                                      |
+| mpv, FFmpeg, yt-dlp, git | Instalira šta fali preko vašeg menadžera paketa, `brew` ili `winget`.<br>mpv je `shinchiro.mpv` na Windowsu, sa prečicom u Start meniju, `stolendata-mpv` na Macu.<br>Bez git-a preuzima arhivu izdanja. |
+| Trash, Clipboard         | Linux, trash-cli i wl-clipboard ili xclip, šta god odgovara vašoj sesiji.                                                                                                                                |
+| Gde                      | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov folder kad je to vaš jedini mpv.<br>Windows: `portable_config` pored `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                           |
+| Ponovna instalacija      | Prvo premešta staru instalaciju pored foldera skripti.                                                                                                                                                   |
+| Deinstalacija            | Briše Tachytome, pita da li da zadrži vašu konfiguraciju i state folder.                                                                                                                                 |
 
 ## Zavisnosti <a id="dependencies"></a>
 
-Potrebne samo za [ručnu](#manual) instalaciju, [instaler](#installer) nudi sve osim mpv-a.
+Potrebne samo za [ručnu](#manual) instalaciju, [instaler](#installer) nudi sve.
 
 | Zavisnost                                                                                                     | Potrebna za                                                    |
 |---------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
