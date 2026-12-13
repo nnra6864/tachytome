@@ -52,6 +52,7 @@ Ispod foldera izvora je `./`, ispod home-a `~/`, šta je kraće.
 
 - Zaglavlja, user agent i referrer koje mpv šalje idu i ffmpeg-u.
 - Zaglavlja se nikad ne čuvaju, pa se [oporavljeni](recovery.md) render kome trebaju preskače.
-- yt-dlp je onaj koji mpv koristi, sa njegovim `ytdl-raw-options`.
+- yt-dlp je onaj koji mpv koristi, sa njegovim `ytdl-raw-options`, ili onaj na PATH-u.<br>
+  Ako nedostaje, renderovanje stranice nudi da ga instalira i nastavlja, bez restarta.
 - Preuzimanja se vide u [redu renderovanja](render-queue.md), `d` otkazuje jedno, i brišu se kad se njihovi renderi završe.
 - Linkovi se nikad ne bacaju u smeće.

@@ -35,6 +35,7 @@ local lang          = require 'src.lang'
 local source        = require 'src.source'
 local queue         = require 'src.queue'
 local ytdl          = require 'src.ytdl'
+local deps          = require 'src.deps'
 
 local M = {}
 
@@ -552,7 +553,13 @@ function M.start_render(on_complete)
     local is_url   = paths.is_url(path)
     local page     = is_url and ytdl.page(path)
     local download = path and queue.download_of(path)
-    if not err and page and not ytdl.exe() then err = lang.t("render_ytdl") end
+    if not err and page and not ytdl.exe() then
+        return deps.offer("ytdlp", lang.t("render_ytdl"), function()
+            if ytdl.exe() then return M.start_render(on_complete) end
+            notify.show(lang.t("dep_restart", { name = "yt-dlp" }), true)
+            if on_complete then on_complete() end
+        end, on_complete)
+    end
     if err then
         notify.show(err, true, "error")
         if on_complete then on_complete() end

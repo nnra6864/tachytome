@@ -35,7 +35,8 @@ Without a terminal it installs the defaults and no packages.
 
 ## Dependencies
 
-Only needed for [manual](#manual) installs, the [installer](#installer) offers them all.
+Only needed for [manual](#manual) installs, the [installer](#installer) offers them all.<br>
+Missing FFmpeg is offered on start, yt-dlp on the first page render, Linux installs through `pkexec` or shows the command to copy.
 
 | Dependency                                                                                                   | Needed for                                               |
 |--------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|

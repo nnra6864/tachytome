@@ -8,6 +8,7 @@ local render   = require 'src.render'
 local theme    = require 'src.theme'
 local notify   = require 'src.notify'
 local lang     = require 'src.lang'
+local deps     = require 'src.deps'
 
 local M = {}
 
@@ -28,7 +29,8 @@ end
 
 function M.exe()
     local exe = mp.get_property_native("user-data/mpv/ytdl/path") or ""
-    return exe ~= "" and exe or nil
+    if exe ~= "" then return exe end
+    return deps.find("yt-dlp")
 end
 
 function M.section(mark_in, mark_out)

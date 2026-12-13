@@ -35,7 +35,8 @@ Bez terminala instalira podrazumevano, bez paketa sistema.
 
 ## Zavisnosti <a id="dependencies"></a>
 
-Potrebne samo za [ručnu](#manual) instalaciju, [instaler](#installer) nudi sve.
+Potrebne samo za [ručnu](#manual) instalaciju, [instaler](#installer) nudi sve.<br>
+Nedostajući FFmpeg se nudi pri pokretanju, yt-dlp pri prvom renderovanju stranice, na Linuxu preko `pkexec` ili kao komanda za kopiranje.
 
 | Zavisnost                                                                                                     | Potrebna za                                                    |
 |---------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|

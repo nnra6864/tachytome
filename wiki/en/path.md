@@ -52,6 +52,7 @@ Under the source's dir it's `./`, under home `~/`, whichever's shorter.
 
 - The headers, user agent and referrer mpv sends go to ffmpeg too.
 - Headers are never saved, so a [recovered](recovery.md) render that needs them is skipped.
-- yt-dlp is the one mpv uses, with its `ytdl-raw-options`.
+- yt-dlp is the one mpv uses, with its `ytdl-raw-options`, or the one on your PATH.<br>
+  Missing, rendering a page offers to install it and carries on, no restart.
 - Downloads show in the [render queue](render-queue.md), `d` cancels one, and they're deleted once their renders are done.
 - URLs are never trashed.

@@ -24,7 +24,6 @@ local function load()
     local resolution   = require 'src.resolution'
     local autocrop     = require 'src.autocrop'
     local tracks       = require 'src.tracks'
-    local ui_confirm   = require 'src.ui_confirm'
     local ui_migrate   = require 'src.ui_migrate'
     local ui           = require 'src.ui'
     local lang         = require 'src.lang'
@@ -33,6 +32,7 @@ local function load()
     local queue_edit   = require 'src.queue_edit'
     local packs        = require 'src.packs'
     local welcome      = require 'src.welcome'
+    local deps         = require 'src.deps'
 
     local os_name = platform.name
     local trash_ok, trash_path = platform.check_trash(os_name)
@@ -41,34 +41,9 @@ local function load()
 
     local function check_dependencies()
         if state.ffmpeg_ok then return end
-
-        if os_name == "linux" then
-            notify.show(lang.t("ffmpeg_missing_linux"), true, "error")
-            return
-        end
-
-        ui_confirm.show(lang.t("ffmpeg_missing"), lang.t("ffmpeg_install_prompt"), function()
-            notify.show(lang.t("ffmpeg_installing"), true)
-            local args = {}
-            if os_name == "windows" then
-                args = {"cmd", "/c", "winget install -e --id Gyan.FFmpeg --accept-package-agreements --accept-source-agreements"}
-            elseif os_name == "macos" then
-                args = {"sh", "-c", "brew install ffmpeg"}
-            end
-            mp.command_native_async({
-                name = "subprocess",
-                args = args,
-                playback_only = false,
-                capture_stdout = true,
-                capture_stderr = true
-            }, function(success, result, error)
-                if result and result.status == 0 then
-                    notify.show(lang.t("ffmpeg_installed"), true)
-                else
-                    notify.show(lang.t("ffmpeg_install_failed"), true, "error")
-                    print(result and result.stderr or error)
-                end
-            end)
+        deps.offer("ffmpeg", lang.t("ffmpeg_missing"), function()
+            state.ffmpeg_ok = deps.find("ffmpeg") ~= nil
+            if not state.ffmpeg_ok then notify.show(lang.t("dep_restart", { name = "FFmpeg" }), true) end
         end, function()
             notify.show(lang.t("ffmpeg_install_skip"), true, "warn")
         end)
