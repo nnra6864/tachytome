@@ -735,6 +735,7 @@ return {
     update_fetching_versions = "Fetching versions...",
     update_versions_failed   = "Failed to fetch versions",
     update_major             = "Major version change {from} -> {to}, check the release notes",
+    update_older             = "Older version, may break things, not supported",
     version_latest           = "the release marked Latest",
     version_pin              = "newest {pin}, now {version}",
     version_branch           = "branch, unreleased changes",

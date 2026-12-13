@@ -735,6 +735,7 @@ return {
     update_fetching_versions = "Получаю версии...",
     update_versions_failed   = "Не удалось получить версии",
     update_major             = "Смена мажорной версии {from} -> {to}, прочитайте заметки к релизу",
+    update_older             = "Старая версия, может что-то сломать, не поддерживается",
     version_latest           = "релиз с меткой Latest",
     version_pin              = "новейшая {pin}, сейчас {version}",
     version_branch           = "ветка, неопубликованные изменения",

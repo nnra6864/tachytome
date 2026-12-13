@@ -735,6 +735,7 @@ return {
     update_fetching_versions = "Učitavanje verzija...",
     update_versions_failed   = "Učitavanje verzija nije uspelo",
     update_major             = "Promena glavne verzije {from} -> {to}, pogledajte beleške izdanja",
+    update_older             = "Starija verzija, može da pokvari stvari, nije podržano",
     version_latest           = "izdanje označeno kao Latest",
     version_pin              = "najnovije {pin}, sada {version}",
     version_branch           = "grana, neizdate izmene",

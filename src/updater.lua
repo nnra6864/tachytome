@@ -40,7 +40,9 @@ end
 local function with_major(body, t)
     local to   = t.tag and ver.parse(t.name)
     local from = ver.parse(ver.current)
-    if not to or not from or to[1] == from[1] then return body end
+    if not to or not from then return body end
+    if ver.newer(from, to) then return body .. "\n" .. lang.t("update_older") end
+    if to[1] == from[1] then return body end
     return body .. "\n" .. lang.t("update_major", { from = ver.current, to = t.name })
 end
 
