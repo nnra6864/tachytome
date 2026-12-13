@@ -34,8 +34,8 @@ local function in_language(code, fn)
 end
 
 t.test("serializing the shipped language files gives them back", function()
-    for _, path in ipairs({ "lang/en.lua", "lang/sr.lua", "packs/tachytome/lang/en.lua", "packs/tachytome/lang/sr.lua" }) do
-        local order = translate.order((path:gsub("sr%.lua$", "en.lua")))
+    for _, path in ipairs({ "lang/en.lua", "lang/sr.lua", "lang/ru.lua", "packs/tachytome/lang/en.lua", "packs/tachytome/lang/sr.lua", "packs/tachytome/lang/ru.lua" }) do
+        local order = translate.order((path:gsub("%a%a%.lua$", "en.lua")))
         t.eq(table.concat(translate.serialize(dofile(path), order), "\n") .. "\n", read(path), path)
     end
 end)
