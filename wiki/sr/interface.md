@@ -1,7 +1,8 @@
 # Interfejs
 
 Tasteri koji rade isto na svakom ekranu.<br>
-Svaki ekran svoje navodi na dnu, pod Tasteri.
+Svaki ekran svoje navodi na dnu, pod Tasteri.<br>
+`Backspace` radi kao `Esc` svuda osim u unosu.
 
 ## Liste <a id="lists"></a>
 

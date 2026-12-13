@@ -234,7 +234,8 @@ function M.show(on_complete, options, place)
         if on_complete then on_complete() end
         return
     end
-    v = view.new("goto")
+    v        = view.new("goto")
+    v.typing = true
     v:on_hide(function()
         edit.remove_layers(layers)
         edit.remove_bindings("goto")

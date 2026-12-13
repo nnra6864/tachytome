@@ -102,7 +102,8 @@ end
 
 function M.show(opts)
     if active() then return end
-    v = view.new("input")
+    v        = view.new("input")
+    v.typing = true
     v:on_hide(function()
         edit.remove_layers(layers)
         edit.remove_bindings("osd-input")

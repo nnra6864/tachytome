@@ -76,6 +76,7 @@ t.test("simple is default with the marks' shift keys, tracks and presets hidden"
     })
     t.ok(hidden["T tracks hidden"], "hidden keys stay bound")
     t.ok(hidden["ESC close hidden"], "Esc closes without a row")
+    t.ok(hidden["BS close hidden"], "Backspace closes too")
     t.eq(warning_keys(), {})
 end)
 

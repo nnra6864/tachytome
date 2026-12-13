@@ -36,6 +36,7 @@ local pending_row   = nil
 local values        = {}
 local edit_resume   = nil
 local help_mode     = false
+local back_keys     = { ESC = true, BS = true }
 local load_menu
 local reload
 
@@ -698,7 +699,7 @@ local function cancel_help()
 end
 
 local function handle_key(key)
-    if help_mode and key == "ESC" then return cancel_help() end
+    if help_mode and back_keys[key] then return cancel_help() end
     local seq = active_prefix == "" and key or active_prefix .. "-" .. key
     local row = active_map[seq]
     if row then
@@ -795,8 +796,10 @@ bind_level = function()
     for key in pairs(continuations) do
         bind_key(key, "menu-" .. key, function() handle_key(key) end)
     end
-    if (active_prefix ~= "" or #path > 0) and not continuations["ESC"] then
-        bind_key("ESC", "menu-back", go_back)
+    if active_prefix ~= "" or #path > 0 then
+        for key in pairs(back_keys) do
+            if not continuations[key] then bind_key(key, "menu-back-" .. key, go_back) end
+        end
     end
     if active_prefix == "" and #path > 0 then
         for seq, row in pairs(root_level.map) do
@@ -807,7 +810,7 @@ bind_level = function()
     end
     if active_prefix ~= "" then
         for key in pairs(level_keys("")) do
-            if not continuations[key] and key ~= "ESC" then
+            if not continuations[key] and not back_keys[key] then
                 bind_key(key, "menu-root-" .. key, cancel_prefix)
             end
         end

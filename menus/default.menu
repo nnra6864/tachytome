@@ -29,6 +29,7 @@ tachytome {
     S     stats
     hide ? help
     hide ESC close
+    hide BS  close
 }
 
 video {

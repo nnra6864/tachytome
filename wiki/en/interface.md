@@ -1,7 +1,8 @@
 # Interface
 
 Keys that work the same on every screen.<br>
-Each screen lists its own at the bottom, under Keys.
+Each screen lists its own at the bottom, under Keys.<br>
+`Backspace` works like `Esc` everywhere but in inputs.
 
 ## Lists
 

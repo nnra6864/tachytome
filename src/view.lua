@@ -75,6 +75,7 @@ end
 function View:bind(key, name, fn, opts)
     self.names[#self.names + 1] = name
     mp.add_forced_key_binding(key, name, fn, opts)
+    if key == "ESC" and not self.typing then self:bind("BS", name .. "-bs", fn, opts) end
 end
 
 function View:on_hide(fn)

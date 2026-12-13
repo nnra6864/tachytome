@@ -1249,3 +1249,41 @@ t.test("update lists packs with updates and updates them when tachytome is up to
     os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
     assert(ok, err)
 end)
+
+t.test("backspace works like esc outside inputs", function()
+    local ui_list   = require 'src.ui_list'
+    local ui_input  = require 'src.ui_input'
+    local cancelled = false
+    ui_list.show("Pick", { "alpha", "beta" }, nil, function() end, function() cancelled = true end)
+    stub.press("/")
+    stub.press("x")
+    stub.press("BS")
+    t.eq(state.ui_owner, "list")
+    stub.press("ESC")
+    stub.press("BS")
+    t.ok(cancelled, "backspace cancels the list")
+    t.eq(no_bindings(), {})
+
+    local sent = nil
+    ui_input.show({ title = "Name", text = "abc", on_submit = function(val) sent = val end })
+    stub.press("BS")
+    t.eq(state.ui_owner, "input")
+    stub.press("ENTER")
+    t.eq(sent, "ab")
+    t.eq(no_bindings(), {})
+end)
+
+t.test("backspace goes back in the menu and closes it at the root", function()
+    local menu = require 'src.menu'
+    menu.open()
+    stub.press("v")
+    t.ok(stub.text():find("Lossless Cut", 1, true), stub.text())
+    stub.press("BS")
+    t.ok(stub.text():find("Mark In", 1, true), stub.text())
+    stub.press("?")
+    stub.press("BS")
+    t.eq(state.ui_owner, "menu")
+    t.ok(not stub.text():find("Help: press a key", 1, true), stub.text())
+    stub.press("BS")
+    t.eq(state.ui_owner, nil)
+end)
