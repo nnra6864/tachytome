@@ -389,14 +389,14 @@ pick() {
     done
     while :; do
         {
-            printf "\033[H\033[2J%s\n\n" "$1"
+            printf "%s\n\n" "$1"
             i=1
             printf "%s\n" "$2" | while IFS= read -r line; do
                 if [ "$i" -eq "$at" ]; then printf "\033[7m> %s\033[0m\n" "$line"; else printf "  %s\n" "$line"; fi
                 i=$((i + 1))
             done
             printf "\nUp/Down move  Enter pick  Esc back\n"
-        } >/dev/tty
+        } | frame
         read_key
         case "$key" in
             up)    if [ "$at" -gt 1 ]; then at=$((at - 1)); fi ;;
@@ -445,7 +445,7 @@ pick_dir() {
         END { for (i = 1; i <= NR; i++) { line = sprintf("%-" m "s  %s", w[i], d[i]); sub(/ +$/, "", line); print line } }')
     while :; do
         {
-            printf "\033[H\033[2Jmpv dir\n\n"
+            printf "mpv dir\n\n"
             i=1
             printf "%s\n" "$list" | while IFS= read -r line; do
                 if [ "$i" -eq "$at" ]; then printf "\033[7m> %s\033[0m\n" "$line"; else printf "  %s\n" "$line"; fi
@@ -457,7 +457,7 @@ pick_dir() {
                 if [ -n "$buf" ]; then printf "  Path: %s\n" "$buf"; else printf "  Path: type one\n"; fi
                 printf "\nUp/Down move  Enter pick  Esc back\n"
             fi
-        } >/dev/tty
+        } | frame
         read_key
         if [ "$at" -eq "$field" ]; then
             case "$raw" in
@@ -482,6 +482,11 @@ pick_dir() {
             esac
         fi
     done
+}
+
+frame() {
+    out=$(sed "s/\$/$esc[K/")
+    printf "\033[H%s\n\033[J" "$out" >/dev/tty
 }
 
 ask_line() {
@@ -606,7 +611,7 @@ draw() {
     if [ -e "$target" ]; then hint="$hint  u uninstall"; fi
     hint="$hint  q quit"
     {
-        printf "\033[H\033[2JTachytome installer\n\n"
+        printf "Tachytome installer\n\n"
         if [ -n "$note" ]; then printf "%s\n\n" "$note"; fi
         i=1
         for id in $rows; do
@@ -620,7 +625,7 @@ draw() {
         printf "\n"
         if [ -n "$msg" ]; then printf "%s\n" "$msg"; fi
         printf "%s\n" "$hint"
-    } >/dev/tty
+    } | frame
 }
 
 screen() {

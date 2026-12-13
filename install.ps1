@@ -293,17 +293,41 @@ function Install-Tachytome {
     }
 
     function Show-Row($text, $selected) {
-        if ($selected) { Write-Host ("> " + $text) -ForegroundColor Black -BackgroundColor Gray } else { Write-Host ("  " + $text) }
+        $prefix = if ($selected) { "> " } else { "  " }
+        $frame.Add(@(($prefix + $text), $selected)) | Out-Null
+    }
+
+    function Show-Line($text) {
+        foreach ($l in ([string]$text -split "`n")) { $frame.Add(@($l, $false)) | Out-Null }
+    }
+
+    function Draw-Frame {
+        $w = [Math]::Max(1, [Console]::WindowWidth - 1)
+        [Console]::CursorVisible = $false
+        [Console]::SetCursorPosition(0, [Console]::WindowTop)
+        foreach ($l in $frame) {
+            $pad = " " * [Math]::Max(0, $w - $l[0].Length)
+            if ($l[1]) {
+                Write-Host $l[0] -NoNewline -ForegroundColor Black -BackgroundColor Gray
+                Write-Host $pad
+            } else {
+                Write-Host ($l[0] + $pad)
+            }
+        }
+        $end = [Console]::WindowTop + [Console]::WindowHeight - 1
+        while ([Console]::CursorTop -lt $end) { Write-Host (" " * $w) }
+        [Console]::SetCursorPosition(0, [Console]::WindowTop + $frame.Count)
+        $frame.Clear()
     }
 
     function Pick($title, $items, $current) {
         $at = 0
         for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i][0] -eq $current) { $at = $i } }
         while ($true) {
-            Clear-Host
-            Write-Host "$title`n"
+            Show-Line "$title`n"
             for ($i = 0; $i -lt $items.Count; $i++) { Show-Row ("{0,-11}{1}" -f $items[$i][0], $items[$i][1]) ($i -eq $at) }
-            Write-Host "`nUp/Down move  Enter pick  Esc back"
+            Show-Line "`nUp/Down move  Enter pick  Esc back"
+            Draw-Frame
             switch (Read-Key) {
                 "up"    { if ($at -gt 0) { $at-- } }
                 "down"  { if ($at -lt $items.Count - 1) { $at++ } }
@@ -474,16 +498,16 @@ function Install-Tachytome {
         }
         $width = ($items | ForEach-Object { (Pretty $_.Path).Length } | Measure-Object -Maximum).Maximum
         while ($true) {
-            Clear-Host
-            Write-Host "mpv dir`n"
+            Show-Line "mpv dir`n"
             for ($i = 0; $i -lt $items.Count; $i++) { Show-Row (("{0,-$width}  {1}" -f (Pretty $items[$i].Path), $items[$i].Note).TrimEnd()) ($i -eq $at) }
             if ($at -eq $field) {
                 Show-Row "Path: ${buf}_" $true
-                Write-Host "`nUp move  Enter pick  Ctrl+U clear  Esc back"
+                Show-Line "`nUp move  Enter pick  Ctrl+U clear  Esc back"
             } else {
                 Show-Row $(if ($buf) { "Path: $buf" } else { "Path: type one" }) $false
-                Write-Host "`nUp/Down move  Enter pick  Esc back"
+                Show-Line "`nUp/Down move  Enter pick  Esc back"
             }
+            Draw-Frame
             $k = [Console]::ReadKey($true)
             if ($at -eq $field) {
                 if ($k.Key -eq "UpArrow") { $at-- }
@@ -520,6 +544,7 @@ function Install-Tachytome {
     }
 
     function Screen {
+        Clear-Host
         while ($true) {
             $rows = @(Rows-Now)
             if ($ui.Cur -ge $rows.Count) { $ui.Cur = $rows.Count - 1 }
@@ -529,14 +554,13 @@ function Install-Tachytome {
             $hint += "  i install"
             if (Test-Path $target) { $hint += "  u uninstall" }
             $hint += "  q quit"
-            [Console]::CursorVisible = $false
-            Clear-Host
-            Write-Host "Tachytome installer`n"
-            if (Test-Path $target) { Write-Host "$note`n" }
+            Show-Line "Tachytome installer`n"
+            if (Test-Path $target) { Show-Line "$note`n" }
             for ($i = 0; $i -lt $rows.Count; $i++) { Show-Row ("{0,-11}{1}" -f $labels[$rows[$i]], (Row-Value $rows[$i])) ($i -eq $cur) }
-            Write-Host ""
-            if ($script:msg) { Write-Host $script:msg }
-            Write-Host $hint
+            Show-Line ""
+            if ($script:msg) { Show-Line $script:msg }
+            Show-Line $hint
+            Draw-Frame
             $script:msg = ""
             switch (Read-Key) {
                 "up"    { if ($cur -gt 0) { $ui.Cur-- } }
@@ -616,6 +640,7 @@ function Install-Tachytome {
         return "$(Conf-Get "version" "latest")|$(Conf-Get "language" "auto")|$(Conf-Get "selected_menu" "default")|$u"
     }
 
+    $frame     = New-Object System.Collections.ArrayList
     $ui        = @{ Dir = $mpv_dir; Cur = 0 }
     $user_conf = $null
     while ($true) {
