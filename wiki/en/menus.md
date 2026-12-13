@@ -139,7 +139,7 @@ Everything a menu line can bind:
 | `config_manager`                                   | [Settings](settings.md).                     |
 | `menu_preset`                                      | Switches the menu, saved to `user.conf`.     |
 | `language`                                         | Switches the language, saved to `user.conf`. |
-| `version`                                          | Switches the version, saved to `user.conf`.  |
+| `version`                                          | Switches the version, then updates.          |
 | `update`                                           | [Updates](upgrading.md#update) Tachytome.    |
 | `help`                                             | [Help](interface.md#help) mode.              |
 | `close`                                            | Closes the menu.                             |

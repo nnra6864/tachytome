@@ -621,12 +621,14 @@ function M.select_version(on_complete)
             return
         end
         ui_list.show(lang.t("menu_version"), list, state.opts.version, function(name)
-            if name ~= state.opts.version then
-                state.set("version", name)
-                conf.write_option("version", name)
+            if name == state.opts.version then
+                notify_set("version", name)
+                if on_complete then on_complete() end
+                return
             end
-            notify_set("version", name)
-            if on_complete then on_complete() end
+            state.set("version", name)
+            conf.write_option("version", name)
+            M.update(on_complete)
         end, on_complete, {
             detail = function(i) return details[list[i]] or "" end
         })

@@ -14,6 +14,7 @@
 
 - Tagovi izgledaju kao `v1.2.5` ili `1.2.5`, ostali kao `v2.0-rc1` se preskaču.
 - Lista `version` prikazuje grane i svako izdanje, npr. `2  najnoviji 2.x.x, sada 2.0.0`.
+- Izbor druge verzije tu odmah nudi ažuriranje.
 - Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja.
 - [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
 

@@ -139,7 +139,7 @@ video {
 | `config_manager`                                   | [Настройки](settings.md).                      |
 | `menu_preset`                                      | Переключает меню, сохраняется в `user.conf`.   |
 | `language`                                         | Переключает язык, сохраняется в `user.conf`.   |
-| `version`                                          | Переключает версию, сохраняется в `user.conf`. |
+| `version`                                          | Переключает версию и обновляет.                |
 | `update`                                           | [Обновляет](upgrading.md#update) Tachytome.    |
 | `help`                                             | Режим [справки](interface.md#help).            |
 | `close`                                            | Закрывает меню.                                |

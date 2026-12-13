@@ -139,7 +139,7 @@ Sve što linija menija može da veže:
 | `config_manager`                                   | [Podešavanja](settings.md).                |
 | `menu_preset`                                      | Menja meni, čuva se u `user.conf`.         |
 | `language`                                         | Menja jezik, čuva se u `user.conf`.        |
-| `version`                                          | Menja verziju, čuva se u `user.conf`.      |
+| `version`                                          | Menja verziju, pa ažurira.                 |
 | `update`                                           | [Ažurira](upgrading.md#update) Tachytome.  |
 | `help`                                             | Režim [pomoći](interface.md#help).         |
 | `close`                                            | Zatvara meni.                              |
