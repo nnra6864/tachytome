@@ -17,6 +17,7 @@
 - Izbor druge verzije tu odmah nudi ažuriranje.
 - Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja, starije verzije upozore da nisu podržane.
 - [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
+- `update_check=yes` proverava u pozadini kad se meni prvi put otvori, javi jednom po verziji i prikaže je pored Ažuriraj.
 
 ### Odakle se ažurira <a id="where-it-updates-from"></a>
 

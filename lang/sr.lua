@@ -582,11 +582,12 @@ return {
     opt_key_repeat_rate      = { name = "Brzina ponavljanja tastera" },
     opt_tips                 = { name = "Opisi i saveti" },
 
-    opt_language = {
+    opt_language     = {
         name   = "Jezik",
         values = { auto = "automatski" }
     },
-    opt_version  = { name = "Verzija" },
+    opt_version      = { name = "Verzija" },
+    opt_update_check = { name = "Provera ažuriranja" },
 
     stats_title       = "Tachytome statistike",
     stats_input_size  = "Veličina ulaza",
@@ -723,6 +724,7 @@ return {
     update_other_repo        = "nije Tachytome-ov git repozitorijum",
     update_no_git            = "git nije pronađen",
     update_checking          = "Provera ažuriranja...",
+    update_available         = "Izašao je Tachytome {version}, ažurirajte ga u Podešavanjima",
     update_updating          = "Ažuriranje...",
     update_downloading       = "Preuzimanje ažuriranja...",
     update_up_to_date        = "Tachytome je već ažuriran",

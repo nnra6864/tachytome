@@ -582,11 +582,12 @@ return {
     opt_key_repeat_rate      = { name = "Key Repeat Rate" },
     opt_tips                 = { name = "Tips" },
 
-    opt_language = {
+    opt_language     = {
         name   = "Language",
         values = { auto = "auto" }
     },
-    opt_version  = { name = "Version" },
+    opt_version      = { name = "Version" },
+    opt_update_check = { name = "Update Check" },
 
     stats_title       = "Tachytome Stats",
     stats_input_size  = "Input Size",
@@ -723,6 +724,7 @@ return {
     update_other_repo        = "not Tachytome's git repo",
     update_no_git            = "git not found",
     update_checking          = "Checking for updates...",
+    update_available         = "Tachytome {version} is out, update it in Settings",
     update_updating          = "Updating...",
     update_downloading       = "Downloading the update...",
     update_up_to_date        = "Tachytome is already up to date",

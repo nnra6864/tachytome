@@ -17,6 +17,7 @@
 - Picking another version there asks to update right away.
 - Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, say so before installing, older versions warn they're unsupported.
 - [Packs](packs.md) with updates are listed in the same confirm and updated after Tachytome.
+- `update_check=yes` checks in the background when the menu first opens, says so once per version and shows it next to Update.
 
 ### Where it updates from
 

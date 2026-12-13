@@ -6,6 +6,10 @@ local welcome  = require 'src.welcome'
 
 local path = utils.join_path(platform.get_state_dir(), "welcomed")
 
+local function clear_osd()
+    for _, ov in ipairs(stub.overlays) do ov:remove() end
+end
+
 t.test("the first file shows the menu key once, the key mpv has bound", function()
     os.remove(path)
     stub.props["input-bindings"] = {
@@ -15,6 +19,7 @@ t.test("the first file shows the menu key once, the key mpv has bound", function
     }
     welcome.file_loaded()
     t.ok(stub.text():find("Press x for Tachytome", 1, true), stub.text())
+    clear_osd()
     t.ok(platform.file_exists(path), "shown once")
     stub.props["input-bindings"] = nil
     os.remove(path)

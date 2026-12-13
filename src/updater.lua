@@ -10,6 +10,8 @@ local ver          = require 'src.version'
 local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
 local remote       = require 'src.remote'
+local platform     = require 'src.platform'
+local file_lines   = require 'src.file_lines'
 
 local M = {}
 
@@ -17,6 +19,9 @@ local repo        = "nnra6864/tachytome"
 local root_commit = "a1974fed6de20eb71163f9a423866a764e135054"
 local busy        = false
 local pending     = {}
+local checked     = false
+
+M.available = nil
 
 local function version()
     if state.opts.version == "" then return "latest" end
@@ -500,6 +505,65 @@ function M.follow_latest()
                 end)
             end)
         end)
+    end)
+end
+
+local function newer_release(t)
+    if t and t.tag and ver.compare(t.name, ver.current) > 0 then return t.name end
+    return nil
+end
+
+local function check_branch(dir, src, name, callback)
+    git(dir, {"ls-remote", src.remote, "refs/heads/" .. name}, function(ok, out)
+        local sha = ok and out:match("^(%x+)")
+        if not sha then return callback(nil) end
+        local found = name .. " " .. sha:sub(1, 7)
+        git(dir, {"cat-file", "-e", sha .. "^{commit}"}, function(known)
+            if not known then return callback(found) end
+            git(dir, {"merge-base", "--is-ancestor", sha, "HEAD"}, function(contains)
+                callback(not contains and found or nil)
+            end)
+        end)
+    end)
+end
+
+local function check_git(dir, callback)
+    git_source(dir, function(src)
+        if not is_release(version()) then return check_branch(dir, src, version(), callback) end
+        git_refs(dir, src, function(refs)
+            if not refs then return callback(nil) end
+            resolve(version(), refs.tags, src, function(t) callback(newer_release(t)) end)
+        end)
+    end)
+end
+
+local function check_archive(callback)
+    if not is_release(version()) then return callback(nil) end
+    github_names("tags", function(tags)
+        if not tags then return callback(nil) end
+        resolve(version(), tags, github, function(t) callback(newer_release(t)) end)
+    end)
+end
+
+function M.check(callback)
+    local dir = mp.get_script_directory()
+    if not dir then return callback(nil) end
+    in_repo(dir, function(is_repo)
+        if is_repo then return check_git(dir, callback) end
+        check_archive(callback)
+    end)
+end
+
+function M.check_once()
+    if checked or not state.opts.update_check then return end
+    checked = true
+    M.check(function(name)
+        M.available = name
+        if not name then return end
+        local seen = utils.join_path(platform.get_state_dir(), "update_seen")
+        if file_lines.read_text(seen) == name then return end
+        file_lines.write_text(seen, name)
+        notify.show(lang.t("update_available", { version = name }), true)
     end)
 end
 

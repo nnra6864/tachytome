@@ -16,6 +16,7 @@ local ui_choice    = require 'src.ui_choice'
 local ui_translate = require 'src.ui_translate'
 local view         = require 'src.view'
 local share        = require 'src.share'
+local updater      = require 'src.updater'
 
 local M = {}
 
@@ -75,7 +76,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     if on_language then links[#links + 1] = { label = "menu_language", open = on_language, value = lang.display } end
     if on_menus then links[#links + 1] = { label = "configs_menus", open = on_menus } end
     if on_packs then links[#links + 1] = { label = "configs_packs", open = on_packs } end
-    if on_update then links[#links + 1] = { label = "configs_update", open = on_update } end
+    if on_update then links[#links + 1] = { label = "configs_update", open = on_update, value = function() return updater.available or "" end } end
     links[#links + 1] = { label = "configs_translate", open = ui_translate.toggle, on = function() return ui_translate.enabled end }
 
     local function taken(name, except)
@@ -173,7 +174,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
             if shown[k] == 0 then return "" end
             local link = link_at(shown[k])
             if link and link.on then return string.format("%s %s%s", theme.escape(lang.t(link.label)), theme.c(link.on() and "on_color" or "off_color"), link.on() and state.opts.on_text or state.opts.off_text) end
-            if link and link.value then return string.format("%s %s%s", theme.escape(lang.t(link.label)), theme.c("value_color"), theme.escape(link.value())) end
+            if link and link.value and link.value() ~= "" then return string.format("%s %s%s", theme.escape(lang.t(link.label)), theme.c("value_color"), theme.escape(link.value())) end
             if link then return theme.escape(lang.t(link.label)) end
             local row     = rows[shown[k]]
             local val     = row.pinned and string.format("%s%s", theme.c("dim_text_color"), theme.escape(lang.t("configs_always")))

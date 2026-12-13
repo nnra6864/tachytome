@@ -7,10 +7,11 @@ Set them in the [Config Editor](settings.md#config-editor) or a [config](config.
 
 See [Translations](translations.md) and [Upgrading](upgrading.md#update).
 
-| Option     | Description                                                                                                      | Type   | Default  |
-|------------|------------------------------------------------------------------------------------------------------------------|--------|----------|
-| `language` | auto follows the system language                                                                                 | string | `auto`   |
-| `version`  | Version Update installs<br>`latest` the latest release<br>`master` a branch<br>`2.1` the newest matching version | string | `latest` |
+| Option         | Description                                                                                                      | Type   | Default  |
+|----------------|------------------------------------------------------------------------------------------------------------------|--------|----------|
+| `language`     | auto follows the system language                                                                                 | string | `auto`   |
+| `version`      | Version Update installs<br>`latest` the latest release<br>`master` a branch<br>`2.1` the newest matching version | string | `latest` |
+| `update_check` | Checks for an update when the menu first opens, shows it once per version                                        | bool   | `no`     |
 
 ## Menu
 

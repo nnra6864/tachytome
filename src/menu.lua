@@ -18,6 +18,7 @@ local warnings   = require 'src.warnings'
 local queue_edit = require 'src.queue_edit'
 local key_repeat = require 'src.key_repeat'
 local help       = require 'src.help'
+local updater    = require 'src.updater'
 
 local M             = {}
 local menu_active   = false
@@ -855,6 +856,7 @@ function M.open()
         start_cascade()
     end
     draw()
+    updater.check_once()
 end
 
 function M.edit_open()

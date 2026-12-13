@@ -96,7 +96,8 @@ local M = {
         tips                          = true,
         selected_menu                 = "default",
         language                      = "auto",
-        version                       = "latest"
+        version                       = "latest",
+        update_check                  = false
     },
     session            = {},
     opts               = {},

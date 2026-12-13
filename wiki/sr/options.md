@@ -7,10 +7,11 @@ Postavljaju se u [Uređivaču konfiguracije](settings.md#config-editor) ili u [k
 
 Vidi [Prevodi](translations.md) i [Ažuriranje](upgrading.md#update).
 
-| Opcija     | Opis                                                                                                                         | Tip    | Podrazumevano |
-|------------|------------------------------------------------------------------------------------------------------------------------------|--------|---------------|
-| `language` | automatski prati jezik sistema<br>e upisuje nov kod, npr. de, da započne jezik                                               | string | `auto`        |
-| `version`  | Verzija koju Ažuriranje instalira<br>`latest` najnovije izdanje<br>`master` grana<br>`2.1` najnovija verzija koja se poklapa | string | `latest`      |
+| Opcija         | Opis                                                                                                                         | Tip    | Podrazumevano |
+|----------------|------------------------------------------------------------------------------------------------------------------------------|--------|---------------|
+| `language`     | automatski prati jezik sistema<br>e upisuje nov kod, npr. de, da započne jezik                                               | string | `auto`        |
+| `version`      | Verzija koju Ažuriranje instalira<br>`latest` najnovije izdanje<br>`master` grana<br>`2.1` najnovija verzija koja se poklapa | string | `latest`      |
+| `update_check` | Proverava ažuriranje kad se meni prvi put otvori, javlja jednom po verziji                                                   | bool   | `no`          |
 
 ## Meni <a id="menu"></a>
 
