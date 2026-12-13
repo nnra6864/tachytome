@@ -181,12 +181,32 @@ function Install-Tachytome {
         }
     }
 
+    function Winget-State {
+        if (-not (Has "winget")) { return "install" }
+        try { winget --version 2>$null | Out-Null } catch { return "repair" }
+        if ($LASTEXITCODE -eq 0) { return "found" }
+        return "repair"
+    }
+
+    function Install-Winget {
+        Write-Host "Installing winget..."
+        try {
+            Install-PackageProvider -Name NuGet -Force -Scope CurrentUser | Out-Null
+            Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Scope CurrentUser
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -Force -Latest | Out-Null
+        } catch {
+            Write-Warning "Failed to install winget: $_"
+        }
+        Refresh-Path
+    }
+
     function Dep-Text($state) {
+        if ($state -ne "found" -and $wg.State -eq "off") { return "missing, no winget" }
         switch ($state) {
             "found" { return "found" }
             "on"    { return "install (winget)" }
             "off"   { return "skip" }
-            "none"  { return "missing, no winget" }
         }
     }
 
@@ -197,6 +217,11 @@ function Install-Tachytome {
             "menu"     { return $sel.menu }
             "presets"  { return $sel.presets }
             "packs"    { if ($packs.Count -eq 0) { return "none" } else { return (($packs | ForEach-Object { ($_.TrimEnd("/") -replace "\.git$", "" -split "[/:]")[-1] }) -join ", ") } }
+        }
+        if ($id -eq "winget") {
+            if ($wg.State -eq "on") { return $wg.Kind }
+            if ($wg.State -eq "off") { return "skip" }
+            return "found"
         }
         return Dep-Text $deps[$id].State
     }
@@ -229,12 +254,19 @@ function Install-Tachytome {
                 $line = Read-Host "`nPack repo URL, empty to cancel"
                 if (-not [string]::IsNullOrWhiteSpace($line)) { $packs.Add($line.Trim()) | Out-Null }
             }
+            "winget"   {
+                switch ($wg.State) {
+                    "on"    { $wg.State = "off" }
+                    "off"   { $wg.State = "on" }
+                    "found" { $script:msg = "Already installed" }
+                }
+            }
             default    {
+                if ($deps[$id].State -ne "found" -and $wg.State -eq "off") { $script:msg = "Needs winget"; return }
                 switch ($deps[$id].State) {
                     "on"    { $deps[$id].State = "off" }
                     "off"   { $deps[$id].State = "on" }
                     "found" { $script:msg = "Already installed" }
-                    "none"  { $script:msg = "winget not found, install App Installer from the Microsoft Store" }
                 }
             }
         }
@@ -334,7 +366,8 @@ function Install-Tachytome {
         presets  = if (Test-Path $pack) { "installed" } else { "on" }
     }
     $packs  = New-Object System.Collections.ArrayList
-    $winget = Has "winget"
+    $kind   = Winget-State
+    $wg     = @{ Kind = $kind; State = $(if ($kind -eq "found") { "found" } elseif ($interactive) { "on" } else { "off" }) }
     $deps   = [ordered]@{
         mpv    = @{ Id = "shinchiro.mpv";  Found = [bool]$mpv_found }
         ffmpeg = @{ Id = "Gyan.FFmpeg";    Found = (Has "ffmpeg") }
@@ -342,11 +375,11 @@ function Install-Tachytome {
         git    = @{ Id = "Git.Git";        Found = (Has "git") }
     }
     foreach ($d in $deps.Values) {
-        $d.State = if ($d.Found) { "found" } elseif ($winget) { "on" } else { "none" }
+        $d.State = if ($d.Found) { "found" } else { "on" }
         if (-not $interactive -and $d.State -eq "on") { $d.State = "off" }
     }
-    $rows   = @("version", "language", "menu", "presets", "packs", "mpv", "ffmpeg", "ytdlp", "git")
-    $labels = @{ version = "Version"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
+    $rows   = @("version", "language", "menu", "presets", "packs", "winget", "mpv", "ffmpeg", "ytdlp", "git")
+    $labels = @{ version = "Version"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
     $script:msg = ""
 
     if ($interactive -and -not (Screen)) { return }
@@ -362,9 +395,15 @@ function Install-Tachytome {
         }
     }
 
+    if ($wg.State -eq "on") { Install-Winget }
+    $winget = Has "winget"
     foreach ($name in $deps.Keys) {
         $d = $deps[$name]
-        if ($d.State -ne "on") { continue }
+        if ($d.State -ne "on" -or $wg.State -eq "off") { continue }
+        if (-not $winget) {
+            Write-Warning "Skipped $($labels[$name]), winget isn't available"
+            continue
+        }
         Write-Host "Installing $($labels[$name]) with winget..."
         winget install -e --id $d.Id --accept-source-agreements --accept-package-agreements | Out-Host
         if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to install $($labels[$name])" }
