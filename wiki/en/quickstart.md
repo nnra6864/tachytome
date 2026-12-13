@@ -1,6 +1,6 @@
 # Quickstart
 
-Open a video, then:
+Open a video, the first one shows which key opens Tachytome. Then:
 
 | Key       | Does                                          |
 |-----------|-----------------------------------------------|

@@ -674,6 +674,7 @@ return {
     help_opened      = "Opened the docs in your browser",
     help_open_failed = "Couldn't open {url}",
     help_missing     = "No docs at {page}",
+    welcome          = "Press {key} for Tachytome",
 
     log_lines       = "Lines {from}-{to} of {count}",
     log_copied      = "Copied the log",

@@ -1,6 +1,6 @@
 # Brzi početak
 
-Otvorite video, pa:
+Otvorite video, prvi put piše koji taster otvara Tachytome. Pa:
 
 | Taster    | Radi                                             |
 |-----------|--------------------------------------------------|

@@ -674,6 +674,7 @@ return {
     help_opened      = "Справка открыта в браузере",
     help_open_failed = "Не удалось открыть {url}",
     help_missing     = "Нет справки по {page}",
+    welcome          = "Нажмите {key}, чтобы открыть Tachytome",
 
     log_lines       = "Строки {from}-{to} из {count}",
     log_copied      = "Лог скопирован",

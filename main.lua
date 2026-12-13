@@ -32,6 +32,7 @@ local function load()
     local config_apply = require 'src.config_apply'
     local queue_edit   = require 'src.queue_edit'
     local packs        = require 'src.packs'
+    local welcome      = require 'src.welcome'
 
     local os_name = platform.name
     local trash_ok, trash_path = platform.check_trash(os_name)
@@ -114,6 +115,7 @@ local function load()
         ui.file_loaded()
         menu.refresh()
         queue_edit.file_loaded()
+        welcome.file_loaded()
     end
 
     check_orphans()

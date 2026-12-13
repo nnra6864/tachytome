@@ -674,6 +674,7 @@ return {
     help_opened      = "Dokumentacija je otvorena u pretraživaču",
     help_open_failed = "Otvaranje {url} nije uspelo",
     help_missing     = "Nema dokumentacije na {page}",
+    welcome          = "Pritisnite {key} za Tachytome",
 
     log_lines       = "Redovi {from}-{to} od {count}",
     log_copied      = "Zapis je kopiran",
