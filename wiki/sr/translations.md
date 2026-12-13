@@ -1,6 +1,6 @@
 # Prevodi
 
-Tachytome govori engleski (`en`) i srpski (`sr`, latinica).<br>
+Tachytome govori engleski (`en`), srpski (`sr`, latinica) i ruski (`ru`).<br>
 `language=auto`, podrazumevano, prati sistem pri svakom pokretanju, sve ostalo nameće taj jezik.
 
 | Sistem     | Čita                                                                       |

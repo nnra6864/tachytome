@@ -3,7 +3,7 @@
 Items are ordered for implementation, one at a time. `[?]` marks an open
 question that needs an answer before that item starts.
 
-New strings go in every language file, `lang/en.lua` and `lang/sr.lua`,
+New strings go in every language file, `lang/en.lua`, `lang/sr.lua` and `lang/ru.lua`,
 option descriptions in every `wiki/<lang>/options.md`.
 
 ## Before bumping the version

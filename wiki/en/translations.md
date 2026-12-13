@@ -1,6 +1,6 @@
 # Translations
 
-Tachytome speaks English (`en`) and Serbian (`sr`, Latin).<br>
+Tachytome speaks English (`en`), Serbian (`sr`, Latin) and Russian (`ru`).<br>
 `language=auto`, the default, follows your system on every start, anything else forces that language.
 
 | System     | Reads                                                                    |

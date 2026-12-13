@@ -32,7 +32,7 @@ No more copying paths, no more external software with poor UX, it's all there, r
 - Trashes the source once it's cut, if you want it to, I go through 1TB of clips that way.
 - [Screenshots](wiki/en/screenshot.md) straight to the clipboard.
 - URLs and YouTube work too.
-- Your own [menus](wiki/en/menus.md), [presets](wiki/en/presets.md), [packs](wiki/en/packs.md) and [translations](wiki/en/translations.md), English and Serbian included.
+- Your own [menus](wiki/en/menus.md), [presets](wiki/en/presets.md), [packs](wiki/en/packs.md) and [translations](wiki/en/translations.md), English, Serbian and Russian included.
 
 ## Installation
 

@@ -15,24 +15,24 @@ You mark in and out, press Enter, and ffmpeg renders the cut in the background t
 
 ## Repo map
 
-| Path                         | What                                                                    |
-|------------------------------|-------------------------------------------------------------------------|
-| `main.lua`                   | Entry point, global key bindings, lazy loads `src/`.                    |
-| `src/*.lua`                  | Logic modules, one concern each, e.g. `tracks.lua`, `ffmpeg.lua`.       |
-| `src/ui_*.lua`               | Screens: lists, editors, dialogs.                                       |
-| `src/migrations/`            | Config migrations per release, e.g. `3_0_0.lua`.                        |
-| `src/docs.lua`               | Reads option descriptions from `wiki/<code>/options.md`.                |
-| `src/help.lua`               | `?` help mode, which wiki page each screen and action opens.            |
-| `tachytome.conf`             | Builtin config, every option and its default, grouped by `## ` headers. |
-| `lang/en.lua`, `lang/sr.lua` | UI strings, English is the fallback.                                    |
-| `menus/`                     | Builtin menus, `default` and `simple`.                                  |
-| `packs/tachytome/`           | Effects and presets that ship with Tachytome, installed as a pack.      |
-| `presets/`                   | Builtin `P` presets, e.g. `sharing.conf`.                               |
-| `wiki/en/`, `wiki/sr/`       | The docs, `index.md` first, headings in `sr` keep the English anchors.  |
-| `tests/`                     | `test_*.lua` against a stubbed `mp`, `snapshots/` for screens.          |
-| `script-opts/tachytome/`     | The maintainer's own config, tracked on purpose. Don't touch it.        |
-| `install.sh`, `install.ps1`  | The installers.                                                         |
-| `TODO.md`                    | What to do next, in order.                                              |
+| Path                                        | What                                                                            |
+|---------------------------------------------|---------------------------------------------------------------------------------|
+| `main.lua`                                  | Entry point, global key bindings, lazy loads `src/`.                            |
+| `src/*.lua`                                 | Logic modules, one concern each, e.g. `tracks.lua`, `ffmpeg.lua`.               |
+| `src/ui_*.lua`                              | Screens: lists, editors, dialogs.                                               |
+| `src/migrations/`                           | Config migrations per release, e.g. `3_0_0.lua`.                                |
+| `src/docs.lua`                              | Reads option descriptions from `wiki/<code>/options.md`.                        |
+| `src/help.lua`                              | `?` help mode, which wiki page each screen and action opens.                    |
+| `tachytome.conf`                            | Builtin config, every option and its default, grouped by `## ` headers.         |
+| `lang/en.lua`, `lang/sr.lua`, `lang/ru.lua` | UI strings, English is the fallback.                                            |
+| `menus/`                                    | Builtin menus, `default` and `simple`.                                          |
+| `packs/tachytome/`                          | Effects and presets that ship with Tachytome, installed as a pack.              |
+| `presets/`                                  | Builtin `P` presets, e.g. `sharing.conf`.                                       |
+| `wiki/en/`, `wiki/sr/`, `wiki/ru/`          | The docs, `index.md` first, headings in `sr` and `ru` keep the English anchors. |
+| `tests/`                                    | `test_*.lua` against a stubbed `mp`, `snapshots/` for screens.                  |
+| `script-opts/tachytome/`                    | The maintainer's own config, tracked on purpose. Don't touch it.                |
+| `install.sh`, `install.ps1`                 | The installers.                                                                 |
+| `TODO.md`                                   | What to do next, in order.                                                      |
 
 ## Workflow
 
@@ -58,7 +58,7 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 ### Before you say you're done
 
 - [ ] `luajit tests/run.lua` passes, new pure logic has tests.
-- [ ] New UI strings are in **every** `lang/*.lua`, `en.lua` and `sr.lua`.
+- [ ] New UI strings are in **every** `lang/*.lua`, `en.lua`, `sr.lua` and `ru.lua`.
 - [ ] New or changed options are in `tachytome.conf` and in **every** `wiki/*/options.md`.
 - [ ] The wiki page for the feature in `wiki/en/` says what changed, in one short line or table row.
 - [ ] A new action has a row in the Actions table of `wiki/en/menus.md`, a new screen its page in `screens` of `src/help.lua`.
