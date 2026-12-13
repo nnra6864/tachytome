@@ -170,7 +170,7 @@ function Install-Tachytome {
             Clear-Host
             Write-Host "$title`n"
             for ($i = 0; $i -lt $items.Count; $i++) { Show-Row ("{0,-8}{1}" -f $items[$i][0], $items[$i][1]) ($i -eq $at) }
-            Write-Host "`nj/k move  Enter pick  Esc back"
+            Write-Host "`nUp/Down move  Enter pick  Esc back"
             switch (Read-Key) {
                 "up"    { if ($at -gt 0) { $at-- } }
                 "down"  { if ($at -lt $items.Count - 1) { $at++ } }
@@ -276,7 +276,7 @@ function Install-Tachytome {
         $cur = 0
         while ($true) {
             $id   = $rows[$cur]
-            $hint = if ($id -eq "packs" -and $packs.Count -gt 0) { "j/k move  Enter add  d clear" } else { "j/k move  Enter change" }
+            $hint = if ($id -eq "packs" -and $packs.Count -gt 0) { "Up/Down move  Enter add  d clear" } else { "Up/Down move  Enter change" }
             $hint += "  i install"
             if (Test-Path $target) { $hint += "  u uninstall" }
             $hint += "  q quit"

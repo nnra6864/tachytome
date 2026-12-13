@@ -260,7 +260,7 @@ pick() {
                 if [ "$i" -eq "$at" ]; then printf "\033[7m> %s\033[0m\n" "$line"; else printf "  %s\n" "$line"; fi
                 i=$((i + 1))
             done
-            printf "\nj/k move  Enter pick  Esc back\n"
+            printf "\nUp/Down move  Enter pick  Esc back\n"
         } >/dev/tty
         read_key
         case "$key" in
@@ -318,8 +318,8 @@ change() {
 }
 
 draw() {
-    hint="j/k move  Enter change"
-    if [ "$row" = "packs" ] && [ -n "$packs" ]; then hint="j/k move  Enter add  d clear"; fi
+    hint="Up/Down move  Enter change"
+    if [ "$row" = "packs" ] && [ -n "$packs" ]; then hint="Up/Down move  Enter add  d clear"; fi
     hint="$hint  i install"
     if [ -e "$target" ]; then hint="$hint  u uninstall"; fi
     hint="$hint  q quit"
