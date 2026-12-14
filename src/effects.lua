@@ -139,7 +139,12 @@ local function blur_filter(name, angle, amount)
     return string.format("dblur@%s=angle=%.6g:radius=%.6g", name, angle % 360, amount), "dblur@" .. name, "radius"
 end
 
+local function round4(v)
+    return math.floor(v * 10000 + 0.5 + 1e-9) / 10000
+end
+
 local function gain_exprs(gain, full_range)
+    gain       = round4(gain)
     local luma = full_range and "val*%.4f" or "(val-minval)*%.4f+minval"
     return string.format(luma, gain),
         string.format("(val-(maxval+minval)/2)*%.4f+(maxval+minval)/2", gain)
