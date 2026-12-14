@@ -106,6 +106,10 @@ function M.file_exists(path)
     return true
 end
 
+function M.ps_quote(text)
+    return "'" .. text:gsub("'", "''"):gsub("\226\128[\152-\155]", "%0%0") .. "'"
+end
+
 function M.trash_file(file_path, trash_path, callback)
     if not file_path then
         if callback then callback(false) end
@@ -116,13 +120,10 @@ function M.trash_file(file_path, trash_path, callback)
     local args = {}
 
     if platform == "windows" then
-        local escaped_path = file_path:gsub("'", "''")
-        local ps_cmd = string.format("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('%s', 'OnlyErrorDialogs', 'SendToRecycleBin')", escaped_path)
+        local ps_cmd = string.format("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(%s, 'OnlyErrorDialogs', 'SendToRecycleBin')", M.ps_quote(file_path))
         args = {"powershell", "-NoProfile", "-Command", ps_cmd}
     elseif platform == "macos" then
-        local escaped_path = file_path:gsub('"', '\\"')
-        local osa_cmd = string.format('tell application "Finder" to delete POSIX file "%s"', escaped_path)
-        args = {"osascript", "-e", osa_cmd}
+        args = {"osascript", "-e", "on run argv", "-e", "set f to POSIX file (item 1 of argv) as alias", "-e", 'tell application "Finder" to delete f', "-e", "end run", file_path}
     else
         if not trash_path then
             if callback then callback(false) end return

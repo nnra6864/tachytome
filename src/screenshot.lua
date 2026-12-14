@@ -86,7 +86,7 @@ end
 
 local function copy_args(path, format)
     if os_name == "windows" then
-        local ps_cmd = string.format("Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile('%s'); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()", (path:gsub("'", "''")))
+        local ps_cmd = string.format("Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile(%s); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()", platform.ps_quote(path))
         return {"powershell", "-NoProfile", "-STA", "-Command", ps_cmd}
     elseif os_name == "macos" then
         return {"osascript", "-e", "on run argv", "-e", "set the clipboard to (read (POSIX file (item 1 of argv)) as " .. mac_classes[format] .. ")", "-e", "end run", path}
