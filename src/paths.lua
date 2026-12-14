@@ -24,13 +24,25 @@ function M.is_url(path)
     return path ~= nil and path:match("^%a[%w+.-]*://") ~= nil
 end
 
+local reserved = { con = true, prn = true, aux = true, nul = true }
+for i = 1, 9 do
+    reserved["com" .. i] = true
+    reserved["lpt" .. i] = true
+end
+
 local function clean_title(title)
-    return (title:gsub("[/\\:*?\"<>|%c]", ""):gsub("^%s+", ""):gsub("%s+$", ""))
+    local name = title:gsub("[/\\:*?\"<>|%c]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if reserved[name:match("^[^%.]*"):gsub("%s+$", ""):lower()] then return "_" .. name end
+    return name
 end
 
 local function url_file(url)
-    local name = url:gsub("[?#].*$", ""):match("([^/]+)/*$") or ""
-    return clean_title((name:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)))
+    local name = ""
+    for part in url:gsub("[?#].*$", ""):gsub("^%a[%w+.-]*://", ""):gmatch("[^/]+") do
+        local clean = clean_title((part:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)))
+        if clean ~= "" then name = clean end
+    end
+    return name
 end
 
 local function titled(base, file, title)
