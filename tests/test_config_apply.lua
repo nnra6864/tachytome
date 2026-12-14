@@ -14,6 +14,7 @@ local function write(path, text)
 end
 
 local function setup()
+    os.execute("rm -f '" .. dir .. "'/*.conf")
     write(dir .. "/tachytome.conf", "configs=!share,user,!crop\n")
     write(dir .. "/user.conf", "")
     write(dir .. "/share.conf", "fps=60\nquality=40\ncontainer=mp4\nfont_size=30\n")
