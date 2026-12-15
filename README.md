@@ -29,7 +29,7 @@ No more copying paths, no more external software with poor UX, it's all there, r
 - [Tracks](wiki/en/tracks.md) you keep, drop, mix and rename, e.g. game and mic in one track.
 - [Effects](wiki/en/effects.md) like fades and blurs, or any ffmpeg filter.
 - A [render queue](wiki/en/render-queue.md) that survives crashes.
-- Trashes the source once it's cut, if you want it to, I go through 1TB of clips that way.
+- Trashes the source once it's cut, on by default, I go through 1TB of clips that way.
 - [Screenshots](wiki/en/screenshot.md) straight to the clipboard.
 - URLs and YouTube work too.
 - Your own [menus](wiki/en/menus.md), [presets](wiki/en/presets.md), [packs](wiki/en/packs.md) and [translations](wiki/en/translations.md), English, Serbian and Russian included.
@@ -80,7 +80,7 @@ Whilst Tachytome is entirely free, both as in speech and beer, I do highly appre
 
 AI was heavily used in the making of Tachytome.<br>
 As I am not yet familiar with Greek, I asked AI for Greek Eastern Orthodox words that would fit my app, and then combined the 2 suggestions.<br>
-On top of that, AI wrote most of the code for me, which I carefuly tested.<br>
+On top of that, AI wrote most of the code for me, which I carefully tested.<br>
 In short, whilst AI did write the code itself, the design, logic/structure, most docs, and the original idea came from me, not the AI.<br>
 If that doesn't sit well with you, this repo is [CC0](https://creativecommons.org/publicdomain/zero/1.0/) licensed, so feel free to do whatever you want with the code and the idea, it's a gift.
 
