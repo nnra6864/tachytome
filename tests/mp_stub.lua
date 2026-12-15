@@ -35,6 +35,7 @@ local function run(args)
         local help = {
             ["filter=hue"]    = "hue AVOptions:\n   h                 <string>     ..FV.....T. set the hue angle degrees expression\n   s                 <string>     ..FV.....T. set the saturation expression (default \"1\")\n",
             ["filter=noise"]  = "noise AVOptions:\n   alls              <int>        ..FV....... set component #0 strength (from 0 to 100) (default 0)\n",
+            ["bsf=setts"]     = "setts_bsf AVOptions:\n  -duration          <string>     ...VAS..B.. set expression for packet duration (default \"DURATION\")\n",
             ["filter=volume"] = "volume AVOptions:\n   volume            <string>     ..F.A....T. set volume adjustment expression (default \"1.0\")\n   eval              <int>        ..F.A...... specify when to evaluate expressions (from 0 to 1) (default once)\n     once            0            ..F.A...... eval volume expression once\n"
         }
         return { status = 0, stdout = help[args[4]] or "Unknown filter '" .. args[4] .. "'.\n", stderr = "" }

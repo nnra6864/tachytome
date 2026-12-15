@@ -10,6 +10,7 @@ local lang       = require 'src.lang'
 local M = {}
 
 local color_names = nil
+local sub_clamp   = nil
 
 local function named_colors()
     if color_names then return color_names end
@@ -17,6 +18,14 @@ local function named_colors()
     local res = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-colors" }, cancellable = false })
     for name, hex in (res.stdout or ""):gmatch("(%a+)%s+#(%x+)") do color_names[name:lower()] = hex end
     return color_names
+end
+
+local function can_clamp_subs()
+    if sub_clamp == nil then
+        local res = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-h", "bsf=setts" }, cancellable = false })
+        sub_clamp = (res.stdout or ""):match("%-duration%s") ~= nil
+    end
+    return sub_clamp
 end
 
 function M.color_hex(text)
@@ -686,7 +695,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         end
     end
 
-    if (media_info.subs_kept or 0) > 0 then
+    if (media_info.subs_kept or 0) > 0 and can_clamp_subs() then
         local stop = opts.mark_out - (cut_at or 0)
         table.insert(args, "-bsf:s") table.insert(args, string.format("setts=duration=min(DURATION\\,%s/TB-PTS)", tostring(stop)))
     end
