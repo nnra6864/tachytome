@@ -1,58 +1,58 @@
-# Putanja
+# Путања
 
-`p` u meniju imenuje izlaz.<br>
-Samo ime ide u `output_dir`, podrazumevano `~/Videos/tachytome`, cela putanja se vidi ispod unosa dok kucate.
+`p` у менију именује излаз.<br>
+Само име иде у `output_dir`, подразумевано `~/Videos/tachytome`, цела путања се види испод уноса док куцате.
 
-| Unos          | Ide u                                                                                 |
+| Унос          | Иде у                                                                                 |
 |---------------|---------------------------------------------------------------------------------------|
 | `CutClip`     | `~/Videos/tachytome/CutClip.mkv`                                                      |
 | `~/CutClip`   | `~/CutClip.mkv`                                                                       |
 | `/CutClip`    | `/CutClip.mkv`                                                                        |
-| `./CutClip`   | Pored izvora.                                                                         |
-| `../CutClip`  | `~/Videos/CutClip.mkv`, roditelj od `output_dir`.                                     |
-| `CutClip.mp4` | mp4, ekstenzija pobeđuje `container` za taj render, vidi [Kontejneri](containers.md). |
+| `./CutClip`   | Поред извора.                                                                         |
+| `../CutClip`  | `~/Videos/CutClip.mkv`, родитељ од `output_dir`.                                      |
+| `CutClip.mp4` | mp4, екстензија побеђује `container` за тај рендер, види [Контејнери](containers.md). |
 
-| Prefiks | U odnosu na                                 |
+| Префикс | У односу на                                 |
 |---------|---------------------------------------------|
 |         | `output_dir`.                               |
-| `~`     | Home, vaš korisnički folder na Windowsu.    |
-| `/`     | Koren.                                      |
-| `./`    | Folder izvora, mpv-ov radni folder za link. |
-| `../`   | Roditelj od `output_dir`.                   |
+| `~`     | Home, ваш кориснички фолдер на Windowsu.    |
+| `/`     | Корен.                                      |
+| `./`    | Фолдер извора, mpv-ov радни фолдер за линк. |
+| `../`   | Родитељ од `output_dir`.                    |
 
-`Up`/`Ctrl+k` i `Down`/`Ctrl+j` idu kroz putanje koje ste ranije koristili, pamte se i posle restarta.
+`Up`/`Ctrl+k` и `Down`/`Ctrl+j` иду кроз путање које сте раније користили, памте се и после рестарта.
 
-## Podrazumevano ime <a id="default-name"></a>
+## Подразумевано име <a id="default-name"></a>
 
-- Ime izvora, ili naslov koji aplikacija postavi mpv-ovim `force-media-title`.
-- `suffix`, podrazumevano ` Remuxed`, se dodaje samo pored izvora, pa ga nikad ne prepiše.
-- Razmaci postaju `space_replacement`, podrazumevano `_`, prazno ih uklanja.
-- Prepisivanje datoteke, i samog izvora, baca staru u smeće kad se render završi.
+- Име извора, или наслов који апликација постави mpv-ovim `force-media-title`.
+- `suffix`, подразумевано ` Remuxed`, се додаје само поред извора, па га никад не препише.
+- Размаци постају `space_replacement`, подразумевано `_`, празно их уклања.
+- Преписивање датотеке, и самог извора, баца стару у смеће кад се рендер заврши.
 
-## Prikaz <a id="display"></a>
+## Приказ <a id="display"></a>
 
-Putanje se prikazuju skraćeno da meni ostane uzak, koristi se uvek cela putanja.
+Путање се приказују скраћено да мени остане узак, користи се увек цела путања.
 
-| `file_path_display` | Prikazuje                                                                        |
+| `file_path_display` | Приказује                                                                        |
 |---------------------|----------------------------------------------------------------------------------|
 | `absolute`          | `/home/me/Videos/clips/test.mkv`                                                 |
 | `full`              | `~/Videos/clips/test.mkv`                                                        |
-| `short`             | `~/Vid/cli/test.mkv`, folderi skraćeni na `file_path_dir_length`. Podrazumevano. |
+| `short`             | `~/Vid/cli/test.mkv`, фолдери скраћени на `file_path_dir_length`. Подразумевано. |
 | `last`              | `test.mkv`                                                                       |
 
-Ispod foldera izvora je `./`, ispod home-a `~/`, šta je kraće.
+Испод фолдера извора је `./`, испод home-a `~/`, шта је краће.
 
-## Linkovi <a id="urls"></a>
+## Линкови <a id="urls"></a>
 
-| Izvor                                                | Renderuje                                                |
-|------------------------------------------------------|----------------------------------------------------------|
-| Linkovi medija, npr. `https://example.com/clip.mp4`  | Kao datoteku, sa imenom po mpv-ovom naslovu.             |
-| Stranice koje mpv pušta preko yt-dlp-a, npr. YouTube | Prvo preuzme rez u najboljem kvalitetu, pa kao datoteku. |
-| `appending://`, još se preuzima                      | Iz datoteke, ili preimenovane kad `.part` nestane.       |
+| Извор                                                | Рендерује                                               |
+|------------------------------------------------------|---------------------------------------------------------|
+| Линкови медија, нпр. `https://example.com/clip.mp4`  | Као датотеку, са именом по mpv-ovom наслову.            |
+| Странице које mpv пушта преко yt-dlp-a, нпр. YouTube | Прво преузме рез у најбољем квалитету, па као датотеку. |
+| `appending://`, још се преузима                      | Из датотеке, или преименоване кад `.part` нестане.      |
 
-- Zaglavlja, user agent i referrer koje mpv šalje idu i ffmpeg-u.
-- Zaglavlja se nikad ne čuvaju, pa se [oporavljeni](recovery.md) render kome trebaju preskače.
-- yt-dlp je onaj koji mpv koristi, sa njegovim `ytdl-raw-options`, ili onaj na PATH-u.<br>
-  Ako nedostaje, renderovanje stranice nudi da ga instalira i nastavlja, bez restarta.
-- Preuzimanja se vide u [redu renderovanja](render-queue.md), `d` otkazuje jedno, i brišu se kad se njihovi renderi završe.
-- Linkovi se nikad ne bacaju u smeće.
+- Заглавља, user agent и referrer које mpv шаље иду и ffmpeg-u.
+- Заглавља се никад не чувају, па се [опорављени](recovery.md) рендер коме требају прескаче.
+- yt-dlp је онај који mpv користи, са његовим `ytdl-raw-options`, или онај на PATH-u.<br>
+  Ако недостаје, рендеровање странице нуди да га инсталира и наставља, без рестарта.
+- Преузимања се виде у [реду рендеровања](render-queue.md), `d` отказује једно, и бришу се кад се њихови рендери заврше.
+- Линкови се никад не бацају у смеће.

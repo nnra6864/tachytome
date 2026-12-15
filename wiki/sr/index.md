@@ -1,58 +1,58 @@
 # Tachytome
 
-Tachos (τάχος) – Brzina<br>
-Tome &nbsp;&nbsp;(τομή) &nbsp;– Rez
+Tachos (τάχος) – Брзина<br>
+Tome &nbsp;&nbsp;(τομή) &nbsp;– Рез
 
-AV1/H265/H264/Lossless sekač videa sa tastature, pravo u mpv-u.<br>
-Označi početak, označi kraj, Enter, gotovo.
+AV1/H265/H264/Lossless секач видеа са тастатуре, право у mpv-u.<br>
+Означи почетак, означи крај, Enter, готово.
 
-Novi ste? [Instalirajte](installation.md) ga i pratite [Brzi početak](quickstart.md), traje minut.<br>
-Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde ovde.
+Нови сте? [Инсталирајте](installation.md) га и пратите [Брзи почетак](quickstart.md), траје минут.<br>
+Тражите нешто конкретно? Претражите. Свака опција, тастер и синтакса је негде овде.
 
-## Prvi koraci <a id="getting-started"></a>
+## Први кораци <a id="getting-started"></a>
 
-| Strana                         | Šta je u njoj                                    |
+| Страна                         | Шта је у њој                                     |
 |--------------------------------|--------------------------------------------------|
-| [Instalacija](installation.md) | Instaler, zavisnosti, ručna instalacija.         |
-| [Brzi početak](quickstart.md)  | Vaš prvi rez.                                    |
-| [Interfejs](interface.md)      | Tasteri koji rade svuda, unosi, liste, dijalozi. |
-| [Ažuriranje](upgrading.md)     | Ažuriranje, verzije, prenos konfiguracije.       |
+| [Инсталација](installation.md) | Инсталер, зависности, ручна инсталација.         |
+| [Брзи почетак](quickstart.md)  | Ваш први рез.                                    |
+| [Интерфејс](interface.md)      | Тастери који раде свуда, уноси, листе, дијалози. |
+| [Ажурирање](upgrading.md)      | Ажурирање, верзије, пренос конфигурације.        |
 
-## Sečenje <a id="cutting"></a>
+## Сечење <a id="cutting"></a>
 
-| Strana                              | Šta je u njoj                                                 |
-|-------------------------------------|---------------------------------------------------------------|
-| [Meni](menu.md)                     | Svaka stavka menija i njen taster.                            |
-| [Idi na](go-to.md)                  | Skakanje po videu, `1m`, `+30`, `90%`, `[-5`...               |
-| [Video i audio](video-audio.md)     | Enkoderi, kvalitet, preseti, rez bez gubitaka i precizan rez. |
-| [Putanja](path.md)                  | Gde renderi idu i kako se zovu, linkovi.                      |
-| [Kontejneri](containers.md)         | Šta koji kontejner zadržava, izvoz samo zvuka.                |
-| [Rezolucija](resolution.md)         | Skaliranje, isecanje, crne trake, preseti rezolucije.         |
-| [Trake](tracks.md)                  | Zadržavanje, izbacivanje, miksovanje i preimenovanje traka.   |
-| [Efekti](effects.md)                | Fejdovi, zamućenja i sve ostalo što ffmpeg ume.               |
-| [Red renderovanja](render-queue.md) | Pauziranje, izmena, ponavljanje rendera.                      |
-| [Snimak ekrana](screenshot.md)      | Kopiranje frejmova u klipbord.                                |
+| Страна                             | Шта је у њој                                                  |
+|------------------------------------|---------------------------------------------------------------|
+| [Мени](menu.md)                    | Свака ставка менија и њен тастер.                             |
+| [Иди на](go-to.md)                 | Скакање по видеу, `1m`, `+30`, `90%`, `[-5`...                |
+| [Видео и аудио](video-audio.md)    | Енкодери, квалитет, пресети, рез без губитака и прецизан рез. |
+| [Путања](path.md)                  | Где рендери иду и како се зову, линкови.                      |
+| [Контејнери](containers.md)        | Шта који контејнер задржава, извоз само звука.                |
+| [Резолуција](resolution.md)        | Скалирање, исецање, црне траке, пресети резолуције.           |
+| [Траке](tracks.md)                 | Задржавање, избацивање, миксовање и преименовање трака.       |
+| [Ефекти](effects.md)               | Фејдови, замућења и све остало што ffmpeg уме.                |
+| [Ред рендеровања](render-queue.md) | Паузирање, измена, понављање рендера.                         |
+| [Снимак екрана](screenshot.md)     | Копирање фрејмова у клипборд.                                 |
 
-## Podešavanje <a id="configuring"></a>
+## Подешавање <a id="configuring"></a>
 
-| Strana                                     | Šta je u njoj                                                     |
-|--------------------------------------------|-------------------------------------------------------------------|
-| [Konfiguracija](config.md)                 | Konfiguracione datoteke, redosled učitavanja, tasteri.            |
-| [Podešavanja](settings.md)                 | Ekran Podešavanja i Uređivač konfiguracije.                       |
-| [Opcije](options.md)                       | Svaka opcija, njena podrazumevana vrednost i šta radi.            |
-| [Preseti](presets.md)                      | Opcije koje uključujete i isključujete iz menija, npr. `sharing`. |
-| [Upravljanje presetima](preset-manager.md) | Preseti rezolucije, preseti traka i efekti, njihove datoteke.     |
-| [Meniji](menus.md)                         | Pravljenje sopstvenog menija.                                     |
-| [Paketi](packs.md)                         | Deljenje preseta, efekata i menija.                               |
-| [Prevodi](translations.md)                 | Jezici, prevođenje Tachytome-a.                                   |
+| Страна                                   | Шта је у њој                                                    |
+|------------------------------------------|-----------------------------------------------------------------|
+| [Конфигурација](config.md)               | Конфигурационе датотеке, редослед учитавања, тастери.           |
+| [Подешавања](settings.md)                | Екран Подешавања и Уређивач конфигурације.                      |
+| [Опције](options.md)                     | Свака опција, њена подразумевана вредност и шта ради.           |
+| [Пресети](presets.md)                    | Опције које укључујете и искључујете из менија, нпр. `sharing`. |
+| [Управљање пресетима](preset-manager.md) | Пресети резолуције, пресети трака и ефекти, њихове датотеке.    |
+| [Менији](menus.md)                       | Прављење сопственог менија.                                     |
+| [Пакети](packs.md)                       | Дељење пресета, ефеката и менија.                               |
+| [Преводи](translations.md)               | Језици, превођење Tachytome-a.                                  |
 
-## Ostalo <a id="other"></a>
+## Остало <a id="other"></a>
 
-| Strana                      | Šta je u njoj                           |
+| Страна                      | Шта је у њој                            |
 |-----------------------------|-----------------------------------------|
-| [Statistike](stats.md)      | Koliko ste prostora i vremena uštedeli. |
-| [Oporavak](recovery.md)     | Padovi, folder stanja.                  |
-| [Doprinos](contributing.md) | PR-ovi, izdanja, prenos konfiguracije.  |
+| [Статистике](stats.md)      | Колико сте простора и времена уштедели. |
+| [Опоравак](recovery.md)     | Падови, фолдер стања.                   |
+| [Допринос](contributing.md) | PR-ovi, издања, пренос конфигурације.   |
 
 # ☦
 
@@ -66,13 +66,13 @@ Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde
 ```
 
 Εἰς δόξαν τοῦ Θεοῦ<br>
-*Na slavu Božiju*
+*На славу Божију*
 
 Τῇ Ὑπεραγίᾳ Θεοτόκῳ δόξα<br>
-*Presvetoj Bogorodici slava*
+*Пресветој Богородици слава*
 
 Δόξα τῷ Θεῷ πάντων ἕνεκεν<br>
-*Slava Bogu za sve*
+*Слава Богу за све*
 
 ΑΜΗΝ
 

@@ -3,7 +3,7 @@
 Items are ordered for implementation, one at a time. `[?]` marks an open
 question that needs an answer before that item starts.
 
-New strings go in every language file, `lang/en.lua`, `lang/sr.lua` and `lang/ru.lua`,
+New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
 ## Before bumping the version
@@ -14,6 +14,8 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Check that pushing the 3.0.0 tag triggers the wiki build:
   `.forgejo/workflows/wiki.yaml` has `tags: ["*"]` and a `paths:` filter,
   a tag push may not count as changing those paths.
+- The wiki site builds `wiki/sr/` (Cyrillic) and the new `wiki/sr-Latn/`,
+  its language switcher may need both names.
 
 ## 1. Dialog keys
 - [?] Open discussion. Confirms use `y`/`n` (`ui_confirm`), choice dialogs
@@ -22,14 +24,7 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Numbers are a reach, find one scheme for all dialogs, e.g. mnemonic keys
   with numbers as well.
 
-## 2. Cyrillic Serbian
-- `sr` becomes Cyrillic, the default like everywhere else, Latin moves to
-  `sr-Latn` (BCP 47 / CLDR names), for the UI and the wiki.
-- `sr` shipped in 2.0.0: `language=sr` users get Cyrillic now, the
-  3.0.0 migration keeps them on `sr-Latn` or asks.
-- `language=auto` picks `sr-Latn` from a `sr_RS@latin` locale.
-
-## 3. Rewrite AGENTS.md
+## 2. Rewrite AGENTS.md
 - Last, the maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
   edge cases and specific bug workarounds.

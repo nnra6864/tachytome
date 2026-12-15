@@ -1,35 +1,35 @@
-# Statistike
+# Статистике
 
-Koliko vam je sečenje uštedelo prostora i vremena.<br>
-`S` u meniju uključuje prikaz statistika za sve vreme.
-Statistike datoteke se prikazuju i posle svakog rendera.
+Колико вам је сечење уштедело простора и времена.<br>
+`S` у менију укључује приказ статистика за све време.
+Статистике датотеке се приказују и после сваког рендера.
 
-| Statistika         | Je                              |
-|--------------------|---------------------------------|
-| Ulazna veličina    | Veličina izvora.                |
-| Izlazna veličina   | Veličina rendera.               |
-| Ušteđena veličina  | Razlika.                        |
-| Ulazno vreme       | Dužina izvora.                  |
-| Izlazno vreme      | Dužina rendera.                 |
-| Ušteđeno vreme     | Razlika.                        |
-| Vreme renderovanja | Vreme provedeno u renderovanju. |
+| Статистика        | Је                             |
+|-------------------|--------------------------------|
+| Улазна величина   | Величина извора.               |
+| Излазна величина  | Величина рендера.              |
+| Уштеђена величина | Разлика.                       |
+| Улазно време      | Дужина извора.                 |
+| Излазно време     | Дужина рендера.                |
+| Уштеђено време    | Разлика.                       |
+| Време рендеровања | Време проведено у рендеровању. |
 
-## Šta se računa <a id="what-counts"></a>
+## Шта се рачуна <a id="what-counts"></a>
 
-| `stats_scope` | Računa                                                                                 |
+| `stats_scope` | Рачуна                                                                                 |
 |---------------|----------------------------------------------------------------------------------------|
-| `trashed`     | Izvore koje je Tachytome bacio u smeće, svaki jednom sa svim renderima. Podrazumevano. |
-| `all`         | Svaki render, izvor isečen 3 puta se računa 3 puta, i linkovi.                         |
+| `trashed`     | Изворе које је Tachytome бацио у смеће, сваки једном са свим рендерима. Подразумевано. |
+| `all`         | Сваки рендер, извор исечен 3 пута се рачуна 3 пута, и линкови.                         |
 
-Vreme renderovanja uvek računa svaki render.<br>
-Ideja iza `trashed`: izvor koji ste isekli i bacili u smeće je prostor koji ste stvarno vratili.
+Време рендеровања увек рачуна сваки рендер.<br>
+Идеја иза `trashed`: извор који сте исекли и бацили у смеће је простор који сте стварно вратили.
 
-## Opcije <a id="options"></a>
+## Опције <a id="options"></a>
 
-| Opcija                 | Radi                                                  |
+| Опција                 | Ради                                                  |
 |------------------------|-------------------------------------------------------|
-| `show_stats_screen`    | Prikazuje ih posle rendera, `stats_osd_time` sekundi. |
-| `show_stats_terminal`  | Ispisuje ih u terminal posle rendera.                 |
-| `show_stats_with_menu` | Prikazuje ih uz meni, `S` ih sakriva za sesiju.       |
+| `show_stats_screen`    | Приказује их после рендера, `stats_osd_time` секунди. |
+| `show_stats_terminal`  | Исписује их у терминал после рендера.                 |
+| `show_stats_with_menu` | Приказује их уз мени, `S` их сакрива за сесију.       |
 
-Čuvaju se u `stats.json` u [folderu stanja](recovery.md#state-dir), lokalne datoteke i linkovi u zasebnim zbirovima.
+Чувају се у `stats.json` у [фолдеру стања](recovery.md#state-dir), локалне датотеке и линкови у засебним збировима.

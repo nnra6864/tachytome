@@ -353,10 +353,11 @@ dep_text() {
 
 lang_name() {
     case "$1" in
-        en) printf "English" ;;
-        sr) printf "Srpski" ;;
-        ru) printf "Русский" ;;
-        *)  printf "%s" "$1" ;;
+        en)      printf "English" ;;
+        sr)      printf "Српски" ;;
+        sr-Latn) printf "Srpski (latinica)" ;;
+        ru)      printf "Русский" ;;
+        *)       printf "%s" "$1" ;;
     esac
 }
 
@@ -864,10 +865,11 @@ use_dir() {
     if [ "$interactive" = false ] && ! git_ok; then sel_method=archive; fi
 }
 
-language_items="auto  system language
-en    English
-sr    Srpski
-ru    Русский"
+language_items="auto     system language
+en       English
+sr       Српски
+sr-Latn  Srpski (latinica)
+ru       Русский"
 clip_items="wl-clipboard  Wayland
 xclip         X11
 off           skip"

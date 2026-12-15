@@ -34,8 +34,8 @@ local function in_language(code, fn)
 end
 
 t.test("serializing the shipped language files gives them back", function()
-    for _, path in ipairs({ "lang/en.lua", "lang/sr.lua", "lang/ru.lua", "packs/tachytome/lang/en.lua", "packs/tachytome/lang/sr.lua", "packs/tachytome/lang/ru.lua" }) do
-        local order = translate.order((path:gsub("%a%a%.lua$", "en.lua")))
+    for _, path in ipairs({ "lang/en.lua", "lang/sr.lua", "lang/sr-Latn.lua", "lang/ru.lua", "packs/tachytome/lang/en.lua", "packs/tachytome/lang/sr.lua", "packs/tachytome/lang/sr-Latn.lua", "packs/tachytome/lang/ru.lua" }) do
+        local order = translate.order((path:gsub("[^/]+%.lua$", "en.lua")))
         t.eq(table.concat(translate.serialize(dofile(path), order), "\n") .. "\n", read(path), path)
     end
 end)
@@ -88,12 +88,12 @@ t.test("recording lists the keys drawn since the last screen", function()
 end)
 
 t.test("a user file with only a name keeps the shipped description", function()
-    write(user_dir .. "/sr.lua", 'return { opt_fps = { name = "Moj FPS" } }\n')
-    in_language("sr", function()
+    write(user_dir .. "/sr-Latn.lua", 'return { opt_fps = { name = "Moj FPS" } }\n')
+    in_language("sr-Latn", function()
         t.eq(lang.field("opt_fps", "name"), "Moj FPS")
         t.ok(lang.lines("opt_fps")[1] ~= "FPS of renders, empty uses the source's")
     end)
-    os.remove(user_dir .. "/sr.lua")
+    os.remove(user_dir .. "/sr-Latn.lua")
 end)
 
 t.test("saving writes Tachytome strings to your lang dir and pack strings to the pack", function()

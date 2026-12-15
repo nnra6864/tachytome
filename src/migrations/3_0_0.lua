@@ -142,6 +142,7 @@ local function scan()
         local rows    = {}
         local actions = {}
         local renamed = {}
+        local langs   = {}
         local blocks  = {}
         local menu    = nil
         local depth   = 0
@@ -152,6 +153,9 @@ local function scan()
             if key and old_keys[key] then
                 opts[key]       = line:sub(eq + 1)
                 rows[#rows + 1] = i
+            elseif key == "language" and line:sub(eq + 1):match("^%s*(.-)%s*$") == "sr" then
+                actions[i]        = "language=sr-Latn"
+                langs[#langs + 1] = name
             elseif depth == 0 and text:find("^menu%s+[^%s{]+%s*{$") then
                 local id  = text:match("^menu%s+([^%s{]+)")
                 menu      = menus[id] or { blocks = {} }
@@ -179,7 +183,7 @@ local function scan()
                 end
             end
         end
-        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, blocks = blocks, settings = {}, ported = {} }
+        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, languages = langs, blocks = blocks, settings = {}, ported = {} }
     end
     for _, menu in pairs(menus) do
         for _, block in ipairs(menu.blocks) do block.base = menu.base end
@@ -188,7 +192,7 @@ local function scan()
     port_settings(found, menus)
     local out = {}
     for _, f in ipairs(found) do
-        if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 then out[#out + 1] = f end
+        if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 or #f.languages > 0 then out[#out + 1] = f end
     end
     return out
 end
@@ -919,11 +923,13 @@ function M.plan()
     local tracks  = {}
     local renamed = {}
     local ported  = {}
+    local langs   = {}
     plan.keep_effects = keeps_effects(plan)
     for _, f in ipairs(found) do
         if #f.rows > 0 then tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, f.chain) end
         for _, entry in ipairs(f.renamed) do renamed[#renamed + 1] = entry end
         for _, entry in ipairs(f.ported) do ported[#ported + 1] = entry end
+        if #f.languages > 0 then langs[#langs + 1] = f.name end
     end
     if #tracks > 0 then
         plan.lines[#plan.lines + 1] = { key = "migrate_tracks_intro" }
@@ -931,6 +937,7 @@ function M.plan()
     end
     if #renamed > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_actions", list = renamed } end
     if #ported > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_settings", list = ported } end
+    if #langs > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_language", list = langs } end
     if user then user_lines(plan) end
     if #presets > 0 then preset_lines(plan) end
     if user then moves = plan_menus({ first = plan.user_first }) end
@@ -950,6 +957,9 @@ function M.plan()
     elseif has_menus(moves) and #renamed == 0 then
         plan.done    = "migrate_menus_done"
         plan.skipped = "migrate_menus_skipped"
+    elseif #langs > 0 and #renamed == 0 then
+        plan.done    = "migrate_language_done"
+        plan.skipped = "migrate_language_skipped"
     else
         plan.done    = "migrate_actions_done"
         plan.skipped = "migrate_actions_skipped"

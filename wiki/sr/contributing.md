@@ -1,10 +1,10 @@
-# Doprinos
+# Допринос
 
-Ako želite da doprinesete, slobodno otvorite PR.<br>
-Jedino što tražim je da pratite [konvenciju imenovanja komita](https://www.conventionalcommits.org/en/v1.0.0/).<br>
-AI je dozvoljen dok god kod potpuno pregledate, razumete i, najvažnije, testirate.
+Ако желите да допринесете, слободно отворите PR.<br>
+Једино што тражим је да пратите [конвенцију именовања комита](https://www.conventionalcommits.org/en/v1.0.0/).<br>
+AI је дозвољен док год код потпуно прегледате, разумете и, најважније, тестирате.
 
-## Testovi <a id="tests"></a>
+## Тестови <a id="tests"></a>
 
 ```sh
 luajit tests/run.lua          # sve
@@ -12,25 +12,26 @@ luajit tests/run.lua tracks   # datoteke koje se poklapaju sa tracks
 UPDATE=1 luajit tests/run.lua # ponovo piše snimke ekrana testova
 ```
 
-Rade nad lažnim `mp` u privremenom folderu, mpv nije potreban.
+Раде над лажним `mp` у привременом фолдеру, mpv није потребан.
 
-## Prevodi <a id="translations"></a>
+## Преводи <a id="translations"></a>
 
-Vidi [Režim prevođenja](translations.md#translation-mode), izvezite i pošaljite, ili otvorite PR sa `lang/` datotekom.<br>
-Opisi opcija žive u `wiki/<kod>/options.md`, Uređivač konfiguracije čita kolonu Opis, `<br>` počinje liniju, a blok koda označen opcijom, npr. ```` ```resolution ````, ide ispod njene prve linije.<br>
-Ostatak wikija je u `wiki/<kod>/`, naslovi zadržavaju engleska sidra, npr. `## Lista Trake <a id="tracks-list"></a>`, da bi linkovi i `?` radili.
+Види [Режим превођења](translations.md#translation-mode), извезите и пошаљите, или отворите PR са `lang/` датотеком.<br>
+Описи опција живе у `wiki/<kod>/options.md`, Уређивач конфигурације чита колону Опис, `<br>` почиње линију, а блок кода означен опцијом, нпр. ```` ```resolution ````, иде испод њене прве линије.<br>
+Остатак wikija је у `wiki/<kod>/`, наслови задржавају енглеска сидра, нпр. `## Lista Trake <a id="tracks-list"></a>`, да би линкови и `?` радили.<br>
+Српски се пише латиницом, `lang/sr-Latn.lua` и `wiki/sr-Latn/`, па `tools/transliterate.sh` пише ћирилични `sr`, тест пада док га не покренете.
 
-## Izdanja <a id="releases"></a>
+## Издања <a id="releases"></a>
 
-- Podignite verziju u [`src/version.lua`](../../src/version.lua).
-- Kvarite stare konfiguracije ili datoteke? Dodajte handler u [`src/migrations`](../../src/migrations), nazvan po verziji, npr. `3_0_0.lua`, i navedite ga u [`src/migrate.lua`](../../src/migrate.lua).
+- Подигните верзију у [`src/version.lua`](../../src/version.lua).
+- Кварите старе конфигурације или датотеке? Додајте handler у [`src/migrations`](../../src/migrations), назван по верзији, нпр. `3_0_0.lua`, и наведите га у [`src/migrate.lua`](../../src/migrate.lua).
 
-| Handler   | Radi                                     |
-|-----------|------------------------------------------|
-| `detect`  | Za instalacije bez datoteke verzije.     |
-| `prepare` | Tiha premeštanja pri pokretanju.         |
-| `plan`    | Navodi šta se menja, da korisnik odluči. |
-| `apply`   | Prenesi.                                 |
-| `skip`    | Preskoči, kreni ispočetka.               |
+| Handler   | Ради                                    |
+|-----------|-----------------------------------------|
+| `detect`  | За инсталације без датотеке верзије.    |
+| `prepare` | Тиха премештања при покретању.          |
+| `plan`    | Наводи шта се мења, да корисник одлучи. |
+| `apply`   | Пренеси.                                |
+| `skip`    | Прескочи, крени испочетка.              |
 
-Čuvajte ugrađene datoteke prethodne verzije u `src/migrations/<verzija>/` kad handler treba da razlikuje vaše izmene od podrazumevanih.
+Чувајте уграђене датотеке претходне верзије у `src/migrations/<verzija>/` кад handler треба да разликује ваше измене од подразумеваних.

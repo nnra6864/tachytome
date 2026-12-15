@@ -1,35 +1,35 @@
-# Prevodi
+# Преводи
 
-Tachytome govori engleski (`en`), srpski (`sr`, latinica) i ruski (`ru`).<br>
-`language=auto`, podrazumevano, prati sistem pri svakom pokretanju, sve ostalo nameće taj jezik.
+Tachytome говори енглески (`en`), српски на ћирилици (`sr`) или латиници (`sr-Latn`) и руски (`ru`).<br>
+`language=auto`, подразумевано, прати систем при сваком покретању, све остало намеће тај језик.
 
-| Sistem     | Čita                                                                       |
+| Систем     | Чита                                                                       |
 |------------|----------------------------------------------------------------------------|
-| Linux, BSD | `LC_ALL`, `LC_MESSAGES`, `LANG`, tim redom.                                |
-| macOS      | Isto iz terminala, inače `defaults read -g AppleLanguages`.                |
-| Windows    | `(Get-UICulture).Name` iz PowerShell-a, interfejs se prebaci kad odgovori. |
+| Linux, BSD | `LC_ALL`, `LC_MESSAGES`, `LANG`, тим редом.                                |
+| macOS      | Исто из терминала, иначе `defaults read -g AppleLanguages`.                |
+| Windows    | `(Get-UICulture).Name` из PowerShell-a, интерфејс се пребаци кад одговори. |
 
-- `sr_RS.UTF-8` ili `sr-Latn-RS` probaju `sr_RS`, `sr-RS`, pa `sr`.
-- Ako ništa ne odgovara, ostaje engleski.
-- Meni pokazuje šta je našao, npr. `auto (sr)`.
+- `sr_RS.UTF-8` проба `sr-RS`, па `sr`, `sr_RS@latin` или `sr-Latn-RS` стижу до `sr-Latn`.
+- Ако ништа не одговара, остаје енглески.
+- Мени показује шта је нашао, нпр. `auto (Српски)`.
 
-## Režim prevođenja <a id="translation-mode"></a>
+## Режим превођења <a id="translation-mode"></a>
 
-Lak način za prevođenje.<br>
-Uključite ga u [Podešavanjima](settings.md), pa `Ctrl+t` na bilo kom ekranu prikazuje njegove tekstove, engleski levo, vaš desno.
+Лак начин за превођење.<br>
+Укључите га у [Подешавањима](settings.md), па `Ctrl+t` на било ком екрану приказује његове текстове, енглески лево, ваш десно.
 
-| Taster  | Radi                                                            |
-|---------|-----------------------------------------------------------------|
-| `Enter` | Menja prevod, prazno ga uklanja.                                |
-| `e`     | Izvozi ceo jezik u `lang/export/<kod>.lua`, da mi ga pošaljete. |
+| Тастер  | Ради                                                           |
+|---------|----------------------------------------------------------------|
+| `Enter` | Мења превод, празно га уклања.                                 |
+| `e`     | Извози цео језик у `lang/export/<kod>.lua`, да ми га пошаљете. |
 
-- Izmene idu u `language` koji ste postavili, u `mpv/script-opts/tachytome/lang/`, tekstovi paketa u `lang/` paketa.
-- Prevod kome nedostaje `{placeholder}` iz engleskog je označen.
-- Nov jezik? Prvo postavite `language` na njegov kod, npr. `e` u njegovoj listi upisuje `de`.
+- Измене иду у `language` који сте поставили, у `mpv/script-opts/tachytome/lang/`, текстови пакета у `lang/` пакета.
+- Превод коме недостаје `{placeholder}` из енглеског је означен.
+- Нов језик? Прво поставите `language` на његов код, нпр. `e` у његовој листи уписује `de`.
 
-## Jezičke datoteke <a id="language-files"></a>
+## Језичке датотеке <a id="language-files"></a>
 
-Ili ručno, kopirajte [`lang/en.lua`](../../lang/en.lua) u `mpv/script-opts/tachytome/lang/<kod>.lua`:
+Или ручно, копирајте [`lang/en.lua`](../../lang/en.lua) у `mpv/script-opts/tachytome/lang/<kod>.lua`:
 ```lua
 return {
     menu_mark_in     = "Označi početak",
@@ -38,18 +38,19 @@ return {
 }
 ```
 
-| Ključ                      | Je                                                                            |
+| Кључ                       | Је                                                                            |
 |----------------------------|-------------------------------------------------------------------------------|
-| `menu_<akcija>`            | Stavka menija, i naslov onoga što otvara i njegovih obaveštenja.              |
-| `submenu_<ime>`            | Podmeni, bez njega njegovo ime sa velikim slovom, `my_stuff` je `My stuff`.   |
-| `key_hint`, `key_<akcija>` | Tasteri na dnu, npr. `{keys} {action}`.                                       |
-| `opt_<opcija>`             | `name` i `values` opcije, npr. `opt_font_size = { name = "Veličina fonta" }`. |
-| `section_<grupa>`          | Grupa opcija, npr. `section_input_cursor`.                                    |
+| `language_name`            | Име језика на самом језику, види се у листи Језик, нпр. `Srpski (latinica)`.  |
+| `menu_<akcija>`            | Ставка менија, и наслов онога што отвара и његових обавештења.                |
+| `submenu_<ime>`            | Подмени, без њега његово име са великим словом, `my_stuff` је `My stuff`.     |
+| `key_hint`, `key_<akcija>` | Тастери на дну, нпр. `{keys} {action}`.                                       |
+| `opt_<opcija>`             | `name` и `values` опције, нпр. `opt_font_size = { name = "Veličina fonta" }`. |
+| `section_<grupa>`          | Група опција, нпр. `section_input_cursor`.                                    |
 
-- Ključevi koji nedostaju se uzimaju iz engleskog, delimičan prevod je u redu.
-- `{placeholder}`-e ostavite kakvi jesu, redosled može da im se menja.
-- `values` menjaju samo prikaz, konfiguracije čuvaju englesku vrednost.
-- Vaše datoteke dopunjuju i menjaju Tachytome-ove, ažuriranja ih ne diraju.
-- Reči i imena iz lanaca se ne prevode, `mix`, `all`, `Mix`, `Combined`, pa lanci rade na svakom jeziku.
-- Opisi opcija dolaze sa strane [Opcije](options.md) wikija vašeg jezika, `wiki/<kod>/options.md`, vidi [Doprinos](contributing.md#translations).
-- Preseti, efekti i meniji se takođe prevode, sa `@ključ`, vidi [Opisi](preset-manager.md#descriptions) i [Meniji](menus.md#writing-menus).
+- Кључеви који недостају се узимају из енглеског, делимичан превод је у реду.
+- `{placeholder}`-е оставите какви јесу, редослед може да им се мења.
+- `values` мењају само приказ, конфигурације чувају енглеску вредност.
+- Ваше датотеке допуњују и мењају Tachytome-ove, ажурирања их не дирају.
+- Речи и имена из ланаца се не преводе, `mix`, `all`, `Mix`, `Combined`, па ланци раде на сваком језику.
+- Описи опција долазе са стране [Опције](options.md) wikija вашег језика, `wiki/<kod>/options.md`, види [Допринос](contributing.md#translations).
+- Пресети, ефекти и менији се такође преводе, са `@ključ`, види [Описи](preset-manager.md#descriptions) и [Менији](menus.md#writing-menus).

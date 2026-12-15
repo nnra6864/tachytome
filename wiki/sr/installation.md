@@ -1,6 +1,6 @@
-# Instalacija
+# Инсталација
 
-## Instaler <a id="installer"></a>
+## Инсталер <a id="installer"></a>
 
 Linux, Mac:
 ```sh
@@ -12,40 +12,40 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | iex
 ```
 
-Pronalazi vaš mpv konfiguracioni folder i otvara ekran sa već izabranim podešavanjima, `j`/`k` pomeraju, Enter menja red, `i` instalira, `u` deinstalira, `q` izlazi.<br>
-Bez terminala instalira podrazumevano, bez paketa sistema.
+Проналази ваш mpv конфигурациони фолдер и отвара екран са већ изабраним подешавањима, `j`/`k` померају, Enter мења ред, `i` инсталира, `u` деинсталира, `q` излази.<br>
+Без терминала инсталира подразумевано, без пакета система.
 
-| Red                      | Šta radi                                                                                                                                                                                                 |
-|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Version                  | `master`, `latest` (podrazumevano) ili izdanje, čuva se kao [`version`](upgrading.md#update).                                                                                                            |
-| mpv dir                  | Gde ide, podrazumevano ono nađeno pod Gde, Path pri dnu uzima ono što ukucate, npr. portable mpv.                                                                                                        |
-| Method                   | `clone`, `submodule` repoa u kom je mpv konfiguracija, komituje samo to, ili `archive` bez gita. Ponovna instalacija podmodula ga menja na mestu.                                                        |
-| Server                   | Samo git metode, `github.com` ili host ili URL repoa koji upišete.                                                                                                                                       |
-| Relative                 | Samo podmoduli, kad je roditeljski repo na istom serveru, dodaje ga relativnim URL-om.                                                                                                                   |
-| Updates                  | Uključeno podrazumevano, proverava ažuriranja kad se meni prvi put otvori, čuva se kao [`update_check`](upgrading.md#update).                                                                            |
-| Language                 | `auto` ili jezik, čuva se kao `language`.                                                                                                                                                                |
-| Menu                     | `default` ili [`simple` meni](menu.md), čuva se kao `selected_menu`.                                                                                                                                     |
-| Presets                  | [`tachytome` paket](packs.md), efekti i preseti koji dolaze uz Tachytome.                                                                                                                                |
-| Packs                    | Enter dodaje paket preko linka repoa, `d` ih briše.                                                                                                                                                      |
-| winget                   | Windows, instalira winget kad ga nema, popravlja ga kad ne radi.                                                                                                                                         |
-| mpv, FFmpeg, yt-dlp, git | Instalira šta fali preko vašeg menadžera paketa, `brew` ili `winget`.<br>mpv je `shinchiro.mpv` na Windowsu, sa prečicom u Start meniju, `stolendata-mpv` na Macu.<br>Bez git-a preuzima arhivu izdanja. |
-| Trash, Clipboard         | Linux, trash-cli i wl-clipboard ili xclip, šta god odgovara vašoj sesiji.                                                                                                                                |
-| Gde                      | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov folder kad je to vaš jedini mpv.<br>Windows: `portable_config` pored `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                           |
-| Ponovna instalacija      | Zamenjuje je tek kad preuzimanje uspe, ako ne uspe ostaje kakva je bila.<br>Pravi rezervnu kopiju pored foldera skripti kad git pokaže lokalne izmene.                                                   |
-| Deinstalacija            | Briše Tachytome, pita da li da zadrži vašu konfiguraciju i state folder.                                                                                                                                 |
+| Ред                      | Шта ради                                                                                                                                                                                               |
+|--------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Version                  | `master`, `latest` (подразумевано) или издање, чува се као [`version`](upgrading.md#update).                                                                                                           |
+| mpv дир                  | Где иде, подразумевано оно нађено под Где, Path при дну узима оно што укуцате, нпр. portable mpv.                                                                                                      |
+| Method                   | `clone`, `submodule` репоа у ком је mpv конфигурација, комитује само то, или `archive` без гита. Поновна инсталација подмодула га мења на месту.                                                       |
+| Server                   | Само git методе, `github.com` или хост или URL репоа који упишете.                                                                                                                                     |
+| Relative                 | Само подмодули, кад је родитељски репо на истом серверу, додаје га релативним URL-om.                                                                                                                  |
+| Updates                  | Укључено подразумевано, проверава ажурирања кад се мени први пут отвори, чува се као [`update_check`](upgrading.md#update).                                                                            |
+| Language                 | `auto` или језик, чува се као `language`.                                                                                                                                                              |
+| Menu                     | `default` или [`simple` мени](menu.md), чува се као `selected_menu`.                                                                                                                                   |
+| Presets                  | [`tachytome` пакет](packs.md), ефекти и пресети који долазе уз Tachytome.                                                                                                                              |
+| Packs                    | Enter додаје пакет преко линка репоа, `d` их брише.                                                                                                                                                    |
+| winget                   | Windows, инсталира winget кад га нема, поправља га кад не ради.                                                                                                                                        |
+| mpv, FFmpeg, yt-dlp, git | Инсталира шта фали преко вашег менаџера пакета, `brew` или `winget`.<br>mpv је `shinchiro.mpv` на Windowsu, са пречицом у Start менију, `stolendata-mpv` на Мацу.<br>Без git-a преузима архиву издања. |
+| Trash, Clipboard         | Linux, trash-cli и wl-clipboard или xclip, шта год одговара вашој сесији.                                                                                                                              |
+| Где                      | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov фолдер кад је то ваш једини mpv.<br>Windows: `portable_config` поред `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                         |
+| Поновна инсталација      | Замењује је тек кад преузимање успе, ако не успе остаје каква је била.<br>Прави резервну копију поред фолдера скрипти кад git покаже локалне измене.                                                   |
+| Деинсталација            | Брише Tachytome, пита да ли да задржи вашу конфигурацију и стате фолдер.                                                                                                                               |
 
-## Zavisnosti <a id="dependencies"></a>
+## Зависности <a id="dependencies"></a>
 
-Potrebne samo za [ručnu](#manual) instalaciju, [instaler](#installer) nudi sve.<br>
-Nedostajući FFmpeg se nudi pri pokretanju, yt-dlp pri prvom renderovanju stranice, na Linuxu preko `pkexec` ili kao komanda za kopiranje.
+Потребне само за [ручну](#manual) инсталацију, [инсталер](#installer) нуди све.<br>
+Недостајући FFmpeg се нуди при покретању, yt-dlp при првом рендеровању странице, на Linuxu преко `pkexec` или као команда за копирање.
 
-| Zavisnost                                                                                                     | Potrebna za                                                    |
+| Зависност                                                                                                     | Потребна за                                                    |
 |---------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
-| [mpv](https://mpv.io/) 0.33+                                                                                  | Sve, 0.40+ za lepljenje u unose.                               |
-| [FFmpeg](https://ffmpeg.org/)                                                                                 | Sve.                                                           |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp)                                                                    | Opciono, obradu [stranica](path.md#urls) kao što je YouTube.   |
-| [gio](https://www.gtk.org/docs/architecture/glib) ili [trash-cli](https://github.com/andreafrancia/trash-cli) | Smeće na Linuxu, gio je već instaliran na većini distribucija. |
-| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) ili [xclip](https://github.com/astrand/xclip)         | [Snimke ekrana](screenshot.md) na Linuxu, Wayland ili X11.     |
+| [mpv](https://mpv.io/) 0.33+                                                                                  | Све, 0.40+ за лепљење у уносе.                                 |
+| [FFmpeg](https://ffmpeg.org/)                                                                                 | Све.                                                           |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp)                                                                    | Опционо, обраду [страница](path.md#urls) као што је YouTube.   |
+| [gio](https://www.gtk.org/docs/architecture/glib) или [trash-cli](https://github.com/andreafrancia/trash-cli) | Смеће на Linuxu, gio је већ инсталиран на већини дистрибуција. |
+| [wl-clipboard](https://github.com/bugaevc/wl-clipboard) или [xclip](https://github.com/astrand/xclip)         | [Снимке екрана](screenshot.md) на Linuxu, Wayland или X11.     |
 
 Arch:
 ```sh
@@ -63,9 +63,9 @@ winget install -e --id Gyan.FFmpeg
 winget install -e --id yt-dlp.yt-dlp
 ```
 
-## Ručno <a id="manual"></a>
+## Ручно <a id="manual"></a>
 
-Nabavite [zavisnosti](#dependencies), pa ga klonirajte u mpv folder skripti.
+Набавите [зависности](#dependencies), па га клонирајте у mpv фолдер скрипти.
 
 Linux, Mac:
 ```sh
@@ -77,14 +77,14 @@ Windows (PowerShell):
 git clone https://github.com/nnra6864/tachytome "$env:APPDATA/mpv/scripts/tachytome"
 ```
 
-### Podmodul <a id="submodule"></a>
+### Подмодул <a id="submodule"></a>
 
-Držite dotfajlove u git-u? Dodajte ga kao podmodul.<br>
-Instaler to radi kad izaberete `submodule` za Method, ili ručno:
+Држите дотфајлове у git-u? Додајте га као подмодул.<br>
+Инсталер то ради кад изаберете `submodule` за Method, или ручно:
 ```sh
 git submodule add ../../nnra6864/tachytome ~/.config/mpv/scripts/tachytome
 ```
 
 > [!NOTE]
-> `../../` tera git da koristi isti server kao za vaše dotfajlove.<br>
-> `https://github.com/name/dotfiles` ide dva puta gore do `https://github.com/`, pa dodaje `nnra6864/tachytome`.
+> `../../` тера git да користи исти server као за ваше дотфајлове.<br>
+> `https://github.com/name/dotfiles` иде два пута горе до `https://github.com/`, па додаје `nnra6864/tachytome`.

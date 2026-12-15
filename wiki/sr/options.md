@@ -1,85 +1,85 @@
-# Opcije
+# Опције
 
-Svaka opcija, njen tip i podrazumevana vrednost.<br>
-Postavljaju se u [Uređivaču konfiguracije](settings.md#config-editor) ili u [konfiguraciji](config.md), npr. `quality=40`.
+Свака опција, њен тип и подразумевана вредност.<br>
+Постављају се у [Уређивачу конфигурације](settings.md#config-editor) или у [конфигурацији](config.md), нпр. `quality=40`.
 
-## Opšte <a id="general"></a>
+## Опште <a id="general"></a>
 
-Vidi [Prevodi](translations.md) i [Ažuriranje](upgrading.md#update).
+Види [Преводи](translations.md) и [Ажурирање](upgrading.md#update).
 
-| Opcija         | Opis                                                                                                                         | Tip    | Podrazumevano |
-|----------------|------------------------------------------------------------------------------------------------------------------------------|--------|---------------|
-| `language`     | automatski prati jezik sistema<br>e upisuje nov kod, npr. de, da započne jezik                                               | string | `auto`        |
-| `version`      | Verzija koju Ažuriranje instalira<br>`latest` najnovije izdanje<br>`master` grana<br>`2.1` najnovija verzija koja se poklapa | string | `latest`      |
-| `update_check` | Proverava ažuriranje kad se meni prvi put otvori, javlja jednom po verziji                                                   | bool   | `no`          |
+| Опција         | Опис                                                                                                                       | Тип    | Подразумевано |
+|----------------|----------------------------------------------------------------------------------------------------------------------------|--------|---------------|
+| `language`     | аутоматски прати језик система<br>e уписује нов код, нпр. de, да започне језик                                             | string | `auto`        |
+| `version`      | Верзија коју Ажурирање инсталира<br>`latest` најновије издање<br>`master` грана<br>`2.1` најновија верзија која се поклапа | string | `latest`      |
+| `update_check` | Проверава ажурирање кад се мени први пут отвори, јавља једном по верзији                                                   | bool   | `no`          |
 
-## Meni <a id="menu"></a>
+## Мени <a id="menu"></a>
 
-Vidi [Meni](menu.md), [Interfejs](interface.md) i [Putanja](path.md#display).
+Види [Мени](menu.md), [Интерфејс](interface.md) и [Путања](path.md#display).
 
-| Opcija                 | Opis                                                                                                                                                                       | Tip                                 | Podrazumevano |
-|------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|---------------|
-| `selected_menu`        | default, simple ili neka od vaših .menu datoteka                                                                                                                           | string                              | `default`     |
-| `tips`                 | Opisi ispod lista i saveti ispod unosa                                                                                                                                     | bool                                | `yes`         |
-| `key_hints`            | Tasteri na dnu lista, unosa i dijaloga                                                                                                                                     | bool                                | `yes`         |
-| `help_viewer`          | Gde `?` otvara dokumentaciju<br>`pretraživač` viki na internetu<br>`mpv` viki ovde, bez interneta                                                                          | `browser`, `mpv`                    | `browser`     |
-| `help_hint`            | Savet `? pomoć` ispod menija i ekrana<br>`automatski` dok prvi put ne iskoristite `?`<br>`prikaži` uvek<br>`sakrij` nikad                                                  | `auto`, `show`, `hide`              | `auto`        |
-| `key_repeat_delay`     | Koliko ms držan taster čeka pre ponavljanja                                                                                                                                | int                                 | `250`         |
-| `key_repeat_rate`      | Ponavljanja u sekundi, 0 ga isključuje                                                                                                                                     | int                                 | `25`          |
-| `layer_preview`        | Pregled sloja pod kursorom u Rezoluciji i Trakama<br>`uključeno` naslov prikazuje rezultat posle njega<br>`isključeno` svaki sloj prikazuje svoj                           | bool                                | `yes`         |
-| `menu_path_separator`  | Između podmenija u naslovima, npr. Tac/Video                                                                                                                               | string                              | `/`           |
-| `menu_path_display`    | Kako naslovi pokazuju gde ste<br>`cela` Tachytome/Video<br>`skraćena` Tac/Video<br>`poslednji` Video                                                                       | `full`, `short`, `last`             | `short`       |
-| `menu_path_dir_length` | Koliko slova skraćeni naslovi čuvaju po delu                                                                                                                               | int                                 | `3`           |
-| `file_path_display`    | Kako se prikazuju putanje fajlova<br>`apsolutna` /home/me/Videos/clips/test.mkv<br>`cela` ~/Videos/clips/test.mkv<br>`skraćena` ~/Vid/cli/test.mkv<br>`poslednji` test.mkv | `absolute`, `full`, `short`, `last` | `short`       |
-| `file_path_dir_length` | Koliko slova skraćene putanje čuvaju po folderu                                                                                                                            | int                                 | `3`           |
+| Опција                 | Опис                                                                                                                                                                      | Тип                                 | Подразумевано |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|---------------|
+| `selected_menu`        | default, simple или нека од ваших .menu датотека                                                                                                                          | string                              | `default`     |
+| `tips`                 | Описи испод листа и савети испод уноса                                                                                                                                    | bool                                | `yes`         |
+| `key_hints`            | Тастери на дну листа, уноса и дијалога                                                                                                                                    | bool                                | `yes`         |
+| `help_viewer`          | Где `?` отвара документацију<br>`pretraživač` вики на интернету<br>`mpv` вики овде, без интернета                                                                         | `browser`, `mpv`                    | `browser`     |
+| `help_hint`            | Савет `? pomoć` испод менија и екрана<br>`automatski` док први пут не искористите `?`<br>`prikaži` увек<br>`sakrij` никад                                                 | `auto`, `show`, `hide`              | `auto`        |
+| `key_repeat_delay`     | Колико мс држан тастер чека пре понављања                                                                                                                                 | int                                 | `250`         |
+| `key_repeat_rate`      | Понављања у секунди, 0 га искључује                                                                                                                                       | int                                 | `25`          |
+| `layer_preview`        | Преглед слоја под курсором у Резолуцији и Тракама<br>`uključeno` наслов приказује резултат после њега<br>`isključeno` сваки слој приказује свој                           | bool                                | `yes`         |
+| `menu_path_separator`  | Између подменија у насловима, нпр. Tac/Video                                                                                                                              | string                              | `/`           |
+| `menu_path_display`    | Како наслови показују где сте<br>`cela` Tachytome/Video<br>`skraćena` Tac/Video<br>`poslednji` Видео                                                                      | `full`, `short`, `last`             | `short`       |
+| `menu_path_dir_length` | Колико слова скраћени наслови чувају по делу                                                                                                                              | int                                 | `3`           |
+| `file_path_display`    | Како се приказују путање фајлова<br>`apsolutna` /home/me/Videos/clips/test.mkv<br>`cela` ~/Videos/clips/test.mkv<br>`skraćena` ~/Vid/cli/test.mkv<br>`poslednji` test.mkv | `absolute`, `full`, `short`, `last` | `short`       |
+| `file_path_dir_length` | Колико слова скраћене путање чувају по фолдеру                                                                                                                            | int                                 | `3`           |
 
-## Izlaz <a id="output"></a>
+## Излаз <a id="output"></a>
 
-Vidi [Putanja](path.md) i [Kontejneri](containers.md).
+Види [Путања](path.md) и [Контејнери](containers.md).
 
-| Opcija              | Opis                                                                                                                                                                       | Tip    | Podrazumevano        |
-|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|----------------------|
-| `output_dir`        | Gde idu renderi, prazno koristi direktorijum izvora                                                                                                                        | path   | `~/Videos/tachytome` |
-| `container`         | Format izlaza, prazno koristi format izvora<br>Trake koje ne može da drži se pretvaraju ili izbacuju uz pitanje<br>mka, opus, ogg, m4a, mp3, aac, flac i wav su samo audio | string | `mkv`                |
-| `suffix`            | Dodaje se na podrazumevano ime da ne prepiše izvor                                                                                                                         | string | ` Remuxed`           |
-| `trash_source`      | Baca izvor u smeće kad se njegovi renderi završe                                                                                                                           | bool   | `yes`                |
-| `space_replacement` | Zamenjuje razmake u imenima izlaza, prazno ih uklanja                                                                                                                      | string | `_`                  |
+| Опција              | Опис                                                                                                                                                                      | Тип    | Подразумевано        |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|----------------------|
+| `output_dir`        | Где иду рендери, празно користи директоријум извора                                                                                                                       | path   | `~/Videos/tachytome` |
+| `container`         | Формат излаза, празно користи формат извора<br>Траке које не може да држи се претварају или избацују уз питање<br>мка, opus, ogg, m4a, mp3, aac, flac и wav су само аудио | string | `mkv`                |
+| `suffix`            | Додаје се на подразумевано име да не препише извор                                                                                                                        | string | ` Remuxed`           |
+| `trash_source`      | Баца извор у смеће кад се његови рендери заврше                                                                                                                           | bool   | `yes`                |
+| `space_replacement` | Замењује размаке у именима излаза, празно их уклања                                                                                                                       | string | `_`                  |
 
-## Video <a id="video"></a>
+## Видео <a id="video"></a>
 
-Vidi [Video i audio](video-audio.md).
+Види [Видео и аудио](video-audio.md).
 
-| Opcija              | Opis                                                                                                                                           | Tip                                | Podrazumevano |
-|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|---------------|
-| `video_encoder`     | nv_, amd_ i intel_ rade na grafičkoj, brži ali veće datoteke                                                                                   | [encoder](video-audio.md#encoders) | `av1`         |
-| `quality`           | Manje je bolji kvalitet i veća datoteka                                                                                                        | int                                | `35`          |
-| `fps`               | FPS rendera, prazno koristi FPS izvora                                                                                                         | float                              |               |
-| `preset`            | Više truda daje manju datoteku istog kvaliteta                                                                                                 | string                             | `4`           |
-| `lossless_cut`      | Seče bez ponovnog enkodiranja, odmah ali veće datoteke<br>Isključuje Precizan rez, Rezoluciju i Efekte                                         | bool                               | `no`          |
-| `accurate_cut`      | Seče na tačan frejm, ne na najbliži ključni                                                                                                    | bool                               | `yes`         |
-| `keyframe_interval` | Najviše frejmova, npr. 120, ili sekundi, npr. 2s, između ključnih frejmova<br>Kraći brže premotava ali pravi veće datoteke, prazno prati izvor | int or `Ns`                        |               |
+| Опција              | Опис                                                                                                                                          | Тип                                | Подразумевано |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|---------------|
+| `video_encoder`     | nv_, amd_ и intel_ раде на графичкој, бржи али веће датотеке                                                                                  | [encoder](video-audio.md#encoders) | `av1`         |
+| `quality`           | Мање је бољи квалитет и већа датотека                                                                                                         | int                                | `35`          |
+| `fps`               | FPS рендера, празно користи FPS извора                                                                                                        | float                              |               |
+| `preset`            | Више труда даје мању датотеку истог квалитета                                                                                                 | string                             | `4`           |
+| `lossless_cut`      | Сече без поновног енкодирања, одмах али веће датотеке<br>Искључује Прецизан рез, Резолуцију и Ефекте                                          | bool                               | `no`          |
+| `accurate_cut`      | Сече на тачан фрејм, не на најближи кључни                                                                                                    | bool                               | `yes`         |
+| `keyframe_interval` | Највише фрејмова, нпр. 120, или секунди, нпр. 2s, између кључних фрејмова<br>Краћи брже премотава али прави веће датотеке, празно прати извор | int or `Ns`                        |               |
 
-## Audio <a id="audio"></a>
+## Аудио <a id="audio"></a>
 
-Vidi [Video i audio](video-audio.md#audio).
+Види [Видео и аудио](video-audio.md#audio).
 
-| Opcija          | Opis                                                                                       | Tip                                                   | Podrazumevano |
-|-----------------|--------------------------------------------------------------------------------------------|-------------------------------------------------------|---------------|
-| `audio_encoder` | copy zadržava audio izvora, ostali ponovo enkodiraju svaku zadržanu traku                  | `copy`, `opus`, `aac`, `mp3`, `flac`, `vorbis`, `pcm` | `copy`        |
-| `audio_bitrate` | npr. 128k, ponovo enkodira svaku zadržanu traku, prazno zadržava izvorni ili bira najbolji | string                                                |               |
+| Опција          | Опис                                                                                      | Тип                                                   | Подразумевано |
+|-----------------|-------------------------------------------------------------------------------------------|-------------------------------------------------------|---------------|
+| `audio_encoder` | copy задржава аудио извора, остали поново енкодирају сваку задржану траку                 | `copy`, `opus`, `aac`, `mp3`, `flac`, `vorbis`, `pcm` | `copy`        |
+| `audio_bitrate` | нпр. 128k, поново енкодира сваку задржану траку, празно задржава изворни или бира најбољи | string                                                |               |
 
-## Rezolucija <a id="resolution"></a>
+## Резолуција <a id="resolution"></a>
 
-Vidi [Rezolucija](resolution.md).
+Види [Резолуција](resolution.md).
 
-| Opcija               | Opis                                                                                                                                                                                                          | Tip                               | Podrazumevano |
-|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|---------------|
-| `resolution_enabled` | Primenjuje lanac rezolucije na rendere                                                                                                                                                                        | bool                              | `no`          |
-| `resolution`         | Slojevi se primenjuju redom, prazno zadržava izvor<br>Režim ili skaliranje posle veličine važi za nju, npr. 4:3 crop                                                                                          | [chain](resolution.md#chain)      |               |
-| `resolution_mode`    | Režim za okvire i odnose strana koji ga ne postavljaju<br>`uklopi` staje unutra, ostatak popunjava<br>`pokrij` pokriva, višak seče<br>`razvuci` ne čuva odnos strana<br>`iseci` iseca sredinu, bez skaliranja | `fit`, `cover`, `stretch`, `crop` | `fit`         |
-| `scaler_down`        | Za smanjivanje, lanczos je najoštriji, area mekši                                                                                                                                                             | [scaler](resolution.md#chain)     | `lanczos`     |
-| `scaler_up`          | Za povećavanje, neighbor čuva oštre ivice piksela                                                                                                                                                             | [scaler](resolution.md#chain)     | `lanczos`     |
-| `pad_color`          | Boja traka koje dodaje uklopi, npr. black ili 0x202020                                                                                                                                                        | ffmpeg color                      | `black`       |
+| Опција               | Опис                                                                                                                                                                                                       | Тип                               | Подразумевано |
+|----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|---------------|
+| `resolution_enabled` | Примењује ланац резолуције на рендере                                                                                                                                                                      | bool                              | `no`          |
+| `resolution`         | Слојеви се примењују редом, празно задржава извор<br>Режим или скалирање после величине важи за њу, нпр. 4:3 crop                                                                                          | [chain](resolution.md#chain)      |               |
+| `resolution_mode`    | Режим за оквире и односе страна који га не постављају<br>`uklopi` стаје унутра, остатак попуњава<br>`pokrij` покрива, вишак сече<br>`razvuci` не чува однос страна<br>`iseci` исеца средину, без скалирања | `fit`, `cover`, `stretch`, `crop` | `fit`         |
+| `scaler_down`        | За смањивање, lanczos је најоштрији, area мекши                                                                                                                                                            | [scaler](resolution.md#chain)     | `lanczos`     |
+| `scaler_up`          | За повећавање, neighbor чува оштре ивице пиксела                                                                                                                                                           | [scaler](resolution.md#chain)     | `lanczos`     |
+| `pad_color`          | Боја трака које додаје уклопи, нпр. black или 0x202020                                                                                                                                                     | ffmpeg color                      | `black`       |
 
 ```resolution
 0.5x, 50%  množilac       1920x1080  okvir, popunjen po režimu
@@ -89,14 +89,14 @@ auto       seče crne trake
 halfres    preset
 ```
 
-## Trake <a id="tracks"></a>
+## Траке <a id="tracks"></a>
 
-Vidi [Trake](tracks.md).
+Види [Траке](tracks.md).
 
-| Opcija        | Opis                                                                                                                 | Tip                      | Podrazumevano |
-|---------------|----------------------------------------------------------------------------------------------------------------------|--------------------------|---------------|
-| `tracks`      | Slojevi se primenjuju redom, prazno zadržava sve trake<br>Liste su brojevi ili imena, all, none, @mixes ili @sources | [chain](tracks.md#chain) |               |
-| `tracks_type` | Vrsta na kojoj se otvara lista Traka                                                                                 | `audio`, `video`         | `audio`       |
+| Опција        | Опис                                                                                                                | Тип                      | Подразумевано |
+|---------------|---------------------------------------------------------------------------------------------------------------------|--------------------------|---------------|
+| `tracks`      | Слојеви се примењују редом, празно задржава све траке<br>Листе су бројеви или имена, all, none, @mixes или @соурцес | [chain](tracks.md#chain) |               |
+| `tracks_type` | Врста на којој се отвара листа Трака                                                                                | `audio`, `video`         | `audio`       |
 
 ```tracks
 keep <lista>                 zadržava samo ove
@@ -108,102 +108,102 @@ video <lista>                zadržane video trake
 combined                     preset
 ```
 
-## Efekti <a id="effects"></a>
+## Ефекти <a id="effects"></a>
 
-Vidi [Efekti](effects.md).
+Види [Ефекти](effects.md).
 
-| Opcija            | Opis                                                | Tip  | Podrazumevano |
-|-------------------|-----------------------------------------------------|------|---------------|
-| `effects_enabled` | Primenjuje izabrane efekte na rendere               | bool | `no`          |
-| `effects_presets` | Efekti izabrani pri pokretanju, npr. fade,blur_fade | list |               |
+| Опција            | Опис                                               | Тип  | Подразумевано |
+|-------------------|----------------------------------------------------|------|---------------|
+| `effects_enabled` | Примењује изабране ефекте на рендере               | bool | `no`          |
+| `effects_presets` | Ефекти изабрани при покретању, нпр. fade,blur_fade | list |               |
 
-## Snimak ekrana <a id="screenshot"></a>
+## Снимак екрана <a id="screenshot"></a>
 
-Vidi [Snimak ekrana](screenshot.md).
+Види [Снимак екрана](screenshot.md).
 
-| Opcija                          | Opis                                                                                         | Tip                                 | Podrazumevano                     |
-|---------------------------------|----------------------------------------------------------------------------------------------|-------------------------------------|-----------------------------------|
-| `screenshot_save`               | Snimke ekrana i čuva, uvek se kopiraju                                                       | bool                                | `no`                              |
-| `screenshot_dir`                | Gde idu snimci ekrana, prazno koristi Direktorijum izlaza                                    | path                                |                                   |
-| `screenshot_format`             | Format u kom se kopiraju i čuvaju                                                            | `png`, `jpg`, `webp`, `jxl`, `avif` | `png`                             |
-| `screenshot_subtitles`          | Uključuje titlove                                                                            | bool                                | `yes`                             |
-| `screenshot_tag_colorspace`     | Označava prostor boja videa, isključeno pretvara u sRGB                                      | bool                                | `yes`                             |
-| `screenshot_high_bit_depth`     | Zadržava dubinu boje izvora, 10-bitni mogu dati ogromne PNG-ove                              | bool                                | `yes`                             |
-| `screenshot_jpeg_quality`       | Od 0 do 100, veće je bolje                                                                   | int                                 | `90`                              |
-| `screenshot_jpeg_source_chroma` | Zadržava poduzorkovanje boje videa                                                           | bool                                | `yes`                             |
-| `screenshot_png_compression`    | Od 0 do 9, veće je manje i sporije, uvek bez gubitaka                                        | int                                 | `7`                               |
-| `screenshot_png_filter`         | 0 nijedan, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, najbolji za većinu                      | int                                 | `5`                               |
-| `screenshot_webp_lossless`      | Zanemaruje kvalitet                                                                          | bool                                | `no`                              |
-| `screenshot_webp_quality`       | Od 0 do 100, veće je bolje                                                                   | int                                 | `75`                              |
-| `screenshot_webp_compression`   | Od 0 do 6, veće je manje i sporije                                                           | int                                 | `4`                               |
-| `screenshot_jxl_distance`       | Od 0 do 15, manje je bolje, 0 bez gubitaka, 0.1 vizuelno bez gubitaka                        | float                               | `0`                               |
-| `screenshot_jxl_effort`         | Od 1 do 9, veće je manje i sporije                                                           | int                                 | `5`                               |
-| `screenshot_avif_encoder`       | npr. libaom-av1 ili libsvtav1                                                                | string                              | `libaom-av1`                      |
-| `screenshot_avif_pixfmt`        | npr. yuv420p, prazno bira jedan blizak izvoru                                                | string                              |                                   |
-| `screenshot_avif_opts`          | ključ=vrednost,..., crf je kvalitet, manje je bolje<br>Podrazumevane rade samo sa libaom-av1 | string                              | `usage=allintra,crf=0,cpu-used=8` |
-| `screenshot_sw`                 | Renderuje ih softverski umesto na grafičkoj                                                  | bool                                | `no`                              |
+| Опција                          | Опис                                                                                      | Тип                                 | Подразумевано                     |
+|---------------------------------|-------------------------------------------------------------------------------------------|-------------------------------------|-----------------------------------|
+| `screenshot_save`               | Снимке екрана и чува, увек се копирају                                                    | bool                                | `no`                              |
+| `screenshot_dir`                | Где иду снимци екрана, празно користи Директоријум излаза                                 | path                                |                                   |
+| `screenshot_format`             | Формат у ком се копирају и чувају                                                         | `png`, `jpg`, `webp`, `jxl`, `avif` | `png`                             |
+| `screenshot_subtitles`          | Укључује титлове                                                                          | bool                                | `yes`                             |
+| `screenshot_tag_colorspace`     | Означава простор боја видеа, искључено претвара у sRGB                                    | bool                                | `yes`                             |
+| `screenshot_high_bit_depth`     | Задржава дубину боје извора, 10-bitni могу дати огромне PNG-ove                           | bool                                | `yes`                             |
+| `screenshot_jpeg_quality`       | Од 0 до 100, веће је боље                                                                 | int                                 | `90`                              |
+| `screenshot_jpeg_source_chroma` | Задржава подузорковање боје видеа                                                         | bool                                | `yes`                             |
+| `screenshot_png_compression`    | Од 0 до 9, веће је мање и спорије, увек без губитака                                      | int                                 | `7`                               |
+| `screenshot_png_filter`         | 0 ниједан, 1 sub, 2 up, 3 average, 4 Paeth, 5 mixed, најбољи за већину                    | int                                 | `5`                               |
+| `screenshot_webp_lossless`      | Занемарује квалитет                                                                       | bool                                | `no`                              |
+| `screenshot_webp_quality`       | Од 0 до 100, веће је боље                                                                 | int                                 | `75`                              |
+| `screenshot_webp_compression`   | Од 0 до 6, веће је мање и спорије                                                         | int                                 | `4`                               |
+| `screenshot_jxl_distance`       | Од 0 до 15, мање је боље, 0 без губитака, 0.1 визуелно без губитака                       | float                               | `0`                               |
+| `screenshot_jxl_effort`         | Од 1 до 9, веће је мање и спорије                                                         | int                                 | `5`                               |
+| `screenshot_avif_encoder`       | нпр. libaom-av1 или libsvtav1                                                             | string                              | `libaom-av1`                      |
+| `screenshot_avif_pixfmt`        | нпр. yuv420p, празно бира један близак извору                                             | string                              |                                   |
+| `screenshot_avif_opts`          | кључ=вредност,..., crf је квалитет, мање је боље<br>Подразумеване раде само са libaom-av1 | string                              | `usage=allintra,crf=0,cpu-used=8` |
+| `screenshot_sw`                 | Рендерује их софтверски уместо на графичкој                                               | bool                                | `no`                              |
 
-## Statistike <a id="stats"></a>
+## Статистике <a id="stats"></a>
 
-Vidi [Statistike](stats.md).
+Види [Статистике](stats.md).
 
-| Opcija                 | Opis                                                                                                 | Tip              | Podrazumevano |
-|------------------------|------------------------------------------------------------------------------------------------------|------------------|---------------|
-| `show_stats_screen`    | Prikazuje statistike posle renderovanja                                                              | bool             | `yes`         |
-| `show_stats_terminal`  | Ispisuje statistike posle renderovanja                                                               | bool             | `yes`         |
-| `show_stats_with_menu` | Prikazuje statistike uz meni                                                                         | bool             | `no`          |
-| `stats_osd_time`       | Koliko sekundi statistike ostaju                                                                     | float            | `8`           |
-| `stats_scope`          | Šta statistike broje<br>`u smeću` izvore koje je Tachytome bacio u smeće<br>`sve` svako renderovanje | `trashed`, `all` | `trashed`     |
+| Опција                 | Опис                                                                                                | Тип              | Подразумевано |
+|------------------------|-----------------------------------------------------------------------------------------------------|------------------|---------------|
+| `show_stats_screen`    | Приказује статистике после рендеровања                                                              | bool             | `yes`         |
+| `show_stats_terminal`  | Исписује статистике после рендеровања                                                               | bool             | `yes`         |
+| `show_stats_with_menu` | Приказује статистике уз мени                                                                        | bool             | `no`          |
+| `stats_osd_time`       | Колико секунди статистике остају                                                                    | float            | `8`           |
+| `stats_scope`          | Шта статистике броје<br>`u smeću` изворе које је Tachytome бацио у смеће<br>`sve` свако рендеровање | `trashed`, `all` | `trashed`     |
 
-## Tekst <a id="text"></a>
+## Текст <a id="text"></a>
 
-| Opcija            | Opis                                       | Tip    | Podrazumevano |
+| Опција            | Опис                                       | Тип    | Подразумевано |
 |-------------------|--------------------------------------------|--------|---------------|
-| `font`            | Neka bude monospace, prazno bira sistemski | string |               |
-| `font_size`       | Veličina teksta                            | int    | `18`          |
-| `small_font_size` | Veličina saveta i opisa                    | int    | `16`          |
-| `glow_size`       | Sjaj oko teksta, 0 ga isključuje           | float  | `2.5`         |
-| `glow_blur`       | Od 0 oštre ivice do 1 potpuno zamućeno     | float  | `0.5`         |
-| `glow_color`      | RRGGBB ili RRGGBBAA                        | color  | `000000FF`    |
+| `font`            | Нека буде monospace, празно бира системски | string |               |
+| `font_size`       | Величина текста                            | int    | `18`          |
+| `small_font_size` | Величина савета и описа                    | int    | `16`          |
+| `glow_size`       | Сјај око текста, 0 га искључује            | float  | `2.5`         |
+| `glow_blur`       | Од 0 оштре ивице до 1 потпуно замућено     | float  | `0.5`         |
+| `glow_color`      | RRGGBB или RRGGBBAA                        | color  | `000000FF`    |
 
-## Boje <a id="colors"></a>
+## Боје <a id="colors"></a>
 
-| Opcija           | Opis                                  | Tip    | Podrazumevano |
+| Опција           | Опис                                  | Тип    | Подразумевано |
 |------------------|---------------------------------------|--------|---------------|
-| `text_color`     | Boja teksta                           | color  | `c3e6ed`      |
-| `dim_text_color` | Saveti, opisi i trenutne vrednosti    | color  | `a3c5cc`      |
-| `value_color`    | Vrednosti, npr. 30                    | color  | `51a6b8`      |
-| `on_text`        | Pored prekidača i izabranih stavki    | string | `🞜`           |
-| `on_color`       | Boja za uključeno                     | color  | `5eb97e`      |
-| `off_text`       | Tekst za isključeno                   | string | `🞖`           |
-| `off_color`      | Boja za isključeno                    | color  | `ba5b64`      |
-| `warning_color`  | Greške u konfiguraciji ispod menija   | color  | `98b95d`      |
-| `error_color`    | Boja grešaka                          | color  | `ba5b64`      |
-| `flash_color`    | Boja kojom zatreperi pokrenuta stavka | color  | `4eb0b5`      |
+| `text_color`     | Боја текста                           | color  | `c3e6ed`      |
+| `dim_text_color` | Савети, описи и тренутне вредности    | color  | `a3c5cc`      |
+| `value_color`    | Вредности, нпр. 30                    | color  | `51a6b8`      |
+| `on_text`        | Поред прекидача и изабраних ставки    | string | `🞜`           |
+| `on_color`       | Боја за укључено                      | color  | `5eb97e`      |
+| `off_text`       | Текст за искључено                    | string | `🞖`           |
+| `off_color`      | Боја за искључено                     | color  | `ba5b64`      |
+| `warning_color`  | Грешке у конфигурацији испод менија   | color  | `98b95d`      |
+| `error_color`    | Боја грешака                          | color  | `ba5b64`      |
+| `flash_color`    | Боја којом затрепери покренута ставка | color  | `4eb0b5`      |
 
-## Kursor unosa <a id="input-cursor"></a>
+## Курсор уноса <a id="input-cursor"></a>
 
-Vidi [Interfejs](interface.md#inputs).
+Види [Интерфејс](interface.md#inputs).
 
-| Opcija              | Opis                                                                                           | Tip                         | Podrazumevano |
-|---------------------|------------------------------------------------------------------------------------------------|-----------------------------|---------------|
-| `cursor_style`      | Oblik kursora unosa<br>`crta` tanka linija<br>`podvlaka` linija ispod<br>`blok` popunjava znak | `bar`, `underline`, `block` | `bar`         |
-| `cursor_color`      | Prazno koristi boju vrednosti                                                                  | color                       | `c3e6ed`      |
-| `cursor_glow_size`  | 0 ga isključuje                                                                                | float                       | `1.5`         |
-| `cursor_glow_blur`  | Od 0 oštre ivice do 1 potpuno zamućeno                                                         | float                       | `0.5`         |
-| `cursor_glow_color` | Boja sjaja kursora                                                                             | color                       | `000000FF`    |
-| `cursor_text_color` | Znak ispod blok kursora, prazno obrće boju                                                     | color                       |               |
+| Опција              | Опис                                                                                          | Тип                         | Подразумевано |
+|---------------------|-----------------------------------------------------------------------------------------------|-----------------------------|---------------|
+| `cursor_style`      | Облик курсора уноса<br>`crta` танка линија<br>`podvlaka` линија испод<br>`blok` попуњава знак | `bar`, `underline`, `block` | `bar`         |
+| `cursor_color`      | Празно користи боју вредности                                                                 | color                       | `c3e6ed`      |
+| `cursor_glow_size`  | 0 га искључује                                                                                | float                       | `1.5`         |
+| `cursor_glow_blur`  | Од 0 оштре ивице до 1 потпуно замућено                                                        | float                       | `0.5`         |
+| `cursor_glow_color` | Боја сјаја курсора                                                                            | color                       | `000000FF`    |
+| `cursor_text_color` | Знак испод блок курсора, празно обрће боју                                                    | color                       |               |
 
-## Animacije <a id="animations"></a>
+## Анимације <a id="animations"></a>
 
-| Opcija               | Opis                                                      | Tip                          | Podrazumevano    |
-|----------------------|-----------------------------------------------------------|------------------------------|------------------|
-| `flash_in_duration`  | Koliko sekundi pokrenuta stavka treperi                   | float                        | `0.1`            |
-| `flash_in_easing`    | npr. ease_out_expo ili bezier(0.22, 1, 0.36, 1)           | [easing](effects.md#easings) | `ease_out_expo`  |
-| `flash_out_duration` | Koliko sekundi treba da se vrati                          | float                        | `0.5`            |
-| `flash_out_easing`   | Ublažavanje vraćanja                                      | [easing](effects.md#easings) | `ease_out_cubic` |
-| `start_stagger`      | Sekunde između treptaja stavki kad se meni otvori         | float                        | `0.03`           |
-| `start_in_duration`  | Treptaj kad se meni otvori, -1 koristi Trajanje treptaja  | float                        | `0.25`           |
-| `start_in_easing`    | Prazno koristi Ublažavanje treptaja                       | [easing](effects.md#easings) | `ease_out_sine`  |
-| `start_out_duration` | Vraćanje kad se meni otvori, -1 koristi Trajanje vraćanja | float                        | `0.75`           |
-| `start_out_easing`   | Prazno koristi Ublažavanje vraćanja                       | [easing](effects.md#easings) | `ease_out_cubic` |
+| Опција               | Опис                                                    | Тип                          | Подразумевано    |
+|----------------------|---------------------------------------------------------|------------------------------|------------------|
+| `flash_in_duration`  | Колико секунди покренута ставка трепери                 | float                        | `0.1`            |
+| `flash_in_easing`    | нпр. ease_out_expo или bezier(0.22, 1, 0.36, 1)         | [easing](effects.md#easings) | `ease_out_expo`  |
+| `flash_out_duration` | Колико секунди треба да се врати                        | float                        | `0.5`            |
+| `flash_out_easing`   | Ублажавање враћања                                      | [easing](effects.md#easings) | `ease_out_cubic` |
+| `start_stagger`      | Секунде између трептаја ставки кад се мени отвори       | float                        | `0.03`           |
+| `start_in_duration`  | Трептај кад се мени отвори, -1 користи Трајање трептаја | float                        | `0.25`           |
+| `start_in_easing`    | Празно користи Ублажавање трептаја                      | [easing](effects.md#easings) | `ease_out_sine`  |
+| `start_out_duration` | Враћање кад се мени отвори, -1 користи Трајање враћања  | float                        | `0.75`           |
+| `start_out_easing`   | Празно користи Ублажавање враћања                       | [easing](effects.md#easings) | `ease_out_cubic` |

@@ -45,7 +45,7 @@ t.test("every option has a description in the English wiki", function()
 end)
 
 t.test("each language reads its own wiki page", function()
-    in_language("sr", function()
+    in_language("sr-Latn", function()
         t.eq(docs.option("fps"), { "FPS rendera, prazno koristi FPS izvora" })
         t.eq(docs.option("stats_scope")[2], "  u smeću  izvore koje je Tachytome bacio u smeće")
     end)

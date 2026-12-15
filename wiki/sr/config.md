@@ -1,54 +1,54 @@
-# Konfiguracija
+# Конфигурација
 
-Sve živi u `mpv/script-opts/tachytome/`:
+Све живи у `mpv/script-opts/tachytome/`:
 
-| Datoteka                  | Sadrži                                                   |
+| Датотека                  | Садржи                                                   |
 |---------------------------|----------------------------------------------------------|
-| `user.conf`               | Vaše opcije, prazan pri prvom pokretanju.                |
-| `*.conf`                  | Još [konfiguracija](#configs), npr. `work.conf`.         |
-| `tachytome.conf`          | Interne opcije kao redosled učitavanja konfiguracija.    |
-| `*.res`, `*.trk`, `*.eff` | Vaši [preseti i efekti](preset-manager.md#preset-files). |
-| `*.menu`                  | Vaši [meniji](menus.md).                                 |
-| `packs/`                  | [Paketi](packs.md).                                      |
-| `lang/`                   | Vaši [prevodi](translations.md).                         |
+| `user.conf`               | Ваше опције, празан при првом покретању.                 |
+| `*.conf`                  | Још [конфигурација](#configs), нпр. `work.conf`.         |
+| `tachytome.conf`          | Интерне опције као редослед учитавања конфигурација.     |
+| `*.res`, `*.trk`, `*.eff` | Ваши [пресети и ефекти](preset-manager.md#preset-files). |
+| `*.menu`                  | Ваши [менији](menus.md).                                 |
+| `packs/`                  | [Пакети](packs.md).                                      |
+| `lang/`                   | Ваши [преводи](translations.md).                         |
 
-U `user.conf` stavite samo ono što hoćete da promenite, ostalo dolazi iz [ugrađene konfiguracije](../../tachytome.conf):
+У `user.conf` ставите само оно што хоћете да промените, остало долази из [уграђене конфигурације](../../tachytome.conf):
 ```
 quality=40
 container=mp4
 output_dir=~/Clips
 ```
 
-Lakši način je [Uređivač konfiguracije](settings.md#config-editor), `s-s` u meniju pa Enter na konfiguraciji, opisuje svaku opciju i odmah prikazuje izmene.<br>
-Svaka opcija je i u [Opcijama](options.md).
+Лакши начин је [Уређивач конфигурације](settings.md#config-editor), `s-s` у менију па Enter на конфигурацији, описује сваку опцију и одмах приказује измене.<br>
+Свака опција је и у [Опцијама](options.md).
 
-## Greške <a id="mistakes"></a>
+## Грешке <a id="mistakes"></a>
 
-Greške u bilo kojoj konfiguraciji, meniju ili datoteci preseta, kao nepoznata opcija ili loša vrednost, su navedene ispod menija sa datotekom i linijom dok ih ne ispravite.<br>
-Loša vrednost zadržava prethodnu, Uređivač konfiguracije je odbija i kaže zašto.
+Грешке у било којој конфигурацији, менију или датотеци пресета, као непозната опција или лоша вредност, су наведене испод менија са датотеком и линијом док их не исправите.<br>
+Лоша вредност задржава претходну, Уређивач конфигурације је одбија и каже зашто.
 
-## Konfiguracije <a id="configs"></a>
+## Конфигурације <a id="configs"></a>
 
-Dodatne `.conf` datoteke se učitavaju redosledom iz `configs` u `tachytome.conf`:
+Додатне `.conf` датотеке се учитавају редоследом из `configs` у `tachytome.conf`:
 ```
 configs=work,user,!old,stream
 ```
 
-- Kasnije pobeđuju.
-- `!ime` isključuje jednu, zadržavajući joj mesto.
-- `user` se uvek učitava, poslednji kad nije naveden.
-- Datoteke koje nisu navedene se prikazuju kao isključene.
-- `default` i `tachytome` su zauzeti, imena ne mogu da sadrže razmake, `/`, `\`, `,`, `!`, `#` ili `=`, niti da počnu sa `.`.
-- Linija `configs` unutar konfiguracije se zanemaruje uz upozorenje.
-- [Podešavanja](settings.md) njima upravljaju i ponovo ih učitavaju.<br>
-  To resetuje opcije koje ste promenili iz menija, prvo ih sačuvajte sa Učitaj trenutno.
-- [Akcije](menus.md#actions) `menu_preset`, `language` i `version` čuvaju ono na šta prebace u `user.conf`.
+- Касније побеђују.
+- `!ime` искључује једну, задржавајући јој место.
+- `user` се увек учитава, последњи кад није наведен.
+- Датотеке које нису наведене се приказују као искључене.
+- `default` и `tachytome` су заузети, имена не могу да садрже размаке, `/`, `\`, `,`, `!`, `#` или `=`, нити да почну са `.`.
+- Линија `configs` унутар конфигурације се занемарује уз упозорење.
+- [Подешавања](settings.md) њима управљају и поново их учитавају.<br>
+  То ресетује опције које сте променили из менија, прво их сачувајте са Учитај тренутно.
+- [Акције](menus.md#actions) `menu_preset`, `language` и `version` чувају оно на шта пребаце у `user.conf`.
 
-## Izmene u sesiji <a id="session-changes"></a>
+## Измене у сесији <a id="session-changes"></a>
 
-Sve promenjeno iz menija, ili [Presetima](presets.md), traje dok se mpv ne zatvori.<br>
-Učitaj trenutno u [Uređivaču konfiguracije](settings.md#config-editor) to upisuje u konfiguraciju.
+Све промењено из менија, или [Пресетима](presets.md), траје док се mpv не затвори.<br>
+Учитај тренутно у [Уређивачу конфигурације](settings.md#config-editor) то уписује у конфигурацију.
 
-## Tasteri <a id="binds"></a>
+## Тастери <a id="binds"></a>
 
-Tachytome-ovi tasteri su u [Meniju](menu.md), mpv-ovom `input.conf` trebaju samo [globalni](menu.md#global-keys).
+Tachytome-ovi тастери су у [Менију](menu.md), mpv-ovom `input.conf` требају само [глобални](menu.md#global-keys).

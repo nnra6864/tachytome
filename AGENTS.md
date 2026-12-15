@@ -11,28 +11,29 @@ You mark in and out, press Enter, and ffmpeg renders the cut in the background t
 - Options come from the builtin `tachytome.conf`, then the user's configs in `mpv/script-opts/tachytome/`, in the order of `configs=` in its `tachytome.conf`, `user.conf` last unless listed.
 - UI strings are in `lang/<code>.lua`, option descriptions in `wiki/<code>/options.md`.
 - Docs are the wiki in `wiki/<code>/`, the README is only a landing page.
-- It must keep working as a plain `git clone` or release archive: no build step, no generated files, no required internet.
+- It must keep working as a plain `git clone` or release archive: no build step, no required internet, the only generated files are the Cyrillic `sr` ones, committed.
 
 ## Repo map
 
-| Path                                        | What                                                                            |
-|---------------------------------------------|---------------------------------------------------------------------------------|
-| `main.lua`                                  | Entry point, global key bindings, lazy loads `src/`.                            |
-| `src/*.lua`                                 | Logic modules, one concern each, e.g. `tracks.lua`, `ffmpeg.lua`.               |
-| `src/ui_*.lua`                              | Screens: lists, editors, dialogs.                                               |
-| `src/migrations/`                           | Config migrations per release, e.g. `3_0_0.lua`.                                |
-| `src/docs.lua`                              | Reads option descriptions from `wiki/<code>/options.md`.                        |
-| `src/help.lua`                              | `?` help mode, which wiki page each screen and action opens.                    |
-| `tachytome.conf`                            | Builtin config, every option and its default, grouped by `## ` headers.         |
-| `lang/en.lua`, `lang/sr.lua`, `lang/ru.lua` | UI strings, English is the fallback.                                            |
-| `menus/`                                    | Builtin menus, `default` and `simple`.                                          |
-| `packs/tachytome/`                          | Effects and presets that ship with Tachytome, installed as a pack.              |
-| `presets/`                                  | Builtin `P` presets, e.g. `sharing.conf`.                                       |
-| `wiki/en/`, `wiki/sr/`, `wiki/ru/`          | The docs, `index.md` first, headings in `sr` and `ru` keep the English anchors. |
-| `tests/`                                    | `test_*.lua` against a stubbed `mp`, `snapshots/` for screens.                  |
-| `script-opts/tachytome/`                    | The maintainer's own config, tracked on purpose. Don't touch it.                |
-| `install.sh`, `install.ps1`                 | The installers.                                                                 |
-| `TODO.md`                                   | What to do next, in order.                                                      |
+| Path                                             | What                                                                                    |
+|--------------------------------------------------|-----------------------------------------------------------------------------------------|
+| `main.lua`                                       | Entry point, global key bindings, lazy loads `src/`.                                    |
+| `src/*.lua`                                      | Logic modules, one concern each, e.g. `tracks.lua`, `ffmpeg.lua`.                       |
+| `src/ui_*.lua`                                   | Screens: lists, editors, dialogs.                                                       |
+| `src/migrations/`                                | Config migrations per release, e.g. `3_0_0.lua`.                                        |
+| `src/docs.lua`                                   | Reads option descriptions from `wiki/<code>/options.md`.                                |
+| `src/help.lua`                                   | `?` help mode, which wiki page each screen and action opens.                            |
+| `tachytome.conf`                                 | Builtin config, every option and its default, grouped by `## ` headers.                 |
+| `lang/en.lua`, `lang/sr-Latn.lua`, `lang/ru.lua` | UI strings, English is the fallback, `lang/sr.lua` is generated.                        |
+| `menus/`                                         | Builtin menus, `default` and `simple`.                                                  |
+| `packs/tachytome/`                               | Effects and presets that ship with Tachytome, installed as a pack.                      |
+| `presets/`                                       | Builtin `P` presets, e.g. `sharing.conf`.                                               |
+| `wiki/en/`, `wiki/sr-Latn/`, `wiki/ru/`          | The docs, `index.md` first, headings keep the English anchors, `wiki/sr/` is generated. |
+| `tools/transliterate.sh`                         | Writes Cyrillic `sr` from `sr-Latn`, run it after changing Serbian.                     |
+| `tests/`                                         | `test_*.lua` against a stubbed `mp`, `snapshots/` for screens.                          |
+| `script-opts/tachytome/`                         | The maintainer's own config, tracked on purpose. Don't touch it.                        |
+| `install.sh`, `install.ps1`                      | The installers.                                                                         |
+| `TODO.md`                                        | What to do next, in order.                                                              |
 
 ## Workflow
 
@@ -58,7 +59,7 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 ### Before you say you're done
 
 - [ ] `luajit tests/run.lua` passes, new pure logic has tests.
-- [ ] New UI strings are in **every** `lang/*.lua`, `en.lua`, `sr.lua` and `ru.lua`.
+- [ ] New UI strings are in **every** `lang/*.lua`, `en.lua`, `sr-Latn.lua` and `ru.lua`, then `tools/transliterate.sh`.
 - [ ] New or changed options are in `tachytome.conf` and in **every** `wiki/*/options.md`.
 - [ ] The wiki page for the feature in `wiki/en/` says what changed, in one short line or table row.
 - [ ] A new action has a row in the Actions table of `wiki/en/menus.md`, a new screen its page in `screens` of `src/help.lua`.
@@ -105,14 +106,14 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 - **Option descriptions** are rows in `wiki/<code>/options.md`: ``| `key` | Description | Type | Default |``. `<br>` starts a new line, `` `value` text `` lines become an aligned value list, a code block tagged with the key (```` ```resolution ````) goes under its first line. The Config Editor shows exactly this, so keep it short.
 - **Wiki pages** look like the Hyprland wiki: a line or two on what it is and which key opens it, then key tables, then syntax. Tables aligned, short lines, no marketing words ("powerful", "seamless"). Never remove the ☦ dedication at the bottom of `wiki/en/index.md` and the README.
 - **README** is user facing only, never implementation details. One short line per thing.
-- **Serbian** (`sr.lua`, `wiki/sr/`) uses the words Serbs actually say, e.g. "klipbord", not "međuspremnik". Check `sr.lua` for the established term first.
+- **Serbian** is written in Latin (`sr-Latn.lua`, `wiki/sr-Latn/`), never edit the generated Cyrillic `sr`. It uses the words Serbs actually say, e.g. "klipbord", not "međuspremnik". Check `sr-Latn.lua` for the established term first.
 
 ## Decisions not to revisit
 
 - Defaults favor quality and saving space: AV1 preset 4, `trash_source=yes`, high audio bitrate. Don't propose trading them for speed or "safety".
 - Only generic mpv mechanisms: `http-header-fields`, user agent, referrer, `appending://`, `force-media-title`, `script-opts`. Apps embedding mpv (e.g. the maintainer's zeux) get no special cases, app-side fixes are reported, not built.
 - Headers mpv sends are never written to disk.
-- No code generation, no build step, docs work offline.
+- No code generation, no build step, docs work offline. Cyrillic Serbian is converted by `tools/transliterate.sh` and committed.
 - The next release is 3.0.0. Only behavior from the 2.0.0 release needs migrating, things added since on `master` change freely, pure look changes need no migration.
 - Menus stay "menus" in `.menu` files, builtin menus are copied, never edited by users.
 

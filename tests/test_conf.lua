@@ -108,6 +108,22 @@ t.test("the 3.0.0 migration leaves an order file alone and takes a 2.0.0 one", f
     write(dir .. "/tachytome/tachytome.conf", "")
 end)
 
+t.test("the 3.0.0 migration keeps language=sr users on Latin", function()
+    local step = require 'src.migrations.3_0_0'
+    write(dir .. "/tachytome/tachytome.conf", "configs=work,user\n")
+    write(dir .. "/tachytome/work.conf", "quality=20\nlanguage=sr\n")
+    write(dir .. "/tachytome/user.conf", "language=sr-Latn\n")
+    local plan = step.plan()
+    t.eq(plan.lines[#plan.lines], { key = "migrate_language", list = { "work.conf" } })
+    t.eq(plan.done, "migrate_language_done")
+    step.apply(plan)
+    t.eq(read(dir .. "/tachytome/work.conf"), "quality=20\nlanguage=sr-Latn\n")
+    t.eq(step.detect(), false)
+    os.remove(dir .. "/tachytome/work.conf")
+    write(dir .. "/tachytome/user.conf", "")
+    write(dir .. "/tachytome/tachytome.conf", "")
+end)
+
 t.test("the 3.0.0 migration installs the pack, keeps toggles in it and moves your own presets", function()
     local step = require 'src.migrations.3_0_0'
     local pack = dir .. "/tachytome/packs/tachytome"

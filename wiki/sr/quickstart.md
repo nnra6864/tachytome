@@ -1,32 +1,32 @@
-# Brzi početak
+# Брзи почетак
 
-Otvorite video, prvi put piše koji taster otvara Tachytome. Pa:
+Отворите видео, први пут пише који тастер отвара Tachytome. Па:
 
-| Taster    | Radi                                             |
+| Тастер    | Ради                                             |
 |-----------|--------------------------------------------------|
-| `t`       | Otvara Tachytome meni.                           |
-| `g` `10`  | Ide na 10. sekundu, Enter potvrđuje.             |
-| `i`       | Označava početak.                                |
-| `g` `90%` | Ide na 90% videa.                                |
-| `o`       | Označava kraj.                                   |
-| `g` `i`   | Ide na početak da ga proverite, `g` `o` na kraj. |
-| `p`       | Imenuje izlaz, npr. `smesan_klip`.               |
-| `Enter`   | Renderuje ga.                                    |
-| `r-q`     | Prikazuje red renderovanja.                      |
+| `t`       | Отвара Tachytome мени.                           |
+| `g` `10`  | Иде на 10. секунду, Enter потврђује.             |
+| `i`       | Означава почетак.                                |
+| `g` `90%` | Иде на 90% видеа.                                |
+| `o`       | Означава крај.                                   |
+| `g` `i`   | Иде на почетак да га проверите, `g` `o` на крај. |
+| `p`       | Именује излаз, нпр. `smesan_klip`.               |
+| `Enter`   | Рендерује га.                                    |
+| `r-q`     | Приказује ред рендеровања.                       |
 
-To je to, klip je u `~/Videos/tachytome/smesan_klip.mkv`.
+То је то, клип је у `~/Videos/tachytome/smesan_klip.mkv`.
 
 > [!NOTE]
-> `trash_source=yes` je podrazumevano, izvor ide u smeće kad se njegovi renderi završe i pređete na drugu datoteku, ili ugasite mpv.<br>
-> Tako ja prolazim kroz 1TB klipova, isključite to u podešavanjima ili u meniju sa `t` ako to niste vi.
+> `trash_source=yes` је подразумевано, извор иде у смеће кад се његови рендери заврше и пређете на другу датотеку, или угасите mpv.<br>
+> Тако ја пролазим кроз 1TB клипова, искључите то у подешавањима или у менију са `t` ако то нисте ви.
 
-## Kako meni radi <a id="how-the-menu-works"></a>
+## Како мени ради <a id="how-the-menu-works"></a>
 
-- Svaki taster živi u Tachytome meniju, pa se ništa ne sudara sa mpv-ovim tasterima.
-- `s-i` znači `s` pa `i`, Esc izlazi iz napola otkucanog tastera ili podmenija.
-- Naslov pokazuje gde ste, npr. `< Tac/Video >`.
-- Svaki ekran na dnu navodi svoje tastere.
-- Izmene iz menija, kao kvalitet ili enkoder, traju samo do kraja sesije.<br>
-  Učitaj trenutno u [Uređivaču konfiguracije](settings.md#config-editor) ih čuva.
+- Сваки тастер живи у Tachytome менију, па се ништа не судара са mpv-ovim тастерима.
+- `s-i` значи `s` па `i`, Esc излази из напола откуцаног тастера или подменија.
+- Наслов показује где сте, нпр. `< Tac/Video >`.
+- Сваки екран на дну наводи своје тастере.
+- Измене из менија, као квалитет или енкодер, трају само до краја сесије.<br>
+  Учитај тренутно у [Уређивачу конфигурације](settings.md#config-editor) их чува.
 
-Sledeće: ceo [Meni](menu.md), [Idi na](go-to.md) i [Putanja](path.md).
+Следеће: цео [Мени](menu.md), [Иди на](go-to.md) и [Путања](path.md).

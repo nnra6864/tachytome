@@ -1,51 +1,51 @@
-# Idi na
+# Иди на
 
-`g` u meniju, upišite vreme, Enter.<br>
-Postavi početak i Postavi kraj, `s-i` i `s-o`, primaju isti unos.
+`g` у менију, упишите време, Enter.<br>
+Постави почетак и Постави крај, `s-i` и `s-o`, примају исти унос.
 
-| Taster  | Radi                        |
+| Тастер  | Ради                        |
 |---------|-----------------------------|
-| `i`     | Ide na početak, bez Entera. |
-| `o`     | Ide na kraj, bez Entera.    |
-| `Enter` | Ide na upisano vreme.       |
+| `i`     | Иде на почетак, без Ентера. |
+| `o`     | Иде на крај, без Ентера.    |
+| `Enter` | Иде на уписано време.       |
 
-Početak i kraj su navedeni ispod unosa.<br>
-Prima samo ono što vreme može da sadrži, lepljenje zadržava samo te znakove.
+Почетак и крај су наведени испод уноса.<br>
+Прима само оно што време може да садржи, лепљење задржава само те знакове.
 
-## Primeri <a id="examples"></a>
+## Примери <a id="examples"></a>
 
-| Unos    | Ide na                  |
+| Унос    | Иде на                  |
 |---------|-------------------------|
-| `30`    | 30 sekundi              |
-| `1:13`  | 1 minut 13 sekundi      |
-| `1:2.5` | 1 minut 2.5 sekunde     |
-| `3m`    | 3 minuta                |
-| `50ms`  | 50 milisekundi          |
-| `5%`    | 5% videa                |
-| `+30`   | 30 sekundi napred       |
-| `-60f`  | 60 frejmova nazad       |
-| `[`     | Početak                 |
-| `[+2s`  | 2 sekunde posle početka |
-| `]-1m`  | 1 minut pre kraja       |
+| `30`    | 30 секунди              |
+| `1:13`  | 1 минут 13 секунди      |
+| `1:2.5` | 1 минут 2.5 секунде     |
+| `3m`    | 3 минута                |
+| `50ms`  | 50 милисекунди          |
+| `5%`    | 5% видеа                |
+| `+30`   | 30 секунди напред       |
+| `-60f`  | 60 фрејмова назад       |
+| `[`     | Почетак                 |
+| `[+2s`  | 2 секунде после почетка |
+| `]-1m`  | 1 минут пре краја       |
 
-## Format <a id="format"></a>
+## Формат <a id="format"></a>
 
 `[prefiks][HH:MM:SS.MS ili broj][sufiks]`
 
-| Prefiks | U odnosu na                                               |
-|---------|-----------------------------------------------------------|
-|         | Početak videa.                                            |
-| `+`     | Sada, napred.                                             |
-| `-`     | Sada, nazad.                                              |
-| `[`     | Početak, `+` ili `-` posle njega ide posle ili pre njega. |
-| `]`     | Kraj, isto.                                               |
+| Префикс | У односу на                                             |
+|---------|---------------------------------------------------------|
+|         | Почетак видеа.                                          |
+| `+`     | Сада, напред.                                           |
+| `-`     | Сада, назад.                                            |
+| `[`     | Почетак, `+` или `-` после њега иде после или пре њега. |
+| `]`     | Крај, исто.                                             |
 
-| Sufiks | Jedinica    |
+| Суфикс | Јединица    |
 |--------|-------------|
-| `ms`   | milisekunda |
-| `s`    | sekunda     |
-| `m`    | minut       |
-| `h`    | sat         |
-| `d`    | dan         |
-| `f`    | frejm       |
-| `%`    | procenat    |
+| `ms`   | милисекунда |
+| `s`    | секунда     |
+| `m`    | минут       |
+| `h`    | сат         |
+| `d`    | дан         |
+| `f`    | фрејм       |
+| `%`    | проценат    |

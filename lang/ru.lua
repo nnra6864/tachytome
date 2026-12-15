@@ -1,4 +1,6 @@
 return {
+    language_name = "Русский",
+
     menu_title               = "Tachytome",
     menu_mark_in             = "Отметить начало",
     menu_mark_out            = "Отметить конец",
@@ -779,6 +781,10 @@ return {
     migrate_settings         = "Настройки больше не подменю, эти меню меняют его и сохраняют вариант из 2.0.0: {list}",
     migrate_settings_done    = "Меню сохраняют подменю Настройки из 2.0.0",
     migrate_settings_skipped = "Меню оставлены как есть, их изменения Настроек заменяют Настройки подменю только из этих пунктов",
+
+    migrate_language         = "Сербский теперь на кириллице, эти остаются на латинице с language=sr-Latn: {list}",
+    migrate_language_done    = "Сербский остаётся на латинице",
+    migrate_language_skipped = "language=sr оставлен как есть, сербский показывается на кириллице",
 
     migrate_presets_intro   = "Пресеты и эффекты, которые идут с Tachytome, теперь пак в packs/tachytome, удаляются {list}",
     migrate_presets_moved   = "Ваши или изменённые перенесены: {list}",

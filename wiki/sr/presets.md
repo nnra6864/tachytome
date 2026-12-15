@@ -1,26 +1,26 @@
-# Preseti
+# Пресети
 
-Opcije koje uključujete i isključujete iz menija, npr. `sharing` za mp4 kvaliteta 50 koji možete poslati bilo gde.<br>
-`P` u meniju prikazuje presete koji dolaze uz Tachytome, pa vaše [konfiguracije](config.md#configs), osim `user`.
+Опције које укључујете и искључујете из менија, нпр. `sharing` за mp4 квалитета 50 који можете послати било где.<br>
+`P` у менију приказује пресете који долазе уз Tachytome, па ваше [конфигурације](config.md#configs), осим `user`.
 
-| Taster                           | Radi                             |
-|----------------------------------|----------------------------------|
-| `Tab`/`Enter`/`0`-`9`            | Uključuje ili isključuje preset. |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera ga, niži pobeđuju.        |
+| Тастер                           | Ради                           |
+|----------------------------------|--------------------------------|
+| `Tab`/`Enter`/`0`-`9`            | Укључује или искључује пресет. |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Помера га, нижи побеђују.      |
 
-- Prelazak preko jednog pokazuje šta postavlja.
-- Uključivanje odmah postavlja njegove opcije, posle ih i dalje možete menjati iz menija.
-- Isključivanje, ili pomeranje, vraća opcije koje dira na vaše konfiguracije i presete koji su još uključeni.
-- Važe samo opcije Izlaza, Videa, Zvuka, Rezolucije, Traka, Efekata i Snimka ekrana.
-- Traje do kraja sesije, Učitaj trenutno u [Uređivaču konfiguracije](settings.md#config-editor) ga čuva.
+- Прелазак преко једног показује шта поставља.
+- Укључивање одмах поставља његове опције, после их и даље можете мењати из менија.
+- Искључивање, или померање, враћа опције које дира на ваше конфигурације и пресете који су још укључени.
+- Важе само опције Излаза, Видеа, Звука, Резолуције, Трака, Ефеката и Снимка екрана.
+- Траје до краја сесије, Учитај тренутно у [Уређивачу конфигурације](settings.md#config-editor) га чува.
 
-## Pravljenje <a id="making-one"></a>
+## Прављење <a id="making-one"></a>
 
-Svaka konfiguracija je preset, npr. `share.conf`:
+Свака конфигурација је пресет, нпр. `share.conf`:
 ```
 fps=60
 quality=40
 container=mp4
 ```
 
-Vaš koji se zove kao neki koji dolazi uz Tachytome ga menja, oni su u [`presets`](../../presets).
+Ваш који се зове као неки који долази уз Tachytome га мења, они су у [`presets`](../../presets).

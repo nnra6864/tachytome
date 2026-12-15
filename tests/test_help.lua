@@ -231,7 +231,7 @@ end)
 t.test("in Serbian the mpv viewer opens the section by its English anchor", function()
     local lang = require 'src.lang'
     local was  = state.opts.language
-    state.override("language", "sr")
+    state.override("language", "sr-Latn")
     lang.load()
     with_viewer("mpv", function()
         help.open("tracks.md#tracks-list")

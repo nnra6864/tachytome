@@ -1,42 +1,42 @@
-# Upravljanje presetima
+# Управљање пресетима
 
-Upravlja [presetima rezolucije](resolution.md#presets), [presetima traka](tracks.md#presets) i [efektima](effects.md).<br>
-`m` u njihovim listama Preseti ili u listi Efekti ga otvara.
+Управља [пресетима резолуције](resolution.md#presets), [пресетима трака](tracks.md#presets) и [ефектима](effects.md).<br>
+`m` у њиховим листама Пресети или у листи Ефекти га отвара.
 
-| Taster        | Radi                                        |
+| Тастер        | Ради                                        |
 |---------------|---------------------------------------------|
-| `Tab`/`0`-`9` | Uključuje ili isključuje preset, i Enter.   |
-| `e`           | [Menja](#editing) jedan od vaših.           |
-| `n`           | Pravi nov.                                  |
-| `d`           | Briše ga, prvo pita.                        |
-| `R`           | Resetuje vaše datoteke te vrste, prvo pita. |
-| `Esc`         | Nazad.                                      |
+| `Tab`/`0`-`9` | Укључује или искључује пресет, и Enter.     |
+| `e`           | [Мења](#editing) један од ваших.            |
+| `n`           | Прави нов.                                  |
+| `d`           | Брише га, прво пита.                        |
+| `R`           | Ресетује ваше датотеке те врсте, прво пита. |
+| `Esc`         | Назад.                                      |
 
-- Prikazuje svaki preset te vrste ispod njegove datoteke, i isključene, one iz [paketa](packs.md) ispod `paket/datoteka`.
-- Svaka izmena se odmah upisuje u datoteku.
-- Uključivanje dodaje ili uklanja `disabled` ispred, ostatak datoteke ostaje kakav jeste.
-- Brisanje uklanja preset, ceo blok efekta, i njegov komentar kad ga ne deli sa drugima.
-- Datoteka koja ostane bez preseta se briše.
-- Resetovanje prazni `user.res`, `user.trk` ili `user.eff`, ili briše sve datoteke te vrste, paketi se ne diraju.
-- Datoteka promenjena van Tachytome-a dok je otvorena se ponovo čita, vaša izmena se preskače uz upozorenje.
-- Isključeni ili obrisani efekti se poništavaju, lanci koji koriste preset kog više nema to kažu kad se koriste.
+- Приказује сваки пресет те врсте испод његове датотеке, и искључене, оне из [пакета](packs.md) испод `paket/datoteka`.
+- Свака измена се одмах уписује у датотеку.
+- Укључивање додаје или уклања `disabled` испред, остатак датотеке остаје какав јесте.
+- Брисање уклања пресет, цео блок ефекта, и његов коментар кад га не дели са другима.
+- Датотека која остане без пресета се брише.
+- Ресетовање празни `user.res`, `user.trk` или `user.eff`, или брише све датотеке те врсте, пакети се не дирају.
+- Датотека промењена ван Tachytome-a док је отворена се поново чита, ваша измена се прескаче уз упозорење.
+- Искључени или обрисани ефекти се поништавају, ланци који користе пресет ког више нема то кажу кад се користе.
 
-## Datoteke preseta <a id="preset-files"></a>
+## Датотеке пресета <a id="preset-files"></a>
 
-| Vrsta              | Datoteke | Izgledaju kao                  |
+| Врста              | Датотеке | Изгледају као                  |
 |--------------------|----------|--------------------------------|
-| Preseti rezolucije | `.res`   | `vertical = 1080x1920 cover`   |
-| Preseti traka      | `.trk`   | `voice_mix = mix 2,3 "Voices"` |
-| Efekti             | `.eff`   | `effect fade` ... `end`        |
+| Пресети резолуције | `.res`   | `vertical = 1080x1920 cover`   |
+| Пресети трака      | `.trk`   | `voice_mix = mix 2,3 "Voices"` |
+| Ефекти             | `.eff`   | `effect fade` ... `end`        |
 
-- Žive u `mpv/script-opts/tachytome/` i u [paketima](packs.md), čita se svaka datoteka, abecednim redom, `#` počinje komentar.
-- Imena ne razlikuju velika i mala slova, poslednje ime u datoteci pobeđuje uz upozorenje, dve datoteke mogu svaka da imaju svoje.
-- `datoteka/ime` bira jedan iz datoteke, npr. `mine/vertical`, samo ime bira poslednju datoteku, pa vaši pobeđuju pakete.
-- `disabled` ispred isključuje jedan, ne prikazuje se, a samo ime preskače na prethodnu datoteku koja ga ima.
+- Живе у `mpv/script-opts/tachytome/` и у [пакетима](packs.md), чита се свака датотека, абецедним редом, `#` почиње коментар.
+- Имена не разликују велика и мала слова, последње име у датотеци побеђује уз упозорење, две датотеке могу свака да имају своје.
+- `datoteka/ime` бира један из датотеке, нпр. `mine/vertical`, само име бира последњу датотеку, па ваши побеђују пакете.
+- `disabled` испред искључује један, не приказује се, а само име прескаче на претходну датотеку која га има.
 
-### Opisi <a id="descriptions"></a>
+### Описи <a id="descriptions"></a>
 
-`#` linije odmah iznad preseta su njegov opis, prikazan ispod liste dok je pod kursorom:
+`#` линије одмах изнад пресета су његов опис, приказан испод листе док је под курсором:
 ```
 # Vertikalno 9:16 za Shorts, Reels i TikTok
 #
@@ -44,52 +44,52 @@ Upravlja [presetima rezolucije](resolution.md#presets), [presetima traka](tracks
 vertical = 1080x1920 cover
 ```
 
-- Svaka linija komentara do prve prazne, samo `#` je prazna linija, uvlačenje posle `# ` se zadržava.
-- Preseti bez prazne linije između dele komentar iznad grupe, osim ako jedan ima svoj.
-- Komentar sa praznom linijom ispod, kao zaglavlje datoteke, ne pripada ničemu.
-- `# @ključ <tekst>` ga čita iz [jezičke datoteke](translations.md), `<tekst>` i linije ispod su rezerva.
+- Свака линија коментара до прве празне, само `#` је празна линија, увлачење после `# ` се задржава.
+- Пресети без празне линије између деле коментар изнад групе, осим ако један има свој.
+- Коментар са празном линијом испод, као заглавље датотеке, не припада ничему.
+- `# @ključ <tekst>` га чита из [језичке датотеке](translations.md), `<tekst>` и линије испод су резерва.
 
-## Čuvanje <a id="saving"></a>
+## Чување <a id="saving"></a>
 
-`s` u listi Rezolucija ili Trake, ili u njihovim listama Preseti, čuva lanac koji imate kao preset.
+`s` у листи Резолуција или Траке, или у њиховим листама Пресети, чува ланац који имате као пресет.
 
-- Pita samo za ime, proverava ga dok kucate.
-- Ide na kraj datoteke u koju ste poslednje čuvali, na početku `user.res` ili `user.trk`.
-- Preset tamo sa tim imenom se menja posle pitanja.
-- Preseti u lancu se čuvaju po imenu, pa ih nov prati kad se promene.
+- Пита само за име, проверава га док куцате.
+- Иде на крај датотеке у коју сте последње чували, на почетку `user.res` или `user.trk`.
+- Пресет тамо са тим именом се мења после питања.
+- Пресети у ланцу се чувају по имену, па их нов прати кад се промене.
 
-## Izmena <a id="editing"></a>
+## Измена <a id="editing"></a>
 
-`e` otvara preset rezolucije ili traka u listi Rezolucija ili Trake, `n` prazan, vaš lanac ostaje kakav je bio.
+`e` отвара пресет резолуције или трака у листи Резолуција или Траке, `n` празан, ваш ланац остаје какав је био.
 
-- Ime i Opis stoje na vrhu, za nov i Datoteka, menjaju se samo kad ih izaberete.
-- Opisi primaju više linija sa `Shift+Enter`.
-- `s` čuva, `Esc` pita da sačuva, odbaci ili nastavi izmenu kad je nešto promenjeno.
-- Prepisuje se na mestu, zadržavajući `disabled`, komentare i mesto u datoteci.
-- Preimenovanje pita da ažurira ono što ga koristi.
+- Име и Опис стоје на врху, за нов и Датотека, мењају се само кад их изаберете.
+- Описи примају више линија са `Shift+Enter`.
+- `s` чува, `Esc` пита да сачува, одбаци или настави измену кад је нешто промењено.
+- Преписује се на месту, задржавајући `disabled`, коментаре и место у датотеци.
+- Преименовање пита да ажурира оно што га користи.
 
-### Uređivač efekata <a id="effect-editor"></a>
+### Уређивач ефеката <a id="effect-editor"></a>
 
-Efekti se otvaraju ovde, sa istim redovima na vrhu i redom za svaku liniju [efekta](effects.md#writing-effects), crveni `!` označava liniju koja nije ispravna.
+Ефекти се отварају овде, са истим редовима на врху и редом за сваку линију [ефекта](effects.md#writing-effects), црвени `!` означава линију која није исправна.
 
-| Taster                           | Radi                                                               |
-|----------------------------------|--------------------------------------------------------------------|
-| `a`                              | Dodaje liniju posle kursora, sa njenim podrazumevanim vrednostima. |
-| `Enter`                          | Bira vrednost linije za izmenu, ili Ime/Datoteku/Opis.             |
-| `e`                              | Upisuje celu liniju, ili `#` komentar.                             |
-| `d`                              | Briše liniju.                                                      |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera liniju.                                                     |
-| `s`                              | Čuva, treba bar jedna linija efekta.                               |
-| `Esc`                            | Zatvara, pita kad je nešto promenjeno.                             |
+| Тастер                           | Ради                                                              |
+|----------------------------------|-------------------------------------------------------------------|
+| `a`                              | Додаје линију после курсора, са њеним подразумеваним вредностима. |
+| `Enter`                          | Бира вредност линије за измену, или Ime/Datoteku/Opis.            |
+| `e`                              | Уписује целу линију, или `#` коментар.                            |
+| `d`                              | Брише линију.                                                     |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Помера линију.                                                    |
+| `s`                              | Чува, треба бар једна линија ефекта.                              |
+| `Esc`                            | Затвара, пита кад је нешто промењено.                             |
 
-- Dodavanje pita samo za vrednosti bez podrazumevanih, kao filter za `video`, fejdovi i rampe dolaze sa ključnim frejmovima.
-- Komentari i prazne linije se zadržavaju.
+- Додавање пита само за вредности без подразумеваних, као филтер за `video`, фејдови и рампе долазе са кључним фрејмовима.
+- Коментари и празне линије се задржавају.
 
-Enter na ključnim frejmovima ih prikazuje, sa krivom između svaka dva:
+Enter на кључним фрејмовима их приказује, са кривом између свака два:
 
-| Taster  | Radi                                                         |
-|---------|--------------------------------------------------------------|
-| `Enter` | Menja vrednost ili vreme, ili bira krivu, `e` upisuje jednu. |
-| `a`     | Dodaje jedan posle kursora, kao `vrednost@vreme`.            |
-| `d`     | Briše ga, ili vraća krivu na linearnu.                       |
-| `Esc`   | Nazad u Uređivač efekata.                                    |
+| Тастер  | Ради                                                        |
+|---------|-------------------------------------------------------------|
+| `Enter` | Мења вредност или време, или бира криву, `e` уписује једну. |
+| `a`     | Додаје један после курсора, као `vrednost@vreme`.           |
+| `d`     | Брише га, или враћа криву на линеарну.                      |
+| `Esc`   | Назад у Уређивач ефеката.                                   |

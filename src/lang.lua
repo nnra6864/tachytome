@@ -15,6 +15,7 @@ local generation = 0
 local listener   = nil
 local recorded   = nil
 local screen     = { list = {}, seen = {} }
+local scripts    = { latin = "latn", cyrillic = "cyrl" }
 
 local function user_dir()
     return utils.join_path(platform.get_conf_dir(), "lang")
@@ -97,9 +98,10 @@ local function match(text)
     local codes = {}
     for _, code in ipairs(M.available()) do codes[normalize(code)] = code end
     for word in text:gmatch("[^%s,;:()\"]+") do
-        local tag = word:match("^[^.@]+")
+        local tag, mod = word:match("^([^.@]+)[^@]*@?(%a*)")
         if tag and tag ~= "C" and tag ~= "POSIX" then
             tag = normalize(tag)
+            if scripts[mod] then tag = tag:gsub("^(%a+)", "%1-" .. scripts[mod]) end
             while tag do
                 if codes[tag] then return codes[tag] end
                 tag = tag:match("^(.+)%-[^-]+$")
@@ -208,10 +210,18 @@ function M.load()
     apply(val)
 end
 
+function M.name(code)
+    for _, dir in ipairs({ user_dir(), lang_dir }) do
+        local tbl = read_file(dir, code, true)
+        if tbl and type(tbl.language_name) == "string" then return tbl.language_name end
+    end
+    return code
+end
+
 function M.display()
     local val = state.opts.language
-    if val == "auto" then return val .. " (" .. M.code .. ")" end
-    return val
+    if val == "auto" then return val .. " (" .. M.name(M.code) .. ")" end
+    return M.name(val)
 end
 
 function M.has(key)
@@ -261,6 +271,20 @@ local function current(tag)
     return tag == code or code:sub(1, #tag + 1) == tag .. "-"
 end
 
+local function best(tags)
+    local found
+    for _, tag in ipairs(tags) do
+        if tag ~= "" and current(tag) and (not found or #tag > #found) then found = tag end
+    end
+    return found
+end
+
+local function keys(tbl)
+    local out = {}
+    for k in pairs(tbl) do out[#out + 1] = k end
+    return out
+end
+
 function M.tag(text)
     local tag, rest = text:match("^%[(%l%l%l?)%]%s+(.+)$")
     if not tag then tag, rest = text:match("^%[(%l%l%l?[_-]%w+)%]%s+(.+)$") end
@@ -269,9 +293,8 @@ function M.tag(text)
 end
 
 function M.choose(by_tag)
-    for tag, val in pairs(by_tag) do
-        if tag ~= "" and current(tag) then return val end
-    end
+    local tag = best(keys(by_tag))
+    if tag then return by_tag[tag] end
     if by_tag[""] ~= nil then return by_tag[""] end
     return by_tag.en or select(2, next(by_tag))
 end
@@ -283,9 +306,8 @@ function M.label_text(text)
 end
 
 function M.label(by_tag, key)
-    for tag, val in pairs(by_tag) do
-        if tag ~= "" and current(tag) then return val end
-    end
+    local tag = best(keys(by_tag))
+    if tag then return by_tag[tag] end
     if key and M.has(key) then return M.t(key) end
     return M.choose(by_tag)
 end
@@ -307,9 +329,8 @@ function M.pick(lines)
         end
     end
     if #order == 0 then return lines end
-    for _, t in ipairs(order) do
-        if current(t) then return blocks[t] end
-    end
+    local found = best(order)
+    if found then return blocks[found] end
     if #blocks[""] > 0 then return blocks[""] end
     return blocks.en or blocks[order[1]]
 end

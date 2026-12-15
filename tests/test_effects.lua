@@ -170,7 +170,7 @@ local labelled = {
 t.test("labels and param labels name language keys", function()
     write("labels.eff", table.concat(labelled, "\n") .. "\n")
     effects.reload_presets()
-    in_language("sr", function()
+    in_language("sr-Latn", function()
         t.eq(effects.label("keyed_label"), "Pretapanje")
         t.eq(effects.label("missing_label"), "Fallback")
         t.eq(effects.label("at_label"), "@x")

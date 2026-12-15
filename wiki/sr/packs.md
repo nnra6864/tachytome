@@ -1,7 +1,7 @@
-# Paketi
+# Пакети
 
-Preseti, efekti, meniji i prevodi koje je neko spakovao, obično git repo.<br>
-Žive u `mpv/script-opts/tachytome/packs/`, svaki u svom folderu:
+Пресети, ефекти, менији и преводи које је неко спаковао, обично git репо.<br>
+Живе у `mpv/script-opts/tachytome/packs/`, сваки у свом фолдеру:
 ```
 packs/nnra/
   fades.eff
@@ -10,35 +10,35 @@ packs/nnra/
   lang/sr.lua
 ```
 
-| Šta              | Ime                  | npr.                 |
+| Шта              | Име                  | нпр.                 |
 |------------------|----------------------|----------------------|
-| Preseti i efekti | `paket/datoteka/ime` | `nnra/fades/blur_in` |
-| Meniji           | `paket/ime`          | `nnra/mine`          |
+| Пресети и ефекти | `paket/datoteka/ime` | `nnra/fades/blur_in` |
+| Менији           | `paket/ime`          | `nnra/mine`          |
 
-- Samo ime prvo bira vaše datoteke, pa pakete.
-- Njegov `lang/` dopunjuje Tachytome-ove [prevode](translations.md), vaš `lang/` pobeđuje.
-- Datoteke paketa slobodno menjajte, ništa ih ne vraća, ali ažuriranje pita pre nego što ih zameni.
-- Efekti i preseti koji dolaze uz Tachytome su paket [`tachytome`](../../packs/tachytome), [instaler](installation.md#installer) ga nudi.
+- Само име прво бира ваше датотеке, па пакете.
+- Његов `lang/` допуњује Tachytome-ove [преводе](translations.md), ваш `lang/` побеђује.
+- Датотеке пакета слободно мењајте, ништа их не враћа, али ажурирање пита пре него што их замени.
+- Ефекти и пресети који долазе уз Tachytome су пакет [`tachytome`](../../packs/tachytome), [инсталер](installation.md#installer) га нуди.
 
-## Upravljanje paketima <a id="pack-manager"></a>
+## Управљање пакетима <a id="pack-manager"></a>
 
-`p` u [Podešavanjima](settings.md), prikazuje vaše pakete i odakle dolaze.
+`p` у [Подешавањима](settings.md), приказује ваше пакете и одакле долазе.
 
-| Taster          | Radi                            |
+| Тастер          | Ради                            |
 |-----------------|---------------------------------|
-| `Enter`/`0`-`9` | Ažurira paket.                  |
-| `a`             | Instalira jedan sa linka repoa. |
-| `d`             | Briše ga, prvo pita.            |
+| `Enter`/`0`-`9` | Ажурира пакет.                  |
+| `a`             | Инсталира један са линка репоа. |
+| `d`             | Брише га, прво пита.            |
 
-- Instaliranje ga klonira git-om, ili preuzima njegovo najnovije izdanje, ili podrazumevanu granu kad izdanja nema, sa GitHub-a, GitLab-a ili Forgejo/Gitea, za cgit treba git.
-- Ažuriranje radi pull za git paket, inače ponovo preuzima najnovije izdanje, `tachytome` se ažurira iz Tachytome-ove kopije.
-- Datoteke koje ste promenili, a ažuriranje bi ih zamenilo, se prvo navode, Ne ga preskače.
-- Paket koji ste ubacili bez git-a nema odakle da se ažurira.
-- [Ažuriranje](upgrading.md#update) u Podešavanjima ažurira i pakete.
+- Инсталирање га клонира git-om, или преузима његово најновије издање, или подразумевану грану кад издања нема, са GitHub-a, GitLab-a или Forgejo/Gitea, за cgit треба git.
+- Ажурирање ради пулл за git пакет, иначе поново преузима најновије издање, `tachytome` се ажурира из Tachytome-ove копије.
+- Датотеке које сте променили, а ажурирање би их заменило, се прво наводе, Не га прескаче.
+- Пакет који сте убацили без git-a нема одакле да се ажурира.
+- [Ажурирање](upgrading.md#update) у Подешавањима ажурира и пакете.
 
-## Pravljenje <a id="making-one"></a>
+## Прављење <a id="making-one"></a>
 
-Stavite datoteke u repo, to je to, ljudi ga dodaju sa `a`.<br>
-`pack.conf` sa `min_version=3.0.0` preskače paket na starijem Tachytome-u, uz upozorenje.
+Ставите датотеке у репо, то је то, људи га додају са `a`.<br>
+`pack.conf` са `min_version=3.0.0` прескаче пакет на старијем Tachytome-u, уз упозорење.
 
-Hoćete da ga dobiju ljudi na drugim jezicima? Koristite `@ključ` imena i opise, vidi [Opisi](preset-manager.md#descriptions), i dodajte `lang/`.
+Хоћете да га добију људи на другим језицима? Користите `@ključ` имена и описе, види [Описи](preset-manager.md#descriptions), и додајте `lang/`.

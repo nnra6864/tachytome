@@ -1,6 +1,6 @@
 # Translations
 
-Tachytome speaks English (`en`), Serbian (`sr`, Latin) and Russian (`ru`).<br>
+Tachytome speaks English (`en`), Serbian in Cyrillic (`sr`) or Latin (`sr-Latn`) and Russian (`ru`).<br>
 `language=auto`, the default, follows your system on every start, anything else forces that language.
 
 | System     | Reads                                                                    |
@@ -9,9 +9,9 @@ Tachytome speaks English (`en`), Serbian (`sr`, Latin) and Russian (`ru`).<br>
 | macOS      | The same from a terminal, `defaults read -g AppleLanguages` otherwise.   |
 | Windows    | `(Get-UICulture).Name` from PowerShell, the UI switches once it answers. |
 
-- `sr_RS.UTF-8` or `sr-Latn-RS` try `sr_RS`, `sr-RS`, then `sr`.
+- `sr_RS.UTF-8` tries `sr-RS`, then `sr`, `sr_RS@latin` or `sr-Latn-RS` end at `sr-Latn`.
 - Nothing matching falls back to English.
-- The menu shows what it found, e.g. `auto (sr)`.
+- The menu shows what it found, e.g. `auto (Српски)`.
 
 ## Translation Mode
 
@@ -40,6 +40,7 @@ return {
 
 | Key                        | Is                                                                              |
 |----------------------------|---------------------------------------------------------------------------------|
+| `language_name`            | The language's own name, shown in the Language list, e.g. `Српски`.             |
 | `menu_<action>`            | A menu item, also the title of what it opens and its notifications.             |
 | `submenu_<name>`           | A submenu, its capitalized name without it, `my_stuff` is `My stuff`.           |
 | `key_hint`, `key_<action>` | The Keys at the bottom, e.g. `{keys} to {action}`.                              |

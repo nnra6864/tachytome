@@ -1,96 +1,96 @@
-# Interfejs
+# Интерфејс
 
-Tasteri koji rade isto na svakom ekranu.<br>
-Svaki ekran svoje navodi na dnu, pod Tasteri.<br>
-`Backspace` radi kao `Esc` svuda osim u unosu.
+Тастери који раде исто на сваком екрану.<br>
+Сваки екран своје наводи на дну, под Тастери.<br>
+`Backspace` ради као `Esc` свуда осим у уносу.
 
-## Liste <a id="lists"></a>
+## Листе <a id="lists"></a>
 
-| Taster           | Radi                                     |
+| Тастер           | Ради                                     |
 |------------------|------------------------------------------|
-| `Up`/`k`         | Gore, sa vrha ide na dno.                |
-| `Down`/`j`       | Dole, sa dna ide na vrh.                 |
-| `0`-`9`          | Bira stavku po broju, `0` je deseta.     |
-| `Enter`          | Radi sa redom, uključuje ga ili menja.   |
-| `Tab`            | Uključuje red, gde se redovi uključuju.  |
-| `Shift+Up`/`K`   | Pomera red gore, gde se redovi pomeraju. |
-| `Shift+Down`/`J` | Pomera red dole.                         |
-| `s`              | Čuva, gde ima šta da se sačuva.          |
-| `/`              | [Pretraga](#search).                     |
-| `Esc`            | Nazad.                                   |
+| `Up`/`k`         | Горе, са врха иде на дно.                |
+| `Down`/`j`       | Доле, са дна иде на врх.                 |
+| `0`-`9`          | Бира ставку по броју, `0` је десета.     |
+| `Enter`          | Ради са редом, укључује га или мења.     |
+| `Tab`            | Укључује ред, где се редови укључују.    |
+| `Shift+Up`/`K`   | Помера ред горе, где се редови померају. |
+| `Shift+Down`/`J` | Помера ред доле.                         |
+| `s`              | Чува, где има шта да се сачува.          |
+| `/`              | [Претрага](#search).                     |
+| `Esc`            | Назад.                                   |
 
-- Brojeve dobija samo prvih 10 stavki, ostale su par pritisaka Up/Down daleko.
-- Retko potrebni redovi stoje poslednji, pa su par pritisaka Up od vrha.
-- Liste Efekti, Rezolucija i Trake zadržavaju izmene kad ih zatvorite.
-- Učitavanje druge datoteke dok je lista otvorena je iscrtava za tu datoteku.
+- Бројеве добија само првих 10 ставки, остале су пар притисака Up/Down далеко.
+- Ретко потребни редови стоје последњи, па су пар притисака Up од врха.
+- Листе Ефекти, Резолуција и Траке задржавају измене кад их затворите.
+- Учитавање друге датотеке док је листа отворена је исцртава за ту датотеку.
 
-### Pretraga <a id="search"></a>
+### Претрага <a id="search"></a>
 
-`/` filtrira listu dok kucate, bez obzira na velika i mala slova.
+`/` филтрира листу док куцате, без обзира на велика и мала слова.
 
-| Taster      | Radi                                                                                                                                                             |
+| Тастер      | Ради                                                                                                                                                             |
 |-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Enter`     | Jedan pogodak, ili jedno tačno ime, ga bira, npr. `/av1` bira `av1`, ne `nv_av1`.<br>Više pogodaka ih zadržava, numerisane od 1.<br>Bez pogodaka briše pretragu. |
-| `Up`/`Down` | Prestaje kucanje, kreće se kroz pogotke.                                                                                                                         |
-| `Esc`       | Briše pretragu.                                                                                                                                                  |
+| `Enter`     | Један погодак, или једно тачно име, га бира, нпр. `/av1` бира `av1`, не `nv_av1`.<br>Више погодака их задржава, нумерисане од 1.<br>Без погодака брише претрагу. |
+| `Up`/`Down` | Престаје куцање, креће се кроз поготке.                                                                                                                          |
+| `Esc`       | Брише претрагу.                                                                                                                                                  |
 
-- Biranje pogotka radi isto što i Enter na njemu.
-- Redovi ne mogu da se pomeraju tokom pretrage.
-- Preseti i efekti se traže kao `datoteka/ime`, pa `/mine/` prikazuje sve iz `mine.eff`.
+- Бирање поготка ради исто што и Enter на њему.
+- Редови не могу да се померају током претраге.
+- Пресети и ефекти се траже као `datoteka/ime`, па `/mine/` приказује све из `mine.eff`.
 
-## Unosi <a id="inputs"></a>
+## Уноси <a id="inputs"></a>
 
-| Taster                                   | Radi                                              |
+| Тастер                                   | Ради                                              |
 |------------------------------------------|---------------------------------------------------|
-| `Left`/`Right`                           | Pomera za jedan znak.                             |
-| `Ctrl+Left`/`Ctrl+Right`                 | Pomera za jednu reč.                              |
-| `Home`/`End`, `Ctrl+a`/`Ctrl+e`          | Skače na početak ili kraj.                        |
-| `Backspace`/`Delete`                     | Briše znak pre ili posle.                         |
-| `Ctrl+Backspace`, `Ctrl+w`               | Briše reč pre.                                    |
-| `Ctrl+Delete`                            | Briše reč posle.                                  |
-| `Ctrl+u`                                 | Briše ceo unos.                                   |
-| `Ctrl+v`, `Ctrl+Shift+v`, `Shift+Insert` | Lepi, treba mpv 0.40+.                            |
-| `Up`/`Ctrl+k`, `Down`/`Ctrl+j`           | Ide kroz istoriju, gde je ima, npr. Putanja.      |
-| `Shift+Enter`                            | Novi red, samo u opisima.                         |
-| `Enter`                                  | Potvrđuje, prazno vraća podrazumevano gde ga ima. |
-| `Esc`                                    | Otkazuje.                                         |
+| `Left`/`Right`                           | Помера за један знак.                             |
+| `Ctrl+Left`/`Ctrl+Right`                 | Помера за једну реч.                              |
+| `Home`/`End`, `Ctrl+a`/`Ctrl+e`          | Скаче на почетак или крај.                        |
+| `Backspace`/`Delete`                     | Брише знак пре или после.                         |
+| `Ctrl+Backspace`, `Ctrl+w`               | Брише реч пре.                                    |
+| `Ctrl+Delete`                            | Брише реч после.                                  |
+| `Ctrl+u`                                 | Брише цео унос.                                   |
+| `Ctrl+v`, `Ctrl+Shift+v`, `Shift+Insert` | Лепи, треба mpv 0.40+.                            |
+| `Up`/`Ctrl+k`, `Down`/`Ctrl+j`           | Иде кроз историју, где је има, нпр. Путања.       |
+| `Shift+Enter`                            | Нови ред, само у описима.                         |
+| `Enter`                                  | Потврђује, празно враћа подразумевано где га има. |
+| `Esc`                                    | Отказује.                                         |
 
-- Radi sve što vaša tastatura kuca, i dijakritici, ćirilica i numerička tastatura.
-- Ispod unosa stoji trenutna vrednost i savet šta prima.
-- Reči se završavaju na razmaku, zagradama i `-_/\.,:;`, pa `Ctrl+w` na `~/Videos/my_clip` ostavlja `~/Videos/my_`.
-- Kursor je `cursor_style`, `bar`, `underline` ili `block`, vidi [Kursor unosa](options.md#input-cursor).
+- Ради све што ваша тастатура куца, и дијакритици, ћирилица и нумеричка тастатура.
+- Испод уноса стоји тренутна вредност и савет шта прима.
+- Речи се завршавају на размаку, заградама и `-_/\.,:;`, па `Ctrl+w` на `~/Videos/my_clip` оставља `~/Videos/my_`.
+- Курсор је `cursor_style`, `bar`, `underline` или `block`, види [Курсор уноса](options.md#input-cursor).
 
-## Dijalozi <a id="dialogs"></a>
+## Дијалози <a id="dialogs"></a>
 
-| Taster  | Radi                         |
-|---------|------------------------------|
-| `Enter` | Bira prvi izbor.             |
-| `Esc`   | Otkazuje, ništa se ne menja. |
+| Тастер  | Ради                        |
+|---------|-----------------------------|
+| `Enter` | Бира први избор.            |
+| `Esc`   | Отказује, ништа се не мења. |
 
-Dijalog koji menja stvari koje ne vidite ih navodi ispod izbora, `Up`/`Down` skroluju dugačku listu.<br>
-Sve destruktivno prvo pita, nema poništavanja.
+Дијалог који мења ствари које не видите их наводи испод избора, `Up`/`Down` скролују дугачку листу.<br>
+Све деструктивно прво пита, нема поништавања.
 
-## Pomoć <a id="help"></a>
+## Помоћ <a id="help"></a>
 
-| Taster | Radi                                                    |
-|--------|---------------------------------------------------------|
-| `?`    | U meniju čeka taster i prikazuje njegovu dokumentaciju. |
-| `?`    | Bilo gde drugde prikazuje dokumentaciju tog ekrana.     |
-| `Esc`  | Otkazuje, pre nego što izaberete taster.                |
+| Тастер | Ради                                                   |
+|--------|--------------------------------------------------------|
+| `?`    | У менију чека тастер и приказује његову документацију. |
+| `?`    | Било где другде приказује документацију тог екрана.    |
+| `Esc`  | Отказује, пре него што изаберете тастер.               |
 
-- Taster podmenija prikazuje taj podmeni, `?` u njemu prikazuje njegove stavke, tasteri kao `r-q` čekaju ostatak.
-- Otvara wiki sajt u pretraživaču, na izdanju ili `master`-u koji imate instaliran, forkovi otvaraju svoj forge na vašem komitu, GitHub, GitLab, Forgejo/Gitea ili cgit.<br>
-  Ako stranice nema, otvara sledeći link, na kraju `master` na sajtu.<br>
-  `help_viewer=mpv` ga umesto toga prikazuje pravo u mpv-u, bez interneta, `Up`/`Down` skroluju, `c` kopira.
-- Prvi `?` pita gde i čuva izbor kao `help_viewer`.
-- Meni i ekrani sa dokumentacijom prikazuju `? pomoć` kao poslednji savet, dok ga prvi put ne iskoristite, vidi `help_hint`.
-- Unosi ne primaju `?`, možda kucate baš njega.
+- Тастер подменија приказује тај подмени, `?` у њему приказује његове ставке, тастери као `r-q` чекају остатак.
+- Отвара wiki сајт у претраживачу, на издању или `master`-у који имате инсталиран, форкови отварају свој форге на вашем комиту, GitHub, GitLab, Forgejo/Gitea или cgit.<br>
+  Ако странице нема, отвара следећи линк, на крају `master` на сајту.<br>
+  `help_viewer=mpv` га уместо тога приказује право у mpv-u, без интернета, `Up`/`Down` скролују, `c` копира.
+- Први `?` пита где и чува избор као `help_viewer`.
+- Мени и екрани са документацијом приказују `? pomoć` као последњи савет, док га први пут не искористите, види `help_hint`.
+- Уноси не примају `?`, можда куцате баш њега.
 
-## Držani tasteri <a id="held-keys"></a>
+## Држани тастери <a id="held-keys"></a>
 
-Dok je Tachytome otvoren, držani tasteri se ponavljaju `key_repeat_rate` puta u sekundi posle `key_repeat_delay` ms.<br>
-mpv-ovo ponavljanje se vraća kad se zatvori.
+Док је Tachytome отворен, држани тастери се понављају `key_repeat_rate` пута у секунди после `key_repeat_delay` мс.<br>
+mpv-ovo понављање се враћа кад се затвори.
 
-## Saveti <a id="hints"></a>
+## Савети <a id="hints"></a>
 
-Snalazite se? `tips=no` sakriva savete i opise, `key_hints=no` sakriva Tastere.
+Сналазите се? `tips=no` сакрива савете и описе, `key_hints=no` сакрива Тастере.

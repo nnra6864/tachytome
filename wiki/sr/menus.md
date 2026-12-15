@@ -1,48 +1,48 @@
-# Meniji
+# Менији
 
-Ne sviđaju vam se ugrađeni meniji? Napravite svoj.<br>
-Meniji su `.menu` datoteke, vaše idu u `mpv/script-opts/tachytome/`, npr. `mine.menu`.
-Birate ga sa `selected_menu`.
+Не свиђају вам се уграђени менији? Направите свој.<br>
+Менији су `.menu` датотеке, ваше иду у `mpv/script-opts/tachytome/`, нпр. `mine.menu`.
+Бирате га са `selected_menu`.
 
-- `default` i `simple` dolaze uz Tachytome, u [`menus`](../../menus), ažuriranja ih menjaju.
-- Vaša datoteka koja se zove kao one se ne čita.
-- Imena ne mogu da sadrže razmake, `/`, `\`, `=`, `#`, `"` ili zagrade, niti da počnu sa `.`.
+- `default` и `simple` долазе уз Tachytome, у [`menus`](../../menus), ажурирања их мењају.
+- Ваша датотека која се зове као оне се не чита.
+- Имена не могу да садрже размаке, `/`, `\`, `=`, `#`, `"` или заграде, нити да почну са `.`.
 
-## Upravljanje menijima <a id="menu-manager"></a>
+## Управљање менијима <a id="menu-manager"></a>
 
-`m` u [Podešavanjima](settings.md) prikazuje sve menije.
-Izabrani je označen.
+`m` у [Подешавањима](settings.md) приказује све меније.
+Изабрани је означен.
 
-| Taster          | Radi                                                                    |
+| Тастер          | Ради                                                                    |
 |-----------------|-------------------------------------------------------------------------|
-| `0`-`9`/`Enter` | Koristi meni, čuva se u `user.conf`.                                    |
-| `e`             | Otvara vaš meni u [Uređivaču menija](#menu-editor).                     |
-| `n`             | Kopira meni u nov vaš i menja ga.                                       |
-| `r`             | Preimenuje vaš, pita da ažurira menije i konfiguracije koje ga koriste. |
-| `d`             | Briše vaš, prvo pita, `default` postaje izabran ako je on bio.          |
+| `0`-`9`/`Enter` | Користи мени, чува се у `user.conf`.                                    |
+| `e`             | Отвара ваш мени у [Уређивачу менија](#menu-editor).                     |
+| `n`             | Копира мени у нов ваш и мења га.                                        |
+| `r`             | Преименује ваш, пита да ажурира меније и конфигурације које га користе. |
+| `d`             | Брише ваш, прво пита, `default` постаје изабран ако је on био.          |
 
-Oni koji dolaze uz Tachytome ne mogu da se menjaju, `n` ih kopira.
+Они који долазе уз Tachytome не могу да се мењају, `n` их копира.
 
-## Uređivač menija <a id="menu-editor"></a>
+## Уређивач менија <a id="menu-editor"></a>
 
-Prikazuje Osnovu datoteke i njene menije, `tachytome` prvi, Enter otvara jedan sa redom za svaku liniju.
+Приказује Основу датотеке и њене меније, `tachytome` први, Enter отвара један са редом за сваку линију.
 
-| Taster                           | Radi                                                                                       |
-|----------------------------------|--------------------------------------------------------------------------------------------|
-| `a`                              | Dodaje stavku, podmeni, razdvajač ili `show` liniju, na slobodnom tasteru, na vrhu meni.   |
-| `Enter`                          | Bira tastere, akciju, natpis ili skrivenost linije, otvara meni, ili menja osnovu ili ime. |
-| `e`                              | Upisuje celu liniju, ili `#` komentar.                                                     |
-| `d`                              | Briše liniju ili meni.                                                                     |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera liniju ili meni.                                                                    |
-| `s`                              | Čuva i zatvara.                                                                            |
-| `Esc`                            | Izlazi iz menija, ili zatvara, pita kad je nešto promenjeno.                               |
+| Тастер                           | Ради                                                                                      |
+|----------------------------------|-------------------------------------------------------------------------------------------|
+| `a`                              | Додаје ставку, подмени, раздвајач или `show` линију, на слободном тастеру, на врху мени.  |
+| `Enter`                          | Бира тастере, акцију, натпис или скривеност линије, отвара мени, или мења основу или име. |
+| `e`                              | Уписује целу линију, или `#` коментар.                                                    |
+| `d`                              | Брише линију или мени.                                                                    |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Помера линију или мени.                                                                   |
+| `s`                              | Чува и затвара.                                                                           |
+| `Esc`                            | Излази из менија, или затвара, пита кад је нешто промењено.                               |
 
-- Meniji osnove koje niste menjali su bledi, Enter na jednom počinje da ga menja.
-- Crveni `!` označava liniju koja nije ispravna, npr. nepoznata akcija.
-- Preimenovanje menija preimenuje linije koje ga otvaraju.
-- Komentari i linije koje ne dirate ostaju kakve jesu.
+- Менији основе које нисте мењали су бледи, Enter на једном почиње да га мења.
+- Црвени `!` означава линију која није исправна, нпр. непозната акција.
+- Преименовање менија преименује линије које га отварају.
+- Коментари и линије које не дирате остају какве јесу.
 
-## Pisanje menija <a id="writing-menus"></a>
+## Писање менија <a id="writing-menus"></a>
 
 ```
 tachytome {
@@ -60,34 +60,34 @@ video {
 }
 ```
 
-`tachytome` je glavni meni, svaki drugi blok je meni koji neka linija otvara po imenu, pa jedan meni može biti na više mesta.
+`tachytome` је главни мени, сваки други блок је мени који нека линија отвара по имену, па један мени може бити на више места.
 
-| Linija                        | Radi                                                                                    |
+| Линија                        | Ради                                                                                    |
 |-------------------------------|-----------------------------------------------------------------------------------------|
-| `<ime> {` ... `}`             | Meni.                                                                                   |
-| `<tasteri> <akcija>`          | Vezuje taster, `v-e` je `v` pa `e`.                                                     |
-| `<tasteri> <akcija> <natpis>` | Isto, sa vašim natpisom.                                                                |
-| `<tasteri> <meni>`            | Otvara drugi meni kao [podmeni](#submenus).                                             |
-| `hide <tasteri> <akcija>`     | Vezuje bez prikazivanja, taster i dalje radi.                                           |
-| `show <stavke>`               | Prikazuje te vrednosti na redovima koji otvaraju ovaj meni, npr. `Video > 35 · 60 fps`. |
-| Prazna linija                 | Razdvajač.                                                                              |
+| `<ime> {` ... `}`             | Мени.                                                                                   |
+| `<tasteri> <akcija>`          | Везује тастер, `v-e` је `v` па `e`.                                                     |
+| `<tasteri> <akcija> <natpis>` | Исто, са вашим натписом.                                                                |
+| `<tasteri> <meni>`            | Отвара други мени као [подмени](#submenus).                                             |
+| `hide <tasteri> <akcija>`     | Везује без приказивања, тастер и даље ради.                                             |
+| `show <stavke>`               | Приказује те вредности на редовима који отварају овај мени, нпр. `Video > 35 · 60 fps`. |
+| Празна линија                 | Раздвајач.                                                                              |
 
-- Natpisi koji počinju sa `@` su ključevi [prevoda](translations.md), npr. `@menu_set_mark_in Set In`, ostatak je rezerva, `@@` za pravo `@`.
-- Taster vezan sam za sebe čini nedostižnim vezivanja koja počinju njime, ona se zanemaruju uz upozorenje.
+- Натписи који почињу са `@` су кључеви [превода](translations.md), нпр. `@menu_set_mark_in Set In`, остатак је резерва, `@@` за право `@`.
+- Тастер везан сам за себе чини недостижним везивања која почињу њиме, она се занемарују уз упозорење.
 
-### Podmeniji <a id="submenus"></a>
+### Подменији <a id="submenus"></a>
 
-- Linija koja se završava sa `{` pravi jedan baš tu, npr. `x extras {`, ne može se otvoriti odnekud drugde.
-- Natpis mu je `submenu_<ime>` iz jezičke datoteke, natpis posle imena ga menja, npr. `v video Klipovi`.
-- Skriven, npr. `hide s-s settings`, se i dalje otvara, samo mu nema reda.
-- Meni ne može da otvara sam sebe, niti da se zove kao akcija.
-- Oni bez ijednog vezanog tastera se izbacuju.
-- `show` radi sa stavkama menija ili bilo kojom opcijom, sam `show` ga briše.
-- Naslov pokazuje putanju, npr. `< Tac/Opt/Extras >`, vidi `menu_path_*` u [Opcijama](options.md#menu).
+- Линија која се завршава са `{` прави један баш ту, нпр. `x extras {`, не може се отворити однекуд другде.
+- Натпис му је `submenu_<ime>` из језичке датотеке, натпис после имена га мења, нпр. `v video Klipovi`.
+- Скривен, нпр. `hide s-s settings`, се и даље отвара, само му нема реда.
+- Мени не може да отвара сам себе, нити да се зове као акција.
+- Они без иједног везаног тастера се избацују.
+- `show` ради са ставкама менија или било којом опцијом, сам `show` га брише.
+- Наслов показује путању, нпр. `< Tac/Opt/Extras >`, види `menu_path_*` у [Опцијама](options.md#menu).
 
-### Osnova <a id="base"></a>
+### Основа <a id="base"></a>
 
-`base <datoteka>` gradi na drugom meniju, svaki meni u njoj menja istoimeni, nova imena dodaju menije:
+`base <datoteka>` гради на другом менију, сваки мени у њој мења истоимени, нова имена додају меније:
 ```
 base default
 
@@ -103,45 +103,45 @@ video {
 }
 ```
 
-| Linija                        | Radi                                                           |
+| Линија                        | Ради                                                           |
 |-------------------------------|----------------------------------------------------------------|
-| `<tasteri> <akcija>`          | Prevezuje stavku, ona zadržava mesto, nove stavke idu na kraj. |
-| `add <tasteri> <akcija>`      | Dodaje još jedan taster, prikazan kao `i,x -> Označi početak`. |
-| `add hide <tasteri> <akcija>` | Dodaje taster i sakriva stavku.                                |
-| `<tasteri> none`              | Odvezuje taster, radi i `ignore`.                              |
-| `<tasteri> hide`              | Sakriva stavku, njeni tasteri i dalje rade.                    |
+| `<tasteri> <akcija>`          | Превезује ставку, она задржава место, нове ставке иду на крај. |
+| `add <tasteri> <akcija>`      | Додаје још један тастер, приказан као `i,x -> Označi početak`. |
+| `add hide <tasteri> <akcija>` | Додаје тастер и сакрива ставку.                                |
+| `<tasteri> none`              | Одвезује тастер, ради и `ignore`.                              |
+| `<tasteri> hide`              | Сакрива ставку, њени тастери и даље раде.                      |
 
-- Izmene nalaze akciju bilo gde u tom meniju, uključujući `{` podmenije.
-- Akcija dva puta u meniju menja prvu, uz upozorenje.
+- Измене налазе акцију било где у том менију, укључујући `{` подменије.
+- Акција два пута у менију мења прву, уз упозорење.
 
-## Akcije <a id="actions"></a>
+## Акције <a id="actions"></a>
 
-Sve što linija menija može da veže:
+Све што линија менија може да веже:
 
-| Akcija                                             | Radi                                       |
-|----------------------------------------------------|--------------------------------------------|
-| `goto`                                             | [Idi na](go-to.md).                        |
-| `mark_in`, `mark_out`                              | Označava početak ili kraj.                 |
-| `set_mark_in`, `set_mark_out`                      | Upisuje oznaku.                            |
-| `encoder`, `quality`, `fps`, `keyframes`, `preset` | Podešavanja [videa](video-audio.md).       |
-| `resolution`                                       | Lista [Rezolucija](resolution.md).         |
-| `lossless_cut`, `accurate_cut`                     | Prekidači [reza](video-audio.md#cuts).     |
-| `audio_encoder`, `audio_bitrate`                   | Podešavanja [zvuka](video-audio.md#audio). |
-| `combine_audio`, `combined_audio_only`             | [Spoji audio](tracks.md#combine-audio).    |
-| `tracks`                                           | Lista [Trake](tracks.md).                  |
-| `effects`                                          | Lista [Efekti](effects.md).                |
-| `presets`                                          | [Preseti](presets.md).                     |
-| `path`, `space_replacement`                        | [Putanja](path.md).                        |
-| `trash_source`, `trash_source_now`                 | Bacanje izvora u smeće.                    |
-| `screenshot`                                       | [Snimak ekrana](screenshot.md).            |
-| `render`, `render_queue`, `render_pause`           | [Renderovanje](render-queue.md).           |
-| `stats`                                            | Prikaz [statistika](stats.md).             |
-| `config_manager`                                   | [Podešavanja](settings.md).                |
-| `menu_preset`                                      | Menja meni, čuva se u `user.conf`.         |
-| `language`                                         | Menja jezik, čuva se u `user.conf`.        |
-| `version`                                          | Menja verziju, pa ažurira.                 |
-| `update`                                           | [Ažurira](upgrading.md#update) Tachytome.  |
-| `help`                                             | Režim [pomoći](interface.md#help).         |
-| `close`                                            | Zatvara meni.                              |
-| `video`                                            | Podmeni [Video](video-audio.md).           |
-| `audio`                                            | Podmeni [Audio](video-audio.md#audio).     |
+| Акција                                             | Ради                                      |
+|----------------------------------------------------|-------------------------------------------|
+| `goto`                                             | [Иди на](go-to.md).                       |
+| `mark_in`, `mark_out`                              | Означава почетак или крај.                |
+| `set_mark_in`, `set_mark_out`                      | Уписује ознаку.                           |
+| `encoder`, `quality`, `fps`, `keyframes`, `preset` | Подешавања [видеа](video-audio.md).       |
+| `resolution`                                       | Листа [Резолуција](resolution.md).        |
+| `lossless_cut`, `accurate_cut`                     | Прекидачи [реза](video-audio.md#cuts).    |
+| `audio_encoder`, `audio_bitrate`                   | Подешавања [звука](video-audio.md#audio). |
+| `combine_audio`, `combined_audio_only`             | [Споји аудио](tracks.md#combine-audio).   |
+| `tracks`                                           | Листа [Траке](tracks.md).                 |
+| `effects`                                          | Листа [Ефекти](effects.md).               |
+| `presets`                                          | [Пресети](presets.md).                    |
+| `path`, `space_replacement`                        | [Путања](path.md).                        |
+| `trash_source`, `trash_source_now`                 | Бацање извора у смеће.                    |
+| `screenshot`                                       | [Снимак екрана](screenshot.md).           |
+| `render`, `render_queue`, `render_pause`           | [Рендеровање](render-queue.md).           |
+| `stats`                                            | Приказ [статистика](stats.md).            |
+| `config_manager`                                   | [Подешавања](settings.md).                |
+| `menu_preset`                                      | Мења мени, чува се у `user.conf`.         |
+| `language`                                         | Мења језик, чува се у `user.conf`.        |
+| `version`                                          | Мења верзију, па ажурира.                 |
+| `update`                                           | [Ажурира](upgrading.md#update) Tachytome. |
+| `help`                                             | Режим [помоћи](interface.md#help).        |
+| `close`                                            | Затвара мени.                             |
+| `video`                                            | Подмени [Видео](video-audio.md).          |
+| `audio`                                            | Подмени [Аудио](video-audio.md#audio).    |

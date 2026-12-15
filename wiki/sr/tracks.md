@@ -1,117 +1,117 @@
-# Trake
+# Траке
 
-Bira, miksuje, preimenuje i preraspoređuje trake izlaza.<br>
-`T` u meniju otvara listu Trake, lanac sa kojim svaka datoteka počinje je opcija `tracks`, prazno zadržava sve trake.
+Бира, миксује, преименује и прераспоређује траке излаза.<br>
+`T` у менију отвара листу Траке, ланац са којим свака датотека почиње је опција `tracks`, празно задржава све траке.
 
-Računaju se samo trake same datoteke, spoljni zvuk učitan u mpv se ne renderuje.
+Рачунају се само траке саме датотеке, спољни звук учитан у mpv се не рендерује.
 
-## Lista Trake <a id="tracks-list"></a>
+## Листа Траке <a id="tracks-list"></a>
 
-| Taster                           | Radi                                                                                   |
-|----------------------------------|----------------------------------------------------------------------------------------|
-| `Tab`/`0`-`9`                    | Zadržava ili izbacuje traku.                                                           |
-| `Enter`                          | Otvara [birač](#pickers) sloja, upisuje lanac ili otvara Presete.                      |
-| `a`                              | Dodaje sloj, `mix`, `keep`, `drop`, `move` ili Upiši..., njegov birač se odmah otvara. |
-| `e`                              | Upisuje sloj, menjajući ga.                                                            |
-| `r`                              | Preimenuje traku ili miks, prazno vraća njeno ime.                                     |
-| `o`                              | Pomera traku na poziciju, ili postavlja poziciju miksa.                                |
-| `p`                              | Otvara [Presete](#presets).                                                            |
-| `s`                              | [Čuva](preset-manager.md#saving) lanac kao preset.                                     |
-| `d`                              | Briše sloj.                                                                            |
-| `x`                              | Raspakuje preset u njegove slojeve.                                                    |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera sloj ili traku.                                                                 |
-| `v`                              | Prikazuje video trake, `a` vraća na audio.                                             |
+| Тастер                           | Ради                                                                                  |
+|----------------------------------|---------------------------------------------------------------------------------------|
+| `Tab`/`0`-`9`                    | Задржава или избацује траку.                                                          |
+| `Enter`                          | Отвара [бирач](#pickers) слоја, уписује ланац или отвара Пресете.                     |
+| `a`                              | Додаје слој, `mix`, `keep`, `drop`, `move` или Упиши..., његов бирач се одмах отвара. |
+| `e`                              | Уписује слој, мењајући га.                                                            |
+| `r`                              | Преименује траку или микс, празно враћа њено име.                                     |
+| `o`                              | Помера траку на позицију, или поставља позицију микса.                                |
+| `p`                              | Отвара [Пресете](#presets).                                                           |
+| `s`                              | [Чува](preset-manager.md#saving) ланац као пресет.                                    |
+| `d`                              | Брише слој.                                                                           |
+| `x`                              | Распакује пресет у његове слојеве.                                                    |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Помера слој или траку.                                                                |
+| `v`                              | Приказује видео траке, `a` враћа на аудио.                                            |
 
-Ima dva dela:
-- **Trake**, ono što ostaje pre repa Spoji audio, uključivanje jedne upisuje `drop` na kraju, pa Spoji audio miksuje one koje su uključene.
-- **Slojevi**, vaš lanac, `!` označava onaj koji ne uspeva.
+Има два дела:
+- **Траке**, оно што остаје пре репа Споји аудио, укључивање једне уписује `drop` на крају, па Споји аудио миксује оне које су укључене.
+- **Слојеви**, ваш ланац, `!` означава онај који не успева.
 
-- Naslov broji trake na ulazu i izlazu, npr. `3 ulaz > 1 izlaz`.
-- Trake pokazuju naslov, kodek, kanale i jezik, miksevi od čega su miksovani.
-- Brojevi su pozicije, one koje lanac koristi, pa je posle `drop 2` treća traka datoteke 2.
-- Prelazak preko sloja pokazuje trake posle njega i odakle je svaka, npr. `izvor 1` ili `mix Desktop+Mic`.<br>
-  `layer_preview=no` zadržava Trake i umesto toga prikazuje rezultat svakog sloja pored njega.
-- `o` i `Shift+Up/Down` na traci upisuju `move` sloj pre repa, prebrojavajući slojeve posle njega da zadrže iste trake.
-- `r` na traci upisuje `rename` sloj pre repa, na miksu preimenuje miks i sve što koristi njegovo ime.
-- Imena i lanci koje ste upisali se pamte u istoriji, `Up`/`Down` u unosu.
-- `tracks_type=video` otvara na videu.
+- Наслов броји траке на улазу и излазу, нпр. `3 ulaz > 1 izlaz`.
+- Траке показују наслов, кодек, канале и језик, миксеви од чега су миксовани.
+- Бројеви су позиције, оне које ланац користи, па је после `drop 2` трећа трака датотеке 2.
+- Прелазак преко слоја показује траке после њега и одакле је свака, нпр. `izvor 1` или `mix Desktop+Mic`.<br>
+  `layer_preview=no` задржава Траке и уместо тога приказује резултат сваког слоја поред њега.
+- `o` и `Shift+Up/Down` на траци уписују `move` слој пре репа, пребројавајући слојеве после њега да задрже исте траке.
+- `r` на траци уписује `rename` слој пре репа, на миксу преименује микс и све што користи његово име.
+- Имена и ланци које сте уписали се памте у историји, `Up`/`Down` у уносу.
+- `tracks_type=video` отвара на видеу.
 
-### Birači <a id="pickers"></a>
+### Бирачи <a id="pickers"></a>
 
-Enter na sloju otvara njegov birač, sa trakama koje postoje u tom sloju, `Tab`/`0`-`9` uključuje jednu.
+Enter на слоју отвара његов бирач, са тракама које постоје у том слоју, `Tab`/`0`-`9` укључује једну.
 
-| Sloj   | Uključeno znači | Upisuje                                                                                                            |
-|--------|-----------------|--------------------------------------------------------------------------------------------------------------------|
-| `keep` | Zadržana        | Uključene, npr. `keep 1,3`, `keep all` kad su sve.                                                                 |
-| `drop` | Zadržana        | Isključene, npr. `drop 2`, pa radi i na datotekama sa više traka.                                                  |
-| `mix`  | Miksovana       | Uključene, `m` prebacuje na Sve osim, upisujući isključene, npr. `mix -2`. `r` preimenuje, `o` postavlja poziciju. |
+| Слој   | Укључено значи | Уписује                                                                                                         |
+|--------|----------------|-----------------------------------------------------------------------------------------------------------------|
+| `keep` | Задржана       | Укључене, нпр. `keep 1,3`, `keep all` кад су све.                                                               |
+| `drop` | Задржана       | Искључене, нпр. `drop 2`, па ради и на датотекама са више трака.                                                |
+| `mix`  | Миксована      | Укључене, `m` пребацује на Све осим, уписујући искључене, нпр. `mix -2`. `r` преименује, `o` поставља позицију. |
 
-- Svi miksevi i Svi izvori biraju celu grupu, `@mixes` ili `@sources`.
-- `a` upisuje trake za izbor, npr. `1,2,5`, `Voice`, `@mixes` ili `-2`, čak i one koje datoteka nema, prikazane kao `nije u fajlu`.
-- `Enter` zadržava izbor, `Esc` ga otkazuje, i sloj takođe kad ga je `a` upravo dodao.
-- Sloj `move` otvara birač pomeranja, `o` pomera traku na poziciju, prazno je vraća, `Shift+Up/Down` je pomera za jedno mesto.
+- Сви миксеви и Сви извори бирају целу групу, `@mixes` или `@sources`.
+- `a` уписује траке за избор, нпр. `1,2,5`, `Voice`, `@mixes` или `-2`, чак и оне које датотека нема, приказане као `nije u fajlu`.
+- `Enter` задржава избор, `Esc` га отказује, и слој такође кад га је `a` управо додао.
+- Слој `move` отвара бирач померања, `o` помера траку на позицију, празно је враћа, `Shift+Up/Down` је помера за једно место.
 
-## Lanac <a id="chain"></a>
+## Ланац <a id="chain"></a>
 
-Svaki sloj radi sa onim što su prethodni ostavili.
+Сваки слој ради са оним што су претходни оставили.
 
-| Sloj                         | Radi                                                                               |
+| Слој                         | Ради                                                                               |
 |------------------------------|------------------------------------------------------------------------------------|
-| `keep <lista>`               | Zadržava samo ove.                                                                 |
-| `drop <lista>`               | Izbacuje ove.                                                                      |
-| `mix [lista] ["ime"] [at N]` | Dodaje miks liste, ili svih zadržanih traka, na poziciju N, podrazumevano na kraj. |
-| `rename <traka> "ime" ...`   | Postavlja naslove, npr. `rename 1 "Game" 3 "Mic"`.                                 |
-| `move <traka> at N ...`      | Pomera trake na poziciju N.                                                        |
-| `video <lista>`              | Zadržane video trake, `video none` renderuje samo zvuk.                            |
-| `combined`                   | [Preset](#presets), njegovi slojevi rade na tom mestu.                             |
+| `keep <lista>`               | Задржава само ове.                                                                 |
+| `drop <lista>`               | Избацује ове.                                                                      |
+| `mix [lista] ["ime"] [at N]` | Додаје микс листе, или свих задржаних трака, на позицију N, подразумевано на крај. |
+| `rename <traka> "ime" ...`   | Поставља наслове, нпр. `rename 1 "Game" 3 "Mic"`.                                  |
+| `move <traka> at N ...`      | Помера траке на позицију N.                                                        |
+| `video <lista>`              | Задржане видео траке, `video none` рендерује само звук.                            |
+| `combined`                   | [Пресет](#presets), његови слојеви раде на том месту.                              |
 
-### Liste <a id="lists"></a>
+### Листе <a id="lists"></a>
 
-| Lista                | Znači                                                   |
-|----------------------|---------------------------------------------------------|
-| `1,3`                | Trake 1 i 3.                                            |
-| `Voice,4`            | Traka po imenu Voice i traka 4.                         |
-| `all`, `none`        | Sve, ništa.                                             |
-| `@mixes`             | Svi miksevi do sada.                                    |
-| `@sources`           | Svaka traka datoteke koja je još tu.                    |
-| `-2,-5`, `all -2,-5` | Sve osim 2 i 5, radi i na datotekama sa više traka.     |
-| `-2,5`               | Isto kao `-2,-5`, `-` na početku isključuje celu listu. |
+| Листа                | Значи                                                  |
+|----------------------|--------------------------------------------------------|
+| `1,3`                | Траке 1 и 3.                                           |
+| `Voice,4`            | Трака по имену Voice и трака 4.                        |
+| `all`, `none`        | Све, ништа.                                            |
+| `@mixes`             | Сви миксеви до сада.                                   |
+| `@sources`           | Свака трака датотеке која је још ту.                   |
+| `-2,-5`, `all -2,-5` | Све осим 2 и 5, ради и на датотекама са више трака.    |
+| `-2,5`               | Исто као `-2,-5`, `-` на почетку искључује целу листу. |
 
-- Brojevi su pozicije u onome što je ostalo, od 1, pa je u `drop 1 keep 2` ta 2 treća traka datoteke.
-- Imena se ne pomeraju kao brojevi, preimenovane trake se koriste po novom imenu, npr. `rename 1 "Game" mix Game,3`.
-- Imenima trebaju navodnici kad imaju razmake ili liče na nešto drugo, npr. `drop "Mix"`, `keep "Mix 2",1`.
-- `move` pročita sve svoje brojeve pre pomeranja, `move 3 at 1 1 at 4` pomera treću i prvu kakve su bile.
+- Бројеви су позиције у ономе што је остало, од 1, па је у `drop 1 keep 2` та 2 трећа трака датотеке.
+- Имена се не померају као бројеви, преименоване траке се користе по новом имену, нпр. `rename 1 "Game" mix Game,3`.
+- Именима требају наводници кад имају размаке или личе на нешто друго, нпр. `drop "Mix"`, `keep "Mix 2",1`.
+- `move` прочита све своје бројеве пре померања, `move 3 at 1 1 at 4` помера трећу и прву какве су биле.
 
-### Miksevi <a id="mixes"></a>
+### Миксеви <a id="mixes"></a>
 
-- Miksevi bez imena su `Mix`, `Mix 2`..., imena su jedinstvena, ne mogu da sadrže `"`, `,` ili `#` niti da počnu sa `@`.
-- Miks jedne trake je ta traka preimenovana, kopirana kakva jeste.
-- Miks ničega se preskače, kao i brojevi koje datoteka nema, pa lanac radi na svakoj datoteci.
-- `all` kasnije uključuje ranije mikseve, `mix mix all` ponovo miksuje izvore sa prvim miksom, glasnije.
-- Prvi miks je podrazumevana traka.
-- Miksevi koriste Audio enkoder, ili kodek svoje prve trake uz `copy`.
+- Миксеви без имена су `Mix`, `Mix 2`..., имена су јединствена, не могу да садрже `"`, `,` или `#` нити да почну са `@`.
+- Микс једне траке је та трака преименована, копирана каква јесте.
+- Микс ничега се прескаче, као и бројеви које датотека нема, па ланац ради на свакој датотеци.
+- `all` касније укључује раније миксеве, `mix mix all` поново миксује изворе са првим миксом, гласније.
+- Први микс је подразумевана трака.
+- Миксеви користе Аудио енкодер, или кодек своје прве траке уз `copy`.
 
-### Spoji audio <a id="combine-audio"></a>
+### Споји аудио <a id="combine-audio"></a>
 
-Spoji audio i Samo spojeni u podmeniju [Audio](menu.md#audio) dodaju ili uklanjaju `mix "Combined" at 1` i `keep @mixes` na kraju.
+Споји аудио и Само спојени у подменију [Аудио](menu.md#audio) додају или уклањају `mix "Combined" at 1` и `keep @mixes` на крају.
 
-- Računa se svaki miks na kraju bez liste, kako god da se zove.
-- Vide i unutar preseta na kraju, pa su Uključeni za `combined_only`, menjanje jednog ispisuje njegove slojeve.
+- Рачуна се сваки микс на крају без листе, како год да се зове.
+- Виде и унутар пресета на крају, па су Укључени за `combined_only`, мењање једног исписује његове слојеве.
 
-## Primeri <a id="examples"></a>
+## Примери <a id="examples"></a>
 
-| Lanac                         | Desktop, Discord i Mic postaju                    |
+| Ланац                         | Desktop, Discord и Mic постају                    |
 |-------------------------------|---------------------------------------------------|
-| `mix keep @mixes`             | Jedna traka, sve 3 miksovane.                     |
-| `rename 1 "Game" drop 2`      | Desktop sa naslovom Game, i Mic.                  |
-| `mix -2 "Voice" at 1`         | Voice, Desktop i Mic miksovani, prvi, pa 3 trake. |
-| `keep 1,3 mix`                | Desktop, Mic i njih 2 miksovani.                  |
-| `mix 1,3 "Voice" mix Voice,2` | 3 trake, Voice, pa Voice i Discord miksovani.     |
-| `drop 2 video none`           | Desktop i Mic, bez videa.                         |
+| `mix keep @mixes`             | Једна трака, све 3 миксоване.                     |
+| `rename 1 "Game" drop 2`      | Desktop са насловом Game, и Mic.                  |
+| `mix -2 "Voice" at 1`         | Voice, Desktop и Mic миксовани, први, па 3 траке. |
+| `keep 1,3 mix`                | Desktop, Mic и њих 2 миксовани.                   |
+| `mix 1,3 "Voice" mix Voice,2` | 3 траке, Voice, па Voice и Discord миксовани.     |
+| `drop 2 video none`           | Desktop и Mic, без видеа.                         |
 
-## Preseti <a id="presets"></a>
+## Пресети <a id="presets"></a>
 
-Imenovani lanci u `.trk` datotekama, jedan po liniji:
+Именовани ланци у `.trk` датотекама, један по линији:
 ```
 combined      = mix "Combined" at 1
 combined_only = mix "Combined" keep @mixes
@@ -119,12 +119,12 @@ voice_mix     = mix 2,3 "Voices" at 1
 disabled audio_only = video none
 ```
 
-- Koristite ih gde god sloj može da počne, npr. `drop 2 combined`, mogu da koriste druge presete.
-- Preset može da sadrži i `video`, važi osim ako ga kasniji `video` ne zameni.
-- Brojevi u presetu su pozicije u onome što je bilo pre njega, kao i svuda.
-- Imena ne mogu da sadrže razmake, `=`, `/`, `"`, `,` ili `#`, da budu reč operacije, `all`, `none`, `at` ili broj, niti da počnu sa `-` ili `@`.
-- Trakama koje se zovu kao preset trebaju navodnici, npr. `keep "combined"`, osim ako je preset isključen.
-- U listi je preset jedan sloj, Enter ili `e` ga upisuje.
-- Datoteke, `disabled`, `datoteka/ime` i opisi rade kao kod svakog drugog preseta, vidi [Upravljanje presetima](preset-manager.md#preset-files).
+- Користите их где год слој може да почне, нпр. `drop 2 combined`, могу да користе друге пресете.
+- Пресет може да садржи и `video`, важи осим ако га каснији `video` не замени.
+- Бројеви у пресету су позиције у ономе што је било пре њега, као и свуда.
+- Имена не могу да садрже размаке, `=`, `/`, `"`, `,` или `#`, да буду реч операције, `all`, `none`, `at` или број, нити да почну са `-` или `@`.
+- Тракама које се зову као пресет требају наводници, нпр. `keep "combined"`, осим ако је пресет искључен.
+- У листи је пресет један слој, Enter или `e` га уписује.
+- Датотеке, `disabled`, `datoteka/ime` и описи раде као код сваког другог пресета, види [Управљање пресетима](preset-manager.md#preset-files).
 
-[`tachytome` paket](packs.md) dolazi sa `first_only`, `audio_only`, `combined` i `combined_only`, plus isključenim `voice_mix` za uključivanje.
+[`tachytome` пакет](packs.md) долази са `first_only`, `audio_only`, `combined` и `combined_only`, плус искљученим `voice_mix` за укључивање.

@@ -1,4 +1,6 @@
 return {
+    language_name = "English",
+
     menu_title               = "Tachytome",
     menu_mark_in             = "Mark In",
     menu_mark_out            = "Mark Out",
@@ -779,6 +781,10 @@ return {
     migrate_settings         = "Settings is no longer a submenu, these menus change it and keep the 2.0.0 one: {list}",
     migrate_settings_done    = "Menus keep the 2.0.0 Settings submenu",
     migrate_settings_skipped = "Menus left as they are, their Settings changes replace Settings with a submenu of only those items",
+
+    migrate_language         = "Serbian is Cyrillic now, these keep Latin with language=sr-Latn: {list}",
+    migrate_language_done    = "Serbian stays Latin",
+    migrate_language_skipped = "language=sr left as it is, Serbian shows in Cyrillic",
 
     migrate_presets_intro   = "Presets and effects that come with Tachytome are a pack now, in packs/tachytome, removing {list}",
     migrate_presets_moved   = "Your own or changed ones, moved: {list}",

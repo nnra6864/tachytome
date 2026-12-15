@@ -1,42 +1,42 @@
-# Video i audio
+# Видео и аудио
 
-Podmeniji Video i Audio, `v` i `a` u meniju.
+Подменији Видео и Аудио, `v` и `a` у менију.
 
-## Enkoderi <a id="encoders"></a>
+## Енкодери <a id="encoders"></a>
 
-| Enkoder                                 | Radi na | Kvalitet         | Preset     | Dobar za                                                            |
-|-----------------------------------------|---------|------------------|------------|---------------------------------------------------------------------|
-| `av1`                                   | CPU     | `35`             | `4`        | Najmanje datoteke, najbolji kvalitet, široko podržan. Podrazumevan. |
-| `h265`                                  | CPU     | `20`             | `slower`   | Balans veličine, kvaliteta i brzine.                                |
-| `h264`                                  | CPU     | `20`             | `slower`   | Samo kompatibilnost, daleko manje efikasan.                         |
-| `nv_av1`                                | Nvidia  | `25`             | `p7`       | AV1 mnogo brže, veće datoteke.                                      |
-| `nv_h265`                               | Nvidia  | `20`             | `p7`       | H265 mnogo brže, veće datoteke.                                     |
-| `nv_h264`                               | Nvidia  | `20`             | `p7`       | H264 mnogo brže, veće datoteke.                                     |
-| `amd_av1`, `amd_h265`, `amd_h264`       | AMD     | `25`, `20`, `20` | `quality`  | Isto, na AMD-u.                                                     |
-| `intel_av1`, `intel_h265`, `intel_h264` | Intel   | `25`, `20`, `20` | `veryslow` | Isto, na Intelu.                                                    |
+| Енкодер                                 | Ради на | Квалитет         | Пресет     | Добар за                                                          |
+|-----------------------------------------|---------|------------------|------------|-------------------------------------------------------------------|
+| `av1`                                   | CPU     | `35`             | `4`        | Најмање датотеке, најбољи квалитет, широко подржан. Подразумеван. |
+| `h265`                                  | CPU     | `20`             | `slower`   | Баланс величине, квалитета и брзине.                              |
+| `h264`                                  | CPU     | `20`             | `slower`   | Само компатибилност, далеко мање ефикасан.                        |
+| `nv_av1`                                | Nvidia  | `25`             | `p7`       | AV1 много брже, веће датотеке.                                    |
+| `nv_h265`                               | Nvidia  | `20`             | `p7`       | H265 много брже, веће датотеке.                                   |
+| `nv_h264`                               | Nvidia  | `20`             | `p7`       | H264 много брже, веће датотеке.                                   |
+| `amd_av1`, `amd_h265`, `amd_h264`       | AMD     | `25`, `20`, `20` | `quality`  | Исто, на AMD-u.                                                   |
+| `intel_av1`, `intel_h265`, `intel_h264` | Intel   | `25`, `20`, `20` | `veryslow` | Исто, на Интелу.                                                  |
 
-Kvalitet i Preset u tabeli su preporučeni, izbor enkodera ih postavlja.
+Квалитет и Пресет у табели су препоручени, избор енкодера их поставља.
 
-| Opcija           | Radi                                                                                                                                                                                                |
-|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Kvalitet         | Manje je bolji kvalitet i veća datoteka, `0`-`63` za AV1, `0`-`51` za ostale.                                                                                                                       |
-| Preset           | Više truda je sporije, ali manje pri istom kvalitetu.<br>`av1` `0`-`13`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
-| FPS              | Prazno zadržava izvorni.                                                                                                                                                                            |
-| Ključni frejmovi | Najveći razmak između ključnih frejmova, npr. `120` frejmova ili `2s`.<br>Kraći brže premotava, ali pravi veće datoteke, prazno prati izvor, ili podrazumevano enkodera ispod sekunde.              |
+| Опција          | Ради                                                                                                                                                                                               |
+|-----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Квалитет        | Мање је бољи квалитет и већа датотека, `0`-`63` за AV1, `0`-`51` за остале.                                                                                                                        |
+| Пресет          | Више труда је спорије, али мање при истом квалитету.<br>`av1` `0`-`13`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
+| FPS             | Празно задржава изворни.                                                                                                                                                                           |
+| Кључни фрејмови | Највећи размак између кључних фрејмова, нпр. `120` фрејмова или `2s`.<br>Краћи брже премотава, али прави веће датотеке, празно прати извор, или подразумевано енкодера испод секунде.              |
 
-## Rezovi <a id="cuts"></a>
+## Резови <a id="cuts"></a>
 
-| Opcija           | Radi                                                                                                                                                                                                                  |
-|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Precizan rez     | Seče tačno na frejmu, do milisekunde bilo koliko daleko. Podrazumevano uključen, ostavite ga.                                                                                                                         |
-| Rez bez gubitaka | Kopira bez ponovnog enkodiranja, trenutno i netaknuto, ali veće datoteke.<br>Isključuje Precizan rez, [Rezoluciju](resolution.md) i [Efekte](effects.md), miksevi se i dalje enkodiraju, zanemaruje Ključne frejmove. |
+| Опција           | Ради                                                                                                                                                                                                              |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Прецизан рез     | Сече тачно на фрејму, до милисекунде било колико далеко. Подразумевано укључен, оставите га.                                                                                                                      |
+| Рез без губитака | Копира без поновног енкодирања, тренутно и нетакнуто, али веће датотеке.<br>Искључује Прецизан рез, [Резолуцију](resolution.md) и [Ефекте](effects.md), миксеви се и даље енкодирају, занемарује Кључне фрејмове. |
 
-## Audio <a id="audio"></a>
+## Аудио <a id="audio"></a>
 
-`copy`, podrazumevano, `opus`, `aac`, `mp3`, `flac`, `vorbis` i `pcm`.
+`copy`, подразумевано, `opus`, `aac`, `mp3`, `flac`, `vorbis` и `pcm`.
 
-- Sve osim `copy` ponovo enkodira svaku zadržanu traku.
-- `copy` ponovo enkodira samo kad mora, za [efekte](effects.md), [mikseve](tracks.md), postavljen protok ili [kontejner](containers.md) koji ne može da drži kodek, zadržavajući kodek gde može.
-- Protok, npr. `128k`, ponovo enkodira svaku zadržanu traku.<br>
-  Prazno zadržava izvorni kad kodek ostaje, inače najbolji: 256k po kanalu za Opus i AAC, 320k za MP3, kvalitet 10 za Vorbis.<br>
-  FLAC i PCM ga zanemaruju, izvori bez gubitaka se ne enkodiraju ponovo samo zbog njega.
+- Све осим `copy` поново енкодира сваку задржану траку.
+- `copy` поново енкодира само кад мора, за [ефекте](effects.md), [миксеве](tracks.md), постављен проток или [контејнер](containers.md) који не може да држи кодек, задржавајући кодек где може.
+- Проток, нпр. `128k`, поново енкодира сваку задржану траку.<br>
+  Празно задржава изворни кад кодек остаје, иначе најбољи: 256k по каналу за Opus и AAC, 320k за MP3, квалитет 10 за Vorbis.<br>
+  FLAC и PCM га занемарују, извори без губитака се не енкодирају поново само због њега.

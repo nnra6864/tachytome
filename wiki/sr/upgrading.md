@@ -1,82 +1,82 @@
-# Ažuriranje
+# Ажурирање
 
-## Ažuriranje <a id="update"></a>
+## Ажурирање <a id="update"></a>
 
-`u` u [Podešavanjima](settings.md) ažurira Tachytome na opciju `version`, posle restartujte mpv.
+`u` у [Подешавањима](settings.md) ажурира Tachytome на опцију `version`, после рестартујте mpv.
 
-| `version` | Instalira                                                            |
-|-----------|----------------------------------------------------------------------|
-| `latest`  | Izdanje označeno kao Latest, ili najveći tag verzije. Podrazumevano. |
-| `master`  | Tu granu, radi svako ime grane.                                      |
-| `3`       | Najnoviji 3.x.x.                                                     |
-| `2.1`     | Najnoviji 2.1.x.                                                     |
-| `1.2.5`   | Tačno 1.2.5.                                                         |
+| `version` | Инсталира                                                           |
+|-----------|---------------------------------------------------------------------|
+| `latest`  | Издање означено као Latest, или највећи таг верзије. Подразумевано. |
+| `master`  | Ту грану, ради свако име гране.                                     |
+| `3`       | Најновији 3.x.x.                                                    |
+| `2.1`     | Најновији 2.1.x.                                                    |
+| `1.2.5`   | Тачно 1.2.5.                                                        |
 
-- Tagovi izgledaju kao `v1.2.5` ili `1.2.5`, ostali kao `v2.0-rc1` se preskaču.
-- Lista `version` prikazuje grane i svako izdanje, npr. `2  najnoviji 2.x.x, sada 2.0.0`.
-- Izbor druge verzije tu odmah nudi ažuriranje.
-- Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja, starije verzije upozore da nisu podržane.
-- [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
-- `update_check=yes` proverava u pozadini kad se meni prvi put otvori, javi jednom po verziji i prikaže je pored Ažuriraj.
+- Тагови изгледају као `v1.2.5` или `1.2.5`, остали као `v2.0-rc1` се прескачу.
+- Листа `version` приказује гране и свако издање, нпр. `2  najnoviji 2.x.x, sada 2.0.0`.
+- Избор друге верзије ту одмах нуди ажурирање.
+- Ажурирања која прелазе главну верзију, нпр. `2.4.1 -> 3.0.0`, то кажу пре инсталирања, старије верзије упозоре да нису подржане.
+- [Пакети](packs.md) са ажурирањима се наводе у истој потврди и ажурирају после Tachytome-a.
+- `update_check=yes` проверава у позадини кад се мени први пут отвори, јави једном по верзији и прикаже је поред Ажурирај.
 
-### Odakle se ažurira <a id="where-it-updates-from"></a>
+### Одакле се ажурира <a id="where-it-updates-from"></a>
 
-| Instalacija                          | Ažurira se iz                                                                      |
-|--------------------------------------|------------------------------------------------------------------------------------|
-| Git klon                             | Svog remote-a, `origin` kad je odvojen na izdanju, prelazeći na granu ili izdanje. |
-| Unutar drugog repoa, npr. dotfajlova | GitHub-a.                                                                          |
-| Bez git-a                            | GitHub-a.                                                                          |
+| Инсталација                          | Ажурира се из                                                                    |
+|--------------------------------------|----------------------------------------------------------------------------------|
+| Git клон                             | Свог remote-a, `origin` кад је одвојен на издању, прелазећи на грану или издање. |
+| Унутар другог репоа, нпр. дотфајлова | GitHub-a.                                                                        |
+| Без git-a                            | GitHub-a.                                                                        |
 
-- Latest izdanje se traži od GitHub-a, GitLab-a i Forgejo/Gitea servera, ostali padaju na najveći tag.
-- Nekomitovane izmene ili lokalni komiti koje bi ažuriranje odbacilo se prvo navode.
+- Latest издање се тражи од GitHub-a, GitLab-a и Forgejo/Gitea сервера, остали падају на највећи таг.
+- Некомитоване измене или локални комити које би ажурирање одбацило се прво наводе.
 
-## Prenos konfiguracije <a id="migrations"></a>
+## Пренос конфигурације <a id="migrations"></a>
 
-Kad nova verzija promeni format konfiguracije, prvo pokretanje posle ažuriranja pokazuje šta se menja i pita:
+Кад нова верзија промени формат конфигурације, прво покретање после ажурирања показује шта се мења и пита:
 
-| Izbor                         | Radi                                                                |
-|-------------------------------|---------------------------------------------------------------------|
-| **Prenesi**                   | Pretvara vašu konfiguraciju, stare datoteke ostaju kao `.bak`.      |
-| **Preskoči, kreni ispočetka** | Koristi nove podrazumevane, stare datoteke ostaju kao `.bak`.       |
-| **Kasnije**                   | Pita ponovo pri sledećem pokretanju, do tada koristi podrazumevane. |
+| Избор                         | Ради                                                               |
+|-------------------------------|--------------------------------------------------------------------|
+| **Пренеси**                   | Претвара вашу конфигурацију, старе датотеке остају као `.bak`.     |
+| **Прескочи, крени испочетка** | Користи нове подразумеване, старе датотеке остају као `.bak`.      |
+| **Касније**                   | Пита поново при следећем покретању, до тада користи подразумеване. |
 
-Verzija koja je poslednja radila se čuva u [folderu stanja](recovery.md#state-dir).
+Верзија која је последња радила се чува у [фолдеру стања](recovery.md#state-dir).
 
 ### 2.0.0 -> 3.0.0 <a id="200---300"></a>
 
-Opcije:
-- `user.conf` menja `tachytome.conf` i `default.conf` za opcije, podrazumevane dolaze iz samog Tachytome-a, vidi [Konfiguracija](config.md).
-- Ostale linije iz `tachytome.conf` i one koje ste otkomentarisali u `default.conf` idu u `user.conf`, `default.conf` se briše.
-- `tachytome.conf` zadržava samo `configs=`, sa `user` gde su bile vaše opcije, npr. `configs=work,user`.<br>
-  Opcije i iznad i ispod njega? Navodi ih i pita da li se `user.conf` učitava prvi ili poslednji.
-- `default` izlazi iz `configs=`, njegove linije se učitavaju pre konfiguracija kad je bio prvi, inače posle njih, zakomentarisane kad je bio isključen.
-- `combine_audio`, `combined_audio_only`, `combined_audio_name`, `audio_tracks` i `video_tracks` postaju jedan lanac [`tracks`](tracks.md).<br>
-  Npr. `audio_tracks=1,3` sa `combine_audio=yes` postaje `tracks=keep 1,3 mix "Combined" at 1`.<br>
-  Miks zadržava staro ime, `Combined` kad nije postavljeno, Samo spojeni postaje `keep @mixes`.
-- Prekinuti redovi renderovanja se takođe pretvaraju.
-- Preskakanje čuva `tachytome.conf` i `default.conf` kao `.bak`, počinje sa praznim `user.conf` i ostavlja stare opcije traka, zanemarene uz upozorenje.
+Опције:
+- `user.conf` мења `tachytome.conf` и `default.conf` за опције, подразумеване долазе из самог Tachytome-a, види [Конфигурација](config.md).
+- Остале линије из `tachytome.conf` и оне које сте откоментарисали у `default.conf` иду у `user.conf`, `default.conf` се брише.
+- `tachytome.conf` задржава само `configs=`, са `user` где су биле ваше опције, нпр. `configs=work,user`.<br>
+  Опције и изнад и испод њега? Наводи их и пита да ли се `user.conf` учитава први или последњи.
+- `default` излази из `configs=`, његове линије се учитавају пре конфигурација кад је био први, иначе после њих, закоментарисане кад је био искључен.
+- `combine_audio`, `combined_audio_only`, `combined_audio_name`, `audio_tracks` и `video_tracks` постају један ланац [`tracks`](tracks.md).<br>
+  Нпр. `audio_tracks=1,3` са `combine_audio=yes` постаје `tracks=keep 1,3 mix "Combined" at 1`.<br>
+  Микс задржава старо име, `Combined` кад није постављено, Само спојени постаје `keep @mixes`.
+- Прекинути редови рендеровања се такође претварају.
+- Прескакање чува `tachytome.conf` и `default.conf` као `.bak`, почиње са празним `user.conf` и оставља старе опције трака, занемарене уз упозорење.
 
-Meniji:
-- Meniji izlaze iz konfiguracija u [`.menu` datoteke](menus.md), `menu mine { ... }` postaje `mine.menu`, imena koja Tachytome već koristi dobijaju `old_`.
-- Prevezivanja kao `menu R render` idu u nov `user.menu` koji gradi na vašem izabranom meniju, i on postaje izabran.
-- Akcija `configs` je sada `config_manager`.
-- `simple` je `default` koji prikazuje samo ono što treba za sečenje, ostali tasteri i dalje rade.
-- Podešavanja se otvaraju pravo sa `s-s`, meniji koji su menjali njihov stari podmeni dobijaju nazad stavke iz 2.0.0 pa ostaju isti.
+Менији:
+- Менији излазе из конфигурација у [`.menu` датотеке](menus.md), `menu mine { ... }` постаје `mine.menu`, имена која Tachytome већ користи добијају `old_`.
+- Превезивања као `menu R render` иду у нов `user.menu` који гради на вашем изабраном менију, и on постаје изабран.
+- Акција `configs` је сада `config_manager`.
+- `simple` је `default` који приказује само оно што треба за сечење, остали тастери и даље раде.
+- Подешавања се отварају право са `s-s`, менији који су мењали њихов стари подмени добијају назад ставке из 2.0.0 па остају исти.
 
-Preseti i efekti:
-- `default.eff`, `default.res` i `default.trk` se brišu, sada dolaze kao [`tachytome` paket](packs.md).
-- Oni koje ste dodali ili promenili idu u `user.eff`, `user.res` ili `user.trk`, oni koje ste uključili ili isključili ostaju takvi u paketu.
-- `effects_presets=blur_fade`, staro podrazumevano, ide u `user.conf` ako ga nikad niste postavili.
-- Preskakanje ih čuva kao `.bak` i ne instalira paket.
+Пресети и ефекти:
+- `default.eff`, `default.res` и `default.trk` се бришу, сада долазе као [`tachytome` пакет](packs.md).
+- Они које сте додали или променили иду у `user.eff`, `user.res` или `user.trk`, они које сте укључили или искључили остају такви у пакету.
+- `effects_presets=blur_fade`, старо подразумевано, иде у `user.conf` ако га никад нисте поставили.
+- Прескакање их чува као `.bak` и не инсталира пакет.
 
 ### 1.0.0 -> 2.0.0 <a id="100---200"></a>
 
-- `mpv/script-opts/tachytome.conf` postaje `mpv/script-opts/tachytome/user.conf`, zadržavaju se samo opcije koje ste promenili.
-- `combine_audio`, `first_audio_only` i `combined_audio_name` postaju lanac [`tracks`](tracks.md), opcije kojih više nema se izbacuju.
-- Svi prelaze na nov `default` meni, `selected_keymap` se izbacuje.
-- Vaše keymape postaju meniji, `keymap mine ... end` postaje `menu mine { ... }`.<br>
-  `ignore` postaje `none`, `base builtin`/`base default` postaju `base simple`, `base nested` postaje `base default`.<br>
-  Keymape nazvane kao ugrađeni meni dobijaju `old_`, ravna prevezivanja kao `keymap r render` postaju `menu r render`.
-- `tachytome-effects.conf` postaje `.eff` datoteke, efekti koje ste dodali ili promenili idu u `custom.eff`.
-- Istorija putanja, statistike i redovi se premeštaju iz `~/.local/share/tachytome` u `~/.local/state/tachytome` na Linuxu.
-- Git instalacija koju je updater iz 1.0.0 ostavio na `master` prelazi na najnovije izdanje kad je to isti komit.
+- `mpv/script-opts/tachytome.conf` постаје `mpv/script-opts/tachytome/user.conf`, задржавају се само опције које сте променили.
+- `combine_audio`, `first_audio_only` и `combined_audio_name` постају ланац [`tracks`](tracks.md), опције којих више нема се избацују.
+- Сви прелазе на нов `default` мени, `selected_keymap` се избацује.
+- Ваше keymape постају менији, `keymap mine ... end` постаје `menu mine { ... }`.<br>
+  `ignore` постаје `none`, `base builtin`/`base default` постају `base simple`, `base nested` постаје `base default`.<br>
+  Keymape назване као уграђени мени добијају `old_`, равна превезивања као `keymap r render` постају `menu r render`.
+- `tachytome-effects.conf` постаје `.eff` датотеке, ефекти које сте додали или променили иду у `custom.eff`.
+- Историја путања, статистике и редови се премештају из `~/.local/share/tachytome` у `~/.local/state/tachytome` на Linuxu.
+- Git инсталација коју је updater из 1.0.0 оставио на `master` прелази на најновије издање кад је то исти комит.

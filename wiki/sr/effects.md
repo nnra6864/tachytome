@@ -1,22 +1,22 @@
-# Efekti
+# Ефекти
 
-Fejdovi, zamućenja i sve ostalo što ffmpeg ume, primenjeno na izlaz.<br>
-`e` u meniju otvara listu Efekti, `effects_presets` bira one izabrane na početku, npr. `fade,blur_fade`.
+Фејдови, замућења и све остало што ffmpeg уме, примењено на излаз.<br>
+`e` у менију отвара листу Ефекти, `effects_presets` бира оне изабране на почетку, нпр. `fade,blur_fade`.
 
-- Primenjuju se dok su Efekti uključeni, `effects_enabled`, što ostaje i za sledeće datoteke.
-- Isključeni su uz Rez bez gubitaka, uključivanje jednog isključuje drugo.
-- Rade posle [Rezolucije](resolution.md).
+- Примењују се док су Ефекти укључени, `effects_enabled`, што остаје и за следеће датотеке.
+- Искључени су уз Рез без губитака, укључивање једног искључује друго.
+- Раде после [Резолуције](resolution.md).
 
-## Lista Efekti <a id="effects-list"></a>
+## Листа Ефекти <a id="effects-list"></a>
 
-| Taster        | Radi                                                   |
-|---------------|--------------------------------------------------------|
-| `Tab`/`Enter` | Bira ili poništava izbor efekta, ili uključuje Efekte. |
-| `e`           | Menja efekat za ovu sesiju.                            |
-| `m`           | Otvara [Upravljanje presetima](preset-manager.md).     |
-| `Esc`         | Zatvara, zadržavajući izmene.                          |
+| Тастер        | Ради                                                  |
+|---------------|-------------------------------------------------------|
+| `Tab`/`Enter` | Бира или поништава избор ефекта, или укључује Ефекте. |
+| `e`           | Мења ефекат за ову сесију.                            |
+| `m`           | Отвара [Управљање пресетима](preset-manager.md).      |
+| `Esc`         | Затвара, задржавајући измене.                         |
 
-Svaka `.eff` datoteka je svoj odeljak:
+Свака `.eff` датотека је свој одељак:
 ```
 tachytome/effects
   fade
@@ -25,10 +25,10 @@ mine
   dissolve
 ```
 
-`e` otvara [Uređivač efekata](preset-manager.md#effect-editor) na kopiji, datoteka ostaje kakva jeste.<br>
-Esc vraća kopiju u listu, `s` je čuva kao nov efekat, poništavanje izbora je izbacuje.
+`e` отвара [Уређивач ефеката](preset-manager.md#effect-editor) на копији, датотека остаје каква јесте.<br>
+Esc враћа копију у листу, `s` је чува као нов ефекат, поништавање избора је избацује.
 
-## Pisanje efekata <a id="writing-effects"></a>
+## Писање ефеката <a id="writing-effects"></a>
 
 ```
 effect blur_fade
@@ -45,60 +45,60 @@ effect blur_fade
 end
 ```
 
-| Linija                                          | Radi                                                                |
+| Линија                                          | Ради                                                                |
 |-------------------------------------------------|---------------------------------------------------------------------|
-| `label <tekst>`                                 | Ime koje se prikazuje, bez njega ime efekta.                        |
-| `param <ključ> <podrazumevano>`                 | Vrednost koju postavljate u listi, koristi se kao `{ključ}`.        |
-| `param_label <ključ> <tekst>`                   | Ime koje se prikazuje za parametar.                                 |
-| `fade <ključni frejmovi>`                       | Fejd videa i zvuka, `0` crno i tiho, `1` netaknuto.                 |
-| `vfade`, `afade <ključni frejmovi>`             | Fejd samo videa ili samo zvuka.                                     |
-| `ramp <ključni frejmovi> [ugao]`                | Usmereno zamućenje te jačine, ugao `0` je x, `90` je y.             |
-| `blur <jačina> [ugao]`                          | Statično usmereno zamućenje.                                        |
-| `tmix <frejmovi>`                               | Zamućenje pokreta, stapa frejmove.                                  |
-| `vanimate <filter> <opcija> <ključni frejmovi>` | Animira opciju video filtera koja prima komande, npr. `gblur@soft`. |
-| `aanimate <filter> <opcija> <ključni frejmovi>` | Isto za zvuk.                                                       |
-| `video`, `audio <filter>`                       | Sirov ffmpeg filter, koliko god hoćete.                             |
-| `tracks "Mic", 2`                               | Zvuk samo na ovim izlaznim trakama, bez toga svaka traka.           |
+| `label <tekst>`                                 | Име које се приказује, без њега име ефекта.                         |
+| `param <ključ> <podrazumevano>`                 | Вредност коју постављате у листи, користи се као `{ključ}`.         |
+| `param_label <ključ> <tekst>`                   | Име које се приказује за параметар.                                 |
+| `fade <ključni frejmovi>`                       | Фејд видеа и звука, `0` црно и тихо, `1` нетакнуто.                 |
+| `vfade`, `afade <ključni frejmovi>`             | Фејд само видеа или само звука.                                     |
+| `ramp <ključni frejmovi> [ugao]`                | Усмерено замућење те јачине, угао `0` је x, `90` је y.              |
+| `blur <jačina> [ugao]`                          | Статично усмерено замућење.                                         |
+| `tmix <frejmovi>`                               | Замућење покрета, стапа фрејмове.                                   |
+| `vanimate <filter> <opcija> <ključni frejmovi>` | Анимира опцију видео филтера која прима команде, нпр. `gblur@soft`. |
+| `aanimate <filter> <opcija> <ključni frejmovi>` | Исто за звук.                                                       |
+| `video`, `audio <filter>`                       | Сиров ffmpeg филтер, колико год хоћете.                             |
+| `tracks "Mic", 2`                               | Звук само на овим излазним тракама, без тога свака трака.           |
 
-- Brojčana podrazumevana vrednost pravi brojčani parametar, ublažavanje kao podrazumevana vrednost se proverava kao ublažavanje.
-- `label @ključ <tekst>` i `param_label <ključ> @ključ <tekst>` se [prevode](translations.md), `<tekst>` je rezerva.
-- Efekat sa zvukom pri izmeni prikazuje red `tracks`, sve trake dok se ne postavi.
+- Бројчана подразумевана вредност прави бројчани параметар, ублажавање као подразумевана вредност се проверава као ублажавање.
+- `label @ključ <tekst>` и `param_label <ključ> @ključ <tekst>` се [преводе](translations.md), `<tekst>` је резерва.
+- Ефекат са звуком при измени приказује ред `tracks`, све траке док се не постави.
 
-### Ključni frejmovi <a id="keyframes"></a>
+### Кључни фрејмови <a id="keyframes"></a>
 
-`vrednost@vreme`, sa ublažavanjem između dva da oblikuje promenu, npr. `0@start ease_out_expo 1@0.5`.
+`vrednost@vreme`, са ублажавањем између два да обликује промену, нпр. `0@start ease_out_expo 1@0.5`.
 
-| Vreme          | Znači               |
+| Време          | Значи               |
 |----------------|---------------------|
-| `0.5`          | Sekunde od početka. |
-| `-0.5`         | Sekunde pre kraja.  |
-| `start`, `end` | Početak, kraj.      |
-| `50%`          | Na pola.            |
-| `{in}`         | Parametar.          |
+| `0.5`          | Секунде од почетка. |
+| `-0.5`         | Секунде пре краја.  |
+| `start`, `end` | Почетак, крај.      |
+| `50%`          | На пола.            |
+| `{in}`         | Параметар.          |
 
-- Linearno bez ublažavanja, dva u isto vreme skaču.
-- Vrednost se drži pre prvog i posle poslednjeg.
-- U sirovim filterima `[ključni frejmovi]` animira opciju koju ffmpeg može da menja dok pušta, npr. `hue=s=[0@start 1@2]`.
+- Линеарно без ублажавања, два у исто време скачу.
+- Вредност се држи пре првог и после последњег.
+- У сировим филтерима `[ključni frejmovi]` анимира опцију коју ffmpeg може да мења док пушта, нпр. `hue=s=[0@start 1@2]`.
 
-### Promenljive <a id="vars"></a>
+### Променљиве <a id="vars"></a>
 
-| Promenljiva   | Je                                      |
-|---------------|-----------------------------------------|
-| `{param}`     | Vrednost tog parametra.                 |
-| `{duration}`  | Dužina reza.                            |
-| `{d}`, `{st}` | Trajanje i početak starog stila, ispod. |
+| Променљива    | Је                                     |
+|---------------|----------------------------------------|
+| `{param}`     | Вредност тог параметра.                |
+| `{duration}`  | Дужина реза.                           |
+| `{d}`, `{st}` | Трајање и почетак старог стила, испод. |
 
-### Ublažavanja <a id="easings"></a>
+### Ублажавања <a id="easings"></a>
 
-Svako sa [easings.net](https://easings.net) u snake_case, npr. `ease_out_expo`, ili vaše `bezier(x1, y1, x2, y2)`.
+Свако са [easings.net](https://easings.net) у snake_case, нпр. `ease_out_expo`, или ваше `bezier(x1, y1, x2, y2)`.
 
-### Stari stil <a id="old-style"></a>
+### Стари стил <a id="old-style"></a>
 
-Starije linije i dalje rade: `anchor <start|end>` i `duration <sekunde>` postavljaju `fade [ublažavanje]`, `ramp <od> <do> [ugao] [ublažavanje]`, `vanimate <filter> <opcija> <od> <do> [ublažavanje]` i `blur` na početak ili kraj, sa `{st}` i `{d}` kao njihovim početkom i trajanjem.
+Старије линије и даље раде: `anchor <start|end>` и `duration <sekunde>` постављају `fade [ublažavanje]`, `ramp <od> <do> [ugao] [ublažavanje]`, `vanimate <filter> <opcija> <od> <do> [ublažavanje]` и `blur` на почетак или крај, са `{st}` и `{d}` као њиховим почетком и трајањем.
 
-## Datoteke <a id="files"></a>
+## Датотеке <a id="files"></a>
 
-Efekti žive u `.eff` datotekama, vidi [Upravljanje presetima](preset-manager.md#preset-files) za to gde, `disabled`, `datoteka/ime` i opise.<br>
-`disabled effect grain` isključuje jedan, `effects_presets` upozorava kad bira isključen.
+Ефекти живе у `.eff` датотекама, види [Управљање пресетима](preset-manager.md#preset-files) за то где, `disabled`, `datoteka/ime` и описе.<br>
+`disabled effect grain` искључује један, `effects_presets` упозорава кад бира искључен.
 
-[`tachytome` paket](packs.md) dolazi sa [`fade` i `blur_fade`](../../packs/tachytome/effects.eff), plus isključenim `drop_in`, `color_in`, `grain` i `duck_out` za uključivanje.
+[`tachytome` пакет](packs.md) долази са [`fade` и `blur_fade`](../../packs/tachytome/effects.eff), плус искљученим `drop_in`, `color_in`, `grain` и `duck_out` за укључивање.

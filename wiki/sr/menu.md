@@ -1,78 +1,78 @@
-# Meni
+# Мени
 
-`t` ga otvara.<br>
-`s-i` znači `s` pa `i`, Esc izlazi iz napola otkucanog tastera ili podmenija.
+`t` га отвара.<br>
+`s-i` значи `s` па `i`, Esc излази из напола откуцаног тастера или подменија.
 
-Uz Tachytome dolaze dva menija:
-- `default`, sve, sa Video i Audio kao podmenijima.
-- `simple`, samo ono što treba za sečenje, skriveni tasteri i dalje rade.
+Уз Tachytome долазе два менија:
+- `default`, све, са Видео и Аудио као подменијима.
+- `simple`, само оно што треба за сечење, скривени тастери и даље раде.
 
-Menjate ga sa `selected_menu=simple`, u [Podešavanjima](settings.md) ili [instalerom](installation.md).<br>
-Hoćete svoj? Vidi [Meniji](menus.md).
+Мењате га са `selected_menu=simple`, у [Подешавањима](settings.md) или [инсталером](installation.md).<br>
+Хоћете свој? Види [Менији](menus.md).
 
-## Glavni <a id="main"></a>
+## Главни <a id="main"></a>
 
-| Taster  | Stavka                | Radi                                                                          |
-|---------|-----------------------|-------------------------------------------------------------------------------|
-| `g`     | Idi na                | Skače na vreme, vidi [Idi na](go-to.md).                                      |
-| `i`     | Označi početak        | Označava početak.                                                             |
-| `o`     | Označi kraj           | Označava kraj.                                                                |
-| `s-i`   | Postavi početak       | Upisuje početak, isti unos kao Idi na.                                        |
-| `s-o`   | Postavi kraj          | Upisuje kraj.                                                                 |
-| `v`     | Video                 | Podmeni [Video](#video).                                                      |
-| `a`     | Audio                 | Podmeni [Audio](#audio).                                                      |
-| `T`     | Trake                 | Trake koje ostaju u izlazu, vidi [Trake](tracks.md).                          |
-| `e`     | Efekti                | Efekti na izlazu, vidi [Efekti](effects.md).                                  |
-| `P`     | Preseti               | Slaže opcije preseta preko vaših, vidi [Preseti](presets.md).                 |
-| `p`     | Putanja               | Putanja izlaza, vidi [Putanja](path.md).                                      |
-| `_`     | Zamena razmaka        | Znak u koji se pretvaraju razmaci u imenima.                                  |
-| `t`     | Izvor u smeće         | Baca izvor u smeće kad se njegov poslednji render završi i pređete na drugu datoteku. |
-| `Enter` | Renderuj              | Renderuje, ili ga stavlja u red iza trenutnog.                                |
-| `r-q`   | Red renderovanja      | Vidi [Red renderovanja](render-queue.md).                                     |
-| `r-p`   | Pauziraj renderovanje | Pauzira render i red, na Windowsu samo red.                                   |
-| `y`     | Snimak ekrana         | Kopira frejm, meni ostaje otvoren, vidi [Snimak ekrana](screenshot.md).       |
-| `d`     | Odmah u smeće         | Baca izvor u smeće i ide dalje, ili kad se njegovi renderi završe.            |
-| `s-s`   | Podešavanja           | Konfiguracije, meniji, paketi i ažuriranja, vidi [Podešavanja](settings.md).  |
-| `S`     | Statistike            | Uključuje prikaz statistika, vidi [Statistike](stats.md).                     |
-| `?`     | Pomoć                 | Pa taster, prikazuje njegovu dokumentaciju, vidi [Pomoć](interface.md#help).  |
-| `Esc`   | Zatvori               | Zatvara meni.                                                                 |
+| Тастер  | Ставка               | Ради                                                                                |
+|---------|----------------------|-------------------------------------------------------------------------------------|
+| `g`     | Иди на               | Скаче на време, види [Иди на](go-to.md).                                            |
+| `i`     | Означи почетак       | Означава почетак.                                                                   |
+| `o`     | Означи крај          | Означава крај.                                                                      |
+| `s-i`   | Постави почетак      | Уписује почетак, исти унос као Иди на.                                              |
+| `s-o`   | Постави крај         | Уписује крај.                                                                       |
+| `v`     | Видео                | Подмени [Видео](#video).                                                            |
+| `a`     | Аудио                | Подмени [Аудио](#audio).                                                            |
+| `T`     | Траке                | Траке које остају у излазу, види [Траке](tracks.md).                                |
+| `e`     | Ефекти               | Ефекти на излазу, види [Ефекти](effects.md).                                        |
+| `P`     | Пресети              | Слаже опције пресета преко ваших, види [Пресети](presets.md).                       |
+| `p`     | Путања               | Путања излаза, види [Путања](path.md).                                              |
+| `_`     | Замена размака       | Знак у који се претварају размаци у именима.                                        |
+| `t`     | Извор у смеће        | Баца извор у смеће кад се његов последњи рендер заврши и пређете на другу датотеку. |
+| `Enter` | Рендеруј             | Рендерује, или га ставља у ред иза тренутног.                                       |
+| `r-q`   | Ред рендеровања      | Види [Ред рендеровања](render-queue.md).                                            |
+| `r-p`   | Паузирај рендеровање | Паузира рендер и ред, на Windowsu само ред.                                         |
+| `y`     | Снимак екрана        | Копира фрејм, мени остаје отворен, види [Снимак екрана](screenshot.md).             |
+| `d`     | Одмах у смеће        | Баца извор у смеће и иде даље, или кад се његови рендери заврше.                    |
+| `s-s`   | Подешавања           | Конфигурације, менији, пакети и ажурирања, види [Подешавања](settings.md).          |
+| `S`     | Статистике           | Укључује приказ статистика, види [Статистике](stats.md).                            |
+| `?`     | Помоћ                | Па тастер, приказује његову документацију, види [Помоћ](interface.md#help).         |
+| `Esc`   | Затвори              | Затвара мени.                                                                       |
 
-## Video <a id="video"></a>
+## Видео <a id="video"></a>
 
-| Taster | Stavka           | Radi                                                                        |
-|--------|------------------|-----------------------------------------------------------------------------|
-| `e`    | Enkoder          | Video enkoder, izbor postavlja njegov preporučeni Kvalitet i Preset.        |
-| `q`    | Kvalitet         | Kvalitet enkodera, savet pokazuje opseg i preporučenu vrednost.             |
-| `f`    | FPS              | FPS rendera, prazno koristi izvorni, ostaje i za sledeću datoteku.          |
-| `k`    | Ključni frejmovi | Razmak ključnih frejmova, npr. `120` frejmova ili `2s`, prazno prati izvor. |
-| `p`    | Preset           | Preset enkodera, od najvećeg do najmanjeg truda, preporučeni je označen.    |
-| `r`    | Rezolucija       | Vidi [Rezolucija](resolution.md).                                           |
-| `l`    | Rez bez gubitaka | Seče bez ponovnog enkodiranja.                                              |
-| `a`    | Precizan rez     | Seče tačno na frejmu.                                                       |
+| Тастер | Ставка           | Ради                                                                       |
+|--------|------------------|----------------------------------------------------------------------------|
+| `e`    | Енкодер          | Видео енкодер, избор поставља његов препоручени Квалитет и Пресет.         |
+| `q`    | Квалитет         | Квалитет енкодера, савет показује опсег и препоручену вредност.            |
+| `f`    | FPS              | FPS рендера, празно користи изворни, остаје и за следећу датотеку.         |
+| `k`    | Кључни фрејмови  | Размак кључних фрејмова, нпр. `120` фрејмова или `2s`, празно прати извор. |
+| `p`    | Пресет           | Пресет енкодера, од највећег до најмањег труда, препоручени је означен.    |
+| `r`    | Резолуција       | Види [Резолуција](resolution.md).                                          |
+| `l`    | Рез без губитака | Сече без поновног енкодирања.                                              |
+| `a`    | Прецизан рез     | Сече тачно на фрејму.                                                      |
 
-Sve je objašnjeno u [Video i audio](video-audio.md).
+Све је објашњено у [Видео и аудио](video-audio.md).
 
-## Audio <a id="audio"></a>
+## Аудио <a id="audio"></a>
 
-| Taster | Stavka        | Radi                                                               |
+| Тастер | Ставка        | Ради                                                               |
 |--------|---------------|--------------------------------------------------------------------|
-| `e`    | Audio enkoder | Audio enkoder, `copy` zadržava izvorni zvuk.                       |
-| `b`    | Audio protok  | npr. `128k`, prikazuje izvorni ili `Najbolji`, prazno ga resetuje. |
-| `c`    | Spoji audio   | Miksuje zadržane trake u prvu traku, `mix "Combined" at 1`.        |
-| `o`    | Samo spojeni  | Zadržava samo miks, `keep @mixes`, uključuje i Spoji audio.        |
+| `e`    | Аудио енкодер | Аудио енкодер, `copy` задржава изворни звук.                       |
+| `b`    | Аудио проток  | нпр. `128k`, приказује изворни или `Najbolji`, празно га ресетује. |
+| `c`    | Споји аудио   | Миксује задржане траке у прву траку, `mix "Combined" at 1`.        |
+| `o`    | Само спојени  | Задржава само микс, `keep @mixes`, укључује и Споји аудио.         |
 
-## Globalni tasteri <a id="global-keys"></a>
+## Глобални тастери <a id="global-keys"></a>
 
-Rade bez otvaranja menija, podrazumevano je vezan samo `t`.
+Раде без отварања менија, подразумевано је везан само `t`.
 
-| Vezivanje    | Radi                                 |
+| Везивање     | Ради                                 |
 |--------------|--------------------------------------|
-| `menu`       | Otvara meni.                         |
-| `goto`       | Otvara Idi na.                       |
-| `trash`      | Baca trenutnu datoteku u smeće.      |
-| `screenshot` | Kopira frejm, radi na svakom ekranu. |
+| `menu`       | Отвара мени.                         |
+| `goto`       | Отвара Иди на.                       |
+| `trash`      | Баца тренутну датотеку у смеће.      |
+| `screenshot` | Копира фрејм, ради на сваком екрану. |
 
-Vežite ih u `mpv/input.conf`:
+Вежите их у `mpv/input.conf`:
 ```
 t script-binding tachytome/menu
 g script-binding tachytome/goto
@@ -80,7 +80,7 @@ d script-binding tachytome/trash
 s script-binding tachytome/screenshot
 ```
 
-- `s` ovde menja mpv-ov snimak ekrana.
-- Idi na i smeće sakrivaju meni dok su otvoreni i vraćaju ga posle.
-- Ne rade ništa dok je otvorena druga lista, unos ili dijalog.
-- Meni i liste nikad ne završe na snimku ekrana.
+- `s` овде мења mpv-ov снимак екрана.
+- Иди на и смеће сакривају мени док су отворени и враћају га после.
+- Не раде ништа док је отворена друга листа, унос или дијалог.
+- Мени и листе никад не заврше на снимку екрана.

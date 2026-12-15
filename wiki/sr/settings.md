@@ -1,83 +1,83 @@
-# Podešavanja
+# Подешавања
 
-`s-s` u meniju.<br>
-Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Verziju, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
+`s-s` у менију.<br>
+Приказује ваше [конфигурације](config.md#configs) редоследом учитавања, па Језик, Меније, Пакете, Верзију, Ажурирање и Режим превођења, свако се отвара Ентером или својим тастером.
 
-| Taster                           | Radi                                                                           |
-|----------------------------------|--------------------------------------------------------------------------------|
-| `Tab`                            | Uključuje ili isključuje konfiguraciju.                                        |
-| `Enter`                          | Otvara je u [Uređivaču konfiguracije](#config-editor).                         |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera je.                                                                     |
-| `n`                              | Nova konfiguracija, uključena, odmah posle izabrane.                           |
-| `r`                              | Preimenuje je.                                                                 |
-| `d`                              | Briše je, prvo pita.                                                           |
-| `e`                              | [Izvozi](#sharing) je kao kod.                                                 |
-| `i`                              | [Uvozi](#sharing) kod.                                                         |
-| `R`                              | Resetuje na podrazumevano, prvo pita.                                          |
-| `l`                              | [Jezik](translations.md), čuva se u `user.conf`.                               |
-| `v`                              | [Verzija](upgrading.md#update), druga pita da ažurira odmah.                   |
-| `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                      |
-| `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                 |
-| `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                 |
-| `t`                              | Uključuje ili isključuje [Režim prevođenja](translations.md#translation-mode). |
-| `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.                                |
+| Тастер                           | Ради                                                                        |
+|----------------------------------|-----------------------------------------------------------------------------|
+| `Tab`                            | Укључује или искључује конфигурацију.                                       |
+| `Enter`                          | Отвара је у [Уређивачу конфигурације](#config-editor).                      |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Помера је.                                                                  |
+| `n`                              | Нова конфигурација, укључена, одмах после изабране.                         |
+| `r`                              | Преименује је.                                                              |
+| `d`                              | Брише је, прво пита.                                                        |
+| `e`                              | [Извози](#sharing) је као код.                                              |
+| `i`                              | [Увози](#sharing) код.                                                      |
+| `R`                              | Ресетује на подразумевано, прво пита.                                       |
+| `l`                              | [Језик](translations.md), чува се у `user.conf`.                            |
+| `v`                              | [Верзија](upgrading.md#update), друга пита да ажурира одмах.                |
+| `u`                              | [Ажурира](upgrading.md#update) Tachytome.                                   |
+| `m`                              | [Управљање менијима](menus.md#menu-manager).                                |
+| `p`                              | [Управљање пакетима](packs.md#pack-manager).                                |
+| `t`                              | Укључује или искључује [Режим превођења](translations.md#translation-mode). |
+| `Esc`                            | Чува редослед и поново учитава ако се променио.                             |
 
-- Prvih 10 opcija izabrane konfiguracije se vidi ispod.
-- Nova, preimenovanje i brisanje odmah menjaju datoteke, redosled se čuva pri zatvaranju.
-- `user` se pomera kao svaka druga, ali se uvek učitava, pa ne može da se isključi, preimenuje ili obriše.
-- Resetovanje prazni `user.conf`, ili briše sve konfiguracije i prazni `user.conf`, navodeći šta odlazi.
-- Režim prevođenja uključuje [Režim prevođenja](translations.md#translation-mode) za sesiju.
+- Првих 10 опција изабране конфигурације се види испод.
+- Нова, преименовање и брисање одмах мењају датотеке, редослед се чува при затварању.
+- `user` се помера као свака друга, али се увек учитава, па не може да се искључи, преименује или обрише.
+- Ресетовање празни `user.conf`, или брише све конфигурације и празни `user.conf`, наводећи шта одлази.
+- Режим превођења укључује [Режим превођења](translations.md#translation-mode) за сесију.
 
-## Deljenje <a id="sharing"></a>
+## Дељење <a id="sharing"></a>
 
-`e` kopira konfiguraciju kao kod, nalepite ga kome god.<br>
-Nosi svaku opciju koju postavlja, vaše presete koje koristi, i pakete koje koristi preko linka repoa.
+`e` копира конфигурацију као код, налепите га коме год.<br>
+Носи сваку опцију коју поставља, ваше пресете које користи, и пакете које користи преко линка репоа.
 
-`i` lepi jedan, navodeći šta postavlja, dodaje i prvo preuzima.
-- Njegovi preseti idu u datoteke nazvane po konfiguraciji, paketi koji nedostaju se instaliraju.
-- Zauzeto ime nudi prepisivanje, preimenovanje ili otkazivanje, rezervisano kao `user` traži drugo.
+`i` лепи један, наводећи шта поставља, додаје и прво преузима.
+- Његови пресети иду у датотеке назване по конфигурацији, пакети који недостају се инсталирају.
+- Заузето име нуди преписивање, преименовање или отказивање, резервисано као `user` тражи друго.
 
-## Uređivač konfiguracije <a id="config-editor"></a>
+## Уређивач конфигурације <a id="config-editor"></a>
 
-Sve opcije jedne konfiguracije, grupisane kao Video i Boje, sa opisom opcije pod kursorom ispod.
+Све опције једне конфигурације, груписане као Видео и Боје, са описом опције под курсором испод.
 
-| Taster  | Radi                                                                         |
-|---------|------------------------------------------------------------------------------|
-| `Enter` | Uključuje, bira ili upisuje vrednost.                                        |
-| `r`     | Resetuje opciju, ponovo nasleđuje.                                           |
-| `R`     | Resetuje sve opcije, prvo pita.                                              |
-| `l`     | Učitaj trenutno, postavlja svaku opciju koju je sesija promenila, prvo pita. |
-| `s`     | Čuva, prvo pita.                                                             |
-| `/`     | Pretražuje.                                                                  |
-| `Esc`   | Nazad, prvo pita kad nešto nije sačuvano.                                    |
+| Тастер  | Ради                                                                        |
+|---------|-----------------------------------------------------------------------------|
+| `Enter` | Укључује, бира или уписује вредност.                                        |
+| `r`     | Ресетује опцију, поново наслеђује.                                          |
+| `R`     | Ресетује све опције, прво пита.                                             |
+| `l`     | Учитај тренутно, поставља сваку опцију коју је сесија променила, прво пита. |
+| `s`     | Чува, прво пита.                                                            |
+| `/`     | Претражује.                                                                 |
+| `Esc`   | Назад, прво пита кад нешто није сачувано.                                   |
 
-- Opcije koje datoteka postavlja su svetle, označene sa `*` dok se ne sačuvaju, ostale blede, pokazujući šta nasleđuju.
-- Opcija koju kasnija konfiguracija menja kaže na šta je promenjena.
-- Boje se prikazuju uokvirene tom bojom.
-- Kvalitet i Preset pokazuju opseg i preporučene vrednosti trenutnog enkodera.
-- Imena, opisi i fiksne vrednosti su na vašem jeziku, datoteka čuva engleske, opis počinje ključem, npr. `font_size`.
+- Опције које датотека поставља су светле, означене са `*` док се не сачувају, остале бледе, показујући шта наслеђују.
+- Опција коју каснија конфигурација мења каже на шта је промењена.
+- Боје се приказују уоквирене том бојом.
+- Квалитет и Пресет показују опсег и препоручене вредности тренутног енкодера.
+- Имена, описи и фиксне вредности су на вашем језику, датотека чува енглеске, опис почиње кључем, нпр. `font_size`.
 
-### Izmena <a id="editing"></a>
+### Измена <a id="editing"></a>
 
-- Izmene se odmah primenjuju, isključena konfiguracija se pregleda kao da je uključena.
-- Da/ne se prebacuje, opcije koje u meniju imaju birač ga otvaraju, npr. enkoder ili trake, ostale se upisuju.
-- Birač koji menja i druge opcije, kao enkoder koji postavlja preset, postavlja i njih.
-- Fiksne vrednosti otvaraju listu, `e` tamo upisuje vrednost gde rade i druge, npr. `bezier(...)` ublažavanje.
-- Brojevi se proveravaju prema opsegu, savet ga pokazuje.
+- Измене се одмах примењују, искључена конфигурација се прегледа као да је укључена.
+- Da/ne се пребацује, опције које у менију имају бирач га отварају, нпр. енкодер или траке, остале се уписују.
+- Бирач који мења и друге опције, као енкодер који поставља пресет, поставља и њих.
+- Фиксне вредности отварају листу, `e` тамо уписује вредност где раде и друге, нпр. `bezier(...)` ублажавање.
+- Бројеви се проверавају према опсегу, савет га показује.
 
-### Čuvanje <a id="saving"></a>
+### Чување <a id="saving"></a>
 
-- Upisuju se samo opcije koje ste promenili, ostale linije i komentari datoteke ostaju, nove idu na kraj.
-- Opcija vraćena na ono što nasleđuje gubi svoju liniju.
-- Čuvanje isključene konfiguracije pita da je uključi, Ne je čuva i vraća sesiju.
-- Zatvaranje bez čuvanja pita Sačuvaj, Odbaci ili Otkaži, Odbaci vraća sesiju.
-- Svaka potvrda navodi izmene, npr. `Kvalitet 35 -> 40`.
+- Уписују се само опције које сте променили, остале линије и коментари датотеке остају, нове иду на крај.
+- Опција враћена на оно што наслеђује губи своју линију.
+- Чување искључене конфигурације пита да је укључи, Не је чува и враћа сесију.
+- Затварање без чувања пита Сачувај, Одбаци или Откажи, Одбаци враћа сесију.
+- Свака потврда наводи измене, нпр. `Kvalitet 35 -> 40`.
 
-### Pretraga <a id="search"></a>
+### Претрага <a id="search"></a>
 
-Najbolji pogoci prvi:
-1. Opcije po imenu ili ključu, npr. `/kvalitet`, `/screenshot_format`.
-2. Sve opcije grupe, npr. `/video`.
-3. Opcije po vrednosti, npr. `/jxl` nalazi Format snimaka ekrana postavljen na `jxl`.
+Најбољи погоци први:
+1. Опције по имену или кључу, нпр. `/kvalitet`, `/screenshot_format`.
+2. Све опције групе, нпр. `/video`.
+3. Опције по вредности, нпр. `/jxl` налази Формат снимака екрана постављен на `jxl`.
 
-Pogoci zadržavaju naslov svoje grupe, Enter na jednom pogotku ga menja.
+Погоци задржавају наслов своје групе, Enter на једном поготку га мења.

@@ -26,7 +26,7 @@ Want your own? See [Menus](menus.md).
 | `P`     | Presets           | Layers presets' options on top of yours, see [Presets](presets.md).     |
 | `p`     | Path              | Output path, see [Path](path.md).                                       |
 | `_`     | Space Replacement | Character spaces in names become.                                       |
-| `t`     | Trash Source      | Trashes the source once its last render finishes and you leave it.     |
+| `t`     | Trash Source      | Trashes the source once its last render finishes and you leave it.      |
 | `Enter` | Render            | Renders, or queues it behind the running one.                           |
 | `r-q`   | Render Queue      | See [Render Queue](render-queue.md).                                    |
 | `r-p`   | Pause Render      | Pauses the render and the queue, only the queue on Windows.             |

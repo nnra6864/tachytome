@@ -403,7 +403,7 @@ t.test("Language in Settings sits above Menus, picks a language and comes back t
     stub.press("ENTER")
     t.eq(state.ui_owner, "configs")
     t.eq(state.opts.language, "sr")
-    t.ok(stub.text():find("Jezik sr", 1, true) and stub.text():find("Meniji", 1, true), stub.text())
+    t.ok(stub.text():find("Језик Српски", 1, true) and stub.text():find("Менији", 1, true), stub.text())
     stub.press("ESC")
     t.eq(closed, 1)
     state.set("language", was)

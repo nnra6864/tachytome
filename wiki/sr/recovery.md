@@ -1,35 +1,35 @@
-# Oporavak
+# Опоравак
 
-mpv se srušio, ili ste ga zatvorili usred rendera? Ništa nije izgubljeno.
+mpv се срушио, или сте га затворили усред рендера? Ништа није изгубљено.
 
-Redovi renderovanja se čuvaju kao datoteke vezane za mpv-ov PID.<br>
-Pri pokretanju Tachytome traži redove mpv-a koji više ne radi i pita:
+Редови рендеровања се чувају као датотеке везане за mpv-ov PID.<br>
+При покретању Tachytome тражи редове mpv-a који више не ради и пита:
 
-| Izbor        | Radi                           |
+| Избор        | Ради                           |
 |--------------|--------------------------------|
-| **Oporavi**  | Ponovo ih stavlja u red.       |
-| **Odbaci**   | Baca ih, prvo još jednom pita. |
-| **Ignoriši** | Ostavlja ih za sledeći put.    |
+| **Опорави**  | Поново их ставља у ред.        |
+| **Одбаци**   | Баца их, прво још једном пита. |
+| **Игнориши** | Оставља их за следећи пут.     |
 
-- Neuspeli renderi se ne oporavljaju, njihovi zapisi ostaju.
-- Renderi linkova kojima su trebala mpv-ova zaglavlja se preskaču, zaglavlja se nikad ne čuvaju.
-- Izvori koji čekaju da odu u smeće kad pređete dalje se takođe nude, **U smeće**, **Zadrži** ili **Ignoriši**.
-- Nesačuvane izmene u Uređivaču efekata, Uređivaču menija i izmeni preseta se čuvaju na isti način, Oporavi ponovo otvara uređivač sa njima.
+- Неуспели рендери се не опорављају, њихови записи остају.
+- Рендери линкова којима су требала mpv-ova заглавља се прескачу, заглавља се никад не чувају.
+- Извори који чекају да оду у смеће кад пређете даље се такође нуде, **У смеће**, **Задржи** или **Игнориши**.
+- Несачуване измене у Уређивачу ефеката, Уређивачу менија и измени пресета се чувају на исти начин, Опорави поново отвара уређивач са њима.
 
-## Folder stanja <a id="state-dir"></a>
+## Фолдер стања <a id="state-dir"></a>
 
-| Sistem  | Folder                                                             |
-|---------|--------------------------------------------------------------------|
-| Linux   | `$XDG_STATE_HOME/tachytome`, bez njega `~/.local/state/tachytome`. |
-| Mac     | `~/Library/Application Support/tachytome`                          |
-| Windows | `%LOCALAPPDATA%/tachytome`                                         |
+| Систем  | Фолдер                                                            |
+|---------|-------------------------------------------------------------------|
+| Linux   | `$XDG_STATE_HOME/tachytome`, без њега `~/.local/state/tachytome`. |
+| Mac     | `~/Library/Application Support/tachytome`                         |
+| Windows | `%LOCALAPPDATA%/tachytome`                                        |
 
-| Datoteka                                         | Sadrži                                                                  |
-|--------------------------------------------------|-------------------------------------------------------------------------|
-| `history.json`                                   | Istoriju putanja.                                                       |
-| `resolution_history.json`, `tracks_history.json` | Lance i imena koje ste upisali.                                         |
-| `stats.json`                                     | [Statistike](stats.md).                                                 |
-| `version`                                        | Verziju koja je poslednja radila, za [prenos](upgrading.md#migrations). |
-| `logs/`                                          | Zapise poslednjih 20 neuspelih rendera.                                 |
-| Datoteke redova                                  | Redove renderovanja, po mpv-u.                                          |
-| Datoteke za smeće                                | Izvore koji čekaju smeće, po mpv-u.                                     |
+| Датотека                                         | Садржи                                                                 |
+|--------------------------------------------------|------------------------------------------------------------------------|
+| `history.json`                                   | Историју путања.                                                       |
+| `resolution_history.json`, `tracks_history.json` | Ланце и имена које сте уписали.                                        |
+| `stats.json`                                     | [Статистике](stats.md).                                                |
+| `version`                                        | Верзију која је последња радила, за [пренос](upgrading.md#migrations). |
+| `logs/`                                          | Записе последњих 20 неуспелих рендера.                                 |
+| Датотеке редова                                  | Редове рендеровања, по mpv-u.                                          |
+| Датотеке за смеће                                | Изворе који чекају смеће, по mpv-u.                                    |

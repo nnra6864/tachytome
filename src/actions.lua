@@ -738,7 +738,8 @@ function M.select_configs(on_reload, on_complete)
 end
 
 function M.select_language(on_complete)
-    ui_list.show(lang.t("menu_language"), options.choices("language"), state.opts.language, function(code)
+    local codes = options.choices("language")
+    ui_list.show(lang.t("menu_language"), codes, state.opts.language, function(code)
         if code ~= state.opts.language then
             state.set("language", code)
             conf.write_option("language", code)
@@ -746,7 +747,7 @@ function M.select_language(on_complete)
         end
         notify_set("language", code)
         if on_complete then on_complete() end
-    end, on_complete)
+    end, on_complete, { detail = function(i) return i > 1 and lang.name(codes[i]) or "" end })
 end
 
 return M

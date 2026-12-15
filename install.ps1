@@ -639,7 +639,7 @@ function Install-Tachytome {
     $state_dir   = Join-Path $env:LOCALAPPDATA "tachytome"
     $interactive = -not [Console]::IsInputRedirected
 
-    $language_items = @(@("auto", "system language"), @("en", "English"), @("sr", "Srpski"), @("ru", "Русский"))
+    $language_items = @(@("auto", "system language"), @("en", "English"), @("sr", "Српски"), @("sr-Latn", "Srpski (latinica)"), @("ru", "Русский"))
 
     $sel = @{
         version  = "latest"
