@@ -41,7 +41,7 @@ function M.command(name)
         if has(m.exe) then
             local args = with(m.args, p.pkg)
             local text = "sudo " .. table.concat(args, " ")
-            if has("pkexec") then return { "pkexec", unpack(args) }, text end
+            if has("pkexec") then return { "pkexec", (table.unpack or unpack)(args) }, text end
             return nil, text
         end
     end

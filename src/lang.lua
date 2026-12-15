@@ -21,9 +21,9 @@ local function user_dir()
 end
 
 function M.load_data(path)
-    local fn, err = loadfile(path)
+    local fn, err = loadfile(path, "t", {})
     if not fn then return false, err end
-    setfenv(fn, {})
+    if setfenv then setfenv(fn, {}) end
     return pcall(fn)
 end
 
