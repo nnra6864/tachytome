@@ -11,6 +11,8 @@ local M = {}
 
 local color_names = nil
 local sub_clamp   = nil
+local encoder_set = nil
+local major       = nil
 
 local function named_colors()
     if color_names then return color_names end
@@ -26,6 +28,23 @@ local function can_clamp_subs()
         sub_clamp = (res.stdout or ""):match("%-duration%s") ~= nil
     end
     return sub_clamp
+end
+
+local function has_encoder(name)
+    if not encoder_set then
+        local res   = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-encoders" }, cancellable = false })
+        encoder_set = {}
+        for enc in (res.stdout or ""):gmatch("\n %S+ (%S+)") do encoder_set[enc] = true end
+    end
+    return next(encoder_set) == nil or encoder_set[name] == true
+end
+
+local function ffmpeg_major()
+    if major == nil then
+        local res = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-version" }, cancellable = false })
+        major     = tonumber((res.stdout or ""):match("^ffmpeg version n?(%d+)%.")) or false
+    end
+    return major
 end
 
 function M.color_hex(text)
@@ -112,6 +131,8 @@ local video_formats = {
     flv  = { encoder = "aac", codecs = with_pcm({ "aac", "opus", "mp3", "flac", "ac3" }) },
     wmv  = { video = codec_set({ "h264", "av1", "vp9" }), encoder = "aac", codecs = with_pcm({ "aac", "mp3", "flac", "ac3", "vorbis" }) }
 }
+
+local old_flv = { encoder = "aac", codecs = with_pcm({ "aac", "mp3" }) }
 
 local function sub_codec(fmt, codec)
     if not fmt or not fmt.subs then return nil end
@@ -205,6 +226,7 @@ local function select_streams(info, opts, output_file)
     info.losses     = {}
     info.loss_keys  = {}
     info.format     = audio_formats[ext] or video_formats[ext]
+    if ext == "flv" and (ffmpeg_major() or 99) < 8 then info.format = old_flv end
     info.audio_only = audio_formats[ext] ~= nil
     info.single     = info.audio_only and info.format.single == true
     info.audio_out  = result.audio
@@ -575,6 +597,10 @@ function M.build_args(opts, input_file, output_file, creation_time)
     end
     local lossless = opts.lossless_cut and #vf_effects == 0 and #af_effects == 0 and #vf_resolution == 0
     local enc      = encoders.get(opts.video_encoder)
+    local enc_name = enc.args("0", enc.preset)[2]
+    if not lossless and #media_info.video_pick > 0 and not has_encoder(enc_name) then
+        return nil, lang.t("render_no_encoder", { encoder = enc_name })
+    end
 
     local fits_video, video_err = check_video(media_info, function(v)
         return lossless and v.codec or enc.codec

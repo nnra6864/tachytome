@@ -21,11 +21,13 @@ Menjanje putanje rendera iz reda na drugi kontejner pita isto.
 | `ts`         | Bilo šta       | -                          | Samo DVB   |                                  |
 
 - Stilizovani ASS/SSA titlovi gube fontove, boje i pozicije u `mov_text` i WebVTT, slikovni kao PGS se izostavljaju.
+- Linija titla koja traje posle Mark Out se tu završava, ona koja se već prikazuje na Mark In se izostavlja.
 - Prilozi idu samo u `mkv`.
 - Timecode koji telefoni i kamere upisuju ostaje u `mkv`, `mp4`, `mov` i `webm`.
 - Ostale trake podataka ffmpeg ne može da kopira i izostavljaju se.
 - Slike omota koje kontejner ne može da drži se izostavljaju.
-- Video koji kontejner ne može da drži zaustavlja render pre nego što ode u red.
+- Video koji kontejner ne može da drži zaustavlja render pre nego što ode u red, isto i enkoder koji vaš FFmpeg nema.
+- `flv` drži Opus, FLAC i AC3 tek od FFmpeg 8, stariji dobijaju AAC.
 
 ## Samo audio <a id="audio-only"></a>
 

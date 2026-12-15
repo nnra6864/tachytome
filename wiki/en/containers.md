@@ -26,7 +26,8 @@ Changing a queued render's path to another container asks the same.
 - The timecode phones and cameras write is kept in `mkv`, `mp4`, `mov` and `webm`.
 - Other data tracks can't be copied by ffmpeg and are left out.
 - Cover pictures a container can't hold are left out.
-- Video a container can't hold stops the render before it's queued.
+- Video a container can't hold stops the render before it's queued, so does an encoder your FFmpeg doesn't have.
+- `flv` holds Opus, FLAC and AC3 only from FFmpeg 8, older ones get AAC.
 
 ## Audio only
 

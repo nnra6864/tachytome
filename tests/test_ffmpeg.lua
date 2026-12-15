@@ -146,3 +146,47 @@ t.test("build_job in the background matches the blocking one", function()
     got.runtime.temp_file = sync.runtime.temp_file
     t.eq(got, sync)
 end)
+
+local function with_ffmpeg(encoders_out, version_out, fn)
+    local prev      = stub.subprocess
+    local loaded    = package.loaded["src.ffmpeg"]
+    stub.subprocess = function(args)
+        if args[1] == "ffmpeg" and args[3] == "-encoders" then return { status = 0, stdout = encoders_out } end
+        if args[1] == "ffmpeg" and args[3] == "-version" then return { status = 0, stdout = version_out } end
+        return prev(args)
+    end
+    package.loaded["src.ffmpeg"] = nil
+    local ok, err = pcall(fn, require 'src.ffmpeg')
+    package.loaded["src.ffmpeg"] = loaded
+    stub.subprocess              = prev
+    if not ok then error(err, 0) end
+end
+
+local function build(mod, changes, ext)
+    local opts = {}
+    for k, v in pairs(base) do opts[k] = v end
+    for k, v in pairs(changes or {}) do opts[k] = v end
+    return mod.build_args(opts, input, stub.tmp .. "/check." .. (ext or "mkv"), nil)
+end
+
+local encoders_list = "Encoders:\n V..... = Video\n ------\n V....D libx264              libx264 H.264\n A....D aac                  AAC\n"
+
+t.test("a missing video encoder stops the render with its name", function()
+    with_ffmpeg(encoders_list, "ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright\n", function(mod)
+        local args, err = build(mod)
+        t.eq(args, nil)
+        t.ok(err:find("libsvtav1", 1, true), "names the encoder")
+        t.ok(build(mod, { video_encoder = "h264", quality = 20, preset = "slower" }), "a present encoder renders")
+        t.ok(build(mod, { lossless_cut = true }), "lossless needs no encoder")
+    end)
+end)
+
+t.test("FLV re-encodes Opus before FFmpeg 8 and copies it from 8 on", function()
+    local function opus_copied(mod)
+        local args = build(mod, { video_encoder = "h264", quality = 20, preset = "slower" }, "flv")
+        return table.concat(args, " "):find("-c:a:1 aac", 1, true) == nil
+    end
+    with_ffmpeg("", "ffmpeg version 7.1.1 Copyright\n", function(mod) t.eq(opus_copied(mod), false) end)
+    with_ffmpeg("", "ffmpeg version n8.0.1 Copyright\n", function(mod) t.eq(opus_copied(mod), true) end)
+    with_ffmpeg("", "ffmpeg version N-120000-gabc Copyright\n", function(mod) t.eq(opus_copied(mod), true) end)
+end)

@@ -646,6 +646,7 @@ return {
     render_exists_source      = "Это исходный файл",
     render_ytdl               = "Для рендера нужен yt-dlp",
     render_bad_video          = "{container} не вмещает видео {codec}, используйте mkv или другой энкодер",
+    render_no_encoder         = "В FFmpeg нет {encoder}, выберите другой энкодер или обновите FFmpeg",
     render_losses_title       = "Всё равно рендерить?",
     render_overwrite_trash    = "Старый файл уйдёт в корзину после рендера",
     render_source_overwritten = "Рендер в очереди перезапишет {name}, из него больше нельзя добавлять рендеры",

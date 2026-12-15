@@ -646,6 +646,7 @@ return {
     render_exists_source      = "That's the source file",
     render_ytdl               = "Rendering this needs yt-dlp",
     render_bad_video          = "{container} can't hold {codec} video, use mkv or another encoder",
+    render_no_encoder         = "FFmpeg has no {encoder}, pick another encoder or update FFmpeg",
     render_losses_title       = "Render anyway?",
     render_overwrite_trash    = "The old file goes to the trash once it renders",
     render_source_overwritten = "A queued render overwrites {name}, no more renders can be added from it",
