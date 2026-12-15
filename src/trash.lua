@@ -1,21 +1,45 @@
-local mp       = require 'mp'
-local utils    = require 'mp.utils'
-local platform = require 'src.platform'
-local paths    = require 'src.paths'
-local queue    = require 'src.queue'
-local notify   = require 'src.notify'
-local lang     = require 'src.lang'
-local stats    = require 'src.stats'
-local theme    = require 'src.theme'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local queue      = require 'src.queue'
+local notify     = require 'src.notify'
+local lang       = require 'src.lang'
+local stats      = require 'src.stats'
+local theme      = require 'src.theme'
+local file_lines = require 'src.file_lines'
+local process    = require 'src.process'
 
 local M = {}
 
-local pending  = {}
-local deferred = {}
-local overlay  = mp.create_osd_overlay("ass-events")
+local pending    = {}
+local deferred   = {}
+local overlay    = mp.create_osd_overlay("ass-events")
+local own_pid    = utils.getpid()
+local state_dir  = platform.get_state_dir()
+local saved_path = utils.join_path(state_dir, "trash-" .. tostring(own_pid) .. ".json")
+local saved      = false
+
+local function save()
+    local items = {}
+    for p, req in pairs(deferred) do items[#items + 1] = { path = p, trash_path = req.trash_path, how = req.how } end
+    if #items == 0 then
+        if saved then os.remove(saved_path) end
+        saved = false
+        return
+    end
+    table.sort(items, function(a, b) return a.path < b.path end)
+    file_lines.write_json(saved_path, { owner_pid = own_pid, items = items })
+    saved = true
+end
 
 local function playing(path)
     return paths.same_path(mp.get_property("path"), path)
+end
+
+local function sync()
+    save()
+    M.refresh_osd()
 end
 
 function M.refresh_osd()
@@ -75,12 +99,12 @@ end
 function M.now(path, trash_path, how, on_done)
     if how == "after_render" and playing(path) then
         deferred[path] = { trash_path = trash_path, how = how }
-        M.refresh_osd()
+        sync()
         if on_done then on_done(true) end
         return
     end
     deferred[path] = nil
-    M.refresh_osd()
+    sync()
     unload(path, function()
         local _, name = utils.split_path(path)
         platform.trash_file(path, trash_path, function(success)
@@ -102,13 +126,14 @@ function M.cancel(path)
     for p in pairs(deferred) do
         if paths.same_path(p, path) then deferred[p] = nil end
     end
-    M.refresh_osd()
+    sync()
 end
 
 function M.take(path)
     for p, req in pairs(pending) do
         if paths.same_path(p, path) then
             pending[p] = nil
+            sync()
             return req.how
         end
     end
@@ -121,6 +146,7 @@ function M.settle(path, on_done)
             if utils.file_info(p) then return M.now(p, req.trash_path, req.how, on_done) end
         end
     end
+    sync()
     if on_done then on_done() end
 end
 
@@ -152,7 +178,7 @@ local function leave()
             end
         end
     end
-    M.refresh_osd()
+    sync()
 end
 
 mp.register_event("start-file", leave)
@@ -163,14 +189,41 @@ end)
 
 mp.register_event("shutdown", function()
     for p, req in pairs(deferred) do
-        deferred[p] = nil
-        if utils.file_info(p) and platform.trash_file_sync(p, req.trash_path) then
+        if not utils.file_info(p) then
+            deferred[p] = nil
+        elseif platform.trash_file_sync(p, req.trash_path) then
+            deferred[p] = nil
             stats.record_trash(p, req.how)
-        elseif utils.file_info(p) then
+        else
             local _, name = utils.split_path(p)
             mp.msg.error(lang.t("trash_failed") .. ": " .. name)
         end
     end
+    save()
 end)
+
+function M.orphans()
+    local found = {}
+    for _, name in ipairs(utils.readdir(state_dir) or {}) do
+        local pid = tonumber(name:match("^trash%-(%d+)%.json$"))
+        if pid and pid ~= own_pid and not process.mpv_alive(pid) then
+            local path = utils.join_path(state_dir, name)
+            local data = file_lines.read_json(path)
+            local file = { path = path, owner_pid = pid, items = {} }
+            for _, it in ipairs(type(data) == "table" and type(data.items) == "table" and data.items or {}) do
+                if type(it) == "table" and type(it.path) == "string" and not paths.is_url(it.path) and utils.file_info(it.path) then
+                    file.items[#file.items + 1] = it
+                end
+            end
+            if #file.items > 0 then found[#found + 1] = file else os.remove(path) end
+        end
+    end
+    return found
+end
+
+function M.adopt(file, trash_path)
+    os.remove(file.path)
+    for _, it in ipairs(file.items) do M.request(it.path, trash_path or it.trash_path, "after_render") end
+end
 
 return M

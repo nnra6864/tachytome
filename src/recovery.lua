@@ -13,6 +13,7 @@ local lang       = require 'src.lang'
 local probe      = require 'src.probe'
 local drafts     = require 'src.drafts'
 local ytdl       = require 'src.ytdl'
+local trash      = require 'src.trash'
 
 local editors = {
     eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
@@ -290,6 +291,23 @@ prompt_drafts = function(list, idx)
     end, lines)
 end
 
+local function prompt_trash(list, idx)
+    local file = list[idx]
+    if not file then return next_draft(drafts.scan(), 1) end
+    if state.ui_owner then return mp.add_timeout(0.3, function() prompt_trash(list, idx) end) end
+    local lines = { lang.t("recovery_owner") .. string.format(" (pid %d)", file.owner_pid) }
+    for _, it in ipairs(file.items) do lines[#lines + 1] = paths.display_path(it.path) end
+    ui_choice.show(lang.t("trash_recovery_title"), "", {
+        { key = "1", label = lang.t("choice_trash") },
+        { key = "2", label = lang.t("choice_keep") },
+        { key = "3", label = lang.t("choice_ignore") }
+    }, 3, function(choice)
+        if choice == 1 then trash.adopt(file, state.trash_path) end
+        if choice == 2 then os.remove(file.path) end
+        prompt_trash(list, idx + 1)
+    end, lines)
+end
+
 local prompt_orphan_queues
 
 local function startup_recovery()
@@ -300,7 +318,7 @@ end
 prompt_orphan_queues = function(orphans, idx)
     if idx > #orphans then
         ytdl.clean()
-        return next_draft(drafts.scan(), 1)
+        return prompt_trash(trash.orphans(), 1)
     end
 
     local file = orphans[idx]

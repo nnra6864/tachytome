@@ -275,3 +275,35 @@ t.test("quitting mpv trashes the file it was waiting to leave", function()
     t.eq(calls, { { "gio", "trash", path } })
     reset()
 end)
+
+local state_dir  = platform.get_state_dir()
+local file_lines = require 'src.file_lines'
+local utils      = require 'mp.utils'
+
+t.test("a file waiting to be left is saved until it's trashed", function()
+    local path  = touch("saved.mp4")
+    local saved = state_dir .. "/trash-" .. utils.getpid() .. ".json"
+    capture()
+    stub.props = { path = path }
+    trash.request(path, "gio trash", "after_render")
+    local data = file_lines.read_json(saved)
+    t.eq(data.items, { { path = path, trash_path = "gio trash", how = "after_render" } })
+    stub.props = { path = dir .. "/next.mp4" }
+    stub.emit("start-file")
+    t.eq(io.open(saved), nil)
+    reset()
+end)
+
+t.test("a crashed mpv's saved files are offered once its pid is gone, then trashed", function()
+    local path   = touch("crashed.mp4")
+    local saved  = state_dir .. "/trash-999999.json"
+    local calls  = capture()
+    file_lines.write_json(saved, { owner_pid = 999999, items = { { path = path, how = "after_render" }, { path = dir .. "/missing.mp4" }, { path = "https://x.com/v.mp4" } } })
+    local found = trash.orphans()
+    t.eq(#found, 1)
+    t.eq(found[1].items, { { path = path, how = "after_render" } })
+    trash.adopt(found[1], "gio trash")
+    t.eq(calls, { { "gio", "trash", path } })
+    t.eq(io.open(saved), nil)
+    reset()
+end)
