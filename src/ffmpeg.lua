@@ -286,6 +286,7 @@ local function map_subs(args, media_info)
             add_loss(media_info, "loss_subs", codec)
         end
     end
+    media_info.subs_kept = kept
 end
 
 local function map_data(args, media_info)
@@ -683,6 +684,11 @@ function M.build_args(opts, input_file, output_file, creation_time)
                 if alt_args and #alt_lossy.losses == 0 then media_info.supported[#media_info.supported + 1] = ext end
             end
         end
+    end
+
+    if (media_info.subs_kept or 0) > 0 then
+        local stop = opts.mark_out - (cut_at or 0)
+        table.insert(args, "-bsf:s") table.insert(args, string.format("setts=duration=min(DURATION\\,%s/TB-PTS)", tostring(stop)))
     end
 
     table.insert(args, output_file)

@@ -67,6 +67,8 @@ default
 0
 -disposition:a:2
 0
+-bsf:s
+setts=duration=min(DURATION\,10/TB-PTS)
 <tmp>/out.mkv
 fps: 29.97002997003
 losses: 

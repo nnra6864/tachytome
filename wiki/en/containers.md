@@ -21,6 +21,7 @@ Changing a queued render's path to another container asks the same.
 | `ts`         | Anything       | -                      | DVB only   |                                    |
 
 - Styled ASS/SSA subtitles lose fonts, colors and positions in `mov_text` and WebVTT, picture ones like PGS are left out.
+- A subtitle line running past Mark Out ends there, one already showing at Mark In is left out.
 - Attachments only go in `mkv`.
 - The timecode phones and cameras write is kept in `mkv`, `mp4`, `mov` and `webm`.
 - Other data tracks can't be copied by ffmpeg and are left out.

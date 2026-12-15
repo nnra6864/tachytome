@@ -27,6 +27,8 @@ ENCODED_BY=tachytome
 TACHYTOME_MODE=Lossless
 -map
 0
+-bsf:s
+setts=duration=min(DURATION\,11.033/TB-PTS)
 <tmp>/out.mkv
 fps: 29.97002997003
 losses: 

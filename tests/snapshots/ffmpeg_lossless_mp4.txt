@@ -31,6 +31,8 @@ TACHYTOME_MODE=Lossless
 -0:t
 -c:s:0
 mov_text
+-bsf:s
+setts=duration=min(DURATION\,11.033/TB-PTS)
 <tmp>/out.mp4
 fps: 29.97002997003
 losses: loss_attachments

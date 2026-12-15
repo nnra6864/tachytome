@@ -49,6 +49,8 @@ mov_text
 aac
 -b:a:1
 256000
+-bsf:s
+setts=duration=min(DURATION\,10/TB-PTS)
 <tmp>/out.mov
 fps: 29.97002997003
 losses: loss_attachments loss_audio(opus)

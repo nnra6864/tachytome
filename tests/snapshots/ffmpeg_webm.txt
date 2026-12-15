@@ -49,6 +49,8 @@ webvtt
 libopus
 -b:a:0
 512000
+-bsf:s
+setts=duration=min(DURATION\,10/TB-PTS)
 <tmp>/out.webm
 fps: 29.97002997003
 losses: loss_attachments loss_audio(aac)

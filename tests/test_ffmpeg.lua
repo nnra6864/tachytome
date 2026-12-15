@@ -105,6 +105,29 @@ render("bad_tracks", { tracks = "bogus" })
 
 t.test("effects preset loaded", function() t.ok(effects.preset("fade")) end)
 
+local function sub_bsf(changes, ext)
+    local opts = {}
+    for k, v in pairs(base) do opts[k] = v end
+    for k, v in pairs(changes) do opts[k] = v end
+    local args = ffmpeg.build_args(opts, input, stub.tmp .. "/out." .. ext)
+    for i, a in ipairs(args) do
+        if a == "-bsf:s" then return args[i + 1] end
+    end
+end
+
+t.test("subtitles end at Mark Out in every cut mode", function()
+    t.eq(sub_bsf({}, "mkv"), "setts=duration=min(DURATION\\,10/TB-PTS)", "accurate")
+    t.eq(sub_bsf({ accurate_cut = false }, "mkv"), "setts=duration=min(DURATION\\,10/TB-PTS)", "fast")
+    t.eq(sub_bsf({ lossless_cut = true }, "mkv"), "setts=duration=min(DURATION\\,11.033/TB-PTS)", "lossless from the keyframe")
+    t.eq(sub_bsf({ mark_in = 0, mark_out = 5 }, "mkv"), "setts=duration=min(DURATION\\,5/TB-PTS)", "from the start")
+    t.eq(sub_bsf({}, "mp4"), "setts=duration=min(DURATION\\,10/TB-PTS)", "converted subtitles")
+end)
+
+t.test("no subtitle filter when no subtitles are kept", function()
+    t.eq(sub_bsf({}, "avi"), nil, "avi")
+    t.eq(sub_bsf({}, "mka"), nil, "audio only")
+end)
+
 t.test("build_job in the background matches the blocking one", function()
     local queue    = require 'src.queue'
     local settings = {}

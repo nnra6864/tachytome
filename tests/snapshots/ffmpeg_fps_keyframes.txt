@@ -43,6 +43,8 @@ TACHYTOME_PRESET=4
 120
 -map
 0
+-bsf:s
+setts=duration=min(DURATION\,10/TB-PTS)
 <tmp>/out.mkv
 fps: 60
 losses: 
