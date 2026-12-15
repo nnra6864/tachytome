@@ -158,7 +158,6 @@ return {
     choice_update      = "Ipak ažuriraj",
     choice_rename_only = "Samo preimenuj",
     choice_update_uses = "Ažuriraj",
-    choice_more        = "{list} i još {count}",
 
     hint_quality        = "{label}, {range}, preporučeno {recommended}",
     hint_range          = "od {min} do {max}",
@@ -795,7 +794,7 @@ return {
     migrate_user_nothing   = "Nema ničega za premeštanje, user.conf počinje prazan",
     migrate_user_commented = "default nije bio uključen u configs, njegove linije su premeštene zakomentarisane",
     migrate_user_order     = "U tachytome.conf ostaje samo redosled učitavanja konfiguracija: {list}",
-    migrate_user_order_ask = "U tachytome.conf ostaje samo redosled učitavanja konfiguracija: {list}, user.conf je imao opcije i pre i posle njega, izaberite gde se učitava",
+    migrate_user_order_ask = "U tachytome.conf ostaje samo redosled učitavanja konfiguracija, user.conf je imao opcije i pre i posle njega, izaberite gde se učitava: {list}",
     migrate_user_before    = "Učitavalo se pre konfiguracija: {list}",
     migrate_user_after     = "Učitavalo se posle konfiguracija: {list}",
     migrate_user_first     = "Prenesi, user.conf prvi",

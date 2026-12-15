@@ -56,10 +56,9 @@ end
 
 local function show_temp_orphan_dialog(entry, on_done)
     local lines = { entry.dir }
-    for i = 1, math.min(#entry.files, 3) do lines[#lines + 1] = entry.files[i] end
-    if #entry.files > 3 then lines[#lines + 1] = lang.t("more_count", { count = #entry.files - 3 }) end
+    for _, name in ipairs(entry.files) do lines[#lines + 1] = name end
 
-    ui_choice.show(lang.t("leftovers_title"), table.concat(lines, "\n"), {
+    ui_choice.show(lang.t("leftovers_title"), "", {
         { key = "1", label = lang.t("choice_keep") },
         { key = "2", label = lang.t("choice_delete") }
     }, 1, function(idx)
@@ -73,7 +72,7 @@ local function show_temp_orphan_dialog(entry, on_done)
             notify.show(lang.t("leftovers_kept"), true)
         end
         if on_done then on_done() end
-    end)
+    end, lines)
 end
 
 local pump_temp_prompts
@@ -193,15 +192,11 @@ end
 
 local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
     local lines = { lang.t("recovery_owner") .. (file.owner_pid and string.format(" (pid %d)", file.owner_pid) or "") }
-    for i, it in ipairs(file.items) do
-        if i > 3 then
-            lines[#lines + 1] = lang.t("more_count", { count = #file.items - 3 })
-            break
-        end
+    for _, it in ipairs(file.items) do
         lines[#lines + 1] = string.format("%s [%s]", it.settings.final_name, tostring(it.status))
     end
 
-    ui_choice.show(lang.t("recovery_title"), table.concat(lines, "\n"), {
+    ui_choice.show(lang.t("recovery_title"), "", {
         { key = "1", label = lang.t("choice_recover") },
         { key = "2", label = lang.t("choice_discard") },
         { key = "3", label = lang.t("choice_ignore") }
@@ -213,7 +208,7 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
         elseif idx == 3 then
             if on_ignore then on_ignore() end
         end
-    end)
+    end, lines)
 end
 
 local function adopt_orphan_queue(file, on_done)
@@ -284,7 +279,7 @@ prompt_drafts = function(list, idx)
         lang.t("recovery_owner") .. (owner and string.format(" (pid %d)", owner) or ""),
         string.format("%s: %s", lang.t(editor.label), tostring(rec.name or ""))
     }
-    ui_choice.show(lang.t("drafts_title"), table.concat(lines, "\n"), {
+    ui_choice.show(lang.t("drafts_title"), "", {
         { key = "1", label = lang.t("choice_recover") },
         { key = "2", label = lang.t("choice_discard") },
         { key = "3", label = lang.t("choice_ignore") }
@@ -292,7 +287,7 @@ prompt_drafts = function(list, idx)
         if choice == 1 or choice == 2 then drafts.remove(rec) end
         if choice == 1 then editor.module.recover(rec.data) end
         next_draft(list, idx + 1)
-    end)
+    end, lines)
 end
 
 local prompt_orphan_queues

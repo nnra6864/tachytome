@@ -158,7 +158,6 @@ return {
     choice_update      = "Update anyway",
     choice_rename_only = "Rename only",
     choice_update_uses = "Update",
-    choice_more        = "{list} and {count} more",
 
     hint_quality        = "{label}, {range}, recommended {recommended}",
     hint_range          = "{min} to {max}",
@@ -795,7 +794,7 @@ return {
     migrate_user_nothing   = "Nothing to move, user.conf starts empty",
     migrate_user_commented = "default wasn't enabled in configs, its lines are moved commented out",
     migrate_user_order     = "tachytome.conf keeps only the config load order: {list}",
-    migrate_user_order_ask = "tachytome.conf keeps only the config load order: {list}, user.conf had options on both sides of it, pick where it loads",
+    migrate_user_order_ask = "tachytome.conf keeps only the config load order, user.conf had options on both sides of it, pick where it loads: {list}",
     migrate_user_before    = "Loaded before the configs: {list}",
     migrate_user_after     = "Loaded after the configs: {list}",
     migrate_user_first     = "Migrate, user.conf first",

@@ -25,6 +25,17 @@ t.test("header joins the parts of a title in the menu path display", function()
     state.opts.menu_path_dir_length = length
 end)
 
+t.test("the migration dialog lists every item on its own line", function()
+    local ui_migrate = require 'src.ui_migrate'
+    local list       = {}
+    for i = 1, 9 do list[i] = "opt" .. i end
+    local lines = ui_migrate.describe({ lines = { { key = "migrate_intro" }, { key = "migrate_options", list = list } } })
+    t.eq(#lines, 11)
+    t.eq(lines[2], "Options kept:")
+    t.eq(lines[3], "  opt1")
+    t.eq(lines[11], "  opt9")
+end)
+
 t.test("a view's path is the menu it came from and the views under it", function()
     local view = require 'src.view'
     local root = view.root

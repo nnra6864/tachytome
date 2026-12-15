@@ -5,15 +5,7 @@ local ui    = require 'src.ui'
 
 local M = {}
 
-local list_max      = 6
 local visible_lines = 10
-
-function M.join(list)
-    if #list <= list_max then return table.concat(list, ", ") end
-    local shown = {}
-    for i = 1, list_max do shown[i] = list[i] end
-    return lang.t("choice_more", { list = table.concat(shown, ", "), count = #list - list_max })
-end
 
 function M.show(title, body, choices, esc_index, on_pick, lines)
     local v   = view.new("dialog")

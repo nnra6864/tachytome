@@ -158,7 +158,6 @@ return {
     choice_update      = "Всё равно обновить",
     choice_rename_only = "Только переименовать",
     choice_update_uses = "Обновить",
-    choice_more        = "{list} и ещё {count}",
 
     hint_quality        = "{label}, {range}, рекомендуется {recommended}",
     hint_range          = "от {min} до {max}",
@@ -795,7 +794,7 @@ return {
     migrate_user_nothing   = "Переносить нечего, user.conf начинается пустым",
     migrate_user_commented = "default не был включён в configs, его строки переносятся закомментированными",
     migrate_user_order     = "В tachytome.conf остаётся только порядок загрузки конфигов: {list}",
-    migrate_user_order_ask = "В tachytome.conf остаётся только порядок загрузки конфигов: {list}, в user.conf были опции по обе стороны от него, выберите, где он загружается",
+    migrate_user_order_ask = "В tachytome.conf остаётся только порядок загрузки конфигов, в user.conf были опции по обе стороны от него, выберите, где он загружается: {list}",
     migrate_user_before    = "Загружается до конфигов: {list}",
     migrate_user_after     = "Загружается после конфигов: {list}",
     migrate_user_first     = "Перенести, user.conf первым",
