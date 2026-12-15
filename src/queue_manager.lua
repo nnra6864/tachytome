@@ -95,9 +95,9 @@ function M.show(on_close, select)
         local row   = #vis > 0 and jobs[cursor] or nil
         local hints = {}
         if row and not row.is_active and not row.is_failed and not row.is_download and #queue.jobs > 1 then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
-        hints[#hints + 1] = { "Enter", render.is_paused() and "resume" or "pause" }
+        hints[#hints + 1] = { "P", render.is_paused() and "resume" or "pause" }
         if row and not row.is_download then
-            hints[#hints + 1] = { "e", "edit" }
+            hints[#hints + 1] = { "Enter/e", "edit" }
             hints[#hints + 1] = { "p", "path" }
         end
         if row and row.is_failed then
@@ -268,7 +268,7 @@ function M.show(on_close, select)
         v:bind("K", "qm-K", function() move_job(-1) end, {repeatable = true})
         v:bind("J", "qm-J", function() move_job(1) end, {repeatable = true})
 
-        v:bind("ENTER", "qm-enter", function()
+        v:bind("P", "qm-pause", function()
             render.toggle_pause()
 
             jobs = rebuild_jobs()
@@ -319,7 +319,7 @@ function M.show(on_close, select)
 
         v:bind("p", "qm-path", change_path_selected)
 
-        v:bind("e", "qm-edit", function()
+        local function edit_selected()
             local row = jobs[cursor]
             if not row then return notify.show(lang.t("queue_empty"), true) end
             if downloading(row) then return end
@@ -327,7 +327,10 @@ function M.show(on_close, select)
             if not listed(job) then return refresh() end
             v:close(function() end)
             queue_edit.start(job, function() M.show(on_close, job) end)
-        end)
+        end
+
+        v:bind("e", "qm-edit", edit_selected)
+        v:bind("ENTER", "qm-enter", edit_selected)
 
         v:bind("r", "qm-retry", function()
             local row = jobs[cursor]

@@ -5,9 +5,9 @@ Every render you start waits here, downloads of [pages](path.md#urls) too, the r
 
 | Key                              | Does                                                                                                                              |
 |----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `Enter`                          | Pauses or resumes, only the queue on Windows.                                                                                     |
+| `P`                              | Pauses or resumes, only the queue on Windows.                                                                                     |
 | `Shift+Up`/`K`, `Shift+Down`/`J` | Moves a queued render, the running one stays first.                                                                               |
-| `e`                              | [Edits](#editing) it.                                                                                                             |
+| `Enter`, `e`                     | [Edits](#editing) it.                                                                                                             |
 | `p`                              | Changes its path, another container [asks first](containers.md) if it loses anything.                                             |
 | `d`                              | Deletes it, asks first if that cancels a render or download or trashes the source.<br>Dismisses a failed one, keeping its source. |
 | `r`                              | Retries a failed one with the same settings.                                                                                      |

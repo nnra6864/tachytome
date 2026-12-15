@@ -226,9 +226,9 @@ t.test("render queue opens empty", function()
     t.eq(state.ui_owner, "queue")
     local queue  = require 'src.queue'
     local paused = queue.queue_paused
-    stub.press("ENTER")
+    stub.press("P")
     t.eq(queue.queue_paused, not paused)
-    stub.press("ENTER")
+    stub.press("P")
     t.eq(queue.queue_paused, paused)
     t.eq(stub.bindings["qm-space"], nil)
     stub.press("ESC")

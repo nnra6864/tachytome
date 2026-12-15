@@ -5,9 +5,9 @@ Svaki render koji pokrenete čeka ovde, i preuzimanja [stranica](path.md#urls), 
 
 | Taster                           | Radi                                                                                                                                |
 |----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `Enter`                          | Pauzira ili nastavlja, na Windowsu samo red.                                                                                        |
+| `P`                              | Pauzira ili nastavlja, na Windowsu samo red.                                                                                        |
 | `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera render u redu, trenutni ostaje prvi.                                                                                         |
-| `e`                              | [Menja](#editing) ga.                                                                                                               |
+| `Enter`, `e`                     | [Menja](#editing) ga.                                                                                                               |
 | `p`                              | Menja mu putanju, drugi kontejner [prvo pita](containers.md) ako nešto gubi.                                                        |
 | `d`                              | Briše ga, prvo pita ako to otkazuje render ili preuzimanje ili baca izvor u smeće.<br>Odbacuje neuspeli, zadržavajući njegov izvor. |
 | `r`                              | Ponavlja neuspeli sa istim podešavanjima.                                                                                           |
