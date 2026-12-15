@@ -20,8 +20,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   built before wiki.tachytome.nnstdios.com existed.
 - A release tag opens `https://wiki.tachytome.nnstdios.com/<tag>/<lang>/<page>/#<anchor>`,
   `index.md` is `/<tag>/<lang>/`.
-- [?] `master` installs: the site's `/master/` can be newer than the
-  install, or keep GitHub at the installed commit. Forks keep their forge.
+- `master` installs open `/master/`. Forks keep their forge.
 
 ## 2. Pack translations can't run code
 - `lang.lua` loads `lang/*.lua` with `dofile`, a pack's translation gets
@@ -30,6 +29,8 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Pack `lang/*.lua` load with `loadfile` and `setfenv(fn, {})`, they're
   only data. The bundled ones already load that way.
 - Effects keep every ffmpeg filter.
+- [?] Later: restricting effects to what they're for too, if it's easy and
+  doesn't limit them.
 
 ## 3. Config import shows the effects' filters
 - The import dialog lists effect preset names only, some filters write
@@ -71,6 +72,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   that's fixable too.
 
 ## 9. A finished render doesn't pull the file you're watching
+- [?] Look into it first.
 - Local sources only, URLs are never trashed.
 - `trash.unload` removes the source from the playlist right when its
   renders finish, even mid watch, e.g. while looking for a second cut.
@@ -82,14 +84,16 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Details go in `lines`, one per line, scrollable, like the other dialogs.
 
 ## 11. Render queue: Enter edits
-- Enter edits the row like `e`, pausing moves off Enter.
-- [?] `p` is already Change Path in the queue. Space for pause (mpv's own
-  pause key), or `p` pause and path elsewhere?
+- Enter edits the row like `e`, `P` pauses and resumes, `p` stays Change
+  Path.
 - Wiki `render-queue.md` and the key hints follow.
 
-## 12. Dependency dialog uses numbered keys
-- `deps.manual` has `c` Copy (copies the install command) and `n` Close,
-  every other dialog numbers its choices, `1` Copy, `2` Close.
+## 12. Dialog keys
+- [?] Open discussion. Confirms use `y`/`n` (`ui_confirm`), choice dialogs
+  number their choices `1`/`2`/`3`, `deps.manual` has `c` Copy (copies the
+  install command) and `n` Close. All take Enter and Esc.
+- Numbers are a reach, find one scheme for all dialogs, e.g. mnemonic keys
+  with numbers as well.
 
 ## 13. README
 - Typo "carefuly".
@@ -111,13 +115,12 @@ option descriptions in every `wiki/<lang>/options.md`.
   - `location = / { return 302 /latest/en/; }` instead of the meta refresh.
   - `build.mjs <repo> master` locally points `/latest` at master and lists
     only master in `versions.json`, CI isn't affected.
-  - The version picker opens the other version's index, it could open the
-    same page when that version has it.
+- The version picker opens the same page in the other version when it has
+  it, its index otherwise.
 
 ## 16. Comments only where they help
 - Comments are fine for what's hard to follow, edge cases and specific
-  bug workarounds, not for the obvious. `AGENTS.md` says "No comments in
-  code", reword it.
+  bug workarounds, not for the obvious.
 - Check the existing ones, e.g. `render.lua` (progress from `frame=`),
   `queue.lua` (`total_frames`), `ffmpeg.lua` (`parse_fps`), keep what
   explains something non obvious, shorten the rest.
@@ -131,6 +134,11 @@ option descriptions in every `wiki/<lang>/options.md`.
 ## 18. Compatibility checks
 - The wiki says mpv 0.33+, test on an old one, e.g. Ubuntu 22.04's 0.34.
 - FLV copies Opus as is, older ffmpeg refuses it, check which versions.
+
+## 19. Rewrite AGENTS.md
+- [?] Open discussion.
+- "No comments in code" becomes: sparingly, for what's hard to follow,
+  edge cases and specific bug workarounds.
 
 ## Maybe later
 
