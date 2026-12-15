@@ -17,7 +17,16 @@ end
 
 local function dir_key(dir)
     if not dir:match("^[/\\]") and not dir:match("^%a:[/\\]") then dir = utils.join_path(utils.getcwd() or "", dir) end
-    return (dir:gsub("[/\\]+", "/"):gsub("/%./", "/"):gsub("/%.$", ""):gsub("/$", ""))
+    dir = dir:gsub("[/\\]+", "/"):gsub("/%./", "/"):gsub("/%.$", "")
+    local parts = {}
+    for part in dir:gmatch("[^/]+") do
+        if part == ".." and #parts > 0 and parts[#parts] ~= ".." and not parts[#parts]:match("^%a:$") then
+            parts[#parts] = nil
+        elseif part ~= ".." or #parts > 0 then
+            parts[#parts + 1] = part
+        end
+    end
+    return (dir:match("^/") and "/" or "") .. table.concat(parts, "/")
 end
 
 function M.is_url(path)
@@ -192,8 +201,8 @@ end
 
 function M.same_path(a, b)
     if not a or not b then return false end
-    a = a:gsub("[/\\]+", "/")
-    b = b:gsub("[/\\]+", "/")
+    a = M.is_url(a) and a:gsub("[/\\]+", "/") or dir_key(a)
+    b = M.is_url(b) and b:gsub("[/\\]+", "/") or dir_key(b)
     if platform.get_platform() ~= "linux" then
         a = a:lower()
         b = b:lower()
