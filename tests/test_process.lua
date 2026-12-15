@@ -18,7 +18,7 @@ local function spawn()
     local pid  = tonumber(pipe:read("*l"))
     pipe:close()
     local deadline = os.time() + 2
-    while process.process_comm(pid) ~= "sleep" and os.time() < deadline do os.execute("sleep 0.05") end
+    while not (process.process_comm(pid) == "sleep" and process.process_args(pid)) and os.time() < deadline do os.execute("sleep 0.05") end
     return pid
 end
 
