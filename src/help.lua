@@ -5,6 +5,7 @@ local lang       = require 'src.lang'
 local notify     = require 'src.notify'
 local docs       = require 'src.docs'
 local remote     = require 'src.remote'
+local forge      = require 'src.forge'
 local platform   = require 'src.platform'
 local ver        = require 'src.version'
 local updater    = require 'src.updater'
@@ -16,11 +17,12 @@ local ui_choice  = require 'src.ui_choice'
 
 local M = {}
 
-local repo    = "nnra6864/tachytome"
-local site    = "https://wiki.tachytome.nnstdios.com"
-local hosts   = { ["github.com"] = true, ["git.nnstdios.com"] = true }
-local inherit = { list = true, dialog = true }
-local screens = {
+local repo     = "nnra6864/tachytome"
+local site     = "https://wiki.tachytome.nnstdios.com"
+local hosts    = { ["github.com"] = true, ["git.nnstdios.com"] = true }
+local official = remote.parse("https://github.com/" .. repo)
+local inherit  = { list = true, dialog = true }
+local screens  = {
     effects     = "effects.md#effects-list",
     keyframes   = "effects.md#keyframes",
     effect_edit = "preset-manager.md#effect-editor",
@@ -80,15 +82,9 @@ local function site_url(ref, code, page, anchor)
     return site .. "/" .. ref .. "/" .. code .. "/" .. (slug == "index" and "" or slug .. "/") .. (anchor ~= "" and "#" .. anchor or "")
 end
 
-local function forge_url(r, ref, file, kind)
-    if r.host == "github.com" then return r.web .. "/blob/" .. ref .. file end
-    if r.host:find("gitlab", 1, true) then return r.web .. "/-/blob/" .. ref .. file end
-    return r.web .. "/src/" .. kind .. "/" .. ref .. file
-end
-
 function M.urls(src, code, target)
     local page, anchor = target:match("^([^#]+)#?(.*)$")
-    local file         = "/wiki/" .. code .. "/" .. page .. (anchor ~= "" and "#" .. anchor or "")
+    local file         = "wiki/" .. code .. "/" .. page
     local r            = src and remote.parse(src.url)
     local list         = {}
     local function add(url)
@@ -96,11 +92,15 @@ function M.urls(src, code, target)
     end
     if not r then
         add(site_url(ver.current, code, page, anchor))
-        add("https://github.com/" .. repo .. "/blob/" .. ver.current .. file)
+        add(forge.file("github", official, ver.current, "tag", file, anchor))
     else
         if src.ref and hosts[r.host] and r.path:lower() == repo then add(site_url(src.ref, code, page, anchor)) end
-        if src.sha then add(forge_url(r, src.sha, file, "commit")) end
-        if src.ref then add(forge_url(r, src.ref, file, src.ref:match("^%d+%.%d+%.%d+$") and "tag" or "branch")) end
+        for _, kind in ipairs(forge.kinds(r)) do
+            if src.sha then add(forge.file(kind, r, src.sha, "commit", file, anchor)) end
+        end
+        for _, kind in ipairs(forge.kinds(r)) do
+            if src.ref then add(forge.file(kind, r, src.ref, src.ref:match("^%d+%.%d+%.%d+$") and "tag" or "branch", file, anchor)) end
+        end
     end
     add(site_url("master", code, page, anchor))
     return list

@@ -27,7 +27,7 @@
 | Unutar drugog repoa, npr. dotfajlova | GitHub-a.                                                                          |
 | Bez git-a                            | GitHub-a.                                                                          |
 
-- Latest izdanje se traži od GitHub-a i Forgejo/Gitea servera, ostali padaju na najveći tag.
+- Latest izdanje se traži od GitHub-a, GitLab-a i Forgejo/Gitea servera, ostali padaju na najveći tag.
 - Nekomitovane izmene ili lokalni komiti koje bi ažuriranje odbacilo se prvo navode.
 
 ## Prenos konfiguracije <a id="migrations"></a>

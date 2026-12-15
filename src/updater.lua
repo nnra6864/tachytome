@@ -9,6 +9,7 @@ local lang         = require 'src.lang'
 local ver          = require 'src.version'
 local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
+local forge        = require 'src.forge'
 local remote       = require 'src.remote'
 local platform     = require 'src.platform'
 local file_lines   = require 'src.file_lines'
@@ -143,20 +144,19 @@ local function local_losses(dir, t, callback)
     end)
 end
 
-local function latest_api(url)
+local function latest_apis(url)
     local r = remote.parse(url)
     if not r then return nil end
-    if r.host == "github.com" then return "https://api.github.com/repos/" .. r.path .. "/releases/latest" end
-    return r.scheme .. "://" .. r.host .. "/api/v1/repos/" .. r.path .. "/releases/latest"
+    return forge.list(r, function(kind) return forge.latest(kind, r) end)
 end
 
-local github = { api = "https://api.github.com/repos/" .. repo .. "/releases/latest" }
+local github = { apis = { "https://api.github.com/repos/" .. repo .. "/releases/latest" } }
 
 local function git_source(dir, callback)
     local function from(remote)
         if remote == "" or remote == "." then remote = "origin" end
         git(dir, {"remote", "get-url", remote}, function(ok, url)
-            callback({ remote = remote, url = ok and url or nil, api = ok and latest_api(url) or nil })
+            callback({ remote = remote, url = ok and url or nil, apis = ok and latest_apis(url) or nil })
         end)
     end
     git(dir, {"rev-parse", "--abbrev-ref", "HEAD"}, function(ok, branch)
@@ -204,14 +204,16 @@ local function github_refs(callback)
     end)
 end
 
-local function resolve(val, tags, src, callback)
-    if val ~= "latest" or not src.api then return callback(target(val, tags)) end
-    run({"curl", "-fsSL", src.api}, function(ok, out)
+local function resolve(val, tags, src, callback, i)
+    i = i or 1
+    local api = val == "latest" and src.apis and src.apis[i]
+    if not api then return callback(target(val, tags)) end
+    run({"curl", "-fsSL", api}, function(ok, out)
         local data = ok and utils.parse_json(out)
         if type(data) == "table" and type(data.tag_name) == "string" then
             return callback({ name = data.tag_name, ref = "refs/tags/" .. data.tag_name, tag = true })
         end
-        callback(target(val, tags))
+        resolve(val, tags, src, callback, i + 1)
     end)
 end
 

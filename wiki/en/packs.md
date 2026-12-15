@@ -30,7 +30,7 @@ packs/nnra/
 | `a`             | Installs one from a repo URL. |
 | `d`             | Deletes it, asks first.       |
 
-- Installing clones it with git, or downloads its latest release, or its default branch without one, from GitHub or Forgejo/Gitea.
+- Installing clones it with git, or downloads its latest release, or its default branch without one, from GitHub, GitLab or Forgejo/Gitea, cgit needs git.
 - Updating pulls a git pack, downloads the latest release again otherwise, `tachytome` updates from Tachytome's own copy.
 - Files you changed that an update would replace are listed first, No skips it.
 - A pack you dropped in without git has nothing to update from.

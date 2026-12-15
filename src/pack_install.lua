@@ -3,6 +3,8 @@ local utils      = require 'mp.utils'
 local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
 local packs      = require 'src.packs'
+local remote     = require 'src.remote'
+local forge      = require 'src.forge'
 
 local M = {}
 
@@ -72,11 +74,6 @@ function M.repo(url)
     return { url = url, host = host, path = path, name = name }
 end
 
-local function api(repo)
-    if repo.host == "github.com" then return "https://api.github.com/repos/" .. repo.path end
-    return "https://" .. repo.host .. "/api/v1/repos/" .. repo.path
-end
-
 local function fetch_json(url, callback)
     run({ "curl", "-fsSL", url }, function(ok, out, err)
         if not ok then return callback(nil, err) end
@@ -84,14 +81,29 @@ local function fetch_json(url, callback)
     end)
 end
 
-function M.latest_ref(repo, callback)
-    fetch_json(api(repo) .. "/releases/latest", function(rel)
-        if type(rel) == "table" and rel.tag_name then return callback(rel.tag_name) end
-        fetch_json(api(repo), function(info, err)
-            if type(info) == "table" and info.default_branch then return callback(info.default_branch) end
-            callback(nil, err)
-        end)
+local function try_kinds(kinds, i, fn, callback, last_err)
+    local kind = kinds[i]
+    if not kind then return callback(nil, last_err) end
+    fn(kind, function(value, err)
+        if value then return callback(value, nil, kind) end
+        try_kinds(kinds, i + 1, fn, callback, err or last_err)
     end)
+end
+
+function M.latest_ref(repo, callback)
+    local r = remote.parse(repo.url)
+    if not r then return callback(nil, repo.url) end
+    try_kinds(forge.kinds(r), 1, function(kind, done)
+        local api = forge.api(kind, r)
+        if not api then return done(nil) end
+        fetch_json(forge.latest(kind, r), function(rel)
+            if type(rel) == "table" and type(rel.tag_name) == "string" then return done(rel.tag_name) end
+            fetch_json(api, function(info, err)
+                if type(info) == "table" and type(info.default_branch) == "string" then return done(info.default_branch) end
+                done(nil, err)
+            end)
+        end)
+    end, callback)
 end
 
 local function remove_dir(path, callback)
@@ -106,10 +118,10 @@ local function temp_dir()
     return utils.join_path(base, "tachytome_pack_" .. tostring(math.floor(mp.get_time() * 1000)))
 end
 
-local function download(repo, ref, callback)
+local function download(repo, ref, kind, callback)
     local dir     = temp_dir()
     local archive = dir .. ".tar.gz"
-    local url     = "https://" .. repo.host .. "/" .. repo.path .. "/archive/" .. ref .. ".tar.gz"
+    local url     = forge.archive(kind, remote.parse(repo.url), ref)
     run({ "curl", "-fsSL", "-o", archive, url }, function(ok, _, err)
         if not ok then
             os.remove(archive)
@@ -204,9 +216,9 @@ function M.install(url, callback)
                 callback(true, repo.name)
             end)
         end
-        M.latest_ref(repo, function(ref, err)
+        M.latest_ref(repo, function(ref, err, kind)
             if not ref then return callback(false, "packs_failed", { name = repo.name }, err) end
-            download(repo, ref, function(dir, err_dl)
+            download(repo, ref, kind, function(dir, err_dl)
                 if not dir then return callback(false, "packs_failed", { name = repo.name }, err_dl) end
                 local ok = packs.copy_dir(dir, dest)
                 if ok then save_record(repo.name, { url = repo.url, ref = ref, files = hashes(dir) }) end
@@ -272,9 +284,9 @@ function M.check(name, callback)
     local rec  = record(name)
     local repo = M.repo(rec.url)
     if not repo then return callback({ err = rec.url }) end
-    M.latest_ref(repo, function(ref, err)
+    M.latest_ref(repo, function(ref, err, kind)
         if not ref then return callback({ err = err }) end
-        download(repo, ref, function(dir, err_dl)
+        download(repo, ref, kind, function(dir, err_dl)
             if not dir then return callback({ err = err_dl }) end
             rec.ref = ref
             check_copy(name, dir, rec, function() remove_dir(dir, function() end) end, callback)

@@ -195,9 +195,20 @@ t.test("docs fall back to the next link when a page isn't there", function()
     })
     t.eq(help.urls({ url = "https://git.example.com/me/tachytome", sha = "abc", ref = "dev" }, "en", "options.md"), {
         "https://git.example.com/me/tachytome/src/commit/abc/wiki/en/options.md",
+        "https://git.example.com/me/tachytome/-/blob/abc/wiki/en/options.md",
+        "https://git.example.com/me/tachytome/tree/wiki/en/options.md?id=abc",
         "https://git.example.com/me/tachytome/src/branch/dev/wiki/en/options.md",
+        "https://git.example.com/me/tachytome/-/blob/dev/wiki/en/options.md",
+        "https://git.example.com/me/tachytome/tree/wiki/en/options.md?h=dev",
         "https://wiki.tachytome.nnstdios.com/master/en/options/"
     })
+    t.eq(help.urls({ url = "git@gitlab.com:me/tachytome.git", sha = "abc", ref = "1.2.3" }, "en", "tracks.md#chain"), {
+        "https://gitlab.com/me/tachytome/-/blob/abc/wiki/en/tracks.md#chain",
+        "https://gitlab.com/me/tachytome/-/blob/1.2.3/wiki/en/tracks.md#chain",
+        "https://wiki.tachytome.nnstdios.com/master/en/tracks/#chain"
+    })
+    t.eq(help.urls({ url = "https://codeberg.org/me/tachytome", sha = "abc", ref = "1.2.3" }, "en", "index.md")[2],
+        "https://codeberg.org/me/tachytome/src/tag/1.2.3/wiki/en/index.md")
 
     local opened, checked = nil, {}
     stub.subprocess = function(args)

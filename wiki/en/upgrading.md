@@ -27,7 +27,7 @@
 | Inside another repo, e.g. dotfiles | GitHub.                                                                              |
 | No git                             | GitHub.                                                                              |
 
-- The Latest release is asked from GitHub and Forgejo/Gitea hosts, others fall back to the highest tag.
+- The Latest release is asked from GitHub, GitLab and Forgejo/Gitea hosts, others fall back to the highest tag.
 - Uncommitted changes or local commits the update would throw away are listed first.
 
 ## Migrations

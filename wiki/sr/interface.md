@@ -79,7 +79,7 @@ Sve destruktivno prvo pita, nema poništavanja.
 | `Esc`  | Otkazuje, pre nego što izaberete taster.                |
 
 - Taster podmenija prikazuje taj podmeni, `?` u njemu prikazuje njegove stavke, tasteri kao `r-q` čekaju ostatak.
-- Otvara wiki sajt u pretraživaču, na izdanju ili `master`-u koji imate instaliran, forkovi otvaraju svoj forge na vašem komitu.<br>
+- Otvara wiki sajt u pretraživaču, na izdanju ili `master`-u koji imate instaliran, forkovi otvaraju svoj forge na vašem komitu, GitHub, GitLab, Forgejo/Gitea ili cgit.<br>
   Ako stranice nema, otvara sledeći link, na kraju `master` na sajtu.<br>
   `help_viewer=mpv` ga umesto toga prikazuje pravo u mpv-u, bez interneta, `Up`/`Down` skroluju, `c` kopira.
 - Prvi `?` pita gde i čuva izbor kao `help_viewer`.

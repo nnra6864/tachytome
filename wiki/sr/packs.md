@@ -30,7 +30,7 @@ packs/nnra/
 | `a`             | Instalira jedan sa linka repoa. |
 | `d`             | Briše ga, prvo pita.            |
 
-- Instaliranje ga klonira git-om, ili preuzima njegovo najnovije izdanje, ili podrazumevanu granu kad izdanja nema, sa GitHub-a ili Forgejo/Gitea.
+- Instaliranje ga klonira git-om, ili preuzima njegovo najnovije izdanje, ili podrazumevanu granu kad izdanja nema, sa GitHub-a, GitLab-a ili Forgejo/Gitea, za cgit treba git.
 - Ažuriranje radi pull za git paket, inače ponovo preuzima najnovije izdanje, `tachytome` se ažurira iz Tachytome-ove kopije.
 - Datoteke koje ste promenili, a ažuriranje bi ih zamenilo, se prvo navode, Ne ga preskače.
 - Paket koji ste ubacili bez git-a nema odakle da se ažurira.
