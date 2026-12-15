@@ -1,0 +1,231 @@
+local t        = ...
+local stub     = t.stub
+local mp       = require 'mp'
+local trash    = require 'src.trash'
+local queue    = require 'src.queue'
+local platform = require 'src.platform'
+
+local dir = stub.tmp .. "/trash"
+os.execute("mkdir -p '" .. dir .. "'")
+
+local function touch(name)
+    local path = dir .. "/" .. name
+    local f    = assert(io.open(path, "w"))
+    f:write("x")
+    f:close()
+    return path
+end
+
+local function job(input)
+    return { settings = { input_file = input, output_file = dir .. "/out.mkv" }, runtime = {} }
+end
+
+local function capture(status)
+    local calls     = {}
+    stub.subprocess = function(args)
+        if args[1] == "gio" or args[1] == "trash" or args[1] == "powershell" or args[1] == "osascript" then
+            calls[#calls + 1] = args
+            return { status = status or 0, stdout = "", stderr = "" }
+        end
+    end
+    return calls
+end
+
+local function reset()
+    stub.subprocess = nil
+    stub.props      = {}
+    queue.jobs      = {}
+    queue.failed    = {}
+    queue.active    = nil
+end
+
+t.test("trashing a file sends only that path to the trash tool", function()
+    local path  = touch("a.mp4")
+    local other = touch("b.mp4")
+    local calls = capture()
+    local done  = nil
+    trash.now(path, "gio trash", "trash_now", function(ok) done = ok end)
+    t.eq(calls, { { "gio", "trash", path } })
+    t.eq(done, true)
+    trash.now(other, "trash", nil)
+    t.eq(calls[2], { "trash", other })
+    reset()
+end)
+
+t.test("a trash tool that fails reports false", function()
+    local path = touch("fail.mp4")
+    capture(1)
+    local done = nil
+    trash.now(path, "gio trash", "trash_now", function(ok) done = ok end)
+    t.eq(done, false)
+    reset()
+end)
+
+t.test("nothing is trashed without a path or a trash tool", function()
+    local calls = capture()
+    local count = 0
+    trash.request(nil, "gio trash", "trash_now", function() count = count + 1 end)
+    trash.request(touch("c.mp4"), nil, "trash_now", function() count = count + 1 end)
+    t.eq(calls, {})
+    t.eq(count, 2)
+    t.eq(trash.pending(dir .. "/c.mp4"), false)
+    reset()
+end)
+
+t.test("a URL is never sent to the trash tool", function()
+    local calls = capture()
+    local url   = "https://example.com/video.mp4"
+    local done  = 0
+    trash.request(url, "gio trash", "after_render", function() done = done + 1 end)
+    t.eq(calls, {})
+    t.eq(done, 1)
+    t.eq(trash.pending(url), false)
+    queue.jobs = { job(url) }
+    trash.request(url, "gio trash", "after_render")
+    queue.jobs = {}
+    trash.settle(url)
+    t.eq(calls, {})
+    reset()
+end)
+
+t.test("a file is not trashed while the queue still reads it", function()
+    local path  = touch("queued.mp4")
+    local calls = capture()
+    queue.jobs  = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    t.eq(calls, {})
+    t.eq(trash.pending(path), true)
+    trash.settle(path)
+    t.eq(calls, {})
+    queue.jobs = {}
+    trash.settle(path)
+    t.eq(calls, { { "gio", "trash", path } })
+    t.eq(trash.pending(path), false)
+    reset()
+end)
+
+t.test("users counts the active render, queued jobs and failed renders", function()
+    local path   = dir .. "/used.mp4"
+    queue.active = job(path)
+    queue.jobs   = { job(path), job(dir .. "/other.mp4") }
+    queue.failed = { job(path) }
+    t.eq(trash.users(path), 3)
+    t.eq(trash.in_use(dir .. "/other.mp4"), true)
+    t.eq(trash.in_use(dir .. "/free.mp4"), false)
+    reset()
+end)
+
+t.test("a file the queue still reads stays put when a failed render keeps it", function()
+    local path   = touch("failed.mp4")
+    local calls  = capture()
+    queue.failed = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    trash.settle(path)
+    t.eq(calls, {})
+    queue.failed = {}
+    trash.settle(path)
+    t.eq(calls, { { "gio", "trash", path } })
+    reset()
+end)
+
+t.test("settling one file never trashes another waiting file", function()
+    local a     = touch("wait_a.mp4")
+    local b     = touch("wait_b.mp4")
+    local calls = capture()
+    queue.jobs  = { job(a), job(b) }
+    trash.request(a, "gio trash", "after_render")
+    trash.request(b, "gio trash", "after_render")
+    queue.jobs = { job(b) }
+    trash.settle(a)
+    t.eq(calls, { { "gio", "trash", a } })
+    queue.jobs = {}
+    trash.settle(a)
+    t.eq(#calls, 1)
+    trash.settle(b)
+    t.eq(calls[2], { "gio", "trash", b })
+    reset()
+end)
+
+t.test("a cancelled request is never trashed", function()
+    local path  = touch("cancel.mp4")
+    local calls = capture()
+    queue.jobs  = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    trash.cancel(path)
+    queue.jobs = {}
+    trash.settle(path)
+    t.eq(calls, {})
+    t.eq(trash.pending(path), false)
+    reset()
+end)
+
+t.test("a request for a file that's gone does nothing", function()
+    local path  = touch("gone.mp4")
+    local calls = capture()
+    queue.jobs  = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    os.remove(path)
+    queue.jobs = {}
+    trash.settle(path)
+    t.eq(calls, {})
+    t.eq(trash.pending(path), false)
+    reset()
+end)
+
+t.test("trash now stays trash now when a render asks again, take hands it over once", function()
+    local path = touch("take.mp4")
+    capture()
+    queue.jobs = { job(path) }
+    trash.request(path, "gio trash", "trash_now")
+    trash.request(path, "gio trash", "after_render")
+    t.eq(trash.take(path), "trash_now")
+    t.eq(trash.take(path), nil)
+    reset()
+end)
+
+t.test("trashing removes the file's other playlist entries and waits for the current one to unload", function()
+    local path    = touch("playing.mp4")
+    local calls   = capture()
+    local removed = {}
+    local ended   = nil
+
+    local commandv, register = mp.commandv, mp.register_event
+    mp.commandv              = function(...) removed[#removed + 1] = { ... } end
+    mp.register_event        = function(name, fn) if name == "end-file" then ended = fn end end
+    stub.props               = {
+        path                    = path,
+        ["playlist-pos"]        = 1,
+        ["playlist-count"]      = 4,
+        ["playlist/0/filename"] = path,
+        ["playlist/1/filename"] = path,
+        ["playlist/2/filename"] = dir .. "/other.mp4",
+        ["playlist/3/filename"] = path
+    }
+    trash.now(path, "gio trash", "trash_now")
+    t.eq(removed, { { "playlist-remove", "3" }, { "playlist-remove", "0" }, { "playlist-remove", "current" } })
+    t.eq(calls, {})
+    ended()
+    t.eq(calls, { { "gio", "trash", path } })
+    mp.commandv, mp.register_event = commandv, register
+    reset()
+end)
+
+t.test("trash commands pass the path as one argument on every platform", function()
+    local get   = platform.get_platform
+    local calls = capture()
+    local path  = "/v/it's \"odd\" $(rm -rf ~).mp4"
+    platform.get_platform = function() return "macos" end
+    platform.trash_file(path, nil)
+    t.eq(calls[1][#calls[1]], path)
+    t.ok(not calls[1][5]:find(path, 1, true), "the path stays out of the AppleScript")
+    platform.get_platform = function() return "windows" end
+    platform.trash_file("C:\\v\\it's.mp4", nil)
+    t.ok(calls[2][4]:find("DeleteFile('C:\\v\\it''s.mp4'", 1, true), "quotes are doubled for PowerShell")
+    platform.get_platform = function() return "linux" end
+    local done = nil
+    platform.trash_file(path, nil, function(ok) done = ok end)
+    t.eq(done, false)
+    t.eq(#calls, 2)
+    platform.get_platform = get
+    reset()
+end)

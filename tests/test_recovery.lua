@@ -1,0 +1,250 @@
+local t          = ...
+local stub       = t.stub
+local mp         = require 'mp'
+local platform   = require 'src.platform'
+local process    = require 'src.process'
+local queue      = require 'src.queue'
+local state      = require 'src.state'
+local file_lines = require 'src.file_lines'
+
+local state_dir = platform.get_state_dir()
+local dir       = stub.tmp .. "/recovery"
+os.execute("mkdir -p '" .. dir .. "'")
+
+local timeouts    = {}
+local add_timeout = mp.add_timeout
+
+local function catch()
+    mp.add_timeout = function(_, fn)
+        timeouts[#timeouts + 1] = fn
+        return { kill = function() end, stop = function() end, resume = function() end }
+    end
+end
+
+local function tick()
+    local batch = timeouts
+    timeouts    = {}
+    for _, fn in ipairs(batch) do fn() end
+end
+
+catch()
+package.loaded["src.recovery"] = nil
+local recovery = require 'src.recovery'
+local startup  = table.remove(timeouts)
+mp.add_timeout = add_timeout
+
+local function write(path, text)
+    local f = assert(io.open(path, "w"))
+    f:write(text or "x")
+    f:close()
+    return path
+end
+
+local function touch(name, text)
+    return write(dir .. "/" .. name, text)
+end
+
+local function exists(path)
+    return platform.file_exists(path)
+end
+
+local procs = {}
+
+local function fake_processes()
+    local comm, args, alive = process.process_comm, process.process_args, process.mpv_alive
+    local kills             = {}
+    process.process_comm    = function(pid) return procs[pid] and procs[pid].comm end
+    process.process_args    = function(pid) return procs[pid] and procs[pid].args end
+    process.mpv_alive       = function(pid) return pid == queue.own_pid or (procs[pid] and procs[pid].comm == "mpv") or false end
+    stub.subprocess         = function(a)
+        if a[1] == "kill" then
+            kills[#kills + 1] = a
+            return { status = 0, stdout = "", stderr = "" }
+        end
+    end
+    return kills, function()
+        while state.ui_owner do stub.press("ESC") end
+        tick()
+        process.process_comm, process.process_args, process.mpv_alive = comm, args, alive
+        stub.subprocess                                              = nil
+        mp.add_timeout                                               = add_timeout
+        timeouts                                                     = {}
+        procs                                                        = {}
+    end
+end
+
+local function item(name, status, pid, args_have_temp)
+    local temp     = touch(queue.temp_prefix .. name .. ".mkv")
+    local pid_file = touch(name .. ".pid", tostring(pid))
+    local input    = touch(name .. ".mp4")
+    procs[pid]     = { comm = "ffmpeg", args = "ffmpeg\0-i\0" .. input .. "\0" .. (args_have_temp and temp or dir .. "/elsewhere.mkv") .. "\0" }
+    return {
+        status   = status,
+        settings = { input_file = input, output_file = dir .. "/" .. name .. ".mkv", final_name = name .. ".mkv", mark_in = 0, mark_out = 5 },
+        runtime  = { temp_file = temp, pid_file = pid_file }
+    }
+end
+
+local function write_queue(owner, items)
+    local path = state_dir .. "/queue-" .. owner .. ".json"
+    file_lines.write_json(path, { owner_pid = owner, items = items })
+    return path
+end
+
+local function run_startup()
+    catch()
+    startup()
+end
+
+t.test("discarding a crashed queue kills only its own ffmpeg and deletes only its temp files", function()
+    local kills, restore = fake_processes()
+    local mine           = item("mine", "active", 501, true)
+    local other          = item("other", "paused", 502, false)
+    local shell          = item("shell", "active", 503, true)
+    local waiting        = item("waiting", "queued", 504, true)
+    procs[503].comm      = "bash"
+    local path           = write_queue(111, { mine, other, shell, waiting })
+
+    run_startup()
+    t.ok(stub.text():find("mine.mkv", 1, true), "the dialog lists the queue")
+    stub.press("2")
+    stub.press("y")
+
+    t.eq(kills, { { "kill", "-KILL", "501" } })
+    t.eq(exists(path), false)
+    for _, it in ipairs({ mine, other, shell, waiting }) do
+        t.eq(exists(it.runtime.temp_file), false, it.settings.final_name .. " temp")
+        t.eq(exists(it.settings.input_file), true, it.settings.final_name .. " source")
+    end
+    t.eq(exists(mine.runtime.pid_file), false)
+    t.eq(exists(waiting.runtime.pid_file), true)
+    os.remove(waiting.runtime.pid_file)
+    restore()
+end)
+
+t.test("saying no to discarding goes back and keeps everything", function()
+    local kills, restore = fake_processes()
+    local mine           = item("undecided", "active", 511, true)
+    local path           = write_queue(112, { mine })
+
+    run_startup()
+    stub.press("2")
+    stub.press("n")
+    t.ok(stub.text():find("undecided.mkv", 1, true), "back at the recovery dialog")
+    stub.press("3")
+
+    t.eq(kills, {})
+    t.eq(exists(path), true)
+    t.eq(exists(mine.runtime.temp_file), true)
+    t.eq(exists(mine.runtime.pid_file), true)
+    os.remove(path)
+    restore()
+end)
+
+t.test("a queue owned by a running mpv is left alone", function()
+    local kills, restore = fake_processes()
+    local mine           = item("alive", "active", 521, true)
+    procs[222]           = { comm = "mpv" }
+    local path           = write_queue(222, { mine })
+
+    run_startup()
+    t.ok(not stub.text():find("alive.mkv", 1, true), "no recovery dialog")
+    t.eq(kills, {})
+    t.eq(exists(path), true)
+    t.eq(exists(mine.runtime.temp_file), true)
+    os.remove(path)
+    restore()
+end)
+
+t.test("unreadable and finished queue files are removed, other state files stay", function()
+    local _, restore = fake_processes()
+    local broken     = state_dir .. "/queue-113.json"
+    local finished   = write_queue(114, { { status = "done", settings = { input_file = "/a", output_file = "/b" } } })
+    local notes      = state_dir .. "/queue-notes.json"
+    for _, p in ipairs({ broken, notes }) do
+        local f = assert(io.open(p, "w"))
+        f:write("{not json")
+        f:close()
+    end
+
+    run_startup()
+    t.eq(exists(broken), false)
+    t.eq(exists(finished), false)
+    t.eq(exists(notes), true)
+    os.remove(notes)
+    restore()
+end)
+
+t.test("recovering a crashed queue kills its ffmpeg and queues what can still render", function()
+    local kills, restore = fake_processes()
+    local mine           = item("back", "active", 531, true)
+    local lost           = item("lost", "queued", 532, true)
+    local jobs, paused   = queue.jobs, queue.queue_paused
+    os.remove(lost.settings.input_file)
+    local path = write_queue(115, { mine, lost })
+
+    run_startup()
+    stub.press("1")
+
+    t.eq(kills, { { "kill", "-KILL", "531" } })
+    t.eq(exists(path), false)
+    t.eq(exists(mine.runtime.temp_file), false)
+    t.eq(exists(lost.runtime.temp_file), false)
+    t.eq(exists(mine.settings.input_file), true)
+    t.eq(#queue.jobs, 1)
+    t.eq(queue.jobs[1].settings.input_file, mine.settings.input_file)
+    t.eq(queue.queue_paused, true)
+    queue.jobs, queue.queue_paused = jobs, paused
+    queue.total_jobs               = 0
+    queue.save()
+    os.remove(lost.runtime.pid_file)
+    restore()
+end)
+
+t.test("leftover temp renders are deleted only when nobody owns them", function()
+    local _, restore = fake_processes()
+    local sub        = dir .. "/leftovers"
+    os.execute("mkdir -p '" .. sub .. "'")
+    local orphan     = write(sub .. "/" .. queue.temp_prefix .. "orphan.mkv")
+    local live       = write(sub .. "/" .. queue.temp_prefix .. "live.mkv")
+    local saved      = write(sub .. "/" .. queue.temp_prefix .. "saved.mkv")
+    local movie      = write(sub .. "/movie.mkv")
+    local lookalike  = write(sub .. "/tachytome_tmp_x.mkv")
+    local jobs       = queue.jobs
+    queue.jobs       = { { settings = {}, runtime = { temp_file = live } } }
+    procs[223]       = { comm = "mpv" }
+    local path       = write_queue(223, { { status = "queued", settings = { input_file = movie, output_file = sub .. "/s.mkv" }, runtime = { temp_file = saved } } })
+
+    catch()
+    recovery.check_orphan_temp_files(sub)
+    tick()
+    local text = stub.text()
+    stub.press("2")
+    queue.jobs = jobs
+    os.remove(path)
+    restore()
+
+    t.ok(text:find("orphan.mkv", 1, true), "the dialog lists the leftover")
+    t.ok(not text:find("live.mkv", 1, true), "a live render is not a leftover")
+    t.ok(not text:find("saved.mkv", 1, true), "a saved queue's render is not a leftover")
+    t.eq(exists(orphan), false)
+    for _, p in ipairs({ live, saved, movie, lookalike }) do t.eq(exists(p), true, p) end
+end)
+
+t.test("Enter keeps leftovers and a folder is checked once", function()
+    local _, restore = fake_processes()
+    local sub        = dir .. "/keep"
+    os.execute("mkdir -p '" .. sub .. "'")
+    local orphan     = write(sub .. "/" .. queue.temp_prefix .. "kept.mkv")
+
+    catch()
+    recovery.check_orphan_temp_files(sub)
+    tick()
+    stub.press("ENTER")
+    t.eq(exists(orphan), true)
+    recovery.check_orphan_temp_files(sub)
+    tick()
+    t.eq(state.ui_owner, nil)
+    t.eq(exists(orphan), true)
+    restore()
+end)
