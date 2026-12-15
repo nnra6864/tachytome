@@ -17,7 +17,8 @@ Bez terminala instalira podrazumevano, bez paketa sistema.
 
 | Red                      | Šta radi                                                                                                                                                                                                 |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Version                  | `latest`, `master` ili izdanje, čuva se kao [`version`](upgrading.md#update).                                                                                                                            |
+| Version                  | `master`, `latest` (podrazumevano) ili izdanje, čuva se kao [`version`](upgrading.md#update).                                                                                                            |
+| mpv dir                  | Gde ide, podrazumevano ono nađeno pod Gde, Path pri dnu uzima ono što ukucate, npr. portable mpv.                                                                                                        |
 | Method                   | `clone`, `submodule` repoa u kom je mpv konfiguracija, komituje samo to, ili `archive` bez gita. Ponovna instalacija podmodula ga menja na mestu.                                                        |
 | Server                   | Samo git metode, `github.com` ili host ili URL repoa koji upišete.                                                                                                                                       |
 | Relative                 | Samo podmoduli, kad je roditeljski repo na istom serveru, dodaje ga relativnim URL-om.                                                                                                                   |
