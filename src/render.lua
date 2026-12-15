@@ -251,12 +251,7 @@ function M.process_queue()
                 f:seek("set", size - read_size)
                 local content = f:read("*all")
 
-                -- out_time_us is the max dts over not-yet-finished muxer
-                -- streams: the stream-copied audio (source timestamps) races
-                -- ahead of the encoded video (zeroed timestamps), so it spikes
-                -- and then collapses once the audio finishes. frame= (muxed
-                -- video packets) is monotonic and time-base-independent, but
-                -- needs the output fps; out_time_us remains the fallback.
+                -- frame= over out_time_us, copied audio runs ahead of encoded video and makes out_time_us spike
                 local percent, eta = M.read_progress(content, runtime)
 
                 if percent then

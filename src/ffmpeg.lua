@@ -238,7 +238,6 @@ local function select_streams(info, opts, output_file)
     return info
 end
 
--- ffprobe reports fps as rationals like "30000/1001"; fps_override is a plain number
 local function parse_fps(value)
     if type(value) == "number" then
         if value > 0 then return value end
