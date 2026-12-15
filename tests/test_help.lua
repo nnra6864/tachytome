@@ -66,7 +66,7 @@ t.test("every menu action has a row in the wiki's Actions table", function()
     t.eq(help.submenu("mine"), "menu.md#mine")
 end)
 
-t.test("docs URLs follow the remote at the installed commit, GitHub at the version without git", function()
+t.test("docs URLs follow the remote at the installed commit, the site at the version without git", function()
     local ver = require 'src.version'
     t.eq(help.url({ url = "https://git.nnstdios.com/nnra6864/tachytome", sha = "abc" }, "en", "tracks.md#chain"),
         "https://git.nnstdios.com/nnra6864/tachytome/src/commit/abc/wiki/en/tracks.md#chain")
@@ -82,7 +82,7 @@ t.test("docs URLs follow the remote at the installed commit, GitHub at the versi
         "https://github.com/nnra6864/tachytome/blob/abc/wiki/en/options.md")
     t.eq(help.url({ url = "https://github.com/me/tachytome", sha = "abc", ref = "master" }, "en", "options.md"),
         "https://github.com/me/tachytome/blob/abc/wiki/en/options.md")
-    t.eq(help.url(nil, "en", "go-to.md"), "https://github.com/nnra6864/tachytome/blob/" .. ver.current .. "/wiki/en/go-to.md")
+    t.eq(help.url(nil, "en", "go-to.md"), "https://wiki.tachytome.nnstdios.com/" .. ver.current .. "/en/go-to/")
 end)
 
 t.test("screens find their page, lists and dialogs use the screen under them", function()
@@ -180,7 +180,7 @@ t.test("? in a screen opens its page in the browser", function()
         ui_tracks.show(function() end)
         t.eq(last_line(), "? help")
         stub.press("?")
-        t.ok(opened and opened:find("/wiki/en/tracks.md#tracks-list", 1, true), tostring(opened))
+        t.ok(opened and opened:find("/en/tracks/#tracks-list", 1, true), tostring(opened))
         t.eq(state.ui_owner, "tracks")
     end)
     stub.subprocess = nil

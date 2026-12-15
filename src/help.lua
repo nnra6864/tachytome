@@ -74,19 +74,19 @@ function M.submenu(name)
     return targets[name] or "menu.md#" .. docs.slug(name)
 end
 
-local function site_url(src, r, code, page, anchor)
-    if not (src.ref and hosts[r.host] and r.path:lower() == repo) then return nil end
-    if src.ref ~= "master" and not src.ref:match("^%d+%.%d+%.%d+$") then return nil end
+local function site_url(ref, code, page, anchor)
+    if ref ~= "master" and not ref:match("^%d+%.%d+%.%d+$") then return nil end
     local slug = page:gsub("%.md$", "")
-    return site .. "/" .. src.ref .. "/" .. code .. "/" .. (slug == "index" and "" or slug .. "/") .. (anchor ~= "" and "#" .. anchor or "")
+    return site .. "/" .. ref .. "/" .. code .. "/" .. (slug == "index" and "" or slug .. "/") .. (anchor ~= "" and "#" .. anchor or "")
 end
 
 function M.url(src, code, target)
     local page, anchor = target:match("^([^#]+)#?(.*)$")
     local file         = "/wiki/" .. code .. "/" .. page .. (anchor ~= "" and "#" .. anchor or "")
     local r            = src and remote.parse(src.url)
-    if not r then return "https://github.com/" .. repo .. "/blob/" .. ver.current .. file end
-    local web = site_url(src, r, code, page, anchor)
+    if not r then return site_url(ver.current, code, page, anchor) end
+    local official = src.ref and hosts[r.host] and r.path:lower() == repo
+    local web      = official and site_url(src.ref, code, page, anchor)
     if web then return web end
     if r.host == "github.com" then return r.web .. "/blob/" .. src.sha .. file end
     if r.host:find("gitlab", 1, true) then return r.web .. "/-/blob/" .. src.sha .. file end
