@@ -248,3 +248,14 @@ t.test("Enter keeps leftovers and a folder is checked once", function()
     t.eq(exists(orphan), true)
     restore()
 end)
+
+t.test("deleting a temp render only removes tachytome temp files", function()
+    local user = dir .. "/clip.mkv"
+    local temp = dir .. "/" .. queue.temp_prefix .. "x.mkv"
+    for _, p in ipairs({ user, temp }) do local f = io.open(p, "w") f:write("x") f:close() end
+    queue.delete_temp_file(user)
+    queue.delete_temp_file(temp)
+    t.ok(io.open(user) ~= nil)
+    t.ok(io.open(temp) == nil)
+    os.remove(user)
+end)

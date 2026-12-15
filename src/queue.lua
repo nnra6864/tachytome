@@ -90,10 +90,15 @@ function M.temp_base_name(path)
     return base
 end
 
-function M.delete_temp_file(path)
+local function remove_file(path)
     if not path or not utils.file_info(path) then return end
     local ok, err = os.remove(path)
     if not ok then mp.msg.warn("Could not delete temp render file: " .. tostring(err)) end
+end
+
+function M.delete_temp_file(path)
+    local _, name = utils.split_path(path or "")
+    if name:sub(1, #M.temp_prefix) == M.temp_prefix then remove_file(path) end
 end
 
 function M.scan_files()
@@ -227,7 +232,7 @@ end
 
 function M.release(settings)
     if not settings.download or M.download_of(settings.input_file) then return end
-    M.delete_temp_file(settings.input_file)
+    remove_file(settings.input_file)
 end
 
 function M.read_later(job, path)
