@@ -17,7 +17,7 @@ Otvorite video, prvi put piše koji taster otvara Tachytome. Pa:
 To je to, klip je u `~/Videos/tachytome/smesan_klip.mkv`.
 
 > [!NOTE]
-> `trash_source=yes` je podrazumevano, izvor ide u smeće kad se njegovi renderi završe i pređeš na drugu datoteku, ili ugasiš mpv.<br>
+> `trash_source=yes` je podrazumevano, izvor ide u smeće kad se njegovi renderi završe i pređete na drugu datoteku, ili ugasite mpv.<br>
 > Tako ja prolazim kroz 1TB klipova, isključite to u podešavanjima ili u meniju sa `t` ako to niste vi.
 
 ## Kako meni radi <a id="how-the-menu-works"></a>

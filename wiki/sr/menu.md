@@ -26,7 +26,7 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `P`     | Preseti               | Slaže opcije preseta preko vaših, vidi [Preseti](presets.md).                 |
 | `p`     | Putanja               | Putanja izlaza, vidi [Putanja](path.md).                                      |
 | `_`     | Zamena razmaka        | Znak u koji se pretvaraju razmaci u imenima.                                  |
-| `t`     | Izvor u smeće         | Baca izvor u smeće kad se njegov poslednji render završi i pređeš na drugu datoteku. |
+| `t`     | Izvor u smeće         | Baca izvor u smeće kad se njegov poslednji render završi i pređete na drugu datoteku. |
 | `Enter` | Renderuj              | Renderuje, ili ga stavlja u red iza trenutnog.                                |
 | `r-q`   | Red renderovanja      | Vidi [Red renderovanja](render-queue.md).                                     |
 | `r-p`   | Pauziraj renderovanje | Pauzira render i red, na Windowsu samo red.                                   |
