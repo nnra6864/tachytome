@@ -186,6 +186,37 @@ t.test("? in a screen opens its page in the browser", function()
     stub.subprocess = nil
 end)
 
+t.test("docs fall back to the next link when a page isn't there", function()
+    local ver = require 'src.version'
+    t.eq(help.urls(nil, "en", "go-to.md"), {
+        "https://wiki.tachytome.nnstdios.com/" .. ver.current .. "/en/go-to/",
+        "https://github.com/nnra6864/tachytome/blob/" .. ver.current .. "/wiki/en/go-to.md",
+        "https://wiki.tachytome.nnstdios.com/master/en/go-to/"
+    })
+    t.eq(help.urls({ url = "https://git.example.com/me/tachytome", sha = "abc", ref = "dev" }, "en", "options.md"), {
+        "https://git.example.com/me/tachytome/src/commit/abc/wiki/en/options.md",
+        "https://git.example.com/me/tachytome/src/branch/dev/wiki/en/options.md",
+        "https://wiki.tachytome.nnstdios.com/master/en/options/"
+    })
+
+    local opened, checked = nil, {}
+    stub.subprocess = function(args)
+        if args[1] == "git" then return { status = 128, stdout = "", stderr = "" } end
+        if args[1] == "curl" then
+            checked[#checked + 1] = args[#args]
+            return { status = args[#args]:find("github.com", 1, true) and 0 or 22, stdout = "", stderr = "" }
+        end
+        if args[1] == "xdg-open" then
+            opened = args[2]
+            return { status = 0, stdout = "", stderr = "" }
+        end
+    end
+    with_viewer("browser", function() help.open("go-to.md") end)
+    stub.subprocess = nil
+    t.eq(#checked, 2)
+    t.eq(opened, "https://github.com/nnra6864/tachytome/blob/" .. ver.current .. "/wiki/en/go-to.md")
+end)
+
 t.test("in Serbian the mpv viewer opens the section by its English anchor", function()
     local lang = require 'src.lang'
     local was  = state.opts.language

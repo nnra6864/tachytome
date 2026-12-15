@@ -80,6 +80,7 @@ Sve destruktivno prvo pita, nema poništavanja.
 
 - Taster podmenija prikazuje taj podmeni, `?` u njemu prikazuje njegove stavke, tasteri kao `r-q` čekaju ostatak.
 - Otvara wiki sajt u pretraživaču, na izdanju ili `master`-u koji imate instaliran, forkovi otvaraju svoj forge na vašem komitu.<br>
+  Ako stranice nema, otvara sledeći link, na kraju `master` na sajtu.<br>
   `help_viewer=mpv` ga umesto toga prikazuje pravo u mpv-u, bez interneta, `Up`/`Down` skroluju, `c` kopira.
 - Prvi `?` pita gde i čuva izbor kao `help_viewer`.
 - Meni i ekrani sa dokumentacijom prikazuju `? pomoć` kao poslednji savet, dok ga prvi put ne iskoristite, vidi `help_hint`.

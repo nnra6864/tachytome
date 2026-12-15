@@ -80,17 +80,34 @@ local function site_url(ref, code, page, anchor)
     return site .. "/" .. ref .. "/" .. code .. "/" .. (slug == "index" and "" or slug .. "/") .. (anchor ~= "" and "#" .. anchor or "")
 end
 
-function M.url(src, code, target)
+local function forge_url(r, ref, file, kind)
+    if r.host == "github.com" then return r.web .. "/blob/" .. ref .. file end
+    if r.host:find("gitlab", 1, true) then return r.web .. "/-/blob/" .. ref .. file end
+    return r.web .. "/src/" .. kind .. "/" .. ref .. file
+end
+
+function M.urls(src, code, target)
     local page, anchor = target:match("^([^#]+)#?(.*)$")
     local file         = "/wiki/" .. code .. "/" .. page .. (anchor ~= "" and "#" .. anchor or "")
     local r            = src and remote.parse(src.url)
-    if not r then return site_url(ver.current, code, page, anchor) end
-    local official = src.ref and hosts[r.host] and r.path:lower() == repo
-    local web      = official and site_url(src.ref, code, page, anchor)
-    if web then return web end
-    if r.host == "github.com" then return r.web .. "/blob/" .. src.sha .. file end
-    if r.host:find("gitlab", 1, true) then return r.web .. "/-/blob/" .. src.sha .. file end
-    return r.web .. "/src/commit/" .. src.sha .. file
+    local list         = {}
+    local function add(url)
+        if url then list[#list + 1] = url end
+    end
+    if not r then
+        add(site_url(ver.current, code, page, anchor))
+        add("https://github.com/" .. repo .. "/blob/" .. ver.current .. file)
+    else
+        if src.ref and hosts[r.host] and r.path:lower() == repo then add(site_url(src.ref, code, page, anchor)) end
+        if src.sha then add(forge_url(r, src.sha, file, "commit")) end
+        if src.ref then add(forge_url(r, src.ref, file, src.ref:match("^%d+%.%d+%.%d+$") and "tag" or "branch")) end
+    end
+    add(site_url("master", code, page, anchor))
+    return list
+end
+
+function M.url(src, code, target)
+    return M.urls(src, code, target)[1]
 end
 
 local function opener(url)
@@ -100,15 +117,24 @@ local function opener(url)
     return { "xdg-open", url }
 end
 
+local function reachable(urls, i, on_done)
+    if i > #urls then return on_done(urls[1]) end
+    mp.command_native_async({ name = "subprocess", args = { "curl", "-fsL", "--max-time", "5", urls[i] }, playback_only = false, capture_stdout = true, capture_stderr = true }, function(ok, result)
+        if ok and result and result.status == 0 then return on_done(urls[i]) end
+        reachable(urls, i + 1, on_done)
+    end)
+end
+
 local function browse(target, code)
     updater.source(function(src)
-        local url = M.url(src, code, target)
-        mp.command_native_async({ name = "subprocess", args = opener(url), playback_only = false, detach = true }, function(ok, result)
-            if ok and result and result.error_string ~= "init" then
-                notify.show(lang.t("help_opened"), true)
-            else
-                notify.show(lang.t("help_open_failed", { url = url }), true, "error")
-            end
+        reachable(M.urls(src, code, target), 1, function(url)
+            mp.command_native_async({ name = "subprocess", args = opener(url), playback_only = false, detach = true }, function(ok, result)
+                if ok and result and result.error_string ~= "init" then
+                    notify.show(lang.t("help_opened"), true)
+                else
+                    notify.show(lang.t("help_open_failed", { url = url }), true, "error")
+                end
+            end)
         end)
     end)
 end

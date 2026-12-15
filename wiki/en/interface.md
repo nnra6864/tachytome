@@ -80,6 +80,7 @@ Anything destructive asks first, there's no undo.
 
 - A submenu's key shows that submenu, `?` inside it shows its items, keys like `r-q` wait for the rest.
 - Opens the wiki site in your browser, at the release or `master` you have installed, forks open their forge at your commit.<br>
+  A page that isn't there falls back to the next link, the site's `master` last.<br>
   `help_viewer=mpv` shows it right in mpv instead, offline, `Up`/`Down` scroll, `c` copies.
 - The first `?` asks which one and saves it as `help_viewer`.
 - The menu and screens with docs show `? help` as the last hint, until you first use it, see `help_hint`.
