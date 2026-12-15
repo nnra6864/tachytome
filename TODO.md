@@ -23,8 +23,11 @@ option descriptions in every `wiki/<lang>/options.md`.
   with numbers as well.
 
 ## 2. Cyrillic Serbian
-- [?] Serbian in Cyrillic as well as Latin, e.g. a `sr-cyrl` language next
-  to `sr`, for the UI and the wiki.
+- `sr` becomes Cyrillic, the default like everywhere else, Latin moves to
+  `sr-Latn` (BCP 47 / CLDR names), for the UI and the wiki.
+- `sr` shipped in 2.0.0: `language=sr` users get Cyrillic now, the
+  3.0.0 migration keeps them on `sr-Latn` or asks.
+- `language=auto` picks `sr-Latn` from a `sr_RS@latin` locale.
 
 ## 3. Rewrite AGENTS.md
 - Last, the maintainer starts it.
