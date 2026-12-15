@@ -229,3 +229,49 @@ t.test("trash commands pass the path as one argument on every platform", functio
     platform.get_platform = get
     reset()
 end)
+
+t.test("a finished render leaves the playing file until playback moves to another file", function()
+    local path  = touch("watching.mp4")
+    local calls = capture()
+    local done  = nil
+    stub.props  = { path = path }
+    trash.request(path, "gio trash", "after_render", function() done = true end)
+    t.eq(done, true)
+    t.eq(calls, {})
+    t.eq(trash.pending(path), true)
+    t.ok(stub.text():find("Goes to the trash when you leave it", 1, true), "the OSD says it's marked")
+    stub.emit("start-file")
+    t.eq(calls, {})
+    stub.props = { path = dir .. "/next.mp4" }
+    stub.emit("start-file")
+    t.eq(calls, { { "gio", "trash", path } })
+    t.eq(trash.pending(path), false)
+    t.ok(not stub.text():find("Goes to the trash", 1, true), "the OSD line is gone")
+    reset()
+end)
+
+t.test("trash now and a new render of the playing file still win over leaving it", function()
+    local path  = touch("recut.mp4")
+    local calls = capture()
+    stub.props  = { path = path }
+    trash.request(path, "gio trash", "after_render")
+    queue.jobs = { job(path) }
+    stub.props = { path = dir .. "/next.mp4" }
+    stub.emit("start-file")
+    t.eq(calls, {})
+    t.eq(trash.pending(path), true)
+    queue.jobs = {}
+    trash.settle(path)
+    t.eq(calls, { { "gio", "trash", path } })
+    reset()
+end)
+
+t.test("quitting mpv trashes the file it was waiting to leave", function()
+    local path  = touch("quit.mp4")
+    local calls = capture()
+    stub.props  = { path = path }
+    trash.request(path, "gio trash", "after_render")
+    stub.emit("shutdown")
+    t.eq(calls, { { "gio", "trash", path } })
+    reset()
+end)

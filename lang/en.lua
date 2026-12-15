@@ -186,6 +186,7 @@ return {
     trash_confirm        = "Move the current file to the trash?",
     trash_confirm_queued = "Queued renders still use it, trash it once they finish?",
     trash_waiting        = "{name} goes to the trash once its renders finish",
+    trash_on_leave       = "Goes to the trash when you leave it",
     trash_done           = "Trashed the source video",
     trash_failed         = "Couldn't trash the source, it may be in use",
     trash_old_done       = "Moved the old {name} to the trash",

@@ -117,41 +117,48 @@ function M.ps_quote(text)
     return "'" .. text:gsub("'", "''"):gsub("\226\128[\152-\155]", "%0%0") .. "'"
 end
 
+local function trash_args(file_path, trash_path)
+    local platform = M.get_platform()
+    if platform == "windows" then
+        local ps_cmd = string.format("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(%s, 'OnlyErrorDialogs', 'SendToRecycleBin')", M.ps_quote(file_path))
+        return {"powershell", "-NoProfile", "-Command", ps_cmd}
+    elseif platform == "macos" then
+        return {"osascript", "-e", "on run argv", "-e", "set f to POSIX file (item 1 of argv) as alias", "-e", 'tell application "Finder" to delete f', "-e", "end run", file_path}
+    elseif not trash_path then
+        return nil
+    elseif trash_path == "gio trash" then
+        return {"gio", "trash", file_path}
+    end
+    return {trash_path, file_path}
+end
+
+local function trash_command(args)
+    return {
+        name           = "subprocess",
+        args           = args,
+        playback_only  = false,
+        capture_stdout = true,
+        capture_stderr = true
+    }
+end
+
 function M.trash_file(file_path, trash_path, callback)
-    if not file_path then
+    local args = file_path and trash_args(file_path, trash_path)
+    if not args then
         if callback then callback(false) end
         return
     end
-
-    local platform = M.get_platform()
-    local args = {}
-
-    if platform == "windows" then
-        local ps_cmd = string.format("Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(%s, 'OnlyErrorDialogs', 'SendToRecycleBin')", M.ps_quote(file_path))
-        args = {"powershell", "-NoProfile", "-Command", ps_cmd}
-    elseif platform == "macos" then
-        args = {"osascript", "-e", "on run argv", "-e", "set f to POSIX file (item 1 of argv) as alias", "-e", 'tell application "Finder" to delete f', "-e", "end run", file_path}
-    else
-        if not trash_path then
-            if callback then callback(false) end return
-        end
-        if trash_path == "gio trash" then
-            args = {"gio", "trash", file_path}
-        else
-            args = {trash_path, file_path}
-        end
-    end
-
-    mp.command_native_async({
-        name = "subprocess",
-        args = args,
-        playback_only = false,
-        capture_stdout = true,
-        capture_stderr = true
-    }, function(success, result, error)
+    mp.command_native_async(trash_command(args), function(success, result, error)
         local is_success = (result and result.status == 0)
         if callback then callback(is_success) end
     end)
+end
+
+function M.trash_file_sync(file_path, trash_path)
+    local args = file_path and trash_args(file_path, trash_path)
+    if not args then return false end
+    local result = mp.command_native(trash_command(args))
+    return result and result.status == 0 or false
 end
 
 M.name = M.get_platform()

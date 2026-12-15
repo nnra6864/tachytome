@@ -186,6 +186,7 @@ return {
     trash_confirm        = "Premestiti trenutnu datoteku u smeće?",
     trash_confirm_queued = "Renderi u redu ga još koriste, u smeće kad se završe?",
     trash_waiting        = "{name} ide u smeće kad se njena renderovanja završe",
+    trash_on_leave       = "Ide u smeće kad pređeš na drugi fajl",
     trash_done           = "Izvorni video je premešten u smeće",
     trash_failed         = "Izvor nije bačen u smeće, možda je u upotrebi",
     trash_old_done       = "Stara datoteka {name} je premeštena u smeće",

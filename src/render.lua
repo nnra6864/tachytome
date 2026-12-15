@@ -239,6 +239,7 @@ function M.process_queue()
 
     progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, progress = lang.t("queue_progress", { percent = 0 }) }))
     progress_overlay:update()
+    trash.refresh_osd()
 
     notify.show(lang.t("render_started", { name = settings.final_name }), true)
 
@@ -287,6 +288,7 @@ function M.process_queue()
             queue.active        = nil
             current_req         = nil
             queue.release(settings)
+            trash.refresh_osd()
             if #queue.jobs == 0 then
                 queue.total_jobs      = 0
                 queue.current_job_num = 0

@@ -8,7 +8,8 @@ local M = {
     defer      = false,
     pending    = {},
     bindings   = {},
-    overlays   = {}
+    overlays   = {},
+    events     = {}
 }
 
 local function noop() end
@@ -170,8 +171,25 @@ end
 
 mp.abort_async_command     = noop
 mp.add_key_binding         = mp.add_forced_key_binding
-mp.register_event          = noop
-mp.unregister_event        = noop
+function mp.register_event(name, fn)
+    M.events[name] = M.events[name] or {}
+    table.insert(M.events[name], fn)
+end
+
+function mp.unregister_event(fn)
+    for _, list in pairs(M.events) do
+        for i = #list, 1, -1 do
+            if list[i] == fn then table.remove(list, i) end
+        end
+    end
+end
+
+function M.emit(name, ev)
+    local list = {}
+    for i, fn in ipairs(M.events[name] or {}) do list[i] = fn end
+    for _, fn in ipairs(list) do fn(ev or { event = name }) end
+end
+
 mp.register_script_message = noop
 mp.observe_property        = noop
 mp.unobserve_property      = noop

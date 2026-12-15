@@ -6,10 +6,23 @@ local queue    = require 'src.queue'
 local notify   = require 'src.notify'
 local lang     = require 'src.lang'
 local stats    = require 'src.stats'
+local theme    = require 'src.theme'
 
 local M = {}
 
-local pending = {}
+local pending  = {}
+local deferred = {}
+local overlay  = mp.create_osd_overlay("ass-events")
+
+local function playing(path)
+    return paths.same_path(mp.get_property("path"), path)
+end
+
+function M.refresh_osd()
+    if not next(deferred) then return overlay:remove() end
+    overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), queue.is_rendering and "\\N" or "", lang.t("trash_on_leave"))
+    overlay:update()
+end
 
 function M.users(path)
     local count = 0
@@ -28,8 +41,10 @@ function M.in_use(path)
 end
 
 function M.pending(path)
-    for p in pairs(pending) do
-        if paths.same_path(p, path) then return true end
+    for _, set in ipairs({ pending, deferred }) do
+        for p in pairs(set) do
+            if paths.same_path(p, path) then return true end
+        end
     end
     return false
 end
@@ -58,6 +73,14 @@ local function unload(path, on_done)
 end
 
 function M.now(path, trash_path, how, on_done)
+    if how == "after_render" and playing(path) then
+        deferred[path] = { trash_path = trash_path, how = how }
+        M.refresh_osd()
+        if on_done then on_done(true) end
+        return
+    end
+    deferred[path] = nil
+    M.refresh_osd()
     unload(path, function()
         local _, name = utils.split_path(path)
         platform.trash_file(path, trash_path, function(success)
@@ -76,6 +99,10 @@ function M.cancel(path)
     for p in pairs(pending) do
         if paths.same_path(p, path) then pending[p] = nil end
     end
+    for p in pairs(deferred) do
+        if paths.same_path(p, path) then deferred[p] = nil end
+    end
+    M.refresh_osd()
 end
 
 function M.take(path)
@@ -113,5 +140,37 @@ function M.request(path, trash_path, how, on_done)
     end
     M.settle(path, on_done)
 end
+
+local function leave()
+    for p, req in pairs(deferred) do
+        if not playing(p) then
+            deferred[p] = nil
+            if M.in_use(p) then
+                pending[p] = req
+            elseif utils.file_info(p) then
+                M.now(p, req.trash_path, req.how)
+            end
+        end
+    end
+    M.refresh_osd()
+end
+
+mp.register_event("start-file", leave)
+
+mp.observe_property("idle-active", "bool", function(_, idle)
+    if idle then leave() end
+end)
+
+mp.register_event("shutdown", function()
+    for p, req in pairs(deferred) do
+        deferred[p] = nil
+        if utils.file_info(p) and platform.trash_file_sync(p, req.trash_path) then
+            stats.record_trash(p, req.how)
+        elseif utils.file_info(p) then
+            local _, name = utils.split_path(p)
+            mp.msg.error(lang.t("trash_failed") .. ": " .. name)
+        end
+    end
+end)
 
 return M
