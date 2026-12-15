@@ -79,7 +79,7 @@ Anything destructive asks first, there's no undo.
 | `Esc` | Cancels, before you pick a key.                  |
 
 - A submenu's key shows that submenu, `?` inside it shows its items, keys like `r-q` wait for the rest.
-- Opens the wiki in your browser, at the commit you have installed.<br>
+- Opens the wiki site in your browser, at the release or `master` you have installed, forks open their forge at your commit.<br>
   `help_viewer=mpv` shows it right in mpv instead, offline, `Up`/`Down` scroll, `c` copies.
 - The first `?` asks which one and saves it as `help_viewer`.
 - The menu and screens with docs show `? help` as the last hint, until you first use it, see `help_hint`.

@@ -74,6 +74,14 @@ t.test("docs URLs follow the remote at the installed commit, GitHub at the versi
         "https://github.com/me/tachytome/blob/abc/wiki/sr/options.md")
     t.eq(help.url({ url = "https://gitlab.com/me/tachytome.git", sha = "abc" }, "en", "options.md"),
         "https://gitlab.com/me/tachytome/-/blob/abc/wiki/en/options.md")
+    t.eq(help.url({ url = "https://github.com/nnra6864/tachytome.git", sha = "abc", ref = "3.0.0" }, "sr", "tracks.md#tracks-list"),
+        "https://wiki.tachytome.nnstdios.com/3.0.0/sr/tracks/#tracks-list")
+    t.eq(help.url({ url = "git@git.nnstdios.com:nnra6864/tachytome.git", sha = "abc", ref = "master" }, "en", "index.md"),
+        "https://wiki.tachytome.nnstdios.com/master/en/")
+    t.eq(help.url({ url = "https://github.com/nnra6864/tachytome", sha = "abc", ref = "dev" }, "en", "options.md"),
+        "https://github.com/nnra6864/tachytome/blob/abc/wiki/en/options.md")
+    t.eq(help.url({ url = "https://github.com/me/tachytome", sha = "abc", ref = "master" }, "en", "options.md"),
+        "https://github.com/me/tachytome/blob/abc/wiki/en/options.md")
     t.eq(help.url(nil, "en", "go-to.md"), "https://github.com/nnra6864/tachytome/blob/" .. ver.current .. "/wiki/en/go-to.md")
 end)
 
