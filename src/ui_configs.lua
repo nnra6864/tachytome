@@ -362,7 +362,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         for _, item in ipairs(plan.values) do set[#set + 1] = string.format("%s %s", item.key, item.val == "" and "\"\"" or item.val) end
         for _, pack in ipairs(plan.packs) do need[#need + 1] = string.format("%s (%s)", pack.name, pack.url) end
         section(lang.t("configs_import_sets"), set)
-        section(lang.t("configs_import_presets"), plan.presets)
+        section(lang.t("configs_import_presets"), share.preset_items(plan))
         section(lang.t("configs_import_packs"), need)
         section(lang.t("configs_import_dropped"), plan.dropped)
         section(lang.t("configs_import_replaces"), files)

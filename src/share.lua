@@ -195,7 +195,7 @@ local function unique(name, taken)
 end
 
 function M.plan(data, name)
-    local plan  = { name = name, values = {}, dropped = {}, files = {}, presets = {}, packs = {} }
+    local plan  = { name = name, values = {}, dropped = {}, files = {}, presets = {}, effects = {}, packs = {} }
     local set   = {}
     local known = {}
     plan.newer  = data.v ~= nil and version.compare(data.v, version.current) > 0
@@ -232,9 +232,14 @@ function M.plan(data, name)
                 if kind.ext == "eff" then
                     if #lines > 0 then lines[#lines + 1] = "" end
                     lines[#lines + 1] = "effect " .. entry.new
+                    local shown   = {}
                     for _, line in ipairs(list_of(entry.lines)) do
-                        if type(line) == "string" then lines[#lines + 1] = "    " .. line end
+                        if type(line) == "string" then
+                            lines[#lines + 1] = "    " .. line
+                            shown[#shown + 1] = line
+                        end
                     end
+                    plan.effects[#plan.effects + 1] = { name = entry.new, lines = shown }
                     lines[#lines + 1] = "end"
                 elseif type(entry.chain) == "string" then
                     lines[#lines + 1] = entry.new .. " = " .. kind.rename(entry.chain, forms)
@@ -253,6 +258,16 @@ function M.plan(data, name)
         if type(set[key]) == "string" then plan.values[#plan.values + 1] = { key = key, val = set[key] } end
     end
     return plan
+end
+
+function M.preset_items(plan)
+    local out = {}
+    for _, item in ipairs(plan.presets) do out[#out + 1] = item end
+    for _, effect in ipairs(plan.effects) do
+        out[#out + 1] = effect.name
+        for _, line in ipairs(effect.lines) do out[#out + 1] = "  " .. line end
+    end
+    return out
 end
 
 function M.taken(name)

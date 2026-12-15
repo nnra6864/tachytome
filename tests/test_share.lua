@@ -55,6 +55,8 @@ t.test("importing writes the presets under the config's name and points the conf
     local plan      = share.plan(data, "friend")
     t.eq(plan.dropped, { "gone" })
     t.eq(plan.presets, { "friend.res: half, small", "friend.eff: flash" })
+    t.eq(plan.effects, { { name = "flash", lines = { "duration 0.2", "video negate" } } })
+    t.eq(share.preset_items(plan), { "friend.res: half, small", "friend.eff: flash", "flash", "  duration 0.2", "  video negate" })
     t.eq(share.taken("friend"), {})
     t.ok(share.write(plan), "written")
     t.eq(share.taken("friend"), { "friend.conf", "friend.res", "friend.eff" })
