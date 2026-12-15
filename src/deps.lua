@@ -20,7 +20,7 @@ local managers = {
 }
 
 local function has(exe)
-    return platform.check_cmd({ "which", exe })
+    return platform.which(exe)
 end
 
 local function with(args, extra)
@@ -49,7 +49,7 @@ function M.command(name)
 end
 
 function M.find(exe)
-    local ok, found = platform.check_cmd(platform.name == "windows" and { "cmd", "/c", "where", exe } or { "which", exe })
+    local ok, found = platform.which(exe)
     if ok then return (found:match("[^\r\n]+")) end
     if platform.name == "windows" then
         local link = utils.join_path(os.getenv("LOCALAPPDATA") or "", "Microsoft\\WinGet\\Links\\" .. exe .. ".exe")

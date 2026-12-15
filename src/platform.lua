@@ -65,21 +65,28 @@ function M.check_cmd(args)
     return false, nil
 end
 
-function M.check_ffmpeg(platform)
-    if platform == "windows" then
-        return M.check_cmd({"cmd", "/c", "where", "ffmpeg"})
-    else
-        return M.check_cmd({"which", "ffmpeg"})
+function M.which_args(exe, platform)
+    if (platform or M.get_platform()) == "windows" then
+        return {"cmd", "/c", "where", exe}
     end
+    return {"sh", "-c", 'command -v "$1"', "sh", exe}
+end
+
+function M.which(exe, platform)
+    return M.check_cmd(M.which_args(exe, platform))
+end
+
+function M.check_ffmpeg(platform)
+    return M.which("ffmpeg", platform)
 end
 
 function M.check_trash(platform)
     if platform == "windows" or platform == "macos" then
         return true, "native"
     elseif platform == "linux" then
-        if M.check_cmd({"which", "gio"}) then return true, "gio trash" end
-        if M.check_cmd({"which", "trash-put"}) then return true, "trash-put" end
-        if M.check_cmd({"which", "trash"}) then return true, "trash" end
+        if M.which("gio", platform) then return true, "gio trash" end
+        if M.which("trash-put", platform) then return true, "trash-put" end
+        if M.which("trash", platform) then return true, "trash" end
     end
     return false, nil
 end

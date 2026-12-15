@@ -7,8 +7,8 @@ local function with_system(found, fail, fn)
     local ran = {}
     local was = stub.subprocess
     stub.subprocess = function(args)
-        if args[1] == "which" then
-            if found[args[2]] then return { status = 0, stdout = "/usr/bin/" .. args[2] .. "\n", stderr = "" } end
+        if args[1] == "sh" then
+            if found[args[5]] then return { status = 0, stdout = "/usr/bin/" .. args[5] .. "\n", stderr = "" } end
             return { status = 1, stdout = "", stderr = "" }
         end
         if args[1] == "pkexec" then
