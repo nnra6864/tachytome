@@ -8,7 +8,7 @@ local M = {}
 
 local function read(path)
     if not platform.file_exists(path) then return nil end
-    local ok, tbl = pcall(dofile, path)
+    local ok, tbl = lang.load_data(path)
     if ok and type(tbl) == "table" then return tbl end
     return nil
 end

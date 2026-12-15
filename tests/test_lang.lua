@@ -72,3 +72,17 @@ t.test("descriptions name language keys", function()
     end)
     os.remove(dir .. "/sr.lua")
 end)
+
+t.test("language files are plain data without os, io or mp", function()
+    local path = dir .. "/sandbox.lua"
+    write("sandbox.lua", "return { a = \"A\" }\n")
+    local ok, tbl = lang.load_data(path)
+    t.ok(ok)
+    t.eq(tbl, { a = "A" })
+    for _, body in ipairs({ "os.execute(\"touch " .. dir .. "/pwned\") return {}", "return { a = io.open(\"/etc/passwd\") }", "return { a = mp.get_property(\"pid\") }" }) do
+        write("sandbox.lua", body .. "\n")
+        t.ok(not lang.load_data(path), body)
+    end
+    t.ok(not io.open(dir .. "/pwned"))
+    os.remove(path)
+end)

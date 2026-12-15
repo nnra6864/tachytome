@@ -20,10 +20,17 @@ local function user_dir()
     return utils.join_path(platform.get_conf_dir(), "lang")
 end
 
+function M.load_data(path)
+    local fn, err = loadfile(path)
+    if not fn then return false, err end
+    setfenv(fn, {})
+    return pcall(fn)
+end
+
 local function read_file(dir, code, quiet)
     local path = utils.join_path(dir, code .. ".lua")
     if quiet and not platform.file_exists(path) then return nil end
-    local ok, tbl = pcall(dofile, path)
+    local ok, tbl = M.load_data(path)
     if ok and type(tbl) == "table" then return tbl end
     mp.msg.warn("Failed to load language '" .. code .. "': " .. tostring(tbl))
     return nil
