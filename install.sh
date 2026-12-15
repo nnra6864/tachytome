@@ -88,10 +88,10 @@ latest_release() {
 install_git() {
     say "Cloning Tachytome $ref_name into $target..."
     if [ "$ref_kind" = "tag" ]; then
-        git clone -q --no-checkout "$url.git" "$target"
-        git -C "$target" -c advice.detachedHead=false checkout -q "$ref_name"
+        git clone -q --no-checkout "$url.git" "$1"
+        git -C "$1" -c advice.detachedHead=false checkout -q "$ref_name"
     else
-        git clone -q -b "$ref_name" "$url.git" "$target"
+        git clone -q -b "$ref_name" "$url.git" "$1"
     fi
 }
 
@@ -221,9 +221,44 @@ install_archive() {
         rm -rf "$tmp"
         die "Failed to download $url/archive/$ref.tar.gz"
     fi
-    mkdir -p "$target"
-    tar -xzf "$tmp/tachytome.tar.gz" --strip-components=1 -C "$target"
+    mkdir -p "$1"
+    if ! tar -xzf "$tmp/tachytome.tar.gz" --strip-components=1 -C "$1"; then
+        rm -rf "$tmp"
+        die "Failed to extract $url/archive/$ref.tar.gz"
+    fi
     rm -rf "$tmp"
+}
+
+set_aside() {
+    [ -e "$target" ] || return 0
+    mv "$target" "$stage/old"
+}
+
+drop_old() {
+    [ -e "$stage/old" ] || return 0
+    if [ "$changed" = true ]; then
+        backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
+        mv "$stage/old" "$backup"
+        say "Moved the current install to $backup"
+    else
+        say "Removed the current install"
+    fi
+}
+
+swap_in() {
+    set_aside
+    mv "$stage/new" "$target"
+    drop_old
+}
+
+rollback() {
+    [ -n "$stage" ] || return 0
+    if [ -e "$stage/old" ]; then
+        rm -rf "$target"
+        mv "$stage/old" "$target"
+    fi
+    rm -rf "$stage"
+    if [ -e "$target" ]; then say "Kept the current install at $target"; fi
 }
 
 install_pack() {
@@ -896,19 +931,6 @@ else
     esac
 fi
 
-if [ "$is_submodule" = true ]; then
-    :
-elif [ -e "$target" ]; then
-    if [ "$changed" = true ]; then
-        backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
-        mv "$target" "$backup"
-        say "Moved the current install to $backup"
-    else
-        rm -rf "$target"
-        say "Removed the current install"
-    fi
-fi
-
 install_packages
 
 resolve_ref
@@ -919,14 +941,34 @@ if [ "$sel_method" != "archive" ] && ! git_ok; then
     sel_method=archive
     url=$(server_url)
 fi
+stage=""
+if [ "$is_submodule" = false ]; then
+    stage=$(mktemp -d "${target%/*}/.tachytome.XXXXXX")
+    trap 'rollback' EXIT
+    trap 'exit 130' INT TERM
+fi
 case "$sel_method" in
-    clone) install_git ;;
+    clone)
+        install_git "$stage/new"
+        swap_in ;;
     submodule)
-        if [ "$is_submodule" = true ]; then update_submodule; else add_submodule; fi ;;
+        if [ "$is_submodule" = true ]; then
+            update_submodule
+        else
+            set_aside
+            add_submodule
+            drop_old
+        fi ;;
     *)
         say "Installing without git, Update will download releases from GitHub"
-        install_archive ;;
+        install_archive "$stage/new"
+        swap_in ;;
 esac
+if [ -n "$stage" ]; then
+    rm -rf "$stage"
+    stage=""
+    trap - EXIT
+fi
 
 if [ "$sel_presets" = "on" ] && [ -d "$target/packs/tachytome" ]; then
     mkdir -p "${pack%/*}"

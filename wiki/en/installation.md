@@ -31,7 +31,7 @@ Without a terminal it installs the defaults and no packages.
 | mpv, FFmpeg, yt-dlp, git | Installs what's missing with your package manager, `brew` or `winget`.<br>mpv is `shinchiro.mpv` on Windows, with a Start menu shortcut, `stolendata-mpv` on Mac.<br>Without git it downloads the release archive. |
 | Trash, Clipboard         | Linux, trash-cli and wl-clipboard or xclip, whichever fits your session.                                                                                                                                           |
 | Where                    | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak's dir when that's your only mpv.<br>Windows: `portable_config` next to `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                                      |
-| Reinstall                | Replaces it, backs it up next to the scripts dir first when git shows local changes.                                                                                                                               |
+| Reinstall                | Replaces it only once the download worked, a failed one leaves it as it was.<br>Backs it up next to the scripts dir when git shows local changes.                                                                  |
 | Uninstall                | Removes Tachytome, asks whether to keep your config and state dir.                                                                                                                                                 |
 
 ## Dependencies

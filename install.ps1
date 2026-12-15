@@ -46,20 +46,20 @@ function Install-Tachytome {
         }
     }
 
-    function Install-Git($target, $ref) {
+    function Install-Git($dest, $ref) {
         Write-Host "Cloning Tachytome $($ref.Name) into $target..."
         if ($ref.Tag) {
-            git clone -q --no-checkout "$($ver.Url).git" $target
+            git clone -q --no-checkout "$($ver.Url).git" $dest
             if ($LASTEXITCODE -ne 0) { throw "Failed to clone $($ver.Url)" }
-            git -C $target -c advice.detachedHead=false checkout -q $ref.Name
+            git -C $dest -c advice.detachedHead=false checkout -q $ref.Name
             if ($LASTEXITCODE -ne 0) { throw "Failed to check out $($ref.Name)" }
         } else {
-            git clone -q -b $ref.Name "$($ver.Url).git" $target
+            git clone -q -b $ref.Name "$($ver.Url).git" $dest
             if ($LASTEXITCODE -ne 0) { throw "Failed to clone $($ver.Url)" }
         }
     }
 
-    function Install-Archive($target, $ref) {
+    function Install-Archive($dest, $ref) {
         $path = if ($ref.Tag) { "refs/tags/$($ref.Name)" } else { "refs/heads/$($ref.Name)" }
         Write-Host "Downloading Tachytome $($ref.Name) into $target..."
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("tachytome_" + [guid]::NewGuid())
@@ -69,11 +69,43 @@ function Install-Tachytome {
             Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/archive/$path.zip" -OutFile $zip
             Expand-Archive -Path $zip -DestinationPath $tmp
             $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
-            New-Item -ItemType Directory -Force -Path $target | Out-Null
-            Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $target -Recurse -Force
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $dest -Recurse -Force
         } finally {
             Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
         }
+    }
+
+    function Set-Aside($stage) {
+        if (Test-Path $target) { Move-Item -Path $target -Destination (Join-Path $stage "old") }
+    }
+
+    function Drop-Old($stage) {
+        $old = Join-Path $stage "old"
+        if (-not (Test-Path $old)) { return }
+        if ($changed) {
+            $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
+            Move-Item -Path $old -Destination $backup
+            Write-Host "Moved the current install to $backup"
+        } else {
+            Write-Host "Removed the current install"
+        }
+    }
+
+    function Swap-In($stage) {
+        Set-Aside $stage
+        Move-Item -Path (Join-Path $stage "new") -Destination $target
+        Drop-Old $stage
+    }
+
+    function Restore-Old($stage) {
+        $old = Join-Path $stage "old"
+        if (Test-Path $old) {
+            if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+            Move-Item -Path $old -Destination $target
+        }
+        Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+        if (Test-Path $target) { Write-Host "Kept the current install at $target" }
     }
 
     function Pretty($path) {
@@ -700,18 +732,6 @@ function Install-Tachytome {
         break
     }
 
-    if ($sub.Existing) {
-    } elseif (Test-Path $target) {
-        if ($changed) {
-            $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
-            Move-Item -Path $target -Destination $backup
-            Write-Host "Moved the current install to $backup"
-        } else {
-            Remove-Item -Recurse -Force $target
-            Write-Host "Removed the current install"
-        }
-    }
-
     if ($wg.State -eq "on") { Install-Winget }
     $winget = Has "winget"
     foreach ($name in $deps.Keys) {
@@ -734,12 +754,37 @@ function Install-Tachytome {
         Write-Warning "git isn't available, installing the archive"
         $sel.method = "archive"
     }
-    switch ($sel.method) {
-        "clone"     { Install-Git $target $ref }
-        "submodule" { if ($sub.Existing) { Update-Submodule $ref } else { Add-Submodule $ref } }
-        default     {
-            Write-Host "Installing without git, Update will download releases from GitHub"
-            Install-Archive $target $ref
+    $stage = $null
+    if (-not $sub.Existing) {
+        $stage = Join-Path (Split-Path $target) (".tachytome." + [guid]::NewGuid().ToString("N").Substring(0, 8))
+        New-Item -ItemType Directory -Force -Path $stage | Out-Null
+    }
+    $done = $false
+    try {
+        switch ($sel.method) {
+            "clone"     {
+                Install-Git (Join-Path $stage "new") $ref
+                Swap-In $stage
+            }
+            "submodule" {
+                if ($sub.Existing) {
+                    Update-Submodule $ref
+                } else {
+                    Set-Aside $stage
+                    Add-Submodule $ref
+                    Drop-Old $stage
+                }
+            }
+            default     {
+                Write-Host "Installing without git, Update will download releases from GitHub"
+                Install-Archive (Join-Path $stage "new") $ref
+                Swap-In $stage
+            }
+        }
+        $done = $true
+    } finally {
+        if ($stage) {
+            if ($done) { Remove-Item -Recurse -Force $stage } else { Restore-Old $stage }
         }
     }
 

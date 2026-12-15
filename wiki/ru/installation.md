@@ -31,7 +31,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 | mpv, FFmpeg, yt-dlp, git | Ставит недостающее через ваш пакетный менеджер, `brew` или `winget`.<br>mpv на Windows — `shinchiro.mpv` с ярлыком в меню Пуск, на Mac — `stolendata-mpv`.<br>Без git скачивает архив релиза. |
 | Trash, Clipboard         | Linux: trash-cli и wl-clipboard или xclip, что подходит к вашей сессии.                                                                                                                       |
 | Куда                     | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, папка Flatpak, если у вас только этот mpv.<br>Windows: `portable_config` рядом с `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.               |
-| Переустановка            | Заменяет её, а если git видит локальные изменения, сначала делает копию рядом с папкой скриптов.                                                                                              |
+| Переустановка            | Заменяет её, только когда загрузка удалась, при ошибке она остаётся как была.<br>Если git видит локальные изменения, делает копию рядом с папкой скриптов.                                    |
 | Удаление                 | Удаляет Tachytome, спрашивает, оставить ли конфиг и папку состояния.                                                                                                                          |
 
 ## Зависимости <a id="dependencies"></a>
