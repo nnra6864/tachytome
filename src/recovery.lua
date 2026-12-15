@@ -60,10 +60,10 @@ local function show_temp_orphan_dialog(entry, on_done)
     if #entry.files > 3 then lines[#lines + 1] = lang.t("more_count", { count = #entry.files - 3 }) end
 
     ui_choice.show(lang.t("leftovers_title"), table.concat(lines, "\n"), {
-        { key = "1", label = lang.t("choice_delete") },
-        { key = "2", label = lang.t("choice_keep") }
-    }, 2, function(idx)
-        if idx == 1 then
+        { key = "1", label = lang.t("choice_keep") },
+        { key = "2", label = lang.t("choice_delete") }
+    }, 1, function(idx)
+        if idx == 2 then
             for _, name in ipairs(entry.files) do
                 queue.delete_temp_file(utils.join_path(entry.dir, name))
             end
