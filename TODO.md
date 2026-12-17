@@ -33,8 +33,16 @@ option descriptions in every `wiki/<lang>/options.md`.
 - H265 HDR10+ via `hdr10plus-tool` is left to contributors.
 
 ## 4. Offer libaom for HDR10+ files
-- [?] Where to offer it without getting in the way, and whether it
-  switches back on the next file.
+- In the lossy changes dialog when queueing, choices:
+  1. Switch to libaom, like picking it in Encoder: recommended quality
+     and preset, nothing queued, the dialog doesn't come back.
+  2. Render with libaom defaults, this render only, settings untouched.
+  3. Render without HDR10+, today's "queue anyway".
+  4. Cancel.
+- Details list HDR10+ and the libaom values, e.g. `CRF 30, cpu-used 4`.
+- 1 and 2 only when a build with libaom loses nothing else and works,
+  checked on the machine that renders, remote included.
+- Renders queued for later offer only 2, 3 and 4.
 
 ## 5. Rewrite AGENTS.md
 - Last, the maintainer starts it.
