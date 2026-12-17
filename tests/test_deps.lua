@@ -3,7 +3,7 @@ local stub  = t.stub
 local state = require 'src.state'
 local deps  = require 'src.deps'
 
-local function with_system(found, fail, fn)
+local function with_system(found, status, fn)
     local ran = {}
     local was = stub.subprocess
     stub.subprocess = function(args)
@@ -13,7 +13,7 @@ local function with_system(found, fail, fn)
         end
         if args[1] == "pkexec" then
             ran[#ran + 1] = table.concat(args, " ")
-            return { status = fail and 126 or 0, stdout = "", stderr = "" }
+            return { status = status or 0, stdout = "", stderr = "" }
         end
     end
     local ok, err = pcall(fn, ran)
@@ -23,7 +23,7 @@ local function with_system(found, fail, fn)
 end
 
 t.test("a missing tool installs through pkexec and the package manager after asking", function()
-    with_system({ pacman = true, pkexec = true }, false, function(ran)
+    with_system({ pacman = true, pkexec = true }, nil, function(ran)
         local installed = false
         deps.offer("ytdlp", "Rendering this needs yt-dlp", function() installed = true end)
         t.eq(state.ui_owner, "dialog")
@@ -35,7 +35,7 @@ t.test("a missing tool installs through pkexec and the package manager after ask
 end)
 
 t.test("a failed install shows the command and copies it", function()
-    with_system({ ["apt-get"] = true, pkexec = true }, true, function()
+    with_system({ ["apt-get"] = true, pkexec = true }, 127, function()
         deps.offer("ffmpeg", "FFmpeg is missing")
         stub.press("y")
         t.ok(stub.text():find("Install FFmpeg with", 1, true), stub.text())
@@ -44,8 +44,18 @@ t.test("a failed install shows the command and copies it", function()
     end)
 end)
 
+t.test("dismissing the password popup skips like No", function()
+    with_system({ pacman = true, pkexec = true }, 126, function()
+        local skipped = false
+        deps.offer("ytdlp", "Rendering this needs yt-dlp", nil, function() skipped = true end)
+        stub.press("y")
+        t.ok(skipped, "carries on without it")
+        t.eq(state.ui_owner, nil)
+    end)
+end)
+
 t.test("without pkexec the command is shown right away, no manager says so", function()
-    with_system({ dnf = true }, false, function(ran)
+    with_system({ dnf = true }, nil, function(ran)
         deps.offer("ytdlp", "Rendering this needs yt-dlp")
         t.ok(stub.text():find("sudo dnf install -y yt-dlp", 1, true), stub.text())
         t.eq(ran, {})
@@ -53,7 +63,7 @@ t.test("without pkexec the command is shown right away, no manager says so", fun
         deps.offer("ytdlp", "Rendering this needs yt-dlp")
         t.eq(state.ui_owner, "dialog")
     end)
-    with_system({}, false, function()
+    with_system({}, nil, function()
         deps.offer("ytdlp", "Rendering this needs yt-dlp")
         t.eq(state.ui_owner, nil)
         t.ok(stub.text():find("yt-dlp is missing, install it with your package manager", 1, true), stub.text())
@@ -63,7 +73,7 @@ end)
 
 t.test("yt-dlp is found on PATH when mpv doesn't know it", function()
     local ytdl = require 'src.ytdl'
-    with_system({ ["yt-dlp"] = true }, false, function()
+    with_system({ ["yt-dlp"] = true }, nil, function()
         t.eq(ytdl.exe(), "/usr/bin/yt-dlp")
     end)
 end)

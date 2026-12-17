@@ -17,13 +17,7 @@ option descriptions in every `wiki/<lang>/options.md`.
 - The wiki site builds `wiki/sr/` (Cyrillic) and the new `wiki/sr-Latn/`,
   its language switcher may need both names.
 
-## 1. Install with polkit
-- [?] When a dependency needs sudo, try `pkexec <manager> install --noconfirm`
-  (polkit agent password popup) before the manual Copy dialog, which stays as
-  the fallback when no agent answers. macOS could use `osascript` "with
-  administrator privileges", winget already prompts on its own.
-
-## 2. Rewrite AGENTS.md
+## 1. Rewrite AGENTS.md
 - Last, the maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
   edge cases and specific bug workarounds.

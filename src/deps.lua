@@ -93,6 +93,10 @@ function M.offer(name, title, on_installed, on_skip)
                 if on_installed then on_installed() end
                 return
             end
+            if result and result.status == 126 and args[1] == "pkexec" then
+                if on_skip then on_skip() end
+                return
+            end
             mp.msg.error((result and result.stderr) or "")
             manual(name, text)
         end)
