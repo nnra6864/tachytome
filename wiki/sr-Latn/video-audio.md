@@ -7,6 +7,7 @@ Podmeniji Video i Audio, `v` i `a` u meniju.
 | Enkoder                                 | Radi na | Kvalitet         | Preset     | Dobar za                                                            |
 |-----------------------------------------|---------|------------------|------------|---------------------------------------------------------------------|
 | `av1`                                   | CPU     | `35`             | `4`        | Najmanje datoteke, najbolji kvalitet, široko podržan. Podrazumevan. |
+| `aom_av1`                               | CPU     | `32`             | `5`        | Čuva HDR10+, mnogo sporiji.                                         |
 | `h265`                                  | CPU     | `20`             | `slower`   | Balans veličine, kvaliteta i brzine.                                |
 | `h264`                                  | CPU     | `20`             | `slower`   | Samo kompatibilnost, daleko manje efikasan.                         |
 | `nv_av1`                                | Nvidia  | `25`             | `p7`       | AV1 mnogo brže, veće datoteke.                                      |
@@ -17,12 +18,12 @@ Podmeniji Video i Audio, `v` i `a` u meniju.
 
 Kvalitet i Preset u tabeli su preporučeni, izbor enkodera ih postavlja.
 
-| Opcija           | Radi                                                                                                                                                                                                |
-|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Kvalitet         | Manje je bolji kvalitet i veća datoteka, `0`-`63` za AV1, `0`-`51` za ostale.                                                                                                                       |
-| Preset           | Više truda je sporije, ali manje pri istom kvalitetu.<br>`av1` `0`-`13`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
-| FPS              | Prazno zadržava izvorni.                                                                                                                                                                            |
-| Ključni frejmovi | Najveći razmak između ključnih frejmova, npr. `120` frejmova ili `2s`.<br>Kraći brže premotava, ali pravi veće datoteke, prazno prati izvor, ili podrazumevano enkodera ispod sekunde.              |
+| Opcija           | Radi                                                                                                                                                                                                                   |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Kvalitet         | Manje je bolji kvalitet i veća datoteka, `0`-`63` za AV1, `0`-`51` za ostale.                                                                                                                                          |
+| Preset           | Više truda je sporije, ali manje pri istom kvalitetu.<br>`av1` `0`-`13`, `aom_av1` `0`-`6`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
+| FPS              | Prazno zadržava izvorni.                                                                                                                                                                                               |
+| Ključni frejmovi | Najveći razmak između ključnih frejmova, npr. `120` frejmova ili `2s`.<br>Kraći brže premotava, ali pravi veće datoteke, prazno prati izvor, ili podrazumevano enkodera ispod sekunde.                                 |
 
 ## Rezovi <a id="cuts"></a>
 

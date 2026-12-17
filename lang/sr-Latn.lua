@@ -66,6 +66,7 @@ return {
     encoder_h265        = "balans veličine, kvaliteta i brzine",
     encoder_h264        = "samo radi kompatibilnosti, mnogo manje efikasan",
     encoder_gpu         = "{family} na grafičkoj, mnogo brži, veće datoteke",
+    encoder_aom_av1     = "AV1 koji čuva HDR10+, mnogo sporiji",
 
     no_video    = "Nijedan video nije učitan",
     search_none = "Nema poklapanja",

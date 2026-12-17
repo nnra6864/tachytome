@@ -1,11 +1,13 @@
 local M = {}
 
 local svt   = {}
+local aom   = {}
 local x26x  = { "placebo", "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast", "superfast", "ultrafast" }
 local nv    = { "p7", "p6", "p5", "p4", "p3", "p2", "p1" }
 local amd   = { "quality", "balanced", "speed" }
 local intel = { "veryslow", "slower", "slow", "medium", "fast", "faster", "veryfast" }
 for i = 0, 13 do svt[#svt + 1] = tostring(i) end
+for i = 0, 6 do aom[#aom + 1] = tostring(i) end
 
 local function append(args, list)
     for _, v in ipairs(list) do args[#args + 1] = v end
@@ -21,6 +23,10 @@ local function software(codec)
     return function(q, preset)
         return { "-c:v", codec, "-preset", preset, "-crf", q }
     end
+end
+
+local function libaom(q, preset)
+    return { "-c:v", "libaom-av1", "-cpu-used", preset, "-crf", q, "-b:v", "0", "-row-mt", "1" }
 end
 
 local function nvenc(codec, prof, tune)
@@ -46,6 +52,7 @@ end
 
 M.list = {
     { name = "av1",        family = "av1",  codec = "av1",  rate = "crf",    quality = 35, min = 0, max = 63, preset = "4",        presets = svt,   pix_fmt = "yuv420p10le", odd_sizes = true,  metadata = true,  params = { "-svtav1-params", "tune=0:scd=1" }, args = software("libsvtav1") },
+    { name = "aom_av1",    family = "av1",  codec = "av1",  rate = "crf",    quality = 32, min = 0, max = 63, preset = "5",        presets = aom,   pix_fmt = "yuv420p10le", odd_sizes = true,  metadata = true,  params = {},                                 args = libaom },
     { name = "nv_av1",     family = "av1",  codec = "av1",  rate = "cq",     quality = 25, min = 0, max = 63, preset = "p7",       presets = nv,    pix_fmt = "p010le",      odd_sizes = false, metadata = false, params = {},                                 args = nvenc("av1_nvenc", nil, "hq") },
     { name = "amd_av1",    family = "av1",  codec = "av1",  rate = "cq",     quality = 25, min = 0, max = 51, preset = "quality",  presets = amd,   pix_fmt = "p010le",      odd_sizes = false, metadata = false, params = {},                                 args = amf("av1_amf") },
     { name = "intel_av1",  family = "av1",  codec = "av1",  rate = "global", quality = 25, min = 1, max = 51, preset = "veryslow", presets = intel, pix_fmt = "p010le",      odd_sizes = false, metadata = false, params = {},                                 args = qsv("av1_qsv") },

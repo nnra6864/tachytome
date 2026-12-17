@@ -33,6 +33,7 @@ end
 
 function M.encoder_detail(e)
     if e.name == e.family then return lang.t("encoder_" .. e.family) end
+    if lang.has("encoder_" .. e.name) then return lang.t("encoder_" .. e.name) end
     return lang.t("encoder_gpu", { family = e.family })
 end
 

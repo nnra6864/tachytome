@@ -66,6 +66,7 @@ return {
     encoder_h265        = "balances size, quality and speed",
     encoder_h264        = "for compatibility only, far less efficient",
     encoder_gpu         = "{family} on the GPU, much faster, larger files",
+    encoder_aom_av1     = "AV1 that keeps HDR10+, much slower",
 
     no_video    = "No video loaded",
     search_none = "No matches",
