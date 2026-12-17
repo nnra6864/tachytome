@@ -369,7 +369,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         local body    = plan.newer and lang.t("configs_import_newer", { version = data.v }) or ""
         local choices = clash and { { label = lang.t("choice_overwrite") }, { label = lang.t("choice_rename") }, { label = lang.t("choice_cancel") } }
             or { { label = lang.t("choice_import") }, { label = lang.t("choice_cancel") } }
-        for i, choice in ipairs(choices) do choice.key = tostring(i) end
         local title = clash and lang.t("name_taken", { name = name }) or lang.t("configs_import_title", { name = name })
         ui_choice.show(title, body, choices, #choices, function(idx)
             if idx == 1 then
@@ -430,7 +429,6 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         end
         if #choices == 0 then return notify.show(lang.t("reset_none"), true) end
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
-        for i, choice in ipairs(choices) do choice.key = tostring(i) end
         local lines = {}
         local set   = options_of("user")
         if #set > 0 then lines[1] = "user.conf:" end

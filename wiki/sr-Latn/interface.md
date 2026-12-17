@@ -62,10 +62,11 @@ Svaki ekran svoje navodi na dnu, pod Tasteri.<br>
 
 ## Dijalozi <a id="dialogs"></a>
 
-| Taster  | Radi                         |
-|---------|------------------------------|
-| `Enter` | Bira prvi izbor.             |
-| `Esc`   | Otkazuje, ništa se ne menja. |
+| Taster       | Radi                                      |
+|--------------|-------------------------------------------|
+| `1`-`9`      | Bira taj izbor, svaki pokazuje svoj broj. |
+| `Enter`, `y` | Bira prvi izbor.                          |
+| `Esc`, `n`   | Otkazuje, ništa se ne menja.              |
 
 Dijalog koji menja stvari koje ne vidite ih navodi ispod izbora, `Up`/`Down` skroluju dugačku listu.<br>
 Sve destruktivno prvo pita, nema poništavanja.

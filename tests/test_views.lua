@@ -97,6 +97,20 @@ t.test("choice and confirm", function()
     t.eq(state.ui_owner, nil)
 end)
 
+t.test("dialogs number their choices, y and Enter pick the first, n and Esc the cancel one", function()
+    local ui_choice = require 'src.ui_choice'
+    local picked    = nil
+    local choices   = { { label = "Rename" }, { label = "Overwrite" }, { label = "Cancel" } }
+    for _, case in ipairs({ { "1", 1 }, { "ENTER", 1 }, { "y", 1 }, { "2", 2 }, { "3", 3 }, { "n", 3 }, { "ESC", 3 } }) do
+        ui_choice.show("Exists", "", choices, 3, function(idx) picked = idx end)
+        local text = stub.text()
+        t.ok(text:find("1 -> Rename", 1, true) and text:find("2 -> Overwrite", 1, true) and not text:find("Enter", 1, true), text)
+        stub.press(case[1])
+        t.eq(picked, case[2], case[1])
+    end
+    t.eq(no_bindings(), {})
+end)
+
 t.test("log scrolls and closes", function()
     local ui_log = require 'src.ui_log'
     local lines  = {}

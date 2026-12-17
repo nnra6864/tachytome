@@ -62,10 +62,11 @@ Each screen lists its own at the bottom, under Keys.<br>
 
 ## Dialogs
 
-| Key     | Does                      |
-|---------|---------------------------|
-| `Enter` | Picks the first choice.   |
-| `Esc`   | Cancels, nothing changes. |
+| Key          | Does                                      |
+|--------------|-------------------------------------------|
+| `1`-`9`      | Picks that choice, each shows its number. |
+| `Enter`, `y` | Picks the first choice.                   |
+| `Esc`, `n`   | Cancels, nothing changes.                 |
 
 A dialog that changes things you can't see lists them under its choices, `Up`/`Down` scroll a long list.<br>
 Anything destructive asks first, there's no undo.

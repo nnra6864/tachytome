@@ -359,8 +359,8 @@ local function confirm_git(dir, t, on_complete)
                     for _, commit in ipairs(commits) do lines[#lines + 1] = "  " .. commit end
                     pack_lines(lines)
                     ui_choice.show(lang.t("update_title_lose"), body, {
-                        { key = "1", label = lang.t("choice_update") },
-                        { key = "2", label = lang.t("choice_cancel") }
+                        { label = lang.t("choice_update") },
+                        { label = lang.t("choice_cancel") }
                     }, 2, function(idx)
                         if idx == 1 then return apply_git(dir, t, old, new, on_complete) end
                         done(on_complete)

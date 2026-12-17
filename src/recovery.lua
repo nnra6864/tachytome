@@ -60,8 +60,8 @@ local function show_temp_orphan_dialog(entry, on_done)
     for _, name in ipairs(entry.files) do lines[#lines + 1] = name end
 
     ui_choice.show(lang.t("leftovers_title"), "", {
-        { key = "1", label = lang.t("choice_keep") },
-        { key = "2", label = lang.t("choice_delete") }
+        { label = lang.t("choice_keep") },
+        { label = lang.t("choice_delete") }
     }, 1, function(idx)
         if idx == 2 then
             for _, name in ipairs(entry.files) do
@@ -198,9 +198,9 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
     end
 
     ui_choice.show(lang.t("recovery_title"), "", {
-        { key = "1", label = lang.t("choice_recover") },
-        { key = "2", label = lang.t("choice_discard") },
-        { key = "3", label = lang.t("choice_ignore") }
+        { label = lang.t("choice_recover") },
+        { label = lang.t("choice_discard") },
+        { label = lang.t("choice_ignore") }
     }, 3, function(idx)
         if idx == 1 then
             if on_recover then on_recover() end
@@ -281,9 +281,9 @@ prompt_drafts = function(list, idx)
         string.format("%s: %s", lang.t(editor.label), tostring(rec.name or ""))
     }
     ui_choice.show(lang.t("drafts_title"), "", {
-        { key = "1", label = lang.t("choice_recover") },
-        { key = "2", label = lang.t("choice_discard") },
-        { key = "3", label = lang.t("choice_ignore") }
+        { label = lang.t("choice_recover") },
+        { label = lang.t("choice_discard") },
+        { label = lang.t("choice_ignore") }
     }, 3, function(choice)
         if choice == 1 or choice == 2 then drafts.remove(rec) end
         if choice == 1 then editor.module.recover(rec.data) end
@@ -298,9 +298,9 @@ local function prompt_trash(list, idx)
     local lines = { lang.t("recovery_owner") .. string.format(" (pid %d)", file.owner_pid) }
     for _, it in ipairs(file.items) do lines[#lines + 1] = paths.display_path(it.path) end
     ui_choice.show(lang.t("trash_recovery_title"), "", {
-        { key = "1", label = lang.t("choice_trash") },
-        { key = "2", label = lang.t("choice_keep") },
-        { key = "3", label = lang.t("choice_ignore") }
+        { label = lang.t("choice_trash") },
+        { label = lang.t("choice_keep") },
+        { label = lang.t("choice_ignore") }
     }, 3, function(choice)
         if choice == 1 then trash.adopt(file, state.trash_path) end
         if choice == 2 then os.remove(file.path) end

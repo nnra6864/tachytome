@@ -5,8 +5,8 @@ local M = {}
 
 function M.show(title, body, on_yes, on_no, lines)
     ui_choice.show(title, body, {
-        { key = "y", label = lang.t("choice_yes") },
-        { key = "n", label = lang.t("choice_no") }
+        { label = lang.t("choice_yes") },
+        { label = lang.t("choice_no") }
     }, 2, function(idx)
         if idx == 1 then
             if on_yes then on_yes() end

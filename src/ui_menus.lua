@@ -161,9 +161,9 @@ function M.show(opts)
             local lines = {}
             for i, use in ipairs(list) do lines[i] = use.file end
             ui_choice.show(lang.t("presets_rename_refs", { name = from }), "", {
-                { key = "1", label = lang.t("choice_update_uses") },
-                { key = "2", label = lang.t("choice_rename_only") },
-                { key = "3", label = lang.t("choice_cancel") }
+                { label = lang.t("choice_update_uses") },
+                { label = lang.t("choice_rename_only") },
+                { label = lang.t("choice_cancel") }
             }, 3, function(idx)
                 if idx < 3 then finish(idx == 1) end
             end, lines)

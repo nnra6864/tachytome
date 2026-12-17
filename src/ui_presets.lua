@@ -235,7 +235,6 @@ function M.show(opts)
             actions[#choices]     = function() remove_files(files) end
         end
         choices[#choices + 1] = { label = lang.t("choice_cancel") }
-        for i, choice in ipairs(choices) do choice.key = tostring(i) end
         ui_choice.show(lang.t("presets_reset"), "", choices, #choices, function(idx)
             if actions[idx] then actions[idx]() end
         end, reset_lines(files))

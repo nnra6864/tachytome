@@ -39,9 +39,9 @@ function M.run(on_reload, on_done)
         end
         local labels  = entry.plan.migrate_choices or { "choice_migrate" }
         local choices = {}
-        for k, label in ipairs(labels) do choices[k] = { key = tostring(k), label = lang.t(label) } end
-        choices[#labels + 1] = { key = tostring(#labels + 1), label = lang.t("choice_skip") }
-        choices[#labels + 2] = { key = tostring(#labels + 2), label = lang.t("choice_later") }
+        for k, label in ipairs(labels) do choices[k] = { label = lang.t(label) } end
+        choices[#labels + 1] = { label = lang.t("choice_skip") }
+        choices[#labels + 2] = { label = lang.t("choice_later") }
         ui_choice.show(lang.t("migrate_title", { version = entry.step.version }), "", choices, #choices, function(idx)
             if idx == #choices then
                 notify.show(lang.t("migrate_later"), true, "warn")

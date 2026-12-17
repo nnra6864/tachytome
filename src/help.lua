@@ -154,9 +154,9 @@ end
 local function ask(target, on_close)
     local viewers = { "browser", "mpv" }
     ui_choice.show(lang.t("help_ask"), lang.t("help_ask_later"), {
-        { key = "1", label = lang.t("help_ask_browser") },
-        { key = "2", label = lang.t("help_ask_mpv") },
-        { key = "3", label = lang.t("choice_cancel") }
+        { label = lang.t("help_ask_browser") },
+        { label = lang.t("help_ask_mpv") },
+        { label = lang.t("choice_cancel") }
     }, 3, function(idx)
         local viewer = viewers[idx]
         if not viewer then

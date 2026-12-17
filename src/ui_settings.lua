@@ -165,8 +165,8 @@ function M.show(name, enabled, pickers, on_close)
         end
         if enabled then return keep() end
         ui_choice.show(lang.t("settings_enable", { name = name }), paths.display_path(conf.main_path()), {
-            { key = "1", label = lang.t("choice_yes") },
-            { key = "2", label = lang.t("choice_no") }
+            { label = lang.t("choice_yes") },
+            { label = lang.t("choice_no") }
         }, 2, function(idx)
             if idx == 1 then
                 for _, c in ipairs(conf.configs) do
@@ -394,9 +394,9 @@ function M.show(name, enabled, pickers, on_close)
         if search.filtering() then return search.clear() end
         if not dirty() then return finish() end
         ui_choice.show(lang.t("settings_unsaved", { name = name .. ".conf" }), "", {
-            { key = "1", label = lang.t("choice_save") },
-            { key = "2", label = lang.t("choice_discard") },
-            { key = "3", label = lang.t("choice_cancel") }
+            { label = lang.t("choice_save") },
+            { label = lang.t("choice_discard") },
+            { label = lang.t("choice_cancel") }
         }, 3, function(idx)
             if idx == 1 then
                 save(finish)

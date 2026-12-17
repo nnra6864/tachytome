@@ -15,11 +15,16 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
     local rows  = {}
     local binds = {}
     for i, choice in ipairs(choices) do
-        local keys = {}
-        if i == 1 then keys[#keys + 1] = "ENTER" end
-        if i == esc_index then keys[#keys + 1] = "ESC" end
-        keys[#keys + 1] = choice.key
-        rows[i] = { keys = table.concat(keys, ","), label = choice.label }
+        local keys = { tostring(i) }
+        if i == 1 then
+            keys[#keys + 1] = "ENTER"
+            keys[#keys + 1] = "y"
+        end
+        if i == esc_index then
+            keys[#keys + 1] = "ESC"
+            keys[#keys + 1] = "n"
+        end
+        rows[i] = { keys = keys[1], label = choice.label }
         for _, key in ipairs(keys) do binds[#binds + 1] = { key = key, index = i } end
     end
 
@@ -65,9 +70,9 @@ end
 
 function M.show_exists(display_name, on_rename, on_overwrite, on_cancel, title, lines)
     M.show(title or lang.t("render_exists"), display_name, {
-        { key = "1", label = lang.t("choice_rename") },
-        { key = "2", label = lang.t("choice_overwrite") },
-        { key = "3", label = lang.t("choice_cancel") }
+        { label = lang.t("choice_rename") },
+        { label = lang.t("choice_overwrite") },
+        { label = lang.t("choice_cancel") }
     }, 3, function(idx)
         if idx == 1 then
             if on_rename then on_rename() end

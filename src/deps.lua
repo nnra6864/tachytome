@@ -62,8 +62,8 @@ local function manual(name, text)
     local p = packages[name]
     if not text then return notify.show(lang.t("dep_no_manager", { name = p.label }), true, "error") end
     ui_choice.show(lang.t("dep_manual", { name = p.label }), "", {
-        { key = "c", label = lang.t("choice_copy") },
-        { key = "n", label = lang.t("choice_close") }
+        { label = lang.t("choice_copy") },
+        { label = lang.t("choice_close") }
     }, 2, function(idx)
         if idx ~= 1 then return end
         if mp.set_property("clipboard/text", text) then
@@ -79,8 +79,8 @@ function M.offer(name, title, on_installed, on_skip)
     local args, text = M.command(name)
     if not args then return manual(name, text) end
     ui_choice.show(title, lang.t("dep_install_prompt"), {
-        { key = "y", label = lang.t("choice_yes") },
-        { key = "n", label = lang.t("choice_no") }
+        { label = lang.t("choice_yes") },
+        { label = lang.t("choice_no") }
     }, 2, function(idx)
         if idx ~= 1 then
             if on_skip then on_skip() end
