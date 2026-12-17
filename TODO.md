@@ -17,12 +17,11 @@ option descriptions in every `wiki/<lang>/options.md`.
 - The wiki site builds `wiki/sr/` (Cyrillic) and the new `wiki/sr-Latn/`,
   its language switcher may need both names.
 
-## 1. Dialog keys
-- [?] Open discussion. Confirms use `y`/`n` (`ui_confirm`), choice dialogs
-  number their choices `1`/`2`/`3`, `deps.manual` has `c` Copy (copies the
-  install command) and `n` Close. All take Enter and Esc.
-- Numbers are a reach, find one scheme for all dialogs, e.g. mnemonic keys
-  with numbers as well.
+## 1. Install with polkit
+- [?] When a dependency needs sudo, try `pkexec <manager> install --noconfirm`
+  (polkit agent password popup) before the manual Copy dialog, which stays as
+  the fallback when no agent answers. macOS could use `osascript` "with
+  administrator privileges", winget already prompts on its own.
 
 ## 2. Rewrite AGENTS.md
 - Last, the maintainer starts it.
