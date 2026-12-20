@@ -10,6 +10,11 @@ function Install-Tachytome {
         [bool](Get-Command $name -ErrorAction SilentlyContinue)
     }
 
+    function Git-Quiet {
+        $ErrorActionPreference = "Continue"
+        git @args 2>$null
+    }
+
     function Refresh-Path {
         $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
     }
@@ -129,7 +134,7 @@ function Install-Tachytome {
     }
 
     function Server-Url {
-        if ($sub.Existing -and (Has "git")) { return ((git -C $target remote get-url origin 2>$null) -replace "/*$", "" -replace "\.git$", "") }
+        if ($sub.Existing -and (Has "git")) { return ((Git-Quiet -C $target remote get-url origin) -replace "/*$", "" -replace "\.git$", "") }
         if ($sel.method -eq "archive") { return "https://github.com/$repo" }
         if ($sel.server -match "/") { return ($sel.server -replace "/*$", "" -replace "\.git$", "") }
         return "https://$($sel.server)/$repo"
@@ -156,7 +161,7 @@ function Install-Tachytome {
     }
 
     function Gitmodules-Clean {
-        git -C $sub.Parent rev-parse --verify -q HEAD 2>$null | Out-Null
+        Git-Quiet -C $sub.Parent rev-parse --verify -q HEAD | Out-Null
         if ($LASTEXITCODE -ne 0) { return -not (Test-Path (Join-Path $sub.Parent ".gitmodules")) }
         git -C $sub.Parent diff --quiet HEAD -- .gitmodules
         return $LASTEXITCODE -eq 0
@@ -219,9 +224,9 @@ function Install-Tachytome {
 
     function Find-Parent($dir) {
         if (Has "git") {
-            $top = git -C $dir rev-parse --show-toplevel 2>$null
+            $top = Git-Quiet -C $dir rev-parse --show-toplevel
             if ($LASTEXITCODE -ne 0 -or -not $top) { return $null }
-            $prefix = git -C $dir rev-parse --show-prefix 2>$null
+            $prefix = Git-Quiet -C $dir rev-parse --show-prefix
             return @{ Top = [IO.Path]::GetFullPath($top); Prefix = [string]$prefix }
         }
         $d = (Resolve-Path $dir).Path
@@ -693,9 +698,9 @@ function Install-Tachytome {
         if (Test-Path (Join-Path $target ".git")) {
             $changed = $true
             if (Has "git") {
-                $files = @(git -C $target status --porcelain 2>$null)
+                $files = @(Git-Quiet -C $target status --porcelain)
                 if ($LASTEXITCODE -eq 0) {
-                    $commits = git -C $target rev-list --count HEAD --not --remotes --tags 2>$null
+                    $commits = Git-Quiet -C $target rev-list --count HEAD --not --remotes --tags
                     if ($LASTEXITCODE -eq 0 -and $files.Count -eq 0 -and [int]$commits -eq 0) { $changed = $false }
                 }
             }
@@ -709,8 +714,8 @@ function Install-Tachytome {
             $sub.Path     = $found.Prefix + $(if ($look -eq $scripts_dir) { "tachytome" } else { "scripts/tachytome" })
             $sub.Existing = Test-Path (Join-Path $target ".git") -PathType Leaf
             if (Has "git") {
-                $sub.Remote = [string](git -C $sub.Parent remote get-url origin 2>$null)
-                if (-not $sub.Existing -and (git -C $sub.Parent ls-files -- $sub.Path 2>$null | Select-Object -First 1)) { $sub.Tracked = $true }
+                $sub.Remote = [string](Git-Quiet -C $sub.Parent remote get-url origin)
+                if (-not $sub.Existing -and (Git-Quiet -C $sub.Parent ls-files "--" $sub.Path | Select-Object -First 1)) { $sub.Tracked = $true }
             }
         }
 
