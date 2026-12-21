@@ -63,7 +63,8 @@ option descriptions in every `wiki/<lang>/options.md`.
   `local` can be turned off, e.g. to game.
 - A screen like Configs: toggle, move, rename, delete, add with a
   default name, pair, each row shows offline, idle, busy or unpaired,
-  and its encoders. [?] Opens from Settings like Configs.
+  and its encoders, shows this machine's pairing code. Opens from
+  Settings like Configs.
 - `device_grace=60` seconds a dropped device keeps its job,
   `device_unreachable=next|stop`.
 - Without the daemon running the list says so, `local` still renders.
