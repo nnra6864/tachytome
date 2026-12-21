@@ -661,6 +661,7 @@ return {
     download_cancelled = "Загрузка отменена: {name}",
 
     loss_unsupported  = "Не поддерживается в {container}:",
+    loss_encoder      = "Не сохраняет {encoder}:",
     loss_supported    = "Поддерживается в:",
     loss_audio        = "Исходный звук",
     loss_audio_tracks = "Несколько аудиодорожек",
@@ -670,6 +671,7 @@ return {
     loss_data         = "Дорожки данных",
     loss_timecode     = "Таймкод",
     loss_covers       = "Обложки",
+    loss_hdr10plus    = "HDR10+",
 
     screenshot_copied            = "Скриншот скопирован",
     screenshot_saved             = "Скриншот скопирован и сохранён в {path}",

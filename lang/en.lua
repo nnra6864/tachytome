@@ -661,6 +661,7 @@ return {
     download_cancelled = "Download cancelled: {name}",
 
     loss_unsupported  = "Unsupported in {container}:",
+    loss_encoder      = "Not kept by {encoder}:",
     loss_supported    = "Supported in:",
     loss_audio        = "Original audio",
     loss_audio_tracks = "Multiple audio tracks",
@@ -670,6 +671,7 @@ return {
     loss_data         = "Data tracks",
     loss_timecode     = "Timecode",
     loss_covers       = "Cover pictures",
+    loss_hdr10plus    = "HDR10+",
 
     screenshot_copied            = "Copied the screenshot",
     screenshot_saved             = "Copied the screenshot, saved to {path}",

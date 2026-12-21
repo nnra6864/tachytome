@@ -74,6 +74,18 @@ local function display_size(s)
     return { w = w, h = h, sar = sar }
 end
 
+local function has_hdr10plus(input_file, index)
+    local data = probe.ffprobe_get_json(input_file, {
+        "-select_streams", "v:" .. index, "-read_intervals", "%+#1", "-show_frames", "-show_entries", "frame=side_data_list", "-print_format", "json"
+    })
+    for _, frame in ipairs(data and data.frames or {}) do
+        for _, side in ipairs(frame.side_data_list or {}) do
+            if (side.side_data_type or ""):find("HDR10+", 1, true) then return true end
+        end
+    end
+    return false
+end
+
 local function get_media_info(input_file)
     local probe_data = probe.ffprobe_get_json(input_file, {
         "-show_streams", "-print_format", "json"
@@ -91,7 +103,8 @@ local function get_media_info(input_file)
             local fps = nil
             if s.avg_frame_rate and s.avg_frame_rate ~= "0/0" and s.avg_frame_rate ~= "N/A" then fps = s.avg_frame_rate end
             local cover = s.disposition and s.disposition.attached_pic == 1
-            info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, full_range = s.color_range == "pc", size = display_size(s) }
+            local plus  = not cover and s.color_transfer == "smpte2084" and has_hdr10plus(input_file, #info.video)
+            info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
         elseif s.codec_type == "subtitle" then
             info.subs[#info.subs + 1] = s.codec_name or ""
         elseif s.codec_type == "data" then
@@ -209,6 +222,13 @@ local function add_loss(media_info, key, detail)
         end
         loss.details[#loss.details + 1] = detail
     end
+end
+
+local function kept_hdr10plus(media_info)
+    for _, i in ipairs(media_info.video_pick) do
+        if media_info.video[i + 1].hdr10plus then return true end
+    end
+    return false
 end
 
 local function deep_copy(t)
@@ -704,6 +724,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
         end
     end
 
+    local dropped = {}
+    if not lossless and not enc.hdr10plus and kept_hdr10plus(media_info) then dropped[1] = { key = "loss_hdr10plus", details = {} } end
+
     if #media_info.losses > 0 and not opts.probed then
         media_info.supported = {}
         local alt_opts       = {}
@@ -724,7 +747,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
     end
 
     table.insert(args, output_file)
-    return args, out_fps, { losses = media_info.losses, supported = media_info.supported or {}, container = media_info.ext }
+    return args, out_fps, { losses = media_info.losses, supported = media_info.supported or {}, container = media_info.ext, dropped = dropped, encoder = enc.name }
 end
 
 return M

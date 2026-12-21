@@ -474,21 +474,39 @@ function M.dismiss(rec)
     queue.release(rec.settings)
 end
 
+function M.has_losses(report)
+    return #report.losses > 0 or #(report.dropped or {}) > 0
+end
+
+local function loss_name(loss)
+    local name = lang.t(loss.key)
+    if #loss.details > 0 then name = name .. " (" .. table.concat(loss.details, ", ") .. ")" end
+    return name
+end
+
+function M.loss_lines(report)
+    local lines = {}
+    if #report.losses > 0 then
+        lines[1] = lang.t("loss_unsupported", { container = report.container })
+        for _, loss in ipairs(report.losses) do lines[#lines + 1] = loss_name(loss) end
+        if #report.supported > 0 then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = lang.t("loss_supported")
+            for _, ext in ipairs(report.supported) do lines[#lines + 1] = ext end
+        end
+    end
+    if #(report.dropped or {}) > 0 then
+        if #lines > 0 then lines[#lines + 1] = "" end
+        lines[#lines + 1] = lang.t("loss_encoder", { encoder = report.encoder })
+        for _, loss in ipairs(report.dropped) do lines[#lines + 1] = loss_name(loss) end
+    end
+    return lines
+end
+
 function M.confirm_losses(job, on_yes, on_no)
     local report = job.runtime.losses
-    if #report.losses == 0 then return on_yes() end
-    local lines = { lang.t("loss_unsupported", { container = report.container }) }
-    for _, loss in ipairs(report.losses) do
-        local name = lang.t(loss.key)
-        if #loss.details > 0 then name = name .. " (" .. table.concat(loss.details, ", ") .. ")" end
-        lines[#lines + 1] = name
-    end
-    if #report.supported > 0 then
-        lines[#lines + 1] = ""
-        lines[#lines + 1] = lang.t("loss_supported")
-        for _, ext in ipairs(report.supported) do lines[#lines + 1] = ext end
-    end
-    ui_confirm.show(lang.t("render_losses_title"), job.settings.final_name, on_yes, on_no, lines)
+    if not M.has_losses(report) then return on_yes() end
+    ui_confirm.show(lang.t("render_losses_title"), job.settings.final_name, on_yes, on_no, M.loss_lines(report))
 end
 
 function M.show_exists(input_file, output_file, on_rename, on_overwrite, on_cancel)
@@ -553,7 +571,7 @@ function M.start(settings, opts)
                 verify_and_queue(job, opts)
             end, done)
         end
-        if opts.later and #job.runtime.losses.losses > 0 then return when_free(confirm) end
+        if opts.later and M.has_losses(job.runtime.losses) then return when_free(confirm) end
         confirm()
     end)
 end

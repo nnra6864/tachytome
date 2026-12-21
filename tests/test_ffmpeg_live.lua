@@ -176,6 +176,50 @@ t.test("live: an MKV subtitle line ends at Mark Out", function()
     t.ok(last <= mark_out - mark_in + 0.05, string.format("last line ends at %.3f", last))
 end)
 
+local hdr_json = dir .. "/hdr10plus.json"
+local hj       = assert(io.open(hdr_json, "w"))
+hj:write([[{"JSONInfo":{"HDR10plusProfile":"B","Version":"1.0"},"SceneInfo":[{"BezierCurveData":{"Anchors":[100,200,300,400,500,600,700,800,900],"KneePointX":100,"KneePointY":100},"LuminanceParameters":{"AverageRGB":1000,"LuminanceDistributions":{"DistributionIndex":[1,5,10,25,50,75,90,95,99],"DistributionValues":[10,50,100,250,500,750,900,950,990]},"MaxScl":[4000,4000,4000]},"NumberOfWindows":1,"TargetedSystemDisplayMaximumLuminance":400,"SceneFrameIndex":0,"SceneId":0,"SequenceFrameIndex":0}],"SceneInfoSummary":{"SceneFirstFrameIndex":[0],"SceneFrameNumbers":[75]}}]])
+hj:close()
+local hdr_input = dir .. "/hdr10plus.mkv"
+local hdr_made  = exec({
+    "ffmpeg", "-y", "-v", "error",
+    "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=3",
+    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=3",
+    "-pix_fmt", "yuv420p10le", "-c:v", "libx265",
+    "-x265-params", "dhdr10-info=" .. hdr_json .. ":hdr10=1:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:log-level=error",
+    "-color_trc", "smpte2084", "-color_primaries", "bt2020", "-colorspace", "bt2020nc",
+    "-c:a", "aac", hdr_input
+})
+
+local function keeps_hdr10plus(path)
+    local res = exec({ "ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#1", "-show_frames", "-show_entries", "frame=side_data_list", "-of", "json", path })
+    return res.stdout:find("HDR10+", 1, true) ~= nil
+end
+
+if hdr_made.status == 0 and keeps_hdr10plus(hdr_input) then
+    local function hdr_opts(changes)
+        local opts = {}
+        for k, v in pairs(base) do opts[k] = v end
+        opts.mark_in, opts.mark_out = 0.5, 2.5
+        for k, v in pairs(changes) do opts[k] = v end
+        return opts
+    end
+
+    t.test("live: SVT-AV1 lists HDR10+ as lost", function()
+        local _, _, report = ffmpeg.build_args(hdr_opts({}), hdr_input, dir .. "/hdr_svt.mkv")
+        t.eq(#report.dropped, 1)
+    end)
+
+    t.test("live: libaom keeps HDR10+ and loses nothing", function()
+        local output            = dir .. "/hdr_aom.mkv"
+        local args, _, report   = ffmpeg.build_args(hdr_opts({ video_encoder = "aom_av1", quality = 50, preset = "6" }), hdr_input, output)
+        t.eq(#report.dropped, 0)
+        t.eq(exec(args).status, 0)
+        t.ok(keeps_hdr10plus(output), "HDR10+ in the output")
+        os.remove(output)
+    end)
+end
+
 package.loaded["src.ffmpeg"] = builder
 stub.subprocess              = nil
 os.execute("rm -rf " .. quote(dir))

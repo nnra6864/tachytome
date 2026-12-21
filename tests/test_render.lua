@@ -37,3 +37,21 @@ t.test("progress_text shows the eta once there is one", function()
     t.eq(render.progress_text({ percent = 42 }), "42%")
     t.eq(render.progress_text({ percent = 42, eta = 83 }), "42%, 00:01:23 left")
 end)
+
+t.test("the lossy changes dialog lists container losses, then what the encoder drops", function()
+    local report = {
+        losses    = { { key = "loss_subs", details = { "ass" } } },
+        supported = { "mkv" },
+        container = "mp4",
+        dropped   = { { key = "loss_hdr10plus", details = {} } },
+        encoder   = "av1"
+    }
+    t.eq(render.loss_lines(report), { "Unsupported in mp4:", "Subtitles (ass)", "", "Supported in:", "mkv", "", "Not kept by av1:", "HDR10+" })
+    t.eq(render.has_losses(report), true)
+end)
+
+t.test("an encoder loss alone gets its own dialog", function()
+    local report = { losses = {}, supported = {}, container = "mkv", dropped = { { key = "loss_hdr10plus", details = {} } }, encoder = "nv_av1" }
+    t.eq(render.loss_lines(report), { "Not kept by nv_av1:", "HDR10+" })
+    t.eq(render.has_losses({ losses = {}, supported = {} }), false, "older reports without dropped")
+end)

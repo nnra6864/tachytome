@@ -661,6 +661,7 @@ return {
     download_cancelled = "Preuzimanje otkazano: {name}",
 
     loss_unsupported  = "Nije podržano u {container}:",
+    loss_encoder      = "Ne zadržava {encoder}:",
     loss_supported    = "Podržano u:",
     loss_audio        = "Originalni zvuk",
     loss_audio_tracks = "Više audio traka",
@@ -670,6 +671,7 @@ return {
     loss_data         = "Trake sa podacima",
     loss_timecode     = "Vremenski kod",
     loss_covers       = "Naslovne slike",
+    loss_hdr10plus    = "HDR10+",
 
     screenshot_copied            = "Snimak ekrana je kopiran",
     screenshot_saved             = "Snimak ekrana je kopiran, sačuvan u {path}",

@@ -190,3 +190,54 @@ t.test("FLV re-encodes Opus before FFmpeg 8 and copies it from 8 on", function()
     with_ffmpeg("", "ffmpeg version n8.0.1 Copyright\n", function(mod) t.eq(opus_copied(mod), true) end)
     with_ffmpeg("", "ffmpeg version N-120000-gabc Copyright\n", function(mod) t.eq(opus_copied(mod), true) end)
 end)
+
+local function with_hdr10plus(side_data, fn)
+    local prev                = stub.subprocess
+    streams[1].color_transfer = "smpte2084"
+    stub.subprocess           = function(args)
+        if args[1] == "ffprobe" and table.concat(args, " "):find("-show_frames", 1, true) then
+            return { status = 0, stdout = json.encode({ frames = { { side_data_list = side_data } } }) }
+        end
+        return prev(args)
+    end
+    local ok, err = pcall(fn)
+    stub.subprocess           = prev
+    streams[1].color_transfer = nil
+    if not ok then error(err, 0) end
+end
+
+local function dropped(changes)
+    local _, _, report = build(ffmpeg, changes)
+    local keys = {}
+    for i, loss in ipairs(report.dropped) do keys[i] = loss.key end
+    return keys
+end
+
+t.test("HDR10+ is listed as lost by encoders that drop it", function()
+    with_hdr10plus({ { side_data_type = "Content light level metadata" }, { side_data_type = "HDR Dynamic Metadata SMPTE2094-40 (HDR10+)" } }, function()
+        t.eq(dropped({}), { "loss_hdr10plus" }, "av1")
+        t.eq(select(3, build(ffmpeg, {})).encoder, "av1")
+        t.eq(dropped({ video_encoder = "aom_av1", quality = 32, preset = "5" }), {}, "aom_av1 keeps it")
+        t.eq(dropped({ lossless_cut = true }), {}, "lossless copies it")
+        t.eq(dropped({ tracks = "keep 1 video none" }), {}, "no video kept")
+    end)
+end)
+
+t.test("HDR10 without HDR10+ loses nothing", function()
+    with_hdr10plus({ { side_data_type = "Mastering display metadata" } }, function()
+        t.eq(dropped({}), {})
+    end)
+end)
+
+t.test("only PQ video is probed for HDR10+", function()
+    local prev      = stub.subprocess
+    local probed    = false
+    stub.subprocess = function(args)
+        if table.concat(args, " "):find("-show_frames", 1, true) then probed = true end
+        return prev(args)
+    end
+    build(ffmpeg, {})
+    stub.subprocess = prev
+    t.eq(probed, false)
+    t.eq(dropped({}), {})
+end)

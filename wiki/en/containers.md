@@ -5,7 +5,8 @@ Empty uses the source's, an extension typed in the [Path](path.md) wins for that
 
 Anything a render would lose is listed in one dialog before it's queued, `y` or Enter renders anyway, `n` or Esc cancels.<br>
 Below it are the containers that would keep it all.<br>
-Changing a queued render's path to another container asks the same.
+Changing a queued render's path to another container asks the same.<br>
+HDR10+ an encoder drops is listed there too, only `aom_av1` keeps it.
 
 ## What they hold
 
