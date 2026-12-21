@@ -97,6 +97,8 @@ Not ordered, pick them up between items.
 - `devices=local,desktop@192.168.1.20,!laptop@10.0.0.5:23800`, `!` turns
   one off, order is who gets the next job when several are free.
   `local` can be turned off, e.g. to game.
+- Several addresses per device, e.g. LAN and NetBird, the first that
+  answers is used. Needs the daemon's part, in the CLI's TODO.
 - A screen like Configs: toggle, move, rename, delete, add with a
   default name, pair, each row shows offline, idle, busy or unpaired,
   and its encoders, shows this machine's pairing code. Opens from
