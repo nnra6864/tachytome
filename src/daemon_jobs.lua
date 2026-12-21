@@ -68,6 +68,10 @@ function M.daemon_job(job)
     local input = { path = input_file }
     if is_url(input_file) then input = { url = input_file, headers = header_lines(headers) } end
 
+    local kept = {}
+    for k, v in pairs(settings) do kept[k] = v end
+    kept.total_frames = runtime.total_frames
+
     local needs = { features = {} }
     needs.encoder = encoder_of(args)
     if uses_setts(args) then needs.features[1] = "setts" end
@@ -79,7 +83,7 @@ function M.daemon_job(job)
         input    = input,
         temp     = runtime.temp_file,
         needs    = needs,
-        settings = settings
+        settings = kept
     }
 end
 
@@ -121,7 +125,7 @@ end
 
 function M.runtime_of(entry)
     local s = entry.settings or {}
-    return { temp_file = entry.temp, duration = (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
+    return { temp_file = entry.temp, total_frames = tonumber(s.total_frames), duration = (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
 end
 
 function M.wall_time(id)

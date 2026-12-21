@@ -28,6 +28,15 @@ t.test("daemon_job puts placeholders where the input and output go and leaves th
     t.eq(d.settings, j.settings)
 end)
 
+t.test("daemon progress counts frames like local renders, not ffmpeg's timestamps", function()
+    local j = job({ "ffmpeg", "-i", "/v/a.mp4", "/out/a.tmp.mkv" }, "/v/a.mp4")
+    j.runtime.total_frames = 100
+    local d = jobs.daemon_job(j)
+    t.eq(j.settings.total_frames, nil)
+    local percent = render.read_progress("frame=50\nfps=10\nout_time_us=99000000\n", jobs.runtime_of(d))
+    t.eq(percent, 50)
+end)
+
 t.test("daemon_job keeps URL headers out of args and lossless copies need no encoder", function()
     local j = job({ "ffmpeg", "-headers", "A: 1\r\nB: 2\r\n", "-user_agent", "ua", "-i", "https://x/y.mp4", "-c:v", "copy", "-bsf:v", "setts=ts=1", "/out/a.tmp.mkv" }, "https://x/y.mp4")
     local d = jobs.daemon_job(j)
