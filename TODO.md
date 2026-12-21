@@ -73,6 +73,14 @@ Not ordered, pick them up between items.
 - Leftover `queue-<pid>.json` files are handed to the daemon instead of
   the recovery prompts.
 
+### Item 5 follow-ups
+- Daemon errors show raw on failed rows (`headers`, `encoder`, `ffmpeg`,
+  `spawn`), each needs a short string saying what to do.
+- Cancelling a daemon job leaves a downloaded input behind, release it
+  once no daemon job uses it.
+- Queue Manager on the daemon's queue only ran in the stubbed suite, try
+  it live: two mpvs, reorder, edit, cancel, retry, close one mid render.
+
 ## 6. Cut only sources
 - Extract the cut with stream copy before rendering it elsewhere, from
   the keyframe before the coarse `-ss` to past `mark_out`, every stream,
