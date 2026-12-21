@@ -94,7 +94,7 @@ Not ordered, pick them up between items.
 - Only used by devices, local renders read the source as now.
 
 ## 7. Devices list
-- `devices=local,desktop@192.168.1.20,!laptop@10.0.0.5:47231`, `!` turns
+- `devices=local,desktop@192.168.1.20,!laptop@10.0.0.5:23800`, `!` turns
   one off, order is who gets the next job when several are free.
   `local` can be turned off, e.g. to game.
 - A screen like Configs: toggle, move, rename, delete, add with a
