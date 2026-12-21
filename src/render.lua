@@ -167,7 +167,7 @@ local function toggle_daemon_pause()
 end
 
 function M.toggle_pause()
-    if daemon.running() then return toggle_daemon_pause() end
+    if daemon.running() and not queue.active and #queue.jobs == 0 then return toggle_daemon_pause() end
     if not queue.is_rendering or not queue.active then
         queue.queue_paused = not queue.queue_paused
         if queue.queue_paused then

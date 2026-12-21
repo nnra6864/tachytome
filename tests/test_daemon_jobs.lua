@@ -204,6 +204,17 @@ t.test("pause, resume and queue_pause are chosen by the daemon job state", funct
     end)
 end)
 
+t.test("a local render in this mpv still pauses through the Lua renderer while a daemon runs", function()
+    with_files({ jobs = { { id = "p", owner = 4242, state = "rendering", settings = { final_name = "a.mkv" } } } }, {}, function(sent)
+        queue.jobs[1] = { settings = { final_name = "local.mkv" }, runtime = {} }
+        local ok, err = pcall(render.toggle_pause)
+        queue.jobs[1]      = nil
+        queue.queue_paused = false
+        assert(ok, err)
+        t.eq(sent, {})
+    end)
+end)
+
 t.test("is_path_in_use sees a daemon job's output unless it failed", function()
     local function listed(state) return { jobs = { { id = "x", owner = 1, state = state, settings = { output_file = "/nowhere/q.mkv" } } } } end
     with_files(listed("waiting"), {}, function()
