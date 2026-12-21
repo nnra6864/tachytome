@@ -1,0 +1,268 @@
+local t      = ...
+local stub   = t.stub
+local mp     = require 'mp'
+local utils  = require 'mp.utils'
+local json   = require 'tests.json'
+local daemon = require 'src.daemon'
+
+local base = require('src.platform').get_state_dir() .. "/daemon"
+
+local function sh(cmd) os.execute(cmd) end
+
+local function write(path, text)
+    sh("mkdir -p '" .. path:match("^(.*)/[^/]*$") .. "'")
+    local f = assert(io.open(path, "w"))
+    f:write(text)
+    f:close()
+end
+
+local function beat(age)
+    write(base .. "/daemon.json", json.encode({ version = 1, pid = 1, port = 1, beat = os.time() - age }))
+end
+
+local function list(sub)
+    local out = {}
+    local pipe = io.popen("ls '" .. base .. "/" .. sub .. "' 2>/dev/null")
+    for line in pipe:lines() do out[#out + 1] = line end
+    pipe:close()
+    return out
+end
+
+local function reset()
+    sh("rm -rf '" .. base .. "'")
+end
+
+local function with_timers(fn)
+    local was    = mp.add_periodic_timer
+    local timers = {}
+    mp.add_periodic_timer = function(every, cb)
+        local timer = { every = every, cb = cb, dead = false }
+        timer.kill = function() timer.dead = true end
+        timers[#timers + 1] = timer
+        return timer
+    end
+    local ok, err = pcall(fn, timers)
+    mp.add_periodic_timer = was
+    assert(ok, err)
+end
+
+local function with_binary(found, fn)
+    local was = stub.subprocess
+    stub.subprocess = function(args)
+        if args[1] == "sh" then
+            if found then return { status = 0, stdout = found .. "\n", stderr = "" } end
+            return { status = 1, stdout = "", stderr = "" }
+        end
+    end
+    local ok, err = pcall(fn)
+    stub.subprocess = was
+    assert(ok, err)
+end
+
+t.test("binary prefers bin/tachytome in the script folder, then PATH, then nil", function()
+    local root = stub.root
+    local dir  = stub.tmp .. "/scriptdir"
+    write(dir .. "/bin/tachytome", "x")
+    stub.root = dir
+    with_binary("/usr/bin/tachytome", function()
+        t.eq(daemon.binary(), dir .. "/bin/tachytome")
+    end)
+    stub.root = stub.tmp .. "/empty"
+    with_binary("/usr/bin/tachytome", function()
+        t.eq(daemon.binary(), "/usr/bin/tachytome")
+    end)
+    with_binary(nil, function()
+        t.eq(daemon.binary(), nil)
+    end)
+    stub.root = root
+end)
+
+t.test("running is true only for a fresh readable daemon.json", function()
+    reset()
+    t.eq(daemon.running(), false, "missing")
+    beat(3)
+    t.eq(daemon.running(), true, "fresh")
+    beat(10)
+    t.eq(daemon.running(), true, "edge")
+    beat(11)
+    t.eq(daemon.running(), false, "stale")
+    write(base .. "/daemon.json", "{broken")
+    t.eq(daemon.running(), false, "broken")
+end)
+
+t.test("ensure answers true at once when running", function()
+    reset()
+    beat(0)
+    local got
+    daemon.ensure(function(ok) got = ok end)
+    t.eq(got, true)
+end)
+
+t.test("ensure answers false with no binary", function()
+    reset()
+    local root = stub.root
+    stub.root = stub.tmp .. "/empty"
+    with_binary(nil, function()
+        local got
+        daemon.ensure(function(ok) got = ok end)
+        t.eq(got, false)
+    end)
+    stub.root = root
+end)
+
+local function with_start(fn)
+    local was      = mp.command_native_async
+    local started  = {}
+    mp.command_native_async = function(cmd, cb)
+        started[#started + 1] = cmd
+        if cb then cb(true, { status = 0 }) end
+        return {}
+    end
+    local ok, err = pcall(fn, started)
+    mp.command_native_async = was
+    assert(ok, err)
+end
+
+t.test("ensure starts the daemon detached and polls until it runs", function()
+    reset()
+    with_binary("/usr/bin/tachytome", function()
+        with_start(function(started)
+            with_timers(function(timers)
+                local got
+                daemon.ensure(function(ok) got = ok end)
+                t.eq(#started, 1)
+                t.eq(started[1].args, { "/usr/bin/tachytome", "--exit-when-idle" })
+                t.eq(started[1].detach, true)
+                t.eq(started[1].playback_only, false)
+                t.eq(timers[1].every, 0.25)
+                timers[1].cb()
+                timers[1].cb()
+                t.eq(got, nil)
+                beat(0)
+                timers[1].cb()
+                t.eq(got, true)
+                t.eq(timers[1].dead, true)
+            end)
+        end)
+    end)
+end)
+
+t.test("ensure gives up after five seconds", function()
+    reset()
+    with_binary("/usr/bin/tachytome", function()
+        with_start(function()
+            with_timers(function(timers)
+                local got
+                daemon.ensure(function(ok) got = ok end)
+                for _ = 1, 19 do timers[1].cb() end
+                t.eq(got, nil)
+                timers[1].cb()
+                t.eq(got, false)
+                t.eq(timers[1].dead, true)
+            end)
+        end)
+    end)
+end)
+
+t.test("concurrent ensure calls share one start", function()
+    reset()
+    with_binary("/usr/bin/tachytome", function()
+        with_start(function(started)
+            with_timers(function(timers)
+                local a, b
+                daemon.ensure(function(ok) a = ok end)
+                daemon.ensure(function(ok) b = ok end)
+                t.eq(#started, 1)
+                t.eq(#timers, 1)
+                beat(0)
+                timers[1].cb()
+                t.eq({ a, b }, { true, true })
+            end)
+        end)
+    end)
+end)
+
+t.test("at converts 1-based to 0-based and keeps nil", function()
+    t.eq(daemon.at(1), 0)
+    t.eq(daemon.at(5), 4)
+    t.eq(daemon.at(nil), nil)
+end)
+
+t.test("send writes a valid request and leaves no tmp file", function()
+    reset()
+    t.ok(daemon.send("cancel", { id = "abc" }))
+    local files = list("in")
+    t.eq(#files, 1)
+    t.ok(files[1]:match("^%d+%-4242%-%d+%.json$"), files[1])
+    local f = io.open(base .. "/in/" .. files[1])
+    local req = json.decode(f:read("*a"))
+    f:close()
+    t.eq(req, { type = "cancel", version = 1, client = 4242, id = "abc" })
+end)
+
+t.test("send names sort in send order", function()
+    reset()
+    for i = 1, 12 do daemon.send("stay", { i = i }) end
+    local files = list("in")
+    t.eq(#files, 12)
+    for i, name in ipairs(files) do
+        local f = io.open(base .. "/in/" .. name)
+        local req = json.decode(f:read("*a"))
+        f:close()
+        t.eq(req.i, i, name)
+    end
+end)
+
+t.test("read caches by mtime and drops missing or broken files", function()
+    reset()
+    write(base .. "/queue.json", '{"version":1,"jobs":[]}')
+    local was     = utils.file_info
+    local mtime   = 100
+    local parsed  = 0
+    local parse   = utils.parse_json
+    utils.file_info = function(p)
+        local info = was(p)
+        if info then info.mtime = mtime end
+        return info
+    end
+    utils.parse_json = function(s) parsed = parsed + 1 return parse(s) end
+    local ok, err = pcall(function()
+        local a = daemon.read("queue.json")
+        t.eq(a, { version = 1, jobs = {} })
+        local b = daemon.read("queue.json")
+        t.ok(a == b, "same table")
+        t.eq(parsed, 1)
+        mtime = 101
+        daemon.read("queue.json")
+        t.eq(parsed, 2)
+        write(base .. "/devices.json", "{nope")
+        t.eq(daemon.read("devices.json"), nil)
+        t.eq(daemon.read("jobs/none.json"), nil)
+    end)
+    utils.file_info  = was
+    utils.parse_json = parse
+    assert(ok, err)
+end)
+
+t.test("attach creates the client file, sends one hello and removes the file on shutdown", function()
+    reset()
+    with_timers(function(timers)
+        daemon.attach()
+        daemon.attach()
+        t.eq(#timers, 1)
+        t.eq(timers[1].every, 5)
+        t.ok(io.open(base .. "/clients/4242"), "client file")
+        sh("rm '" .. base .. "/clients/4242'")
+        timers[1].cb()
+        t.ok(io.open(base .. "/clients/4242"), "touched again")
+        local files = list("in")
+        t.eq(#files, 1)
+        local f = io.open(base .. "/in/" .. files[1])
+        local req = json.decode(f:read("*a"))
+        f:close()
+        t.eq(req.type, "hello")
+        t.eq(req.ffmpeg, "ffmpeg")
+        stub.emit("shutdown")
+        t.eq(io.open(base .. "/clients/4242"), nil)
+    end)
+end)
