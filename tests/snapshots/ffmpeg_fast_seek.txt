@@ -3,6 +3,8 @@ ffmpeg
 -hide_banner
 -fflags
 +genpts
+-seek_timestamp
+1
 -ss
 11
 -i

@@ -5,6 +5,8 @@ ffmpeg
 +genpts
 -itsoffset
 10
+-seek_timestamp
+1
 -ss
 10
 -i

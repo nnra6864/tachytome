@@ -88,13 +88,17 @@ end
 
 local function get_media_info(input_file)
     local probe_data = probe.ffprobe_get_json(input_file, {
-        "-show_streams", "-print_format", "json"
+        "-show_streams", "-show_entries", "format=format_name,start_time", "-print_format", "json"
     })
 
-    local info = { audio = {}, video = {}, subs = {}, data = {}, attachments = 0, timecode = false }
+    local info = { audio = {}, video = {}, subs = {}, data = {}, attachments = 0, timecode = false, time_bases = {} }
     if not probe_data or not probe_data.streams then return info end
+    local format     = probe_data.format or {}
+    info.start       = tonumber(format.start_time)
+    info.format_name = format.format_name
 
     for _, s in ipairs(probe_data.streams) do
+        info.time_bases[#info.time_bases + 1] = s.time_base
         if s.tags and (s.tags.timecode or s.tags.TIMECODE) then info.timecode = true end
         if s.codec_type == "audio" then
             local title = s.tags and (s.tags.title or s.tags.TITLE)
@@ -638,6 +642,17 @@ function M.build_args(opts, input_file, output_file, creation_time)
 
     table.insert(args, "-fflags") table.insert(args, "+genpts")
 
+    local start      = media_info.start
+    local reads_from = start
+    local function seek_input(at)
+        if start then
+            at         = at + start
+            reads_from = at
+            table.insert(args, "-seek_timestamp") table.insert(args, "1")
+        end
+        table.insert(args, "-ss") table.insert(args, tostring(at))
+    end
+
     local seek_in = opts.mark_in
     local cut_at  = seek_in
     if lossless then
@@ -652,7 +667,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
     if accurate then
         if coarse > 0 then
             table.insert(args, "-itsoffset") table.insert(args, tostring(coarse))
-            table.insert(args, "-ss")        table.insert(args, tostring(coarse))
+            seek_input(coarse)
         end
         source.input(args, input_file, "-i")
         if cut_at then
@@ -660,7 +675,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         end
         table.insert(args, "-to") table.insert(args, tostring(opts.mark_out))
     else
-        table.insert(args, "-ss") table.insert(args, tostring(opts.mark_in))
+        seek_input(opts.mark_in)
         source.input(args, input_file, "-i")
         table.insert(args, "-ss") table.insert(args, "0")
         table.insert(args, "-t")  table.insert(args, tostring(duration))
@@ -747,7 +762,18 @@ function M.build_args(opts, input_file, output_file, creation_time)
     end
 
     table.insert(args, output_file)
-    return args, out_fps, { losses = media_info.losses, supported = media_info.supported or {}, container = media_info.ext, dropped = dropped, encoder = enc.name }
+    return args, out_fps, {
+        losses     = media_info.losses,
+        supported  = media_info.supported or {},
+        container  = media_info.ext,
+        dropped    = dropped,
+        encoder    = enc.name,
+        format     = media_info.format_name,
+        start      = start,
+        time_bases = media_info.time_bases,
+        reads_from = reads_from,
+        reads_to   = start and opts.mark_out + start or nil
+    }
 end
 
 return M

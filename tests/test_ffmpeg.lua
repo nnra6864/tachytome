@@ -19,6 +19,8 @@ local streams = {
     { codec_type = "attachment", codec_name = "ttf" }
 }
 
+local format = { format_name = "matroska,webm", start_time = "0.000000" }
+
 local function keyframes(with_dts)
     local lines = {}
     for k = 0, 120, 2 do
@@ -31,7 +33,7 @@ end
 stub.subprocess = function(args)
     if args[1] ~= "ffprobe" then return nil end
     local all = table.concat(args, " ")
-    if all:find("-show_streams", 1, true) then return { status = 0, stdout = json.encode({ streams = streams }) } end
+    if all:find("-show_streams", 1, true) then return { status = 0, stdout = json.encode({ streams = streams, format = format }) } end
     if all:find("creation_time", 1, true) then return { status = 0, stdout = "2024-05-01T12:00:00.000000Z\n" } end
     if all:find("dts_time", 1, true) then return { status = 0, stdout = keyframes(true) } end
     if all:find("packet=", 1, true) then return { status = 0, stdout = keyframes(false) } end
@@ -240,4 +242,42 @@ t.test("only PQ video is probed for HDR10+", function()
     stub.subprocess = prev
     t.eq(probed, false)
     t.eq(dropped({}), {})
+end)
+
+local function seeks(changes)
+    local args, _, report = build(ffmpeg, changes)
+    local ss              = {}
+    for i, a in ipairs(args) do
+        if a == "-ss" and args[i + 2] == "-i" then ss[#ss + 1] = args[i + 1] end
+        if a == "-seek_timestamp" then ss[#ss + 1] = "abs" end
+    end
+    return { ss = table.concat(ss, " "), from = report.reads_from, to = report.reads_to }
+end
+
+t.test("the report says where the render reads the source from and to", function()
+    t.eq(seeks({}), { ss = "abs 10", from = 10, to = 21 }, "accurate seeks to the keyframe")
+    t.eq(seeks({ accurate_cut = false }), { ss = "abs 11", from = 11, to = 21 }, "fast seeks to Mark In")
+    t.eq(seeks({ lossless_cut = true }), { ss = "abs 8", from = 8, to = 21 }, "lossless seeks to the keyframe before")
+    t.eq(seeks({ mark_in = 0, mark_out = 5 }), { ss = "", from = 0, to = 5 }, "from the start reads from the start")
+end)
+
+t.test("seeks are absolute when the source starts later", function()
+    format.start_time = "1.500000"
+    local ok, err     = pcall(function()
+        t.eq(seeks({}), { ss = "abs 11.5", from = 11.5, to = 22.5 }, "accurate")
+        t.eq(seeks({ accurate_cut = false }), { ss = "abs 12.5", from = 12.5, to = 22.5 }, "fast")
+        t.eq(seeks({ mark_in = 0, mark_out = 5 }), { ss = "", from = 1.5, to = 6.5 }, "from the start")
+    end)
+    format.start_time = "0.000000"
+    if not ok then error(err, 0) end
+end)
+
+t.test("an unknown start keeps relative seeks and reports nothing", function()
+    format.start_time = nil
+    local ok, err     = pcall(function()
+        local got = seeks({})
+        t.eq(got, { ss = "10" }, "no -seek_timestamp")
+    end)
+    format.start_time = "0.000000"
+    if not ok then error(err, 0) end
 end)
