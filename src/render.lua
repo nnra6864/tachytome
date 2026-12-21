@@ -17,6 +17,8 @@ local tracks     = require 'src.tracks'
 local trash      = require 'src.trash'
 local lang       = require 'src.lang'
 local source     = require 'src.source'
+local options    = require 'src.options'
+local encoders   = require 'src.encoders'
 
 local M = {}
 
@@ -509,6 +511,78 @@ function M.confirm_losses(job, on_yes, on_no)
     ui_confirm.show(lang.t("render_losses_title"), job.settings.final_name, on_yes, on_no, M.loss_lines(report))
 end
 
+local function flag_before(args, value)
+    for i = 2, #args do
+        if args[i] == value then return (args[i - 1]:gsub("^%-", "")) end
+    end
+end
+
+function M.encoder_line(enc)
+    local args = enc.args("q", "p")
+    return string.format("%s: %s %s, %s %s", enc.name, flag_before(args, "q"):upper(), enc.quality, flag_before(args, "p"), enc.preset)
+end
+
+local function loss_keys(report)
+    local keys = {}
+    for i, loss in ipairs(report.losses) do keys[i] = loss.key end
+    table.sort(keys)
+    return table.concat(keys, ",")
+end
+
+function M.drops_hdr10plus(report)
+    for _, loss in ipairs(report.dropped or {}) do
+        if loss.key == "loss_hdr10plus" then return true end
+    end
+    return false
+end
+
+function M.hdr10plus_choices(report, aom_report, later)
+    local keeps   = aom_report and #(aom_report.dropped or {}) == 0 and loss_keys(aom_report) == loss_keys(report)
+    local choices = {}
+    if keeps and not later then choices[#choices + 1] = "switch" end
+    if keeps then choices[#choices + 1] = "once" end
+    choices[#choices + 1] = "without"
+    choices[#choices + 1] = "cancel"
+    return choices
+end
+
+local function aom_settings(settings)
+    local enc = encoders.get("aom_av1")
+    local out = queue.copy_settings(settings)
+    out.video_encoder = enc.name
+    out.quality       = enc.quality
+    out.preset        = enc.preset
+    return out
+end
+
+function M.confirm_hdr10plus(job, later, on_job, on_no)
+    queue.build_job_async(aom_settings(job.settings), function(aom_job)
+        local report  = job.runtime.losses
+        local ids     = M.hdr10plus_choices(report, aom_job and aom_job.runtime.losses, later)
+        local lines   = M.loss_lines(report)
+        local enc     = encoders.get("aom_av1")
+        local choices = {}
+        for i, id in ipairs(ids) do choices[i] = { label = lang.t("choice_" .. id, { encoder = enc.name }) } end
+        if ids[1] ~= "without" then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = M.encoder_line(enc)
+        end
+        ui_choice.show(lang.t("render_losses_title"), job.settings.final_name, choices, #ids, function(idx)
+            local id = ids[idx]
+            if id == "switch" then
+                options.use_encoder(enc.name)
+                on_no()
+            elseif id == "once" then
+                on_job(aom_job)
+            elseif id == "without" then
+                on_job(job)
+            else
+                on_no()
+            end
+        end, lines)
+    end)
+end
+
 function M.show_exists(input_file, output_file, on_rename, on_overwrite, on_cancel)
     local _, name = utils.split_path(output_file)
     local title   = paths.same_path(input_file, output_file) and lang.t("render_exists_source") or nil
@@ -565,11 +639,13 @@ function M.start(settings, opts)
             notify.show(err, true, level or "error")
             return done()
         end
+        local function queue_it(queued)
+            if opts.checked then return queue_job(queued, opts.on_complete) end
+            verify_and_queue(queued, opts)
+        end
         local function confirm()
-            M.confirm_losses(job, function()
-                if opts.checked then return queue_job(job, opts.on_complete) end
-                verify_and_queue(job, opts)
-            end, done)
+            if M.drops_hdr10plus(job.runtime.losses) then return M.confirm_hdr10plus(job, opts.later, queue_it, done) end
+            M.confirm_losses(job, function() queue_it(job) end, done)
         end
         if opts.later and M.has_losses(job.runtime.losses) then return when_free(confirm) end
         confirm()

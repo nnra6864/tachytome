@@ -6,7 +6,7 @@ Prazno koristi izvorni, ekstenzija upisana u [Putanji](path.md) pobeđuje za taj
 Sve što bi render izgubio se navodi u jednom dijalogu pre nego što ode u red, `y` ili Enter ipak renderuje, `n` ili Esc otkazuje.<br>
 Ispod su kontejneri koji bi sve zadržali.<br>
 Menjanje putanje rendera iz reda na drugi kontejner pita isto.<br>
-Tu je i HDR10+ koji enkoder izbacuje, samo `aom_av1` ga zadržava.
+Tu je i HDR10+ koji enkoder izbacuje, samo `aom_av1` ga zadržava, dijalog nudi prelazak na njega ili renderovanje njime jednom.
 
 ## Šta drže <a id="what-they-hold"></a>
 

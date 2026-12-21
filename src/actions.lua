@@ -238,11 +238,7 @@ end
 function M.select_encoder(on_complete, tips)
     ui_list.show(lang.t("menu_encoder"), options.encoder_names(), state.opts.video_encoder, function(new_enc)
         if new_enc ~= state.opts.video_encoder then
-            local enc = options.encoder(new_enc)
-            state.set("video_encoder", new_enc)
-            state.set("quality", enc.quality)
-            state.set("preset", enc.preset)
-            notify.show(lang.t("encoder_recommended", { encoder = new_enc, quality = enc.quality, preset = enc.preset }))
+            options.use_encoder(new_enc)
         else
             notify_set("encoder", new_enc)
         end

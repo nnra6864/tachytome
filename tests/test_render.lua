@@ -1,5 +1,6 @@
 local t      = ...
-local render = require 'src.render'
+local render   = require 'src.render'
+local encoders = require 'src.encoders'
 
 local function block(frame, fps, time_us, speed)
     return table.concat({
@@ -54,4 +55,63 @@ t.test("an encoder loss alone gets its own dialog", function()
     local report = { losses = {}, supported = {}, container = "mkv", dropped = { { key = "loss_hdr10plus", details = {} } }, encoder = "nv_av1" }
     t.eq(render.loss_lines(report), { "Not kept by nv_av1:", "HDR10+" })
     t.eq(render.has_losses({ losses = {}, supported = {} }), false, "older reports without dropped")
+end)
+
+local av1_report = { losses = { { key = "loss_subs", details = {} } }, supported = {}, container = "mp4", dropped = { { key = "loss_hdr10plus", details = {} } }, encoder = "av1" }
+local aom_report = { losses = { { key = "loss_subs", details = {} } }, supported = {}, container = "mp4", dropped = {}, encoder = "aom_av1" }
+
+t.test("an HDR10+ loss is told apart from other encoder losses", function()
+    t.eq(render.drops_hdr10plus(av1_report), true)
+    t.eq(render.drops_hdr10plus(aom_report), false)
+    t.eq(render.drops_hdr10plus({ losses = {}, supported = {} }), false)
+end)
+
+t.test("libaom is offered when it loses nothing more", function()
+    t.eq(render.hdr10plus_choices(av1_report, aom_report, false), { "switch", "once", "without", "cancel" })
+    t.eq(render.hdr10plus_choices(av1_report, aom_report, true), { "once", "without", "cancel" }, "queued for later")
+end)
+
+t.test("libaom is not offered when it is missing or loses something else", function()
+    t.eq(render.hdr10plus_choices(av1_report, nil, false), { "without", "cancel" }, "no libaom")
+    local more = { losses = { { key = "loss_subs", details = {} }, { key = "loss_covers", details = {} } }, supported = {}, container = "mp4", dropped = {} }
+    t.eq(render.hdr10plus_choices(av1_report, more, false), { "without", "cancel" }, "another container loss")
+    local fewer = { losses = {}, supported = {}, container = "mp4", dropped = {} }
+    t.eq(render.hdr10plus_choices(av1_report, fewer, false), { "without", "cancel" }, "different container losses")
+    local still = { losses = av1_report.losses, supported = {}, container = "mp4", dropped = { { key = "loss_hdr10plus", details = {} } } }
+    t.eq(render.hdr10plus_choices(av1_report, still, false), { "without", "cancel" }, "aom would drop something")
+end)
+
+t.test("the libaom values come from its defaults and flag names", function()
+    t.eq(render.encoder_line(encoders.get("aom_av1")), "aom_av1: CRF 32, cpu-used 5")
+end)
+
+t.test("the HDR10+ dialog lists the libaom values and picks per choice", function()
+    local ui_choice  = require 'src.ui_choice'
+    local queue      = require 'src.queue'
+    local options    = require 'src.options'
+    local shown, used
+    local show, build, use = ui_choice.show, queue.build_job_async, options.use_encoder
+    ui_choice.show         = function(_, body, choices, esc, pick, lines) shown = { body = body, choices = choices, esc = esc, pick = pick, lines = lines } end
+    queue.build_job_async  = function(settings, done) done({ settings = settings, runtime = { losses = aom_report } }) end
+    options.use_encoder    = function(name) used = name end
+    local job              = { settings = { final_name = "out.mp4", video_encoder = "av1", quality = 35, preset = "4" }, runtime = { losses = av1_report } }
+    local queued, declined = nil, false
+    render.confirm_hdr10plus(job, false, function(j) queued = j end, function() declined = true end)
+    ui_choice.show, queue.build_job_async = show, build
+
+    t.eq(shown.body, "out.mp4")
+    t.eq(shown.esc, 4)
+    t.eq({ shown.choices[1].label, shown.choices[2].label, shown.choices[3].label, shown.choices[4].label },
+        { "Switch to aom_av1", "Render once with aom_av1", "Render without HDR10+", "Cancel" })
+    t.eq(shown.lines[#shown.lines], "aom_av1: CRF 32, cpu-used 5")
+    t.eq(shown.lines[#shown.lines - 1], "")
+
+    shown.pick(2)
+    t.eq({ queued.settings.video_encoder, queued.settings.quality, queued.settings.preset }, { "aom_av1", 32, "5" })
+    t.eq(job.settings.video_encoder, "av1", "the render's own settings are untouched")
+    shown.pick(3)
+    t.ok(queued == job)
+    shown.pick(1)
+    options.use_encoder = use
+    t.eq({ used, declined }, { "aom_av1", true })
 end)

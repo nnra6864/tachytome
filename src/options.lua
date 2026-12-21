@@ -10,6 +10,7 @@ local lang       = require 'src.lang'
 local docs       = require 'src.docs'
 local screenshot = require 'src.screenshot'
 local state      = require 'src.state'
+local notify     = require 'src.notify'
 local theme      = require 'src.theme'
 
 local M = {}
@@ -18,6 +19,14 @@ M.encoders = encoders.list
 
 function M.encoder(name)
     return encoders.get(name)
+end
+
+function M.use_encoder(name)
+    local enc = encoders.get(name)
+    state.set("video_encoder", name)
+    state.set("quality", enc.quality)
+    state.set("preset", enc.preset)
+    notify.show(lang.t("encoder_recommended", { encoder = name, quality = enc.quality, preset = enc.preset }))
 end
 
 M.audio_encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
