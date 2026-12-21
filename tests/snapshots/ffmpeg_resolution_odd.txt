@@ -18,7 +18,7 @@ make_zero
 -metadata
 creation_time=2024-05-01T12:00:00.000000Z
 -vf
-fps=30000/1001,scale=1002:564:flags=lanczos,pad=1002:1002:0:218:color=black,setsar=1
+scale=1002:564:flags=lanczos,pad=1002:1002:0:218:color=black,setsar=1
 -c
 copy
 -map_metadata

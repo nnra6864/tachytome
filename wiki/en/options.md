@@ -53,7 +53,7 @@ See [Video and Audio](video-audio.md).
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|---------|
 | `video_encoder`     | nv_, amd_ and intel_ run on the GPU, faster but larger files                                                                          | [encoder](video-audio.md#encoders) | `av1`   |
 | `quality`           | Lower is better quality and a larger file                                                                                             | int                                | `35`    |
-| `fps`               | FPS of renders, empty uses the source's                                                                                               | float                              |         |
+| `fps`               | FPS of renders, empty keeps the source's, variable stays variable                                                                     | float                              |         |
 | `preset`            | More effort gives a smaller file at the same quality                                                                                  | string                             | `4`     |
 | `lossless_cut`      | Cuts without re-encoding, instant but larger files<br>Turns off Accurate Cut, Resolution and Effects                                  | bool                               | `no`    |
 | `accurate_cut`      | Cuts at the exact frame, not the nearest keyframe                                                                                     | bool                               | `yes`   |

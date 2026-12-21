@@ -677,10 +677,8 @@ function M.build_args(opts, input_file, output_file, creation_time)
         local fps_value               = has_video and (opts.fps_override or media_info.v_fps) or nil
 
         local v_filters = {}
-        if fps_value then
-            out_fps = parse_fps(fps_value)
-            v_filters[#v_filters + 1] = "fps=" .. fps_value
-        end
+        if fps_value then out_fps = parse_fps(fps_value) end
+        if has_video and opts.fps_override then v_filters[#v_filters + 1] = "fps=" .. opts.fps_override end
         for _, fx in ipairs(vf_effects) do v_filters[#v_filters + 1] = fx end
         if has_video and #v_filters > 0 then
             table.insert(args, "-vf")
