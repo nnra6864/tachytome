@@ -547,8 +547,8 @@ function M.hdr10plus_choices(report, aom_report, later)
 end
 
 local function aom_settings(settings)
-    local enc = encoders.get("aom_av1")
-    local out = queue.copy_settings(settings)
+    local enc         = encoders.get("aom_av1")
+    local out         = queue.copy_settings(settings)
     out.video_encoder = enc.name
     out.quality       = enc.quality
     out.preset        = enc.preset
