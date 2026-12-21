@@ -9,7 +9,7 @@ option descriptions in every `wiki/<lang>/options.md`.
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`, and renders split into `local` and
-  `remote` totals, item 6 renames them to `files` and `urls`.
+  `remote` totals, item 7 renames them to `files` and `urls`.
 - Check that pushing the 3.0.0 tag triggers the wiki build:
   `.forgejo/workflows/wiki.yaml` has `tags: ["*"]` and a `paths:` filter,
   a tag push may not count as changing those paths.
@@ -43,7 +43,24 @@ option descriptions in every `wiki/<lang>/options.md`.
   checked on the machine that renders, remote included.
 - Renders queued for later offer only 2, 3 and 4.
 
-## 5. Cut only sources
+## 5. Render through the daemon
+- `tachytome-cli` (`~/Projects/nnra6864/tachytome-cli`) is a layer on
+  top, its `doc/DESIGN.md` is the contract. Without it Tachytome renders
+  as now, and its own renderer keeps getting features.
+- Looks for `bin/tachytome[.exe]` in Tachytome's folder, then `PATH`.
+  Found and no daemon running, starts `tachytome --exit-when-idle`
+  detached.
+- With a daemon, jobs go to its one queue, Lua still builds `args` with
+  `{input}`, `{output}`, `{headers}` and `needs`, and keeps `settings`
+  in the job.
+- Queue Manager, the progress OSD, pause, cancel, edit (`hold`,
+  `replace`), move and retry work on the daemon's queue, from any mpv.
+- Finishing a `done` job (rename, trash, stats, stats screen) by
+  `claim` and `ack`, the owner first.
+- Leftover `queue-<pid>.json` files are handed to the daemon instead of
+  the recovery prompts.
+
+## 6. Cut only sources
 - Extract the cut with stream copy before rendering it elsewhere, from
   the keyframe before the coarse `-ss` to past `mark_out`, every stream,
   attachments included, timestamps kept, so the render args work on it
@@ -54,10 +71,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   H264, a phone VFR mp4 HEVC with audio, and one with subtitles.
 - Only used by devices, local renders read the source as now.
 
-## 6. Devices list
-- Rendering on other devices through `tachytome-cli`
-  (`~/Projects/nnra6864/tachytome-cli`), its `doc/DESIGN.md` is the
-  contract.
+## 7. Devices list
 - `devices=local,desktop@192.168.1.20,!laptop@10.0.0.5:47231`, `!` turns
   one off, order is who gets the next job when several are free.
   `local` can be turned off, e.g. to game.
@@ -65,35 +79,30 @@ option descriptions in every `wiki/<lang>/options.md`.
   default name, pair, each row shows offline, idle, busy or unpaired,
   and its encoders, shows this machine's pairing code. Opens from
   Settings like Configs.
-- `device_grace=60` seconds a dropped device keeps its job,
-  `device_unreachable=next|stop`.
-- Without the daemon running the list says so, `local` still renders.
+- `device_grace=60` seconds a dropped device keeps its job.
+- Without the daemon the list says so, and only `local` renders.
 - Stats `local`/`remote` renders become `files`/`urls`, "remote" never
   means two things.
 
-## 7. Rendering on devices
-- One render per device at once, the first free one in list order that
-  has the job's encoder takes it, busy ones are skipped.
-- A device without the encoder is logged and skipped. None has it, the
-  job fails with an OSD message and goes to the failed list.
-- Encoder checks, `ffmpeg_major` and `setts` use the device's
-  capabilities when building its args.
+## 8. Rendering on devices
+- Jobs for devices get a cut only input (item 6).
+- A job no device that's on can render fails with an OSD message and
+  goes to the failed list.
 - OSD progress gets a line per active render with the device's name,
   Queue Manager shows each job's device.
 - `Device: any` row in the queue editor pins a job.
-- `lost` jobs go back to the front of the queue, the daemon cancels the
-  old copy when the device returns.
-- Trash and stats only after the result arrived and its hash matched,
-  `done` jobs from a closed session are finished on the next start.
 
-## 8. Daemon in the installers
-- Opt in: download the `tachytome-cli` binary for the OS and CPU.
-- Opt in: start it with the system, Startup folder shortcut on Windows,
-  LaunchAgent on macOS, systemd user service on Linux, XDG autostart
-  without systemd, else print the command.
-- Start menu and app launcher entry.
+## 9. Daemon in the installers
+- Opt out: download the `tachytome-cli` release binary for the OS and
+  CPU into `bin/`, which is gitignored.
+- Without it, Tachytome offers the download like other dependencies
+  (`deps.lua`).
+- Opt in: start it with the system, only needed to render for other
+  machines. Startup folder shortcut on Windows, LaunchAgent on macOS,
+  systemd user service on Linux, XDG autostart without systemd, else
+  print the command.
 
-## 9. Rewrite AGENTS.md
+## 10. Rewrite AGENTS.md
 - Last, the maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
   edge cases and specific bug workarounds.
