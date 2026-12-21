@@ -1,24 +1,26 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local platform   = require 'src.platform'
-local paths      = require 'src.paths'
-local probe      = require 'src.probe'
-local fmt        = require 'src.fmt'
-local file_lines = require 'src.file_lines'
-local stats      = require 'src.stats'
-local queue      = require 'src.queue'
-local state      = require 'src.state'
-local notify     = require 'src.notify'
-local theme      = require 'src.theme'
-local process    = require 'src.process'
-local ui_choice  = require 'src.ui_choice'
-local ui_confirm = require 'src.ui_confirm'
-local tracks     = require 'src.tracks'
-local trash      = require 'src.trash'
-local lang       = require 'src.lang'
-local source     = require 'src.source'
-local options    = require 'src.options'
-local encoders   = require 'src.encoders'
+local mp          = require 'mp'
+local utils       = require 'mp.utils'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
+local probe       = require 'src.probe'
+local fmt         = require 'src.fmt'
+local file_lines  = require 'src.file_lines'
+local stats       = require 'src.stats'
+local queue       = require 'src.queue'
+local state       = require 'src.state'
+local notify      = require 'src.notify'
+local theme       = require 'src.theme'
+local process     = require 'src.process'
+local ui_choice   = require 'src.ui_choice'
+local ui_confirm  = require 'src.ui_confirm'
+local tracks      = require 'src.tracks'
+local trash       = require 'src.trash'
+local lang        = require 'src.lang'
+local source      = require 'src.source'
+local options     = require 'src.options'
+local encoders    = require 'src.encoders'
+local daemon      = require 'src.daemon'
+local daemon_jobs = require 'src.daemon_jobs'
 
 local M = {}
 
@@ -186,18 +188,73 @@ function M.toggle_pause()
     notify.show(lang.t("render_paused", { name = queue.active.settings.final_name }), true)
 end
 
-local function queue_job(job, on_complete)
-    table.insert(queue.jobs, job)
-    queue.total_jobs = queue.total_jobs + 1
-    paths.save_history(state.path_history)
-    if queue.is_rendering then
-        notify.show(lang.t("queue_added", { name = job.settings.final_name }), true)
-    elseif queue.queue_paused then
-        notify.show(lang.t("queue_added_paused", { name = job.settings.final_name }), true)
+local function complete_render(settings, runtime, render_wall_time, advance)
+    local function finish_job(before_next)
+        local output_info = utils.file_info(settings.output_file)
+        local output_size = output_info and output_info.size or 0
+
+        local rendered = {
+            input_file      = settings.download or settings.input_file,
+            input_size      = settings.input_size,
+            input_duration  = settings.input_duration,
+            output_size     = output_size,
+            output_duration = runtime.duration,
+            render_time     = render_wall_time
+        }
+        stats.record_render(rendered)
+        local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
+
+        local msg_title = settings.final_name
+        local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
+        local pad       = string.rep("\\h", pad_len)
+        local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
+
+        if settings.show_stats_terminal then
+            notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
+        end
+        if settings.show_stats_screen then
+            stats_ov.data = full_osd
+            stats_ov:update()
+            if stats_timer then stats_timer:kill() end
+            stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
+        end
+
+        advance(before_next)
     end
-    M.process_queue()
-    queue.save()
-    if on_complete then on_complete() end
+
+    local over_source = paths.same_path(settings.input_file, settings.output_file)
+
+    local function keep_temp(reason)
+        notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
+        mp.msg.error(reason .. ", rendered file kept at: " .. runtime.temp_file)
+        advance()
+        trash.settle(settings.input_file)
+    end
+
+    local function move_into_place(trashed)
+        local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
+        if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
+
+        finish_job(function(advance)
+            if trashed then
+                local how = trash.take(settings.output_file)
+                if how or over_source then stats.record_trash(settings.output_file, how or "after_render") end
+            end
+            if settings.trash_source and not over_source then
+                return trash.request(settings.input_file, settings.trash_path, "after_render", advance)
+            end
+            advance()
+        end)
+    end
+
+    if settings.trash_path and utils.file_info(settings.output_file) then
+        trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
+            if not trashed then return keep_temp("Could not trash " .. settings.output_file) end
+            move_into_place(true)
+        end)
+    else
+        move_into_place(false)
+    end
 end
 
 function M.process_queue()
@@ -317,73 +374,8 @@ function M.process_queue()
                 return
             end
 
-            local function finish_job(before_next)
-                local output_info = utils.file_info(settings.output_file)
-                local output_size = output_info and output_info.size or 0
-
-                local rendered = {
-                    input_file      = settings.download or settings.input_file,
-                    input_size      = settings.input_size,
-                    input_duration  = settings.input_duration,
-                    output_size     = output_size,
-                    output_duration = runtime.duration,
-                    render_time     = render_wall_time
-                }
-                stats.record_render(rendered)
-                local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
-
-                local msg_title = settings.final_name
-                local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
-                local pad       = string.rep("\\h", pad_len)
-                local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
-
-                if settings.show_stats_terminal then
-                    notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
-                end
-                if settings.show_stats_screen then
-                    stats_ov.data = full_osd
-                    stats_ov:update()
-                    if stats_timer then stats_timer:kill() end
-                    stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
-                end
-
-                reset_and_advance(before_next)
-            end
-
-            local over_source = paths.same_path(settings.input_file, settings.output_file)
-
-            local function keep_temp(reason)
-                notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
-                mp.msg.error(reason .. ", rendered file kept at: " .. runtime.temp_file)
-                reset_and_advance()
-                trash.settle(settings.input_file)
-            end
-
-            local function move_into_place(trashed)
-                local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
-                if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
-
-                finish_job(function(advance)
-                    if trashed then
-                        local how = trash.take(settings.output_file)
-                        if how or over_source then stats.record_trash(settings.output_file, how or "after_render") end
-                    end
-                    if settings.trash_source and not over_source then
-                        return trash.request(settings.input_file, settings.trash_path, "after_render", advance)
-                    end
-                    advance()
-                end)
-            end
-
             if result and result.status == 0 then
-                if settings.trash_path and utils.file_info(settings.output_file) then
-                    trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
-                        if not trashed then return keep_temp("Could not trash " .. settings.output_file) end
-                        move_into_place(true)
-                    end)
-                else
-                    move_into_place(false)
-                end
+                complete_render(settings, runtime, render_wall_time, reset_and_advance)
             else
                 queue.delete_temp_file(runtime.temp_file)
                 local lines, last = failure_log(source.hide(runtime.args), result and result.stderr or tostring(error))
@@ -408,6 +400,67 @@ function M.process_queue()
 
     queue.save()
 end
+
+local function queue_local(job, on_complete)
+    table.insert(queue.jobs, job)
+    queue.total_jobs = queue.total_jobs + 1
+    paths.save_history(state.path_history)
+    if queue.is_rendering then
+        notify.show(lang.t("queue_added", { name = job.settings.final_name }), true)
+    elseif queue.queue_paused then
+        notify.show(lang.t("queue_added_paused", { name = job.settings.final_name }), true)
+    end
+    M.process_queue()
+    queue.save()
+    if on_complete then on_complete() end
+end
+
+local daemon_hooks = {}
+
+function daemon_hooks.finish(entry, ack)
+    local settings = entry.settings or {}
+    local runtime  = daemon_jobs.runtime_of(entry)
+    local wall     = daemon_jobs.wall_time(entry.id)
+    complete_render(settings, runtime, wall, function(before_next)
+        local shared = false
+        for _, other in ipairs(daemon_jobs.pending()) do
+            local o = other.settings or {}
+            if other.id ~= entry.id and settings.download and o.download and paths.same_path(o.input_file, settings.input_file) then shared = true end
+        end
+        if not shared then queue.release(settings) end
+        trash.refresh_osd()
+        ack()
+        if before_next then before_next(function() end) end
+    end)
+end
+
+function daemon_hooks.failed(entry, info)
+    local settings = entry.settings or {}
+    local lines, last = failure_log(source.hide(entry.args or {}), info.log or info.error)
+    write_log(settings.final_name or entry.id, lines)
+    notify.show(lang.t("render_failed", { name = settings.final_name or entry.id, error = last }), true, "error")
+    mp.msg.error(table.concat(lines, "\n"))
+end
+
+local function queue_daemon(job, on_complete)
+    paths.save_history(state.path_history)
+    local busy = false
+    for _, other in ipairs(daemon_jobs.pending()) do
+        if other.state ~= "done" and other.state ~= "failed" then busy = true end
+    end
+    if busy then notify.show(lang.t("queue_added", { name = job.settings.final_name }), true) end
+    daemon_jobs.submit(job, daemon_hooks)
+    if on_complete then on_complete() end
+end
+
+local function queue_job(job, on_complete)
+    daemon.ensure(function(up)
+        if up then return queue_daemon(job, on_complete) end
+        queue_local(job, on_complete)
+    end)
+end
+
+M.queue_job = queue_job
 
 local function remove_failed(rec)
     for i, r in ipairs(queue.failed) do

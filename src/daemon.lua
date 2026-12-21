@@ -122,6 +122,16 @@ function M.read(name)
     return value
 end
 
+function M.read_fresh(name)
+    return parse(utils.join_path(dir(), name))
+end
+
+function M.client_age(pid)
+    local info = utils.file_info(utils.join_path(dir("clients"), tostring(pid)))
+    if not info or not info.is_file then return nil end
+    return os.time() - info.mtime
+end
+
 local function client_file()
     return utils.join_path(dir("clients"), tostring(utils.getpid()))
 end
