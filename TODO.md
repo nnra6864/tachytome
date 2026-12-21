@@ -101,6 +101,8 @@ Not ordered, pick them up between items.
   default name, pair, each row shows offline, idle, busy or unpaired,
   and its encoders, shows this machine's pairing code. Opens from
   Settings like Configs.
+- Pairing a name that's already paired asks to overwrite, rename or
+  cancel, never overwrites silently. Not urgent.
 - `device_grace=60` seconds a dropped device keeps its job,
   `device_unreachable=next|stop`: warn and use the next device, or warn
   and pause the queue.
