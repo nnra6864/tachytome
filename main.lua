@@ -112,3 +112,7 @@ mp.add_key_binding(nil, "trash", function() local m = load() m.menu.run(m.action
 mp.add_key_binding(nil, "screenshot", function() load().screenshot.take() end)
 
 mp.add_timeout(0, load)
+mp.add_timeout(1, function()
+    local render = require 'src.render'
+    render.resume_daemon()
+end)

@@ -449,8 +449,18 @@ local function queue_daemon(job, on_complete)
         if other.state ~= "done" and other.state ~= "failed" then busy = true end
     end
     if busy then notify.show(lang.t("queue_added", { name = job.settings.final_name }), true) end
-    daemon_jobs.submit(job, daemon_hooks)
+    M.submit_daemon(job)
     if on_complete then on_complete() end
+end
+
+function M.submit_daemon(job)
+    return daemon_jobs.submit(job, daemon_hooks)
+end
+
+function M.resume_daemon()
+    if not daemon.running() then return end
+    daemon.attach()
+    daemon_jobs.watch(daemon_hooks)
 end
 
 local function queue_job(job, on_complete)

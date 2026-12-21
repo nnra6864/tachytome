@@ -259,3 +259,27 @@ t.test("deleting a temp render only removes tachytome temp files", function()
     t.ok(io.open(temp) == nil)
     os.remove(user)
 end)
+
+t.test("recovering a crashed queue with a daemon running submits its jobs to the daemon", function()
+    local _, restore = fake_processes()
+    local daemon     = require 'src.daemon'
+    local render     = require 'src.render'
+    local running, submit = daemon.running, render.submit_daemon
+    local sent       = {}
+    daemon.running       = function() return true end
+    render.submit_daemon = function(job) sent[#sent + 1] = job end
+    local jobs           = queue.jobs
+    queue.jobs           = {}
+    local path           = write_queue(116, { item("viad", "queued", 541, true) })
+
+    run_startup()
+    stub.press("1")
+
+    t.eq(#sent, 1)
+    t.eq(sent[1].settings.final_name, "viad.mkv")
+    t.eq(#queue.jobs, 0)
+    t.eq(exists(path), false)
+    daemon.running, render.submit_daemon = running, submit
+    queue.jobs = jobs
+    restore()
+end)

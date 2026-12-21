@@ -14,6 +14,8 @@ local probe      = require 'src.probe'
 local drafts     = require 'src.drafts'
 local ytdl       = require 'src.ytdl'
 local trash      = require 'src.trash'
+local daemon     = require 'src.daemon'
+local render     = require 'src.render'
 
 local editors = {
     eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
@@ -240,8 +242,13 @@ local function adopt_orphan_queue(file, on_done)
         return adopted
     end, function(adopted)
         adopted = adopted or {}
-        for _, job in ipairs(adopted) do table.insert(queue.jobs, job) end
         os.remove(file.path)
+        if #adopted > 0 and daemon.running() then
+            for _, job in ipairs(adopted) do render.submit_daemon(job) end
+            if on_done then on_done() end
+            return
+        end
+        for _, job in ipairs(adopted) do table.insert(queue.jobs, job) end
         if #adopted > 0 then
             queue.total_jobs   = queue.total_jobs + #adopted
             queue.queue_paused = true
