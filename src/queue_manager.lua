@@ -198,7 +198,6 @@ function M.show(on_close, select)
         if not q_job or not q_job.settings.output_file then return end
 
         local current_output = q_job.settings.output_file
-        if q_job.daemon and sel.is_active then return notify.show(lang.t("queue_not_running"), true) end
 
         local function remember(input)
             paths.add_to_history(state.path_history, input)
@@ -221,6 +220,10 @@ function M.show(on_close, select)
             local settings       = queue.copy_settings(q_job.settings)
             settings.output_file = new_output
             settings.final_name  = fname
+            if sel.is_active then
+                queue_daemon.set_light(q_job, settings)
+                return remember(input)
+            end
             queue.build_job_async(settings, function(job, err)
                 if not job then return notify.show(err, true, "error") end
                 render.confirm_losses(job, function()
@@ -244,9 +247,10 @@ function M.show(on_close, select)
                 local _, name = utils.split_path(new_output)
                 return notify.show(lang.t("queue_source_needed", { name = name }), true, "warn")
             end
+            local same_ext = ext_of(new_output) == ext_of(current_output)
+            if (q_job == queue.active or (q_job.daemon and sel.is_active)) and not same_ext then return notify.show(lang.t("queue_active_container"), true, "warn") end
             if q_job.daemon then return change_shared(input, new_output) end
-            if ext_of(new_output) == ext_of(current_output) then return apply_change_path(input, new_output) end
-            if q_job == queue.active then return notify.show(lang.t("queue_active_container"), true, "warn") end
+            if same_ext then return apply_change_path(input, new_output) end
             local _, fname       = utils.split_path(new_output)
             local settings       = queue.copy_settings(q_job.settings)
             settings.output_file = new_output

@@ -139,7 +139,17 @@ function M.hold(job)
     if job.daemon and job.daemon.state ~= "failed" then daemon.send("hold", { id = job.daemon.id }) end
 end
 
+function M.set_light(old, new_settings, unhold)
+    local settings = {}
+    for k, v in pairs(old.settings) do settings[k] = v end
+    for key in pairs(queue.light_keys) do settings[key] = new_settings[key] end
+    daemon.send("settings", { id = old.daemon.id, settings = settings })
+    if unhold then daemon.send("unhold", { id = old.daemon.id }) end
+    notify.show(lang.t("queue_updated", { name = settings.final_name }), true)
+end
+
 function M.replace(old, new, unhold)
+    if running(old.daemon) and not queue.destructive(old.settings, new.settings) then return M.set_light(old, new.settings, unhold) end
     if old.daemon.state == "failed" then
         render.queue_job(new)
         daemon.send("cancel", { id = old.daemon.id })

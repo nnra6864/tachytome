@@ -252,16 +252,49 @@ t.test("a path change replaces the job after the same checks", function()
     queue.build_job_async = build
 end)
 
-t.test("a running job's path can't change", function()
+local function change_running_path(target, fn)
     with_shared(list(), function(sent)
         local shown = {}
         local show  = notify.show
         notify.show = function(msg) shown[#shown + 1] = msg end
         open_screen()
         stub.press("p")
+        stub.press("ctrl+u")
+        for ch in target:gmatch(".") do stub.press(ch) end
+        stub.press("ENTER")
         notify.show = show
-        t.eq(#sent, 0)
-        t.eq(shown, { require('src.lang').t("queue_not_running") })
+        fn(sent, shown)
         close_screen()
+    end)
+end
+
+t.test("a running job gets a new path in place and keeps rendering", function()
+    local target = stub.root .. "/moved.mkv"
+    change_running_path(target, function(sent)
+        t.eq(#sent, 1)
+        t.eq(sent[1].type, "settings")
+        t.eq(sent[1].id, "a")
+        t.eq(sent[1].settings.output_file, target)
+        t.eq(sent[1].settings.final_name, "moved.mkv")
+        t.eq(sent[1].settings.mark_in, 1)
+    end)
+end)
+
+t.test("a running job can't change its container", function()
+    change_running_path(stub.root .. "/moved.mp4", function(sent, shown)
+        t.eq(#sent, 0)
+        t.eq(shown[#shown], require('src.lang').t("queue_active_container"))
+    end)
+end)
+
+t.test("saving a light edit of a running job keeps it rendering", function()
+    with_shared(list(), function(sent)
+        local qd  = require 'src.queue_daemon'
+        local old = qd.job_of(qd.rows()[1])
+        local new = { settings = queue.copy_settings(old.settings), runtime = {} }
+        new.settings.trash_source = true
+        qd.replace(old, new, true)
+        t.eq({ sent[1].type, sent[2].type }, { "settings", "unhold" })
+        t.eq(sent[1].settings.trash_source, true)
     end)
 end)
