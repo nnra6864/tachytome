@@ -60,6 +60,7 @@ local builder                = package.loaded["src.ffmpeg"]
 package.loaded["src.ffmpeg"] = nil
 stub.subprocess              = exec
 local ffmpeg                 = require 'src.ffmpeg'
+local extract                = require 'src.extract'
 
 local mark_in, mark_out = 2.5, 6.5
 
@@ -219,6 +220,242 @@ if hdr_made.status == 0 and keeps_hdr10plus(hdr_input) then
         os.remove(output)
     end)
 end
+
+local function write(path, text)
+    local w = assert(io.open(path, "w"))
+    w:write(text)
+    w:close()
+end
+
+local cut_srt = dir .. "/cut.srt"
+write(cut_srt, table.concat({
+    "1", "00:00:01,000 --> 00:00:05,000", "spans Mark In", "",
+    "2", "00:00:06,000 --> 00:00:07,000", "inside", "",
+    "3", "00:00:10,500 --> 00:00:11,500", "near the end", ""
+}, "\n"))
+local chapters = dir .. "/chapters.txt"
+write(chapters, ";FFMETADATA1\ntitle=Cut\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=4000\ntitle=One\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=4000\nEND=12000\ntitle=Two\n")
+local font = dir .. "/font.ttf"
+write(font, "not really a font")
+
+local mkv_src  = dir .. "/cut_src.mkv"
+local mkv_made = exec({
+    "ffmpeg", "-y", "-v", "error",
+    "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=12",
+    "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=12",
+    "-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000:duration=12",
+    "-i", cut_srt, "-i", chapters,
+    "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3:s", "-map_metadata", "4", "-map_chapters", "4",
+    "-c:v", "libx264", "-preset", "veryfast", "-bf", "3", "-g", "50", "-pix_fmt", "yuv420p",
+    "-c:a:0", "aac", "-c:a:1", "libopus", "-c:s", "srt",
+    "-attach", font, "-metadata:s:t", "mimetype=application/x-truetype-font",
+    "-metadata:s:a:0", "title=Game", "-metadata:s:a:1", "title=Mic",
+    mkv_src
+})
+
+local function phone(path, rates, extra)
+    local raw  = path .. ".raw.mp4"
+    local args = { "ffmpeg", "-y", "-v", "error" }
+    local pads = ""
+    for i, rate in ipairs(rates) do
+        for _, a in ipairs({ "-f", "lavfi", "-i", string.format("testsrc2=size=320x240:rate=%d:duration=4", rate) }) do args[#args + 1] = a end
+        pads = pads .. string.format("[%d:v]", i - 1)
+    end
+    for _, a in ipairs({
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=" .. (4 * #rates),
+        "-filter_complex", pads .. "concat=n=" .. #rates .. ":v=1:a=0,format=yuv420p[v]",
+        "-map", "[v]", "-map", #rates .. ":a", "-fps_mode", "passthrough",
+        "-c:v", "libx265", "-x265-params", "log-level=error:keyint=30", "-tag:v", "hvc1", "-c:a", "aac",
+        raw
+    }) do args[#args + 1] = a end
+    local made = exec(args)
+    if made.status ~= 0 then return made end
+    args = { "ffmpeg", "-y", "-v", "error", "-display_rotation", "90", "-i", raw }
+    for _, a in ipairs(extra.inputs or {}) do args[#args + 1] = a end
+    for _, a in ipairs({ "-map", "0", "-c", "copy", "-metadata", "location=+44.8000+020.4000/", "-movflags", "use_metadata_tags" }) do args[#args + 1] = a end
+    for _, a in ipairs(extra.args or {}) do args[#args + 1] = a end
+    args[#args + 1] = path
+    made = exec(args)
+    os.remove(raw)
+    return made
+end
+
+local timecode   = { args = { "-timecode", "01:00:00:00" } }
+local phone_src  = dir .. "/cut_phone.mp4"
+local vfr_src    = dir .. "/cut_vfr.mp4"
+local lang_src   = dir .. "/cut_lang.mp4"
+local srp_src    = dir .. "/cut_srp.mp4"
+local phone_made = phone(phone_src, { 30, 30 }, timecode)
+local vfr_made   = phone(vfr_src, { 30, 60 }, timecode)
+local srp_made   = phone(srp_src, { 30, 30 }, { args = { "-timecode", "01:00:00:00", "-metadata:s:a:0", "language=srp" } })
+local lang_made  = phone(lang_src, { 30, 30 }, {
+    inputs = { "-f", "lavfi", "-i", "sine=frequency=660:sample_rate=48000:duration=8", "-i", cut_srt },
+    args   = { "-map", "1:a", "-map", "2:s", "-c:a:1", "aac", "-c:s", "mov_text", "-metadata:s:a:0", "language=srp", "-metadata:s:a:1", "language=fil", "-metadata:s:s:0", "language=srp" }
+})
+
+t.test("live: the cut only sources are made", function()
+    t.eq(mkv_made.status, 0, mkv_made.stderr)
+    t.eq(phone_made.status, 0, phone_made.stderr)
+    t.eq(vfr_made.status, 0, vfr_made.stderr)
+    t.eq(srp_made.status, 0, srp_made.stderr)
+    t.eq(lang_made.status, 0, lang_made.stderr)
+end)
+
+local function lines(args)
+    local res = exec(args)
+    return res.status == 0 and res.stdout or ("failed: " .. res.stderr)
+end
+
+local function frames(path)
+    return lines({ "ffmpeg", "-v", "error", "-i", path, "-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-c:v", "rawvideo", "-c:a", "pcm_f32le", "-c:s", "copy", "-f", "framemd5", "-" })
+end
+
+local muxer_tags = { major_brand = true, minor_version = true, compatible_brands = true, vendor_id = true, encoder = true }
+
+local function clean_tags(entry)
+    local tags = {}
+    for k, v in pairs(entry.tags or {}) do
+        if not muxer_tags[k:lower()] then tags[k:lower()] = v end
+    end
+    entry.tags = tags
+    return json.encode(entry)
+end
+
+local function layout(path)
+    local res = exec({ "ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags:stream=index,codec_type,codec_name,codec_tag_string,profile,width,height,pix_fmt,sample_rate,channels,channel_layout,r_frame_rate,avg_frame_rate,time_base,duration:stream_tags:stream_disposition:stream_side_data:chapter=start_time,end_time:chapter_tags", "-show_chapters", "-of", "json", path })
+    if res.status ~= 0 then return "failed: " .. res.stderr end
+    local info = json.decode(res.stdout)
+    local out  = {}
+    for _, s in ipairs(info.streams or {}) do out[#out + 1] = clean_tags(s) end
+    for _, c in ipairs(info.chapters or {}) do out[#out + 1] = clean_tags(c) end
+    out[#out + 1] = clean_tags(info.format or {})
+    return table.concat(out, "\n")
+end
+
+local function keyframes(path)
+    local out = {}
+    for line in lines({ "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0", path }):gmatch("[^\r\n]+") do
+        local pts, flags = line:match("^(.-),(.*)$")
+        if flags and flags:find("K", 1, true) then out[#out + 1] = pts end
+    end
+    return out
+end
+
+local function size(path)
+    local f = io.open(path, "rb")
+    if not f then return 0 end
+    local n = f:seek("end")
+    f:close()
+    return n
+end
+
+local function swapped(args, from, to, output)
+    local out = {}
+    for i, a in ipairs(args) do out[i] = (a == from and args[i - 1] == "-i") and to or a end
+    out[#out] = output
+    return out
+end
+
+local function split(text)
+    local out = {}
+    for line in text:gmatch("[^\r\n]+") do out[#out + 1] = line end
+    return out
+end
+
+local function same_text(got, want, label)
+    if got == want then return end
+    local a, b = split(got), split(want)
+    local diff = {}
+    for i = 1, math.max(#a, #b) do
+        if a[i] ~= b[i] and #diff < 6 then diff[#diff + 1] = string.format("%d: %s | %s", i, tostring(a[i]), tostring(b[i])) end
+    end
+    error(label .. "\n    " .. table.concat(diff, "\n    "), 2)
+end
+
+local function contains(list, value)
+    for _, v in ipairs(list) do
+        if v == value then return true end
+    end
+    return false
+end
+
+local function cut_case(name, src, ext, changes, small)
+    t.test("live: a render from the extract matches the source, " .. name, function()
+        local opts = {}
+        for k, v in pairs(base) do opts[k] = v end
+        opts.video_encoder, opts.quality, opts.preset = "h264", 30, "ultrafast"
+        for k, v in pairs(changes) do opts[k] = v end
+        local from_src            = dir .. "/" .. name .. "_src." .. ext
+        local from_cut            = dir .. "/" .. name .. "_cut." .. ext
+        local args, err, report   = ffmpeg.build_args(opts, src, from_src)
+        t.ok(args, "builds: " .. tostring(err))
+        local cut, why, detail = nil, nil, nil
+        extract.run(src, report, dir .. "/" .. name .. "_extract", function(path, reason, stderr) cut, why, detail = path, reason, stderr end)
+        t.ok(cut, "extracts: " .. tostring(why) .. " " .. tostring(detail))
+        local first = keyframes(cut)[1]
+        t.ok(contains(keyframes(src), first), "the first keyframe keeps its source pts " .. tostring(first))
+        t.ok(tonumber(first) <= report.reads_from, "the extract starts at or before where the render reads")
+        local res = exec(args)
+        t.eq(res.status, 0, res.stderr)
+        res = exec(swapped(args, src, cut, from_cut))
+        t.eq(res.status, 0, res.stderr)
+        same_text(layout(from_cut), layout(from_src), "same layout, tags, chapters and duration")
+        same_text(frames(from_cut), frames(from_src), "same frames, samples and subtitles")
+        if small ~= false then t.ok(size(cut) < size(src), "the extract is smaller") end
+        os.remove(from_src)
+        os.remove(from_cut)
+        os.remove(cut)
+    end)
+end
+
+local modes = {
+    accurate = {},
+    audio    = { audio_encoder = "aac" },
+    fast     = { accurate_cut = false },
+    lossless = { lossless_cut = true }
+}
+
+local spans = {
+    { name = "mkv",          src = mkv_src,   ext = "mkv", mark_in = 5.3, mark_out = 8.7 },
+    { name = "mkv_keyframe", src = mkv_src,   ext = "mkv", mark_in = 4,   mark_out = 6 },
+    { name = "mkv_start",    src = mkv_src,   ext = "mkv", mark_in = 0.3, mark_out = 3,    small = false },
+    { name = "mkv_end",      src = mkv_src,   ext = "mkv", mark_in = 9,   mark_out = 11.9 },
+    { name = "phone",        src = phone_src, ext = "mkv", mark_in = 3.3, mark_out = 5.2 },
+    { name = "phone_mp4",    src = phone_src, ext = "mp4", mark_in = 3.3, mark_out = 5.2 },
+    { name = "phone_key",    src = phone_src, ext = "mp4", mark_in = 4,   mark_out = 5 },
+    { name = "phone_start",  src = phone_src, ext = "mkv", mark_in = 0.2, mark_out = 2,    small = false },
+    { name = "phone_end",    src = phone_src, ext = "mp4", mark_in = 6,   mark_out = 7.95 },
+    { name = "lang",         src = lang_src,  ext = "mp4", mark_in = 4.2, mark_out = 6.5 },
+    { name = "lang_mov",     src = lang_src,  ext = "mov", mark_in = 2.5, mark_out = 6.2 }
+}
+
+if mkv_made.status == 0 and phone_made.status == 0 and lang_made.status == 0 then
+    for _, span in ipairs(spans) do
+        for mode, changes in pairs(modes) do
+            local opts = { mark_in = span.mark_in, mark_out = span.mark_out }
+            for k, v in pairs(changes) do opts[k] = v end
+            cut_case(span.name .. "_" .. mode, span.src, span.ext, opts, span.small)
+        end
+    end
+end
+
+local function refused(name, src, made, want)
+    if made.status ~= 0 then return end
+    t.test("live: " .. name .. " is sent whole", function()
+        local opts = {}
+        for k, v in pairs(base) do opts[k] = v end
+        opts.mark_in, opts.mark_out = 3.3, 5.2
+        local _, _, report = ffmpeg.build_args(opts, src, dir .. "/refused.mkv")
+        local got, why     = "unset", nil
+        extract.run(src, report, dir .. "/refused_extract", function(path, reason) got, why = path, reason end)
+        t.eq(got, nil)
+        t.eq(why, want)
+        t.eq(io.open(dir .. "/refused_extract.mov", "rb"), nil, "the extract is removed")
+    end)
+end
+
+refused("a VFR source whose frame rate guess changes in the extract", vfr_src, vfr_made, "extract_frame_rate")
+refused("a timecode track with a language mov can't store", srp_src, srp_made, "extract_tags")
 
 package.loaded["src.ffmpeg"] = builder
 stub.subprocess              = nil

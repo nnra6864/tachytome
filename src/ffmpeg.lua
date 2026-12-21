@@ -91,14 +91,15 @@ local function get_media_info(input_file)
         "-show_streams", "-show_entries", "format=format_name,start_time", "-print_format", "json"
     })
 
-    local info = { audio = {}, video = {}, subs = {}, data = {}, attachments = 0, timecode = false, time_bases = {} }
+    local info = { audio = {}, video = {}, subs = {}, data = {}, attachments = 0, timecode = false, streams = {} }
     if not probe_data or not probe_data.streams then return info end
     local format     = probe_data.format or {}
     info.start       = tonumber(format.start_time)
     info.format_name = format.format_name
 
     for _, s in ipairs(probe_data.streams) do
-        info.time_bases[#info.time_bases + 1] = s.time_base
+        local cover = s.disposition and s.disposition.attached_pic == 1
+        info.streams[#info.streams + 1] = { type = cover and "cover" or s.codec_type, time_base = s.time_base }
         if s.tags and (s.tags.timecode or s.tags.TIMECODE) then info.timecode = true end
         if s.codec_type == "audio" then
             local title = s.tags and (s.tags.title or s.tags.TITLE)
@@ -106,8 +107,7 @@ local function get_media_info(input_file)
         elseif s.codec_type == "video" then
             local fps = nil
             if s.avg_frame_rate and s.avg_frame_rate ~= "0/0" and s.avg_frame_rate ~= "N/A" then fps = s.avg_frame_rate end
-            local cover = s.disposition and s.disposition.attached_pic == 1
-            local plus  = not cover and s.color_transfer == "smpte2084" and has_hdr10plus(input_file, #info.video)
+            local plus = not cover and s.color_transfer == "smpte2084" and has_hdr10plus(input_file, #info.video)
             info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
         elseif s.codec_type == "subtitle" then
             info.subs[#info.subs + 1] = s.codec_name or ""
@@ -770,7 +770,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         encoder    = enc.name,
         format     = media_info.format_name,
         start      = start,
-        time_bases = media_info.time_bases,
+        streams    = media_info.streams,
         reads_from = reads_from,
         reads_to   = start and opts.mark_out + start or nil
     }
