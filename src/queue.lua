@@ -1,11 +1,12 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local platform   = require 'src.platform'
-local paths      = require 'src.paths'
-local probe      = require 'src.probe'
-local file_lines = require 'src.file_lines'
-local builder    = require 'src.ffmpeg'
-local state      = require 'src.state'
+local mp          = require 'mp'
+local utils       = require 'mp.utils'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
+local probe       = require 'src.probe'
+local file_lines  = require 'src.file_lines'
+local builder     = require 'src.ffmpeg'
+local state       = require 'src.state'
+local daemon_jobs = require 'src.daemon_jobs'
 
 local M = {}
 
@@ -246,6 +247,10 @@ end
 
 function M.is_path_in_use(file_path)
     if utils.file_info(file_path) then return true end
+    for _, entry in ipairs(daemon_jobs.pending()) do
+        local out = entry.settings and entry.settings.output_file
+        if out and entry.state ~= "failed" and paths.same_path(out, file_path) then return true end
+    end
     return M.overwriter(file_path) ~= nil
 end
 

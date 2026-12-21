@@ -138,7 +138,36 @@ local function read_active_pid()
     return pid
 end
 
+local function toggle_daemon_pause()
+    local entry = daemon_jobs.active(daemon_jobs.pending())
+    local name  = entry and entry.settings and entry.settings.final_name or ""
+    if entry and entry.state == "rendering" then
+        daemon.send("pause", { id = entry.id })
+        notify.show(lang.t("render_paused", { name = name }), true)
+        return
+    elseif entry then
+        daemon.send("resume", { id = entry.id })
+        notify.show(lang.t("render_resumed", { name = name }), true)
+        return
+    end
+    local data = daemon.read("queue.json") or {}
+    if data.paused then
+        daemon.send("queue_resume")
+        notify.show(lang.t("queue_resumed"), true)
+        return
+    end
+    for _, other in ipairs(data.jobs or {}) do
+        if other.state == "waiting" then
+            daemon.send("queue_pause")
+            notify.show(lang.t("queue_paused"), true)
+            return
+        end
+    end
+    notify.show(lang.t("render_no_active"), true, "warn")
+end
+
 function M.toggle_pause()
+    if daemon.running() then return toggle_daemon_pause() end
     if not queue.is_rendering or not queue.active then
         queue.queue_paused = not queue.queue_paused
         if queue.queue_paused then
@@ -257,6 +286,11 @@ local function complete_render(settings, runtime, render_wall_time, advance)
     end
 end
 
+local function draw_progress(overlay, prefix, name, progress)
+    overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), prefix, lang.t("render_progress", { name = name, progress = progress }))
+    overlay:update()
+end
+
 function M.process_queue()
     if queue.is_rendering or queue.queue_paused or #queue.jobs == 0 or queue.jobs[1] == queue.editing then return end
 
@@ -296,8 +330,7 @@ function M.process_queue()
         return (queue.total_jobs > 1) and string.format("[%d/%d] ", queue.current_job_num, queue.total_jobs) or ""
     end
 
-    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, progress = lang.t("queue_progress", { percent = 0 }) }))
-    progress_overlay:update()
+    draw_progress(progress_overlay, get_queue_str(), name_no_ext, lang.t("queue_progress", { percent = 0 }))
     trash.refresh_osd()
 
     notify.show(lang.t("render_started", { name = settings.final_name }), true)
@@ -317,8 +350,7 @@ function M.process_queue()
                 if percent then
                     runtime.percent = percent
                     runtime.eta     = eta
-                    progress_overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), get_queue_str(), lang.t("render_progress", { name = name_no_ext, progress = theme.escape(M.progress_text(runtime)) }))
-                    progress_overlay:update()
+                    draw_progress(progress_overlay, get_queue_str(), name_no_ext, theme.escape(M.progress_text(runtime)))
                 end
             end
             f:close()
@@ -440,6 +472,36 @@ function daemon_hooks.failed(entry, info)
     write_log(settings.final_name or entry.id, lines)
     notify.show(lang.t("render_failed", { name = settings.final_name or entry.id, error = last }), true, "error")
     mp.msg.error(table.concat(lines, "\n"))
+end
+
+local daemon_overlay = nil
+
+local function daemon_progress_text(entry)
+    local info    = daemon.read("jobs/" .. entry.id .. ".json") or {}
+    local runtime = daemon_jobs.runtime_of(entry)
+    local percent, eta = M.read_progress(info.progress or "", runtime)
+    if percent then
+        runtime.percent = percent
+        runtime.eta     = eta
+        return theme.escape(M.progress_text(runtime))
+    end
+    return lang.t("queue_progress", { percent = 0 })
+end
+
+function daemon_hooks.progress(entry, at, total)
+    if not entry then
+        if daemon_overlay then
+            daemon_overlay:remove()
+            daemon_overlay = nil
+            trash.refresh_osd()
+        end
+        return
+    end
+    daemon_overlay = daemon_overlay or mp.create_osd_overlay("ass-events")
+    local final  = (entry.settings or {}).final_name or entry.id
+    local name   = theme.escape(final:match("^(.*)%.[^%.]+$") or final)
+    local prefix = total > 1 and string.format("[%d/%d] ", at, total) or ""
+    draw_progress(daemon_overlay, prefix, name, daemon_progress_text(entry))
 end
 
 local function queue_daemon(job, on_complete)

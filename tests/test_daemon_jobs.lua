@@ -140,3 +140,77 @@ t.test("resume_daemon does nothing without a daemon and attaches and watches wit
     daemon.running, daemon.attach, jobs.watch = running, attach, watch
     assert(ok, err)
 end)
+
+local function with_files(data, info, fn)
+    local read, send, running = daemon.read, daemon.send, daemon.running
+    local sent = {}
+    daemon.read    = function(name)
+        if name == "queue.json" then return data end
+        return info
+    end
+    daemon.send    = function(type, f) sent[#sent + 1] = type .. (f and f.id and (" " .. f.id) or "") end
+    daemon.running = function() return true end
+    local ok, err = pcall(fn, sent)
+    daemon.read, daemon.send, daemon.running = read, send, running
+    assert(ok, err)
+end
+
+t.test("a rendering own daemon job draws its progress and the overlay goes when none is active", function()
+    local entry = { id = "p", owner = 4242, state = "rendering", settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } }
+    local other = { id = "q", owner = 4242, state = "waiting", settings = { final_name = "b.mkv" } }
+    local attach, watch = daemon.attach, jobs.watch
+    local hooks_real
+    daemon.attach = function() end
+    jobs.watch    = function(h) hooks_real = h end
+    local before = #stub.overlays
+    local ok, err = pcall(function()
+        with_files({ jobs = { entry, other } }, { progress = "out_time_us=5000000\nspeed=1.0x" }, function()
+            render.resume_daemon()
+            hooks_real.progress(jobs.active({ entry, other }))
+            local ov = stub.overlays[#stub.overlays]
+            t.eq(#stub.overlays, before + 1)
+            t.eq(ov.shown, true)
+            t.eq(ov.data:find("%[1/2%]") ~= nil, true)
+            t.eq(ov.data:find("50") ~= nil, true)
+            hooks_real.progress(jobs.active({ other }))
+            t.eq(ov.shown, false)
+        end)
+    end)
+    daemon.attach, jobs.watch = attach, watch
+    assert(ok, err)
+end)
+
+t.test("pause, resume and queue_pause are chosen by the daemon job state", function()
+    local mine = function(state) return { id = "p", owner = 4242, state = state, settings = { final_name = "a.mkv" } } end
+    with_files({ jobs = { mine("rendering") } }, {}, function(sent)
+        render.toggle_pause()
+        t.eq(sent, { "pause p" })
+    end)
+    with_files({ jobs = { mine("paused") } }, {}, function(sent)
+        render.toggle_pause()
+        t.eq(sent, { "resume p" })
+    end)
+    with_files({ jobs = { { id = "w", owner = 1, state = "waiting" } } }, {}, function(sent)
+        render.toggle_pause()
+        t.eq(sent, { "queue_pause" })
+    end)
+    with_files({ paused = true, jobs = { { id = "w", owner = 1, state = "waiting" } } }, {}, function(sent)
+        render.toggle_pause()
+        t.eq(sent, { "queue_resume" })
+    end)
+    with_files({ jobs = {} }, {}, function(sent)
+        render.toggle_pause()
+        t.eq(sent, {})
+    end)
+end)
+
+t.test("is_path_in_use sees a daemon job's output unless it failed", function()
+    local function listed(state) return { jobs = { { id = "x", owner = 1, state = state, settings = { output_file = "/nowhere/q.mkv" } } } } end
+    with_files(listed("waiting"), {}, function()
+        t.eq(queue.is_path_in_use("/nowhere/q.mkv"), true)
+        t.eq(queue.is_path_in_use("/nowhere/other.mkv"), false)
+    end)
+    with_files(listed("failed"), {}, function()
+        t.eq(queue.is_path_in_use("/nowhere/q.mkv"), false)
+    end)
+end)

@@ -139,6 +139,21 @@ local function note_start(entry)
     if mine(entry) and entry.state ~= "waiting" and not started[entry.id] then started[entry.id] = mp.get_time() end
 end
 
+local function active_of(entry)
+    return mine(entry) and (entry.state == "rendering" or entry.state == "paused")
+end
+
+function M.active(list)
+    local total, at, found = 0, 0, nil
+    for _, entry in ipairs(list or {}) do
+        if mine(entry) and entry.state ~= "failed" then
+            total = total + 1
+            if not found and active_of(entry) then found, at = entry, total end
+        end
+    end
+    return found, at, total
+end
+
 function M.tick(hooks)
     local list = M.pending()
     for _, entry in ipairs(list) do
@@ -157,6 +172,7 @@ function M.tick(hooks)
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
+    if hooks.progress then hooks.progress(M.active(list)) end
     return M.busy(list)
 end
 
