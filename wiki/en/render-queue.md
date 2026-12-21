@@ -2,6 +2,7 @@
 
 `r-q` in the menu.<br>
 Every render you start waits here, downloads of [pages](path.md#urls) too, the running one shows its progress and time left, also in the top right.
+With the tachytome daemon the queue is shared by every mpv and keeps rendering after mpv closes.
 
 | Key                              | Does                                                                                                                              |
 |----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|

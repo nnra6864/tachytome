@@ -626,6 +626,7 @@ return {
     queue_active_container = "Контејнер рендеровања у току се не може променити",
     queue_source_needed    = "Каснији рендери још секу {name}, не може се још преписати",
     queue_move_source      = "{name} не може да се препише пре него што се исече",
+    queue_not_running      = "Не док се рендерује",
     queue_updated          = "Измењено у реду: {name}",
     queue_downloading      = "Преузимање {progress}",
     queue_wait_download    = "Још се преузима: {name}",

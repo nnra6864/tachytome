@@ -2,6 +2,7 @@
 
 `r-q` u meniju.<br>
 Svaki render koji pokrenete čeka ovde, i preuzimanja [stranica](path.md#urls), trenutni pokazuje napredak i preostalo vreme, i gore desno.
+Sa tachytome daemonom red je zajednički za svaki mpv i nastavlja da renderuje i kad se mpv zatvori.
 
 | Taster                           | Radi                                                                                                                                |
 |----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|

@@ -138,9 +138,9 @@ local function read_active_pid()
     return pid
 end
 
-local function toggle_daemon_pause()
-    local entry = daemon_jobs.active(daemon_jobs.pending())
-    local name  = entry and entry.settings and entry.settings.final_name or ""
+function M.toggle_daemon_pause(entry)
+    entry      = entry or daemon_jobs.active(daemon_jobs.pending())
+    local name = entry and entry.settings and entry.settings.final_name or ""
     if entry and entry.state == "rendering" then
         daemon.send("pause", { id = entry.id })
         notify.show(lang.t("render_paused", { name = name }), true)
@@ -167,7 +167,7 @@ local function toggle_daemon_pause()
 end
 
 function M.toggle_pause()
-    if daemon.running() and not queue.active and #queue.jobs == 0 then return toggle_daemon_pause() end
+    if daemon.running() and not queue.active and #queue.jobs == 0 then return M.toggle_daemon_pause() end
     if not queue.is_rendering or not queue.active then
         queue.queue_paused = not queue.queue_paused
         if queue.queue_paused then
@@ -476,16 +476,20 @@ end
 
 local daemon_overlay = nil
 
-local function daemon_progress_text(entry)
+function M.daemon_progress(entry)
     local info    = daemon.read("jobs/" .. entry.id .. ".json") or {}
     local runtime = daemon_jobs.runtime_of(entry)
     local percent, eta = M.read_progress(info.progress or "", runtime)
     if percent then
         runtime.percent = percent
         runtime.eta     = eta
-        return theme.escape(M.progress_text(runtime))
+        return M.progress_text(runtime)
     end
     return lang.t("queue_progress", { percent = 0 })
+end
+
+local function daemon_progress_text(entry)
+    return theme.escape(M.daemon_progress(entry))
 end
 
 function daemon_hooks.progress(entry, at, total)

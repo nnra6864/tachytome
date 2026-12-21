@@ -626,6 +626,7 @@ return {
     queue_active_container = "Kontejner renderovanja u toku se ne može promeniti",
     queue_source_needed    = "Kasniji renderi još seku {name}, ne može se još prepisati",
     queue_move_source      = "{name} ne može da se prepiše pre nego što se iseče",
+    queue_not_running      = "Ne dok se renderuje",
     queue_updated          = "Izmenjeno u redu: {name}",
     queue_downloading      = "Preuzimanje {progress}",
     queue_wait_download    = "Još se preuzima: {name}",

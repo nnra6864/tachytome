@@ -626,6 +626,7 @@ return {
     queue_active_container = "Нельзя сменить контейнер у идущего рендера",
     queue_source_needed    = "Следующие рендеры ещё режут {name}, его пока нельзя перезаписать",
     queue_move_source      = "{name} нельзя перезаписать, пока его не нарезали",
+    queue_not_running      = "Пока идёт рендер нельзя",
     queue_updated          = "Обновлено в очереди: {name}",
     queue_downloading      = "Скачивается {progress}",
     queue_wait_download    = "Ещё скачивается: {name}",

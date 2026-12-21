@@ -1,14 +1,15 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local paths      = require 'src.paths'
-local queue      = require 'src.queue'
-local render     = require 'src.render'
-local state      = require 'src.state'
-local effects    = require 'src.effects'
-local resolution = require 'src.resolution'
-local tracks     = require 'src.tracks'
-local notify     = require 'src.notify'
-local lang       = require 'src.lang'
+local mp           = require 'mp'
+local utils        = require 'mp.utils'
+local paths        = require 'src.paths'
+local queue        = require 'src.queue'
+local render       = require 'src.render'
+local state        = require 'src.state'
+local effects      = require 'src.effects'
+local resolution   = require 'src.resolution'
+local tracks       = require 'src.tracks'
+local notify       = require 'src.notify'
+local lang         = require 'src.lang'
+local queue_daemon = require 'src.queue_daemon'
 
 local M = {}
 
@@ -113,7 +114,7 @@ local function finish(new, stay)
         edit  = nil
         M.job = nil
         M.close_menu()
-        render.edit_done(e.job, new)
+        if e.job.daemon then queue_daemon.edit_done(e.job, new) else render.edit_done(e.job, new) end
         if not stay then e.on_done() end
     end
     if stay or not e.inserted then return done() end
@@ -147,6 +148,7 @@ function M.start(job, on_done)
     }
     M.job         = job
     queue.editing = job
+    queue_daemon.hold(job)
     if edit.back.path and paths.same_path(edit.back.path, input) then return begin() end
 
     mp.commandv("loadfile", input, "append")

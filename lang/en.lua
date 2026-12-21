@@ -626,6 +626,7 @@ return {
     queue_active_container = "Can't change the container of the render in progress",
     queue_source_needed    = "Later renders still cut {name}, it can't be overwritten yet",
     queue_move_source      = "{name} can't be overwritten before it's cut",
+    queue_not_running      = "Not while it renders",
     queue_updated          = "Updated in the queue: {name}",
     queue_downloading      = "Downloading {progress}",
     queue_wait_download    = "Still downloading: {name}",
