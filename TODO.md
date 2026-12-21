@@ -79,7 +79,9 @@ option descriptions in every `wiki/<lang>/options.md`.
   default name, pair, each row shows offline, idle, busy or unpaired,
   and its encoders, shows this machine's pairing code. Opens from
   Settings like Configs.
-- `device_grace=60` seconds a dropped device keeps its job.
+- `device_grace=60` seconds a dropped device keeps its job,
+  `device_unreachable=next|stop`: warn and use the next device, or warn
+  and pause the queue.
 - Without the daemon the list says so, and only `local` renders.
 - Stats `local`/`remote` renders become `files`/`urls`, "remote" never
   means two things.
