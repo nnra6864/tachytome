@@ -14,7 +14,6 @@ local waiting  = nil
 local attached = false
 local last_ms  = 0
 local counter  = 0
-local cache    = {}
 
 local function dir(sub)
     local base = utils.join_path(platform.get_state_dir(), "daemon")
@@ -109,20 +108,6 @@ function M.send(type, fields)
 end
 
 function M.read(name)
-    local path = utils.join_path(dir(), name)
-    local info = utils.file_info(path)
-    if not info or not info.is_file then
-        cache[name] = nil
-        return nil
-    end
-    local hit = cache[name]
-    if hit and hit.mtime == info.mtime and hit.size == info.size then return hit.value end
-    local value = parse(path)
-    cache[name] = { mtime = info.mtime, size = info.size, value = value }
-    return value
-end
-
-function M.read_fresh(name)
     return parse(utils.join_path(dir(), name))
 end
 

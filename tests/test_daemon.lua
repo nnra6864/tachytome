@@ -213,35 +213,15 @@ t.test("send names sort in send order", function()
     end
 end)
 
-t.test("read caches by mtime and drops missing or broken files", function()
+t.test("read always rereads and drops missing or broken files", function()
     reset()
-    write(base .. "/queue.json", '{"version":1,"jobs":[]}')
-    local was     = utils.file_info
-    local mtime   = 100
-    local parsed  = 0
-    local parse   = utils.parse_json
-    utils.file_info = function(p)
-        local info = was(p)
-        if info then info.mtime = mtime end
-        return info
-    end
-    utils.parse_json = function(s) parsed = parsed + 1 return parse(s) end
-    local ok, err = pcall(function()
-        local a = daemon.read("queue.json")
-        t.eq(a, { version = 1, jobs = {} })
-        local b = daemon.read("queue.json")
-        t.ok(a == b, "same table")
-        t.eq(parsed, 1)
-        mtime = 101
-        daemon.read("queue.json")
-        t.eq(parsed, 2)
-        write(base .. "/devices.json", "{nope")
-        t.eq(daemon.read("devices.json"), nil)
-        t.eq(daemon.read("jobs/none.json"), nil)
-    end)
-    utils.file_info  = was
-    utils.parse_json = parse
-    assert(ok, err)
+    write(base .. "/queue.json", '{"version":1,"jobs":[],"claimed":null}')
+    t.eq(daemon.read("queue.json"), { version = 1, jobs = {} })
+    write(base .. "/queue.json", '{"version":1,"jobs":[],"claimed":5952}')
+    t.eq(daemon.read("queue.json").claimed, 5952, "same size, same second")
+    write(base .. "/devices.json", "{nope")
+    t.eq(daemon.read("devices.json"), nil)
+    t.eq(daemon.read("jobs/none.json"), nil)
 end)
 
 t.test("attach creates the client file, sends one hello and removes the file on shutdown", function()

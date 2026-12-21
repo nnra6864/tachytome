@@ -154,7 +154,7 @@ function M.tick(hooks)
             hooks.finish(entry, function() ack(entry.id) end)
         elseif mine(entry) and entry.state == "failed" and not notified[entry.id] then
             notified[entry.id] = true
-            hooks.failed(entry, daemon.read_fresh("jobs/" .. entry.id .. ".json") or {})
+            hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
     return M.busy(list)

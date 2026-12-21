@@ -42,8 +42,10 @@ end)
 local function with_daemon(queue_json, ages, fn)
     local read, send, age = daemon.read, daemon.send, daemon.client_age
     local sent = {}
-    daemon.read       = function() return { jobs = queue_json } end
-    daemon.read_fresh = function() return { log = "boom", error = "boom" } end
+    daemon.read       = function(name)
+        if name == "queue.json" then return { jobs = queue_json } end
+        return { log = "boom", error = "boom" }
+    end
     daemon.send       = function(type, f) sent[#sent + 1] = { type = type, id = f.id } end
     daemon.client_age = function(pid) return ages[pid] end
     local ok, err = pcall(fn, sent)
