@@ -24,10 +24,11 @@ Not ordered, pick them up between items.
   delay, the first 21 ms of audio is skipped on playback.
 - Probed keyframe times are absolute, marks relative to the start, so on a
   source whose start time isn't 0 accurate and lossless seeks are off by it.
-- [?] A VFR source whose guessed rate (`r_frame_rate`) is below its peak may
-  drop frames, the extract agent saw 36 of 93 lost on a 30+60 fps concat,
-  not reproduced on a plain x264 mp4. Once fixed, extracts can allow VFR,
-  `extract_frame_rate` refuses them now.
+- Extracts refuse VFR (`extract_frame_rate`), the frame loss blamed on it
+  was ffmpeg's `-fps_mode auto` in encodes, fixed. Check extracts keep VFR
+  and allow it.
+- On VFR sources progress counts frames at the guessed rate, so it sits at
+  99% for the faster part.
 
 ## 1. Keep the source's frame timing
 - Only add `fps=` when FPS is set, phone VFR stays VFR.
