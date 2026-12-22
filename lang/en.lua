@@ -733,6 +733,7 @@ return {
     render_error_transfer     = "the file couldn't be sent or fetched, see its log",
     render_error_unreachable  = "its devices are out of reach",
     render_error_headers      = "the daemon restarted, retry it",
+    render_error_lost         = "the daemon lost it, retry it",
     render_error_spawn        = "ffmpeg couldn't start",
     render_move_failed        = "Render finished but could not be moved to: {path}",
     render_no_active          = "No active render to cancel",

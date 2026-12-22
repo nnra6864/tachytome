@@ -332,6 +332,17 @@ local function draw_progress(overlay, prefix, name, progress)
     draw_lines(overlay, { prefix .. lang.t("render_progress", { name = name, progress = progress }) })
 end
 
+local function add_failed(settings, lines, last)
+    table.insert(queue.failed, {
+        settings = settings,
+        log      = lines,
+        log_file = write_log(settings.final_name, lines),
+        error    = last
+    })
+    notify.show(lang.t("render_failed", { name = settings.final_name, error = last }), true, "error")
+    mp.msg.error(table.concat(lines, "\n"))
+end
+
 function M.process_queue()
     if queue.is_rendering or queue.queue_paused or #queue.jobs == 0 or queue.jobs[1] == queue.editing then return end
 
@@ -454,14 +465,7 @@ function M.process_queue()
             else
                 queue.delete_temp_file(runtime.temp_file)
                 local lines, last = failure_log(source.hide(runtime.args), result and result.stderr or tostring(error))
-                table.insert(queue.failed, {
-                    settings = settings,
-                    log      = lines,
-                    log_file = write_log(settings.final_name, lines),
-                    error    = last
-                })
-                notify.show(lang.t("render_failed", { name = settings.final_name, error = last }), true, "error")
-                mp.msg.error(table.concat(lines, "\n"))
+                add_failed(settings, lines, last)
                 reset_and_advance()
             end
         end
@@ -490,7 +494,20 @@ local function queue_local(job, on_complete)
     if on_complete then on_complete() end
 end
 
+local function render_here(job)
+    local output = job.settings.output_file
+    if not daemon_jobs.read_later(output) then return queue_local(job) end
+    local reason = lang.t("queue_source_needed", { name = select(2, utils.split_path(output)) })
+    add_failed(job.settings, { reason }, reason)
+end
+
 local daemon_hooks = {}
+
+function daemon_hooks.lost(job, unread)
+    if unread then return render_here(job) end
+    local reason = lang.t("render_error_lost")
+    add_failed(job.settings, { reason }, reason)
+end
 
 local function release_daemon(settings, id)
     if not settings.download then return end
@@ -602,7 +619,7 @@ local function queue_daemon(job, on_complete)
 end
 
 function M.submit_daemon(job)
-    return daemon_jobs.submit(job, daemon_hooks)
+    return daemon_jobs.submit(job, daemon_hooks) or render_here(job)
 end
 
 function M.cancel_daemon(entry)
@@ -640,8 +657,10 @@ function M.resume_daemon()
 end
 
 local function queue_job(job, on_complete)
+    daemon_jobs.start(job)
     daemon.ensure(function(up)
         if up then return queue_daemon(job, on_complete) end
+        daemon_jobs.stop(job)
         queue_local(job, on_complete)
     end)
 end

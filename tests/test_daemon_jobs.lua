@@ -429,3 +429,157 @@ t.test("a retry that fails before it was seen running is reported, the old failu
         t.eq(jobs.tick(hooks(log)), false)
     end)
 end)
+
+local function with_submits(fn)
+    local lang   = require 'src.lang'
+    local notify = require 'src.notify'
+    local names  = { "read", "send", "running", "attach", "ensure" }
+    local was    = {}
+    local show   = notify.show
+    local watch  = jobs.watch
+    local c      = { jobs = {}, up = true, shown = {}, requests = 0, sends = true, lang = lang }
+    for _, name in ipairs(names) do was[name] = daemon[name] end
+    daemon.read    = function(name) return name == "queue.json" and { jobs = c.jobs } or nil end
+    daemon.running = function() return c.up end
+    daemon.attach  = function() end
+    daemon.ensure  = function(done) c.ensured = done end
+    daemon.send    = function(type, f)
+        c.last = { type = type, id = f.id }
+        if not c.sends then return false end
+        c.requests = c.requests + 1
+        c.request  = stub.tmp .. "/submit-" .. c.requests .. ".json"
+        assert(io.open(c.request, "w")):close()
+        return c.request
+    end
+    jobs.watch     = function(h) c.hooks = h end
+    notify.show    = function(msg) c.shown[#c.shown + 1] = msg end
+    c.tick         = function() return jobs.tick(c.hooks) end
+    c.job          = function(input, output) return job({ "ffmpeg", "-i", input, "/out/a.tmp.mkv" }, input, { output_file = output }) end
+    queue.jobs, queue.failed, queue.queue_paused = {}, {}, true
+    local ok, err = pcall(at_time, function(clock)
+        c.clock = clock
+        fn(c)
+    end)
+    queue.jobs, queue.failed, queue.queue_paused, queue.total_jobs = {}, {}, false, 0
+    for _, name in ipairs(names) do daemon[name] = was[name] end
+    notify.show, jobs.watch = show, watch
+    assert(ok, err)
+end
+
+local function taken(c)
+    os.remove(c.request)
+    c.jobs = { { id = c.last.id, owner = 4242, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/o.mkv" } } }
+end
+
+t.test("a job counts from the moment it's queued, once, until the daemon drops it", function()
+    with_submits(function(c)
+        render.queue_job(c.job("/v/s.mkv", "/v/o.mkv"))
+        t.eq(jobs.users("/v/s.mkv"), 1, "while the daemon starts")
+        t.ok(queue.overwriter("/v/o.mkv"))
+        t.eq(#jobs.pending(), 0)
+        c.ensured(true)
+        t.eq(c.last.type, "submit")
+        t.eq(jobs.users("/v/s.mkv"), 1, "before queue.json has it")
+        t.ok(queue.overwriter("/v/o.mkv"))
+        t.eq(c.tick(), true)
+        taken(c)
+        t.eq(jobs.users("/v/s.mkv"), 1)
+        t.eq(#jobs.pending(), 1)
+        c.jobs = {}
+        t.eq(jobs.users("/v/s.mkv"), 0)
+        t.eq(#queue.jobs, 0)
+    end)
+end)
+
+t.test("a job that can't be sent renders here", function()
+    with_submits(function(c)
+        local j = c.job("/v/s.mkv", "/v/o.mkv")
+        c.sends = false
+        render.queue_job(j)
+        c.ensured(true)
+        t.eq(queue.jobs, { j })
+        t.eq(jobs.users("/v/s.mkv"), 0, "only the local queue has it")
+    end)
+    with_submits(function(c)
+        local j = c.job("/v/s.mkv", "/v/s.mkv")
+        c.sends = false
+        c.jobs  = { { id = "first", owner = 4242, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/1.mkv" } } }
+        render.queue_job(j)
+        c.ensured(true)
+        t.eq(#queue.jobs, 0, "it would overwrite what the daemon still cuts")
+        t.eq(queue.failed[1].settings, j.settings)
+        t.eq(queue.failed[1].error, c.lang.t("queue_source_needed", { name = "s.mkv" }))
+    end)
+end)
+
+t.test("a job the daemon never read because it died is taken back and renders here", function()
+    with_submits(function(c)
+        local j = c.job("/v/s.mkv", "/v/o.mkv")
+        render.submit_daemon(j)
+        c.clock.time = c.clock.time + 60
+        t.eq(c.tick(), true)
+        t.eq(#queue.jobs, 0, "a slow daemon may still take it")
+        c.up = false
+        c.tick()
+        c.clock.time = c.clock.time + 4
+        c.tick()
+        t.eq(#queue.jobs, 0)
+        c.clock.time = c.clock.time + 2
+        c.tick()
+        t.eq(queue.jobs, { j })
+        t.eq(io.open(c.request), nil, "a new daemon can't render it too")
+        t.eq(c.tick(), false)
+    end)
+end)
+
+t.test("a job the daemon took and lost is listed as failed", function()
+    with_submits(function(c)
+        local j = c.job("/v/s.mkv", "/v/o.mkv")
+        render.submit_daemon(j)
+        os.remove(c.request)
+        c.tick()
+        t.eq(#queue.failed, 0)
+        c.clock.time = c.clock.time + 6
+        c.tick()
+        t.eq(#queue.jobs, 0)
+        t.eq(queue.failed[1].settings, j.settings)
+        t.eq(c.shown, { c.lang.t("render_failed", { name = "a.mkv", error = c.lang.t("render_error_lost") }) })
+        t.eq(jobs.users("/v/s.mkv"), 0)
+    end)
+end)
+
+t.test("a job cancelled before the daemon listed it is just gone", function()
+    with_submits(function(c)
+        render.submit_daemon(c.job("/v/s.mkv", "/v/o.mkv"))
+        local request = c.request
+        local gone    = false
+        jobs.cancel(c.last.id, function() gone = true end)
+        os.remove(request)
+        c.tick()
+        t.eq(gone, false)
+        c.clock.time = c.clock.time + 6
+        c.tick()
+        c.tick()
+        t.eq(gone, true)
+        t.eq(#queue.jobs + #queue.failed, 0)
+    end)
+end)
+
+t.test("a downloaded input stays while a job the daemon just got reads it", function()
+    with_submits(function(c)
+        local input = stub.tmp .. "/submitted-download.mkv"
+        assert(io.open(input, "w")):close()
+        local j             = c.job(input, "/v/o.mkv")
+        j.settings.download = "https://x/v"
+        render.submit_daemon(j)
+        queue.release(j.settings)
+        local f = io.open(input)
+        t.ok(f, "still there")
+        f:close()
+        taken(c)
+        jobs.pending()
+        c.jobs = {}
+        queue.release(j.settings)
+        t.eq(io.open(input), nil)
+    end)
+end)

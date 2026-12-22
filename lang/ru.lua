@@ -733,6 +733,7 @@ return {
     render_error_transfer     = "не удалось отправить или получить файл, смотрите лог",
     render_error_unreachable  = "его устройства недоступны",
     render_error_headers      = "демон перезапустился, повторите его",
+    render_error_lost         = "демон потерял его, повторите его",
     render_error_spawn        = "не удалось запустить ffmpeg",
     render_move_failed        = "Рендер готов, но его не удалось переместить в: {path}",
     render_no_active          = "Нет идущего рендера для отмены",

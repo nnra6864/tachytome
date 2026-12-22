@@ -733,6 +733,7 @@ return {
     render_error_transfer     = "датотека није могла да се пошаље или преузме, погледајте запис",
     render_error_unreachable  = "његови уређаји су недоступни",
     render_error_headers      = "даемон се поново покренуо, поновите га",
+    render_error_lost         = "даемон га је изгубио, поновите га",
     render_error_spawn        = "ffmpeg није могао да се покрене",
     render_move_failed        = "Рендеровање је завршено, али није могло бити премештено у: {path}",
     render_no_active          = "Нема активног рендеровања за отказивање",

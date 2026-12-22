@@ -240,7 +240,7 @@ function M.download_of(path)
 end
 
 function M.release(settings)
-    if not settings.download or M.download_of(settings.input_file) then return end
+    if not settings.download or M.download_of(settings.input_file) or daemon_jobs.users(settings.input_file) > 0 then return end
     remove_file(settings.input_file)
 end
 

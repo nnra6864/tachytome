@@ -11,6 +11,7 @@ local M = {}
 local dead_after = 15
 local tick_every = 0.5
 local claim_wait = 5
+local lost_after = 5
 
 local counter  = 0
 local timer    = nil
@@ -22,6 +23,8 @@ local ended    = {}
 local leaving  = {}
 local acked    = {}
 local retried  = {}
+local starting = {}
+local sent     = {}
 
 local function random_id()
     counter = counter + 1
@@ -133,14 +136,46 @@ function M.busy(list)
     return false
 end
 
+local function with_sent(list)
+    if #sent == 0 then return list end
+    local listed, out, left = {}, {}, {}
+    for i, entry in ipairs(list) do
+        listed[entry.id] = true
+        out[i]           = entry
+    end
+    for _, sub in ipairs(sent) do
+        if not listed[sub.entry.id] then
+            left[#left + 1] = sub
+            out[#out + 1]   = sub.entry
+        end
+    end
+    sent = left
+    return out
+end
+
 function M.pending()
     local data = daemon.read("queue.json")
-    return data and data.jobs or {}, data ~= nil
+    return with_sent(data and data.jobs or {}), data ~= nil
+end
+
+local function all()
+    local out = {}
+    for _, entry in ipairs(M.pending()) do out[#out + 1] = entry end
+    for job in pairs(starting) do out[#out + 1] = { state = "starting", settings = job.settings } end
+    return out
+end
+
+function M.start(job)
+    starting[job] = true
+end
+
+function M.stop(job)
+    starting[job] = nil
 end
 
 function M.users(path)
     local count = 0
-    for _, entry in ipairs(M.pending()) do
+    for _, entry in ipairs(all()) do
         if entry.state ~= "done" and paths.same_path((entry.settings or {}).input_file, path) then count = count + 1 end
     end
     return count
@@ -148,10 +183,10 @@ end
 
 function M.overwriter(path, own)
     local passed = false
-    for _, entry in ipairs(M.pending()) do
-        if entry.id == own then
+    for _, entry in ipairs(all()) do
+        if own and entry.id == own then
             passed = true
-        elseif entry.state ~= "failed" and not acked[entry.id] and not (passed and entry.state == "waiting") then
+        elseif entry.state ~= "failed" and not acked[entry.id] and not (passed and (entry.state == "waiting" or entry.state == "starting")) then
             if paths.same_path((entry.settings or {}).output_file, path) then return entry end
         end
     end
@@ -159,8 +194,8 @@ end
 
 function M.read_later(path, own, running)
     local later = own == nil or running
-    for _, entry in ipairs(M.pending()) do
-        if entry.id == own then
+    for _, entry in ipairs(all()) do
+        if own and entry.id == own then
             later = true
         elseif later and entry.state ~= "done" and entry.state ~= "failed" then
             if paths.same_path((entry.settings or {}).input_file, path) then return true end
@@ -181,6 +216,24 @@ end
 local function check_retried()
     for id, request in pairs(retried) do
         if not utils.file_info(request) then retried[id], notified[id] = nil, nil end
+    end
+end
+
+local function check_sent(hooks)
+    local left, lost = {}, {}
+    for _, sub in ipairs(sent) do
+        if daemon.running() and utils.file_info(sub.request) then
+            sub.since = nil
+        else
+            sub.since = sub.since or mp.get_time()
+        end
+        local late = sub.since and mp.get_time() - sub.since >= lost_after
+        table.insert(late and lost or left, sub)
+    end
+    sent = left
+    for _, sub in ipairs(lost) do
+        local unread = os.remove(sub.request) ~= nil
+        if not leaving[sub.entry.id] then hooks.lost(sub.job, unread) end
     end
 end
 
@@ -268,6 +321,7 @@ function M.tick(hooks)
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
+    check_sent(hooks)
     check_retried()
     cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end
@@ -287,7 +341,11 @@ end
 function M.submit(job, hooks)
     local entry = M.daemon_job(job)
     daemon.attach()
-    daemon.send("submit", entry)
+    local request = daemon.send("submit", entry)
+    M.stop(job)
+    if not request then return nil end
+    entry.state     = "waiting"
+    sent[#sent + 1] = { entry = entry, job = job, request = request }
     M.watch(hooks)
     return entry
 end
