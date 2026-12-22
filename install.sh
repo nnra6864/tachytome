@@ -436,9 +436,6 @@ install_pack() {
     [ "$rest" = "$pack_url" ] && rest=$(printf "%s" "$pack_url" | sed 's/^[^@]*@//; s/:/\//')
     rest="${rest%/}"
     rest="${rest%.git}"
-    host="${rest%%/*}"
-    host="${host##*@}"
-    host="${host%%:*}"
     path="${rest#*/}"
     case "$path" in
         */*/*|*" "*|/*|*/) warn "$pack_url isn't a repo URL"; return 0 ;;
@@ -456,24 +453,30 @@ install_pack() {
         git clone -q "$pack_url" "$dest" && say "Installed $name" || warn "Failed to clone $pack_url"
         return 0
     fi
-    api="https://$host/api/v1/repos/$path"
-    [ "$host" = "github.com" ] && api="https://api.github.com/repos/$path"
-    ref=$(curl -fsSL "$api/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
-    [ -n "$ref" ] || ref=$(curl -fsSL "$api" 2>/dev/null | sed -n 's/.*"default_branch": *"\([^"]*\)".*/\1/p' | head -n 1)
-    if [ -z "$ref" ]; then
-        warn "Failed to find a release or branch of $pack_url"
-        return 0
-    fi
-    tmp=$(mktemp -d)
-    if curl -fsSL -o "$tmp/pack.tar.gz" "https://$host/$path/archive/$ref.tar.gz"; then
-        mkdir -p "$dest"
-        tar -xzf "$tmp/pack.tar.gz" --strip-components=1 -C "$dest"
-        printf '{"url":"%s","ref":"%s"}' "$pack_url" "$ref" > "$dest/.tachytome.json"
-        say "Installed $name"
-    else
-        warn "Failed to download $pack_url"
-    fi
-    rm -rf "$tmp"
+    (
+        url=$(printf "%s" "$pack_url" | sed -e 's#/*$##' -e 's#\.git$##')
+        find_forge
+        ref_kind="tag"
+        ref_name=$(latest_release)
+        if [ -z "$ref_name" ]; then
+            ref_kind="branch"
+            ref_name=$(curl -fsSL "$(api_url)" 2>/dev/null | sed -n 's/.*"default_branch": *"\([^"]*\)".*/\1/p' | head -n 1)
+        fi
+        if [ -z "$ref_name" ]; then
+            warn "Failed to find a release or branch of $pack_url"
+            exit 0
+        fi
+        tmp=$(mktemp -d)
+        if curl -fsSL -o "$tmp/pack.tar.gz" "$(archive_url)"; then
+            mkdir -p "$dest"
+            tar -xzf "$tmp/pack.tar.gz" --strip-components=1 -C "$dest"
+            printf '{"url":"%s","ref":"%s"}' "$pack_url" "$ref_name" > "$dest/.tachytome.json"
+            say "Installed $name"
+        else
+            warn "Failed to download $pack_url"
+        fi
+        rm -rf "$tmp"
+    )
 }
 
 conf_get() {
@@ -921,8 +924,14 @@ close_firewall() {
     fi
 }
 
+rendering() {
+    [ -n "$(daemon_pids "$user_bin"; daemon_pids "$system_bin")" ] || return 1
+    tr '{' '\n' 2>/dev/null < "$state_dir/daemon/devices.json" | grep -Eq '"name":"local",.*"state":"busy"|"job":"'
+}
+
 uninstall_title() {
     printf "Uninstall Tachytome?"
+    if rendering; then printf "\nThe daemon is rendering, uninstalling stops it"; fi
     if [ "$unsure" = true ]; then printf "\nCan't tell if you changed or added files in it, they're deleted too"; fi
     if [ "$changed" = true ]; then printf "\nIt has local changes, backs it up first"; fi
     [ -n "$files" ] || return 0

@@ -430,8 +430,38 @@ function Install-Tachytome {
         Write-Host "The daemon no longer starts with the system"
     }
 
+    function Daemon-Processes {
+        return @(Get-Process tachytome -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -in @($user_bin, $system_bin) })
+    }
+
+    function Daemon-Json($name) {
+        try {
+            return Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $state_dir "daemon/$name") | ConvertFrom-Json
+        } catch {
+            return $null
+        }
+    }
+
+    function Is-Rendering {
+        if (-not (Daemon-Processes)) { return $false }
+        return [bool]((Daemon-Json "devices.json").devices | Where-Object { $_.job -or ($_.name -eq "local" -and $_.state -eq "busy") })
+    }
+
+    function Stop-Daemon {
+        $daemons = Daemon-Processes
+        if (-not $daemons) { return }
+        $children = @(Get-CimInstance Win32_Process | Where-Object { $_.ParentProcessId -in $daemons.Id })
+        $daemons | Stop-Process -Force -ErrorAction SilentlyContinue
+        $children | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 300
+        foreach ($job in (Daemon-Json "queue.json").jobs) {
+            if ($job.temp -and $job.state -in @("rendering", "paused", "downloading")) { Remove-Item -Force -LiteralPath $job.temp -ErrorAction SilentlyContinue }
+        }
+    }
+
     function Remove-Daemon {
         Remove-Autostart
+        Stop-Daemon
         if (Test-Path $user_bin) {
             & ([scriptblock]::Create((Remove-Script $user_bin).Replace("exit 1", "return")))
             if (Test-Path $user_bin) { Write-Warning "Failed to remove $user_bin" } else { Write-Host "Removed $user_bin" }
@@ -528,8 +558,7 @@ function Install-Tachytome {
         $rest = $pack_url.Trim() -replace "^[a-zA-Z][\w+.-]*://", ""
         if ($rest -eq $pack_url.Trim()) { $rest = $rest -replace "^[^@]*@", "" -replace ":", "/" }
         $rest = $rest.TrimEnd("/") -replace "\.git$", ""
-        $host_name = ($rest -split "/")[0] -replace "^.*@", "" -replace ":\d+$", ""
-        $path      = $rest.Substring($rest.IndexOf("/") + 1)
+        $path = $rest.Substring($rest.IndexOf("/") + 1)
         if ($rest.IndexOf("/") -lt 0 -or $path -notmatch "^[^/\s]+/[^/\s]+$") {
             Write-Warning "$pack_url isn't a repo URL"
             return
@@ -546,13 +575,14 @@ function Install-Tachytome {
             if ($LASTEXITCODE -eq 0) { Write-Host "Installed $name" } else { Write-Warning "Failed to clone $pack_url" }
             return
         }
-        $api = if ($host_name -eq "github.com") { "https://api.github.com/repos/$path" } else { "https://$host_name/api/v1/repos/$path" }
-        $ref = $null
-        try { $ref = (Invoke-RestMethod "$api/releases/latest").tag_name } catch { }
-        if (-not $ref) {
-            try { $ref = (Invoke-RestMethod $api).default_branch } catch { }
+        $ver       = @{ Url = ($pack_url.Trim().TrimEnd("/") -replace "\.git$", ""); Forge = "" }
+        $ver.Forge = Find-Forge
+        $ref       = @{ Name = (Latest-Release); Tag = $true }
+        if (-not $ref.Name) {
+            $ref.Tag = $false
+            try { $ref.Name = (Invoke-RestMethod (Api-Url)).default_branch } catch { }
         }
-        if (-not $ref) {
+        if (-not $ref.Name) {
             Write-Warning "Failed to find a release or branch of $pack_url"
             return
         }
@@ -560,12 +590,12 @@ function Install-Tachytome {
         New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             $zip = Join-Path $tmp "pack.zip"
-            Invoke-WebRequest -UseBasicParsing -Uri "https://$host_name/$path/archive/$ref.zip" -OutFile $zip
+            Invoke-WebRequest -UseBasicParsing -Uri (Archive-Url $ref "refs/$(if ($ref.Tag) { "tags" } else { "heads" })/$($ref.Name)") -OutFile $zip
             Expand-Archive -Path $zip -DestinationPath $tmp
             $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
             New-Item -ItemType Directory -Force -Path $dest | Out-Null
             Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $dest -Recurse -Force
-            Set-Content -Path (Join-Path $dest ".tachytome.json") -Value (@{ url = $pack_url; ref = $ref } | ConvertTo-Json -Compress) -NoNewline
+            Set-Content -Path (Join-Path $dest ".tachytome.json") -Value (@{ url = $pack_url; ref = $ref.Name } | ConvertTo-Json -Compress) -NoNewline
             Write-Host "Installed $name"
         } catch {
             Write-Warning "Failed to download $pack_url"
@@ -733,6 +763,7 @@ function Install-Tachytome {
     function Uninstall-Title {
         $edits = Find-Edits
         $lines = @("Uninstall Tachytome?")
+        if (Is-Rendering) { $lines += "The daemon is rendering, uninstalling stops it" }
         if ($edits.Unsure) { $lines += "Can't tell if you changed or added files in it, they're deleted too" }
         if ($edits.Changed) { $lines += "It has local changes, backs it up first" }
         $lines += @($edits.Files | Select-Object -First 10 | ForEach-Object { "  $_" })
