@@ -1,15 +1,17 @@
-local t       = ...
-local stub    = t.stub
-local mp      = require 'mp'
-local utils   = require 'mp.utils'
-local install = require 'src.daemon_install'
-local forge   = require 'src.forge'
-local remote  = require 'src.remote'
-local updater = require 'src.updater'
-local state   = require 'src.state'
-local files   = require 'src.file_lines'
+local t        = ...
+local stub     = t.stub
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local install  = require 'src.daemon_install'
+local forge    = require 'src.forge'
+local remote   = require 'src.remote'
+local updater  = require 'src.updater'
+local state    = require 'src.state'
+local files    = require 'src.file_lines'
+local platform = require 'src.platform'
 
-local sum = string.rep("ab", 32)
+local sum    = string.rep("ab", 32)
+local source = utils.join_path(platform.get_state_dir(), "daemon/source.json")
 
 local function with_script_dir(fn)
     local was = mp.get_script_directory
@@ -70,7 +72,6 @@ t.test("release files, names and archives follow each forge's layout", function(
 end)
 
 t.test("without LuaJIT the CPU comes from uname -m, or from the environment on Windows", function()
-    local platform = require 'src.platform'
     local was      = { jit = jit, sub = stub.subprocess, name = platform.name, getenv = os.getenv }
     local machine
     jit             = nil
@@ -108,6 +109,7 @@ t.test("the daemon installs from the picked server once its checksum matches", f
         install.install(from, function(ok, err) done = { ok, err } end)
         t.eq(done, { true })
         t.eq(files.read_text(install.path()), "binary")
+        t.eq(utils.parse_json(files.read_text(source)), { version = 1, url = "https://git.example.com/me/tachytome-cli" })
     end)
     web.sum = string.rep("cd", 32)
     with_web(web, function()
@@ -117,6 +119,29 @@ t.test("the daemon installs from the picked server once its checksum matches", f
         t.ok(not utils.file_info(install.path()), "not placed")
         t.ok(not utils.file_info(install.path() .. ".new"), "cleaned up")
     end)
+end)
+
+t.test("the daemon is checked where it was downloaded from, else at Tachytome's server", function()
+    local name = install.asset("linux", install.arch())
+    local from = remote.parse("https://git.example.com/me/tachytome")
+    local web  = { sum = string.rep("cd", 32) }
+    for host, tag in pairs({ ["git.example.com"] = "3.1.0", ["mirror.example.com"] = "3.2.0" }) do
+        web["https://" .. host .. "/api/v1/repos/me/tachytome-cli/tags?limit=100"]                         = '[{"name":"' .. tag .. '"}]'
+        web["https://" .. host .. "/me/tachytome-cli/releases/download/" .. tag .. "/SHA256SUMS"] = sum .. "  " .. name .. "\n"
+    end
+    local function found()
+        local out
+        with_web(web, function() install.check(from, 3, function(_, _, tag) out = tag end) end)
+        return out
+    end
+    os.remove(source)
+    t.eq(found(), "3.1.0")
+    platform.ensure_dir((utils.split_path(source)))
+    files.write_text(source, '{"version":1,"url":"https://mirror.example.com/me/tachytome-cli"}')
+    t.eq(found(), "3.2.0")
+    files.write_text(source, "broken")
+    t.eq(found(), "3.1.0")
+    os.remove(source)
 end)
 
 t.test("an install without git updates from the server it saved", function()

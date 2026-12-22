@@ -511,6 +511,8 @@ function Install-Tachytome {
             } else {
                 & ([scriptblock]::Create((Place-Script $exe $bin)))
             }
+            New-Item -ItemType Directory -Force -Path (Join-Path $state_dir "daemon") | Out-Null
+            [IO.File]::WriteAllText((Join-Path $state_dir "daemon/source.json"), "{`"version`":1,`"url`":`"$web`"}`n")
             return $true
         } catch {
             Write-Warning "Failed to install the daemon, $($_.Exception.Message)"

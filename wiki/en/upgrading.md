@@ -17,8 +17,8 @@
 - Picking another version there asks to update right away, the Config Editor only sets it.
 - Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, say so before installing, older versions warn they're unsupported.
 - [Packs](packs.md) with updates are listed in the same confirm and updated after Tachytome.
-- The [daemon](devices.md) is updated in the same confirm if it was installed for you, one installed for everyone is updated by the installer. A running one is replaced once it restarts.
-- `update_check=yes` checks in the background when the menu first opens, says so once per version and shows it next to Update.
+- The [daemon](devices.md) is updated in the same confirm if it was installed for you, one installed for everyone is updated by the installer or [`tachytome update`](#the-daemon). A running one is replaced once it restarts.
+- `update_check=yes` checks in the background when the menu first opens, the daemon installed for you too, says so once per version and shows it next to Update.
 
 ### Where it updates from
 
@@ -32,6 +32,15 @@
 - Uncommitted changes or local commits the update would throw away are listed first.
 - Without git, files you changed are listed first, ones you added stay and a failed update puts the old version back.<br>
   Installed before 3.0.0? The first update can't tell which you changed and says so.
+
+### The daemon
+
+`tachytome update` in a terminal updates only the [daemon](devices.md), for machines without mpv.
+
+- Installs the newest release with the same major version, after asking and checking it against `SHA256SUMS`.
+- It remembers where it was downloaded from, `u` uses that too. `tachytome update https://example.com/me/tachytome-cli` switches to another server.
+- Installed for everyone, it asks for your `sudo` password. On Windows run it as admin.
+- One that's running stays the old one until it restarts, Ctrl+C and `tachytome`, or `systemctl --user restart tachytome` if it starts at login.
 
 ## Migrations
 

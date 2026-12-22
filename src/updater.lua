@@ -283,18 +283,23 @@ local function check_packs(callback)
     step()
 end
 
-local function check_daemon(t, callback)
+local function newer_daemon(major, callback)
     if not platform.file_exists(install.path()) then return callback() end
-    local nums = t.tag and ver.parse(t.name) or ver.parse(ver.current)
     M.remote(function(from)
-        install.check(from, nums[1], function(apply, err)
-            if apply then
-                table.insert(pending, 1, { name = lang.t("dep_daemon_name"), daemon = true, info = { changed = {}, apply = apply, finish = function() end } })
-            elseif err then
-                mp.msg.warn("Couldn't check the tachytome daemon: " .. tostring(err))
-            end
-            callback()
+        install.check(from, major, function(apply, err, tag)
+            if err then mp.msg.warn("Couldn't check the tachytome daemon: " .. tostring(err)) end
+            callback(apply, tag)
         end)
+    end)
+end
+
+local function check_daemon(t, callback)
+    local nums = t.tag and ver.parse(t.name) or ver.parse(ver.current)
+    newer_daemon(nums[1], function(apply)
+        if apply then
+            table.insert(pending, 1, { name = lang.t("dep_daemon_name"), daemon = true, info = { changed = {}, apply = apply, finish = function() end } })
+        end
+        callback()
     end)
 end
 
@@ -641,16 +646,24 @@ function M.check(callback)
     end)
 end
 
+local function announce(available, name)
+    M.available = available
+    local seen  = utils.join_path(platform.get_state_dir(), "update_seen")
+    if file_lines.read_text(seen) == available then return end
+    file_lines.write_text(seen, available)
+    notify.show(lang.t("update_available", { name = name }), true)
+end
+
 function M.check_once()
     if checked or not state.opts.update_check then return end
     checked = true
     M.check(function(name)
-        M.available = name
-        if not name then return end
-        local seen = utils.join_path(platform.get_state_dir(), "update_seen")
-        if file_lines.read_text(seen) == name then return end
-        file_lines.write_text(seen, name)
-        notify.show(lang.t("update_available", { version = name }), true)
+        if name then return announce(name, "Tachytome " .. name) end
+        newer_daemon(ver.parse(ver.current)[1], function(apply, tag)
+            if not apply then return end
+            local daemon = lang.t("dep_daemon_name") .. " " .. tag
+            announce(daemon, daemon)
+        end)
     end)
 end
 

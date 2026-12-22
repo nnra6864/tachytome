@@ -1010,6 +1010,7 @@ install_daemon() {
     fi
     rm -rf "$tmp"
     [ "$ok" = true ] || return 1
+    mkdir -p "$state_dir/daemon" && printf '{"version":1,"url":"%s"}\n' "$cli" > "$state_dir/daemon/source.json"
     if [ "$sel_daemon" = "system" ]; then rm -f "$user_bin"; fi
     case ":$PATH:" in
         *":${bin%/*}:"*) ;;

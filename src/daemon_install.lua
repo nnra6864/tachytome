@@ -75,6 +75,22 @@ function M.repo_of(r)
     return remote.parse(r.web:gsub("[^/]+$", repo))
 end
 
+local function source_path()
+    return utils.join_path(platform.get_state_dir(), "daemon/source.json")
+end
+
+local function saved_repo()
+    local data = utils.parse_json(file_lines.read_text(source_path()) or "")
+    if type(data) ~= "table" or data.version ~= 1 or type(data.url) ~= "string" then return nil end
+    return remote.parse(data.url)
+end
+
+local function save_repo(r)
+    local path = source_path()
+    platform.ensure_dir((utils.split_path(path)))
+    file_lines.write_text(path, utils.format_json({ version = 1, url = r.web }))
+end
+
 local function hash_args(path)
     if platform.name == "windows" then return { "certutil", "-hashfile", path, "SHA256" } end
     if platform.name == "macos" then return { "shasum", "-a", "256", path } end
@@ -93,9 +109,8 @@ local function place(temp, callback)
     end)
 end
 
-local function newest(from, major, callback)
+local function newest(r, major, callback)
     if not M.arch() then return callback(nil, "no build for this CPU") end
-    local r    = M.repo_of(from)
     local name = M.asset(platform.name, M.arch())
     forge.names(r, "tags", run, function(tags, err, kind)
         if not tags then return callback(nil, err) end
@@ -104,7 +119,7 @@ local function newest(from, major, callback)
         run({ "curl", "-fsSL", forge.release_file(kind, r, tag, "SHA256SUMS") }, function(ok, sums, err_sums)
             local hash = ok and M.hash_of(sums, name)
             if not hash then return callback(nil, ok and "SHA256SUMS has no " .. name or err_sums) end
-            callback({ name = name, hash = hash, url = forge.release_file(kind, r, tag, name) })
+            callback({ name = name, tag = tag, repo = r, hash = hash, url = forge.release_file(kind, r, tag, name) })
         end)
     end)
 end
@@ -129,6 +144,7 @@ local function download(release, callback)
             if not same then return fail(same == nil and err_hash or release.name .. " doesn't match SHA256SUMS") end
             place(temp, function(placed, err_place)
                 if not placed then return fail(err_place) end
+                save_repo(release.repo)
                 callback(true)
             end)
         end)
@@ -136,18 +152,18 @@ local function download(release, callback)
 end
 
 function M.install(from, callback)
-    newest(from, ver.parse(ver.current)[1], function(release, err)
+    newest(M.repo_of(from), ver.parse(ver.current)[1], function(release, err)
         if not release then return callback(false, err) end
         download(release, callback)
     end)
 end
 
 function M.check(from, major, callback)
-    newest(from, major, function(release, err)
+    newest(saved_repo() or M.repo_of(from), major, function(release, err)
         if not release then return callback(nil, err) end
         matches(M.path(), release.hash, function(same, err_hash)
             if same ~= false then return callback(nil, err_hash) end
-            callback(function(done) download(release, done) end)
+            callback(function(done) download(release, done) end, nil, release.tag)
         end)
     end)
 end

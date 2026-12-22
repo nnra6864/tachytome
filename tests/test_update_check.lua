@@ -2,6 +2,7 @@ local t       = ...
 local stub    = t.stub
 local state   = require 'src.state'
 local updater = require 'src.updater'
+local install = require 'src.daemon_install'
 
 local repo = {
     { "rev-parse --show-prefix", "" },
@@ -71,6 +72,52 @@ t.test("the update check on a branch looks for commits the install doesn't have"
         state.opts.version = "master"
         t.eq(check(), nil)
     end)
+end)
+
+t.test("a newer daemon is said too when Tachytome is the newest", function()
+    local utils    = require 'mp.utils'
+    local platform = require 'src.platform'
+    local files    = require 'src.file_lines'
+    local seen     = utils.join_path(platform.get_state_dir(), "update_seen")
+    local was      = { check = install.check, path = install.path, checked = updater.check }
+    local latest   = nil
+    local asked    = 0
+    install.path   = function() return "/bin/sh" end
+    install.check  = function(_, _, callback)
+        asked = asked + 1
+        callback(function() end, nil, "0.0.6")
+    end
+    updater.check  = function(callback) callback(latest) end
+    local function fresh()
+        package.loaded["src.updater"] = nil
+        local again = require 'src.updater'
+        package.loaded["src.updater"] = updater
+        again.check  = updater.check
+        again.remote = function(callback) callback({}) end
+        clear_osd()
+        again.check_once()
+        return again.available, stub.text()
+    end
+    os.remove(seen)
+    state.opts.update_check = true
+    local ok, err = pcall(function()
+        local available, text = fresh()
+        t.eq(available, "tachytome daemon 0.0.6")
+        t.ok(text:find("tachytome daemon 0.0.6 is out", 1, true), text)
+        available, text = fresh()
+        t.eq(available, "tachytome daemon 0.0.6")
+        t.ok(not text:find("is out", 1, true), text)
+        latest          = "9.0.0"
+        available, text = fresh()
+        t.eq(available, "9.0.0")
+        t.ok(text:find("Tachytome 9.0.0 is out", 1, true), text)
+        t.eq(asked, 2)
+    end)
+    install.check, install.path, updater.check = was.check, was.path, was.checked
+    state.opts.update_check                    = false
+    clear_osd()
+    os.remove(seen)
+    assert(ok, err)
 end)
 
 t.test("the update check is opt in, runs once a session and says so once per version", function()

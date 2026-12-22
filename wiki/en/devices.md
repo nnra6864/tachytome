@@ -64,6 +64,8 @@ Either way:
 - Keep `tachytome` or mpv running on it, it's offline otherwise. Autostart in the [installer](installation.md#installer) starts it at login.
 - mpv starts the daemon if remote is on, it exits a minute after mpv closes if there's nothing to do.
 - `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `d` detaches, Ctrl+C stops it. On Windows it has its own window.
+- `tachytome update` updates it, `tachytome version` prints its version, see [Upgrading](upgrading.md#the-daemon).
+- A paused render keeps its memory, on a device that's low on it cancel it instead.
 
 ## What gets sent
 

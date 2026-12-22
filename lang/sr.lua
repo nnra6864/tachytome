@@ -831,7 +831,7 @@ return {
     update_other_repo        = "није Tachytome-ov git репозиторијум",
     update_no_git            = "git није пронађен",
     update_checking          = "Провера ажурирања...",
-    update_available         = "Изашао је Tachytome {version}, ажурирајте га у Подешавањима",
+    update_available         = "Изашао је {name}, ажурирајте га у Подешавањима",
     update_updating          = "Ажурирање...",
     update_downloading       = "Преузимање ажурирања...",
     update_up_to_date        = "Tachytome је већ ажуриран",

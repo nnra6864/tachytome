@@ -17,8 +17,8 @@
 - Izbor druge verzije tu odmah nudi ažuriranje, Uređivač konfiguracije je samo postavlja.
 - Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja, starije verzije upozore da nisu podržane.
 - [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
-- [Daemon](devices.md) se ažurira u istoj potvrdi ako je instaliran za vas, onaj za sve ažurira instaler. Pokrenut se menja kad se restartuje.
-- `update_check=yes` proverava u pozadini kad se meni prvi put otvori, javi jednom po verziji i prikaže je pored Ažuriraj.
+- [Daemon](devices.md) se ažurira u istoj potvrdi ako je instaliran za vas, onaj za sve ažurira instaler ili [`tachytome update`](#the-daemon). Pokrenut se menja kad se restartuje.
+- `update_check=yes` proverava u pozadini kad se meni prvi put otvori, i daemon instaliran za vas, javi jednom po verziji i prikaže je pored Ažuriraj.
 
 ### Odakle se ažurira <a id="where-it-updates-from"></a>
 
@@ -32,6 +32,15 @@
 - Nekomitovane izmene ili lokalni komiti koje bi ažuriranje odbacilo se prvo navode.
 - Bez git-a se prvo navode fajlovi koje ste menjali, oni koje ste dodali ostaju, a neuspelo ažuriranje vraća staru verziju.<br>
   Instalirano pre 3.0.0? Prvo ažuriranje ne zna šta ste menjali i to kaže.
+
+### Daemon <a id="the-daemon"></a>
+
+`tachytome update` u terminalu ažurira samo [daemon](devices.md), za računare bez mpv-a.
+
+- Instalira najnovije izdanje iste glavne verzije, pošto pita i proveri ga sa `SHA256SUMS`.
+- Pamti odakle je preuzet, to koristi i `u`. `tachytome update https://example.com/me/tachytome-cli` prelazi na drugi server.
+- Ako je instaliran za sve, traži vašu `sudo` lozinku. Na Windowsu ga pokrenite kao admin.
+- Pokrenut ostaje stari dok se ne restartuje, Ctrl+C pa `tachytome`, ili `systemctl --user restart tachytome` ako se pokreće pri prijavi.
 
 ## Prenos konfiguracije <a id="migrations"></a>
 

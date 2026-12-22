@@ -831,7 +831,7 @@ return {
     update_other_repo        = "not Tachytome's git repo",
     update_no_git            = "git not found",
     update_checking          = "Checking for updates...",
-    update_available         = "Tachytome {version} is out, update it in Settings",
+    update_available         = "{name} is out, update it in Settings",
     update_updating          = "Updating...",
     update_downloading       = "Downloading the update...",
     update_up_to_date        = "Tachytome is already up to date",

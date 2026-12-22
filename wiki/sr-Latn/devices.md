@@ -64,6 +64,8 @@ U oba slučaja:
 - Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
 - Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
 - `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
+- `tachytome update` ga ažurira, `tachytome version` ispisuje verziju, vidi [Ažuriranje](upgrading.md#the-daemon).
+- Pauziran render zadržava svoju memoriju, na uređaju koji je nema dovoljno ga radije otkažite.
 
 ## Šta se šalje <a id="what-gets-sent"></a>
 
