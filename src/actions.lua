@@ -554,7 +554,7 @@ function M.start_render(on_complete)
     local page     = is_url and ytdl.page(path)
     local download = path and queue.download_of(path)
     if not err and page and not ytdl.exe() then
-        return deps.offer("ytdlp", lang.t("render_ytdl"), function()
+        return deps.offer("ytdlp", function()
             if ytdl.exe() then return M.start_render(on_complete) end
             notify.show(lang.t("dep_restart", { name = "yt-dlp" }), true)
             if on_complete then on_complete() end

@@ -25,7 +25,7 @@ end
 t.test("a missing tool installs through pkexec and the package manager after asking", function()
     with_system({ pacman = true, pkexec = true }, nil, function(ran)
         local installed = false
-        deps.offer("ytdlp", "Rendering this needs yt-dlp", function() installed = true end)
+        deps.offer("ytdlp", function() installed = true end)
         t.eq(state.ui_owner, "dialog")
         t.ok(stub.text():find("sudo pacman -S --needed --noconfirm yt-dlp", 1, true), stub.text())
         stub.press("y")
@@ -34,20 +34,23 @@ t.test("a missing tool installs through pkexec and the package manager after ask
     end)
 end)
 
-t.test("the daemon dialog asks one question, also when its title is one", function()
+t.test("every install asks the same single question", function()
     local lang    = require 'src.lang'
     local updater = require 'src.updater'
     local was     = updater.remote
     updater.remote = function(cb) cb({ web = "https://github.com/nnra6864/tachytome" }) end
-    local function questions(title)
-        deps.offer_daemon(function() end, function() end, title)
-        local _, count = stub.text():gsub("%?", "")
-        while state.ui_owner do stub.press("ESC") end
-        return count
-    end
-    local ok, err = pcall(function()
-        t.eq(questions(lang.t("dep_daemon_new")), 1)
-        t.eq(questions(), 1)
+    local ok, err = pcall(with_system, { pacman = true, pkexec = true }, nil, function()
+        for name, open in pairs({
+            FFmpeg                      = function() deps.offer("ffmpeg") end,
+            ["yt-dlp"]                  = function() deps.offer("ytdlp") end,
+            [lang.t("dep_daemon_name")] = function() deps.offer_daemon(function() end) end
+        }) do
+            open()
+            local _, count = stub.text():gsub("%?", "")
+            t.eq(count, 1, name)
+            t.ok(stub.text():find(lang.t("dep_install", { name = name }), 1, true), stub.text())
+            stub.press("ESC")
+        end
     end)
     updater.remote = was
     assert(ok, err)
@@ -55,7 +58,7 @@ end)
 
 t.test("a failed install shows the command and copies it", function()
     with_system({ ["apt-get"] = true, pkexec = true }, 127, function()
-        deps.offer("ffmpeg", "FFmpeg is missing")
+        deps.offer("ffmpeg")
         stub.press("y")
         t.ok(stub.text():find("Install FFmpeg with", 1, true), stub.text())
         stub.press("1")
@@ -66,7 +69,7 @@ end)
 t.test("dismissing the password popup skips like No", function()
     with_system({ pacman = true, pkexec = true }, 126, function()
         local skipped = false
-        deps.offer("ytdlp", "Rendering this needs yt-dlp", nil, function() skipped = true end)
+        deps.offer("ytdlp", nil, function() skipped = true end)
         stub.press("y")
         t.ok(skipped, "carries on without it")
         t.eq(state.ui_owner, nil)
@@ -75,15 +78,15 @@ end)
 
 t.test("without pkexec the command is shown right away, no manager says so", function()
     with_system({ dnf = true }, nil, function(ran)
-        deps.offer("ytdlp", "Rendering this needs yt-dlp")
+        deps.offer("ytdlp")
         t.ok(stub.text():find("sudo dnf install -y yt-dlp", 1, true), stub.text())
         t.eq(ran, {})
         stub.press("ESC")
-        deps.offer("ytdlp", "Rendering this needs yt-dlp")
+        deps.offer("ytdlp")
         t.eq(state.ui_owner, "dialog")
     end)
     with_system({}, nil, function()
-        deps.offer("ytdlp", "Rendering this needs yt-dlp")
+        deps.offer("ytdlp")
         t.eq(state.ui_owner, nil)
         t.ok(stub.text():find("yt-dlp is missing, install it with your package manager", 1, true), stub.text())
     end)

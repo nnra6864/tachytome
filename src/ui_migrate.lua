@@ -39,7 +39,7 @@ local function offer_daemon(on_done)
     if state.ui_owner then
         return mp.add_timeout(0.5, function() offer_daemon(on_done) end)
     end
-    deps.offer_daemon(on_done, on_done, lang.t("dep_daemon_new"))
+    deps.offer_daemon(on_done, on_done)
 end
 
 local function postpone(on_done)

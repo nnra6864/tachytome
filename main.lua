@@ -41,7 +41,7 @@ local function load()
 
     local function check_dependencies()
         if state.ffmpeg_ok then return end
-        deps.offer("ffmpeg", lang.t("ffmpeg_missing"), function()
+        deps.offer("ffmpeg", function()
             state.ffmpeg_ok = deps.find("ffmpeg") ~= nil
             if not state.ffmpeg_ok then notify.show(lang.t("dep_restart", { name = "FFmpeg" }), true) end
         end, function()

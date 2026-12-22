@@ -80,8 +80,8 @@ local function manual(name, text)
     M.show_command(lang.t("dep_manual", { name = p.label }), text)
 end
 
-local function ask(title, lines, on_yes, on_skip, prompt)
-    ui_choice.show(title, prompt or lang.t("dep_install_prompt"), {
+local function ask(name, lines, on_yes, on_skip)
+    ui_choice.show(lang.t("dep_install", { name = name }), "", {
         { label = lang.t("choice_yes") },
         { label = lang.t("choice_no") }
     }, 2, function(idx)
@@ -90,10 +90,10 @@ local function ask(title, lines, on_yes, on_skip, prompt)
     end, lines)
 end
 
-function M.offer_daemon(on_done, on_skip, title)
+function M.offer_daemon(on_done, on_skip)
     local updater = require 'src.updater'
     updater.remote(function(from)
-        ask(title or lang.t("dep_daemon_missing"), { lang.t("dep_daemon_why"), install.repo_of(from).web .. " -> " .. install.path() }, function()
+        ask(lang.t("dep_daemon_name"), { lang.t("dep_daemon_why"), install.repo_of(from).web .. " -> " .. install.path() }, function()
             notify.show(lang.t("dep_installing", { name = "tachytome-cli" }), true)
             install.install(from, function(ok, err)
                 if not ok then
@@ -104,15 +104,15 @@ function M.offer_daemon(on_done, on_skip, title)
                 notify.show(lang.t("dep_installed", { name = "tachytome-cli" }), true)
                 on_done()
             end)
-        end, on_skip, title and "")
+        end, on_skip)
     end)
 end
 
-function M.offer(name, title, on_installed, on_skip)
+function M.offer(name, on_installed, on_skip)
     local p          = packages[name]
     local args, text = M.command(name)
     if not args then return manual(name, text) end
-    ask(title, { text }, function()
+    ask(p.label, { text }, function()
         notify.show(lang.t("dep_installing", { name = p.label }), true)
         mp.command_native_async({ name = "subprocess", args = args, playback_only = false, capture_stdout = true, capture_stderr = true }, function(ok, result)
             if ok and result and result.status == 0 then
