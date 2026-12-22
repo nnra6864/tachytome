@@ -6,13 +6,8 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 1. Release `tachytome-cli` 0.0.4
-- `tachytome` in a terminal attaches to the daemon, `d` detaches, Ctrl+C stops
-  it.
-- `version` in `build.zig.zon` and the tag must match, the maintainer pushes
-  both, a plain `git push` leaves the tag behind.
-- Update (`u`) to a newer daemon is the first real test of it replacing one.
-- Never tried for real: `ufw` and `firewalld` through the question in
+## 1. Test for real
+- Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
 - On Windows, by hand: `tachytome` in a shell opens its own window, `d` and
@@ -32,6 +27,8 @@ option descriptions in every `wiki/<lang>/options.md`.
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have
   a daemon to download.
+- `version` in its `build.zig.zon` and the tag must match, the maintainer
+  pushes both, a plain `git push` leaves the tag behind.
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`, and renders split into `local` and
   `remote` totals, now `files` and `urls`, old ones are read as those.
