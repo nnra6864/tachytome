@@ -272,6 +272,19 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         trash.settle(settings.input_file)
     end
 
+    local function temp_gone()
+        if utils.file_info(runtime.temp_file) then return false end
+        if runtime.shared and utils.file_info(settings.output_file) then
+            mp.msg.info("Already finished: " .. settings.output_file)
+        else
+            notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
+            mp.msg.error("Rendered file is gone: " .. runtime.temp_file)
+            trash.cancel(settings.input_file)
+        end
+        advance()
+        return true
+    end
+
     local function moved(trashed)
         finish_job(function(advance)
             if trashed then
@@ -288,6 +301,7 @@ local function complete_render(settings, runtime, render_wall_time, advance)
     local place
 
     local function move_into_place(trashed)
+        if temp_gone() then return end
         local target = settings.output_file
         file_lines.move(runtime.temp_file, target, function(ok, err)
             if not ok then return keep_temp("Rename failed (" .. tostring(err) .. ")") end
@@ -298,6 +312,7 @@ local function complete_render(settings, runtime, render_wall_time, advance)
     end
 
     place = function()
+        if temp_gone() then return end
         if not settings.trash_path or not utils.file_info(settings.output_file) then return move_into_place(false) end
         trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
             if not trashed then return keep_temp("Could not trash " .. settings.output_file) end

@@ -361,3 +361,116 @@ t.test("closing mpv leaves a played source the daemon still needs", function()
     end)
     platform.trash_file_sync = sync
 end)
+
+local function read_file(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local text = f:read("*a")
+    f:close()
+    return text
+end
+
+local function write_file(path, text)
+    local f = assert(io.open(path, "w"))
+    f:write(text)
+    f:close()
+    return path
+end
+
+local function daemon_hooks()
+    local render   = require 'src.render'
+    local jobs     = require 'src.daemon_jobs'
+    local running  = daemon.running
+    local attach   = daemon.attach
+    local watch    = jobs.watch
+    local hooks    = nil
+    daemon.running = function() return true end
+    daemon.attach  = function() end
+    jobs.watch     = function(h) hooks = h end
+    render.resume_daemon()
+    daemon.running, daemon.attach, jobs.watch = running, attach, watch
+    return hooks
+end
+
+local function finish_twice(settings, between)
+    local stats = require 'src.stats'
+    local e     = { id = "tw", owner = 1, state = "done", claimed = 4242, temp = dir .. "/.tachytome_tmp_tw.mkv", settings = settings }
+    local out    = { acks = 0, renders = 0, calls = {} }
+    local calls  = out.calls
+    local hooks  = daemon_hooks()
+    local record = stats.record_render
+    stats.record_render = function() out.renders = out.renders + 1 end
+    write_file(e.temp, "render")
+    settings.final_name = "tw.mkv"
+    with_daemon_jobs({ e }, function()
+        stub.subprocess = function(args)
+            calls[#calls + 1] = args
+            os.remove(args[#args])
+            return { status = 0, stdout = "", stderr = "" }
+        end
+        hooks.finish(e, function() out.acks = out.acks + 1 end)
+        out.first = #calls
+        if between then between() end
+        hooks.finish(e, function() out.acks = out.acks + 1 end)
+    end)
+    stats.record_render = record
+    return out
+end
+
+t.test("finishing a daemon job again only acks it", function()
+    local path = write_file(dir .. "/tw.mkv", "source")
+    local out  = finish_twice({ input_file = path, output_file = path, trash_path = "gio trash", trash_source = true })
+    t.eq(out.first, 1)
+    t.eq(#out.calls, 1)
+    t.eq(out.acks, 2)
+    t.eq(out.renders, 1)
+    t.eq(read_file(path), "render")
+
+    local source = dir .. "/tw-source.mkv"
+    write_file(source, "source")
+    out = finish_twice({ input_file = source, output_file = path, trash_path = "gio trash", trash_source = true }, function() write_file(source, "put back") end)
+    t.eq(out.first, 2)
+    t.eq(#out.calls, 2)
+    t.eq(read_file(path), "render")
+    t.eq(read_file(source), "put back")
+
+    out = finish_twice({ input_file = source, output_file = path })
+    t.eq(out.acks, 2)
+    t.eq(read_file(path), "render", "without a trash tool nothing is deleted either")
+end)
+
+t.test("a daemon job whose render and output are both gone says so and keeps the source", function()
+    local notify = require 'src.notify'
+    local show   = notify.show
+    local shown  = {}
+    notify.show  = function(msg) shown[#shown + 1] = msg end
+    local source = write_file(dir .. "/tw-kept.mkv", "source")
+    local output = dir .. "/tw-lost.mkv"
+    local out    = finish_twice({ input_file = source, output_file = output, trash_path = "gio trash" }, function()
+        os.remove(output)
+        shown = {}
+    end)
+    notify.show  = show
+    t.eq(shown, { require('src.lang').t("render_move_failed", { path = output }) })
+    t.eq(out.acks, 2)
+    t.eq(#out.calls, 0)
+    t.eq(read_file(source), "source")
+end)
+
+t.test("a local render whose temp file is gone leaves the file it would replace", function()
+    local render = require 'src.render'
+    local path   = write_file(dir .. "/local.mkv", "source")
+    local calls  = {}
+    stub.subprocess = function(args)
+        if args[1] == "gio" then calls[#calls + 1] = args end
+        return { status = 0, stdout = "", stderr = "" }
+    end
+    local args = { "ffmpeg", "-i", path, path }
+    local j    = { settings = { input_file = path, output_file = path, final_name = "local.mkv", trash_path = "gio trash" }, runtime = { args = args, output_arg_index = 4, temp_file = dir .. "/.tachytome_tmp_none.mkv" } }
+    queue.jobs = { j }
+    render.process_queue()
+    t.eq(queue.active, nil)
+    t.eq(calls, {})
+    t.eq(read_file(path), "source")
+    reset()
+end)

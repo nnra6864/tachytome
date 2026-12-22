@@ -186,7 +186,7 @@ end
 
 function M.runtime_of(entry)
     local s = entry.settings or {}
-    return { temp_file = entry.temp, total_frames = tonumber(s.total_frames), duration = (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
+    return { temp_file = entry.temp, shared = true, total_frames = tonumber(s.total_frames), duration = (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
 end
 
 function M.wall_time(id)
@@ -249,6 +249,8 @@ function M.tick(hooks)
         elseif M.mine_claimed(entry) and not finished[entry.id] then
             finished[entry.id] = true
             hooks.finish(entry, function() ack(entry.id) end)
+        elseif M.mine_claimed(entry) and acked[entry.id] and mp.get_time() - acked[entry.id] >= claim_wait then
+            ack(entry.id)
         elseif mine(entry) and entry.state == "failed" and not notified[entry.id] then
             notified[entry.id] = true
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})

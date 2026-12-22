@@ -370,3 +370,27 @@ t.test("another mpv cuts only when the owner is gone, and leaves a claimed one a
         t.eq(c.sent[1].type, "cut_claim")
     end)
 end)
+
+local function at_time(fn)
+    local now   = mp.get_time
+    local clock = { time = 1000 }
+    mp.get_time = function() return clock.time end
+    local ok, err = pcall(fn, clock)
+    mp.get_time = now
+    assert(ok, err)
+end
+
+t.test("a finished job the daemon still lists is acked again after a while, not finished again", function()
+    local log = {}
+    at_time(function(clock)
+        with_daemon({ { id = "again", owner = 4242, state = "done", claimed = 4242 } }, {}, function(sent)
+            jobs.tick(hooks(log))
+            jobs.tick(hooks(log))
+            t.eq(#sent, 1)
+            clock.time = clock.time + 6
+            jobs.tick(hooks(log))
+            t.eq(sent, { { type = "ack", id = "again" }, { type = "ack", id = "again" } })
+            t.eq(log, { "finish again" })
+        end)
+    end)
+end)
