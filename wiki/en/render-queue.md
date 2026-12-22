@@ -1,7 +1,7 @@
 # Render Queue
 
 `r-q` in the menu.<br>
-Every render you start waits here, downloads of [pages](path.md#urls) too, the running one shows its progress and time left, also in the top right.
+Every render you start waits here, downloads of [pages](path.md#urls) too, running ones show their progress and time left, also in the top right.
 With the tachytome daemon the queue is shared by every mpv and keeps rendering after mpv closes.
 
 | Key                              | Does                                                                                                                              |
@@ -19,6 +19,8 @@ With the tachytome daemon the queue is shared by every mpv and keeps rendering a
 
 `e` opens the menu with the render's settings, its source at Mark In, Save Changes puts it back.<br>
 Esc goes back to your file and settings.
+
+With other [devices](devices.md) there's a Device row, `D`, it pins the render to one of them, or `local` for this machine.
 
 - The running render keeps going, unless you change something other than the path, Trash Source or stats, then it restarts.
 - A render that finishes or comes up while you edit it waits for you.

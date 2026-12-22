@@ -37,6 +37,8 @@ local log_dir   = utils.join_path(platform.get_state_dir(), "logs")
 local log_keep  = 20
 local error_max = 120
 
+local follow_every = 5
+
 local function quote(arg)
     if arg:match("^[%w%-%._/:=+,@%%]+$") then return arg end
     return "'" .. arg:gsub("'", "'\\''") .. "'"
@@ -139,18 +141,27 @@ local function read_active_pid()
     return pid
 end
 
-function M.toggle_daemon_pause(entry)
-    entry      = entry or daemon_jobs.active(daemon_jobs.pending())
-    local name = entry and entry.settings and entry.settings.final_name or ""
-    if entry and entry.state == "rendering" then
-        daemon.send("pause", { id = entry.id })
-        notify.show(lang.t("render_paused", { name = name }), true)
-        return
-    elseif entry then
-        daemon.send("resume", { id = entry.id })
-        notify.show(lang.t("render_resumed", { name = name }), true)
-        return
+local function switch_daemon(entries, state, request, key)
+    local names = {}
+    for _, entry in ipairs(entries) do
+        if entry.state == state then
+            daemon.send(request, { id = entry.id })
+            names[#names + 1] = (entry.settings or {}).final_name or entry.id
+        end
     end
+    if #names == 0 then return false end
+    notify.show(lang.t(key, { name = table.concat(names, ", ") }), true)
+    return true
+end
+
+function M.toggle_daemon_pause(entry)
+    local entries = { entry }
+    if not entry then
+        for _, row in ipairs((daemon_jobs.active(daemon_jobs.pending()))) do entries[#entries + 1] = row.entry end
+    end
+    if switch_daemon(entries, "rendering", "pause", "render_paused") then return end
+    if switch_daemon(entries, "paused", "resume", "render_resumed") then return end
+    if entry then return notify.show(lang.t("queue_only_running"), true) end
     local data = daemon.read("queue.json") or {}
     if data.paused then
         daemon.send("queue_resume")
@@ -287,9 +298,13 @@ local function complete_render(settings, runtime, render_wall_time, advance)
     end
 end
 
-local function draw_progress(overlay, prefix, name, progress)
-    overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), prefix, lang.t("render_progress", { name = name, progress = progress }))
+local function draw_lines(overlay, lines)
+    overlay.data = string.format("%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), table.concat(lines, "\\N"))
     overlay:update()
+end
+
+local function draw_progress(overlay, prefix, name, progress)
+    draw_lines(overlay, { prefix .. lang.t("render_progress", { name = name, progress = progress }) })
 end
 
 function M.process_queue()
@@ -467,9 +482,26 @@ function daemon_hooks.finish(entry, ack)
     end)
 end
 
+local error_keys = { encoder = true, args = true, transfer = true, unreachable = true, headers = true, spawn = true }
+
+local function error_text(entry)
+    if not error_keys[entry.error] then return nil end
+    local needs = entry.needs or {}
+    return lang.t("render_error_" .. entry.error, { encoder = needs.encoder or (needs.features or {})[1] or "ffmpeg" })
+end
+
+function M.daemon_error(entry)
+    local known = error_text(entry)
+    if known then return known end
+    local info    = daemon.read("jobs/" .. entry.id .. ".json") or {}
+    local _, last = failure_log({}, info.log or info.error or entry.error)
+    return last
+end
+
 function daemon_hooks.failed(entry, info)
-    local settings = entry.settings or {}
-    local lines, last = failure_log(source.hide(entry.args or {}), info.log or info.error)
+    local settings    = entry.settings or {}
+    local lines, last = failure_log(source.hide(entry.args or {}), info.log or info.error or entry.error)
+    last              = error_text(entry) or last
     write_log(settings.final_name or entry.id, lines)
     notify.show(lang.t("render_failed", { name = settings.final_name or entry.id, error = last }), true, "error")
     mp.msg.error(table.concat(lines, "\n"))
@@ -478,8 +510,14 @@ end
 local daemon_overlay = nil
 
 function M.daemon_progress(entry)
-    local info    = daemon.read("jobs/" .. entry.id .. ".json") or {}
-    local runtime = daemon_jobs.runtime_of(entry)
+    if entry.state == "cutting" then return lang.t("queue_cutting") end
+    local info = daemon.read("jobs/" .. entry.id .. ".json") or {}
+    if entry.state == "uploading" or entry.state == "downloading" then
+        local total   = tonumber(info.total) or 0
+        local percent = info.state == entry.state and total > 0 and math.floor((tonumber(info.bytes) or 0) / total * 100) or 0
+        return lang.t(entry.state == "uploading" and "queue_sending" or "queue_fetching", { percent = percent })
+    end
+    local runtime      = daemon_jobs.runtime_of(entry)
     local percent, eta = M.read_progress(info.progress or "", runtime)
     if percent then
         runtime.percent = percent
@@ -489,17 +527,25 @@ function M.daemon_progress(entry)
     return lang.t("queue_progress", { percent = 0 })
 end
 
-local function daemon_progress_text(entry)
-    return theme.escape(M.daemon_progress(entry))
-end
-
 function daemon_hooks.watched()
     local key = state.opts.device_unreachable == "stop" and "devices_unreachable_stop" or "devices_unreachable"
     for _, name in ipairs(devices.unreachable()) do notify.show(lang.t(key, { name = name }), true, "warn") end
 end
 
-function daemon_hooks.progress(entry, at, total)
-    if not entry then
+local function progress_line(row, total)
+    local entry  = row.entry
+    local final  = (entry.settings or {}).final_name or entry.id
+    local device = daemon_jobs.device_of(entry)
+    local prefix = total > 1 and string.format("[%d/%d] ", row.at, total) or ""
+    return prefix .. lang.t(device and "render_progress_on" or "render_progress", {
+        name     = theme.escape(final:match("^(.*)%.[^%.]+$") or final),
+        device   = device and theme.escape(device),
+        progress = theme.escape(M.daemon_progress(entry))
+    })
+end
+
+function daemon_hooks.progress(active, total)
+    if #active == 0 then
         if daemon_overlay then
             daemon_overlay:remove()
             daemon_overlay = nil
@@ -508,10 +554,9 @@ function daemon_hooks.progress(entry, at, total)
         return
     end
     daemon_overlay = daemon_overlay or mp.create_osd_overlay("ass-events")
-    local final  = (entry.settings or {}).final_name or entry.id
-    local name   = theme.escape(final:match("^(.*)%.[^%.]+$") or final)
-    local prefix = total > 1 and string.format("[%d/%d] ", at, total) or ""
-    draw_progress(daemon_overlay, prefix, name, daemon_progress_text(entry))
+    local lines    = {}
+    for i, row in ipairs(active) do lines[i] = progress_line(row, total) end
+    draw_lines(daemon_overlay, lines)
 end
 
 local function queue_daemon(job, on_complete)
@@ -527,6 +572,16 @@ end
 
 function M.submit_daemon(job)
     return daemon_jobs.submit(job, daemon_hooks)
+end
+
+local function follow_daemon()
+    if not daemon.running() then return end
+    daemon.attach()
+    daemon_jobs.watch(daemon_hooks)
+end
+
+function M.follow_daemon()
+    mp.add_periodic_timer(follow_every, follow_daemon)
 end
 
 function M.resume_daemon()

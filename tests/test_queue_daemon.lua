@@ -62,7 +62,8 @@ t.test("the adapter lists the daemon's jobs, done ones hidden, failed ones apart
         t.eq(rows[2].title, "b.mkv")
         t.eq(#failed, 2)
         t.eq(failed[1].is_failed, true)
-        t.eq(failed[1].rec.error, "boom")
+        t.eq(failed[1].rec.error, "line2")
+        t.eq(failed[2].rec.error, require('src.lang').t("render_error_headers"))
     end)
 end)
 
@@ -297,4 +298,68 @@ t.test("saving a light edit of a running job keeps it rendering", function()
         t.eq({ sent[1].type, sent[2].type }, { "settings", "unhold" })
         t.eq(sent[1].settings.trash_source, true)
     end)
+end)
+
+t.test("rows say which device renders, sends or cuts a job and which one a waiting job is pinned to", function()
+    local read = daemon.read
+    local jobs = {
+        entry("a", "a.mkv", "uploading", { running_on = "nas" }),
+        entry("b", "b.mkv", "cutting", { running_on = "phone" }),
+        entry("c", "c.mkv", "rendering", { running_on = "local" }),
+        entry("p", "p.mkv", "waiting", { device = "nas" })
+    }
+    with_shared(jobs, function(sent)
+        local lang  = require 'src.lang'
+        daemon.read = function(name)
+            if name == "queue.json" then return { jobs = jobs } end
+            return { state = "uploading", bytes = 30, total = 60 }
+        end
+        local rows = require('src.queue_daemon').rows()
+        t.eq(rows[1].progress, "nas: " .. lang.t("queue_sending", { percent = 50 }))
+        t.eq(rows[2].progress, "phone: " .. lang.t("queue_cutting"))
+        t.eq(rows[3].progress, lang.t("queue_progress", { percent = 0 }))
+        t.eq(rows[4].device, "nas")
+        open_screen()
+        stub.press("P")
+        t.eq(#sent, 0)
+        close_screen()
+    end)
+    daemon.read = read
+end)
+
+t.test("the queue editor has a Device row that pins the job, only with other devices", function()
+    local queue_edit = require 'src.queue_edit'
+    local live       = require 'src.daemon_devices'
+    local lang       = require 'src.lang'
+    local actions    = require 'src.actions'
+    local list_fn    = live.list
+    local names      = { { name = "local", addresses = {}, on = true } }
+    live.list        = function() return names end
+    editable(function(sent)
+        open_screen()
+        stub.press("DOWN")
+        stub.press("e")
+        t.eq(actions.can_pick_device(), false)
+        t.eq(stub.text():find(lang.t("menu_device"), 1, true), nil)
+        queue_edit.cancel()
+        names[2] = { name = "nas", addresses = { "nas" }, on = true }
+        stub.press("e")
+        t.ok(stub.text():find(lang.t("menu_device"), 1, true), "the row shows")
+        t.eq(actions.get_device_display(), lang.t("value_any"))
+        stub.press("D")
+        stub.press("DOWN")
+        stub.press("DOWN")
+        stub.press("ENTER")
+        t.eq(state.ui_owner, "menu")
+        t.eq(actions.get_device_display(), "nas")
+        local copy  = queue.copy_settings(require('src.daemon_jobs').pending()[2].settings)
+        copy.device = queue_edit.device
+        local args  = { "ffmpeg", "-i", copy.input_file, copy.output_file }
+        queue_edit.place({ settings = copy, runtime = { args = args, output_arg_index = 4, temp_file = copy.output_file .. ".tmp" } })
+        t.eq(sent[#sent - 1].type, "replace")
+        t.eq(sent[#sent - 1].device, "nas")
+        t.eq(queue_edit.device, nil)
+        close_screen()
+    end)
+    live.list = list_fn
 end)

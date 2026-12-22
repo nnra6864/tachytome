@@ -14,6 +14,7 @@ local queue_daemon = require 'src.queue_daemon'
 local M = {}
 
 M.job        = nil
+M.device     = nil
 M.open_menu  = nil
 M.close_menu = nil
 
@@ -111,8 +112,9 @@ local function finish(new, stay)
     e.editing = false
     local function done()
         restore_user(e.saved, stay)
-        edit  = nil
-        M.job = nil
+        edit     = nil
+        M.job    = nil
+        M.device = nil
         M.close_menu()
         if e.job.daemon then queue_daemon.edit_done(e.job, new) else render.edit_done(e.job, new) end
         if not stay then e.on_done() end
@@ -124,6 +126,7 @@ end
 local function begin()
     if edit.inserted then mp.commandv("seek", tostring(edit.job.settings.mark_in or 0), "absolute+exact") end
     M.load(edit.job.settings)
+    M.device     = edit.job.settings.device
     edit.editing = true
     M.open_menu()
 end

@@ -1,21 +1,22 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local platform   = require 'src.platform'
-local paths      = require 'src.paths'
-local source     = require 'src.source'
-local process    = require 'src.process'
-local queue      = require 'src.queue'
-local state      = require 'src.state'
-local notify     = require 'src.notify'
-local ui_choice  = require 'src.ui_choice'
-local ui_confirm = require 'src.ui_confirm'
-local lang       = require 'src.lang'
-local probe      = require 'src.probe'
-local drafts     = require 'src.drafts'
-local ytdl       = require 'src.ytdl'
-local trash      = require 'src.trash'
-local daemon     = require 'src.daemon'
-local render     = require 'src.render'
+local mp          = require 'mp'
+local utils       = require 'mp.utils'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
+local source      = require 'src.source'
+local process     = require 'src.process'
+local queue       = require 'src.queue'
+local state       = require 'src.state'
+local notify      = require 'src.notify'
+local ui_choice   = require 'src.ui_choice'
+local ui_confirm  = require 'src.ui_confirm'
+local lang        = require 'src.lang'
+local probe       = require 'src.probe'
+local drafts      = require 'src.drafts'
+local ytdl        = require 'src.ytdl'
+local trash       = require 'src.trash'
+local daemon      = require 'src.daemon'
+local daemon_jobs = require 'src.daemon_jobs'
+local render      = require 'src.render'
 
 local editors = {
     eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
@@ -53,6 +54,10 @@ local function all_queue_referenced_temps()
                 end
             end
         end
+    end
+    for _, entry in ipairs(daemon_jobs.pending()) do
+        if type(entry.temp) == "string" then set[queue.temp_base_name(entry.temp)] = true end
+        if type(entry.cut) == "table" then set[queue.temp_base_name(entry.cut.path)] = true end
     end
     return set
 end

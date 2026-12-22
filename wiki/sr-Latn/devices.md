@@ -62,6 +62,15 @@ U oba slučaja:
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
 - Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Mpv pokreće daemon ako je daljinski rad uključen.
 
+## Šta se šalje <a id="what-gets-sent"></a>
+
+- Svaki slobodan uređaj renderuje po jedan, u redu i gore desno se vidi šta je gde.
+- Šalje se samo isečak, kopira se iz izvora pored izlazne datoteke kad uređaj uzme render, a posle se briše.
+- Cela datoteka se šalje ako ne može tačno da se iseče, npr. neki snimci sa telefona i sve osim mkv, mp4 i mov, ili ako nijedan mpv nije otvoren.
+- URL-ovi se šalju kakvi jesu, uređaj ih sam preuzima.
+- [Izmenite](render-queue.md#editing) render u redu da mu izaberete uređaj.
+- Render koji nijedan uređaj sa liste ne može odmah ne uspeva, ostaje u redu sa razlogom.
+
 ## Adrese <a id="addresses"></a>
 
 IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fe80::1]:23801`.<br>

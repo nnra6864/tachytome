@@ -244,3 +244,129 @@ t.test("is_path_in_use sees a daemon job's output unless it failed", function()
         t.eq(queue.is_path_in_use("/nowhere/q.mkv"), false)
     end)
 end)
+
+t.test("several active renders draw a line each, with the device that has them", function()
+    local lang    = require 'src.lang'
+    local entries = {
+        { id = "a", owner = 4242, state = "rendering", running_on = "nas",   settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } },
+        { id = "b", owner = 4242, state = "rendering", running_on = "local", settings = { final_name = "b.mkv", mark_in = 0, mark_out = 10 } },
+        { id = "c", owner = 4242, state = "waiting",   settings = { final_name = "c.mkv" } }
+    }
+    local attach, watch = daemon.attach, jobs.watch
+    local hooks_real
+    daemon.attach = function() end
+    jobs.watch    = function(h) hooks_real = h end
+    with_files({ jobs = entries }, { progress = "out_time_us=5000000\nspeed=1.0x" }, function(sent)
+        render.resume_daemon()
+        hooks_real.progress(jobs.active(entries))
+        local lines = {}
+        for line in (stub.overlays[#stub.overlays].data .. "\\N"):gmatch("(.-)\\N") do lines[#lines + 1] = line end
+        t.eq(#lines, 2)
+        t.ok(lines[1]:find("[1/3] " .. lang.t("render_progress_on", { name = "a", device = "nas", progress = "50%" }), 1, true), lines[1])
+        t.ok(lines[2]:find("[2/3] " .. lang.t("render_progress", { name = "b", progress = "50%" }), 1, true), lines[2])
+        hooks_real.progress(jobs.active({}))
+        render.toggle_pause()
+        t.eq(sent, { "pause a", "pause b" })
+        entries[1].state, entries[2].state = "paused", "paused"
+        render.toggle_pause()
+        t.eq({ sent[3], sent[4] }, { "resume a", "resume b" })
+    end)
+    daemon.attach, jobs.watch = attach, watch
+end)
+
+local span = { format = "matroska,webm", start = 0, reads_from = 10, reads_to = 21, streams = { { type = "video", time_base = "1/1000" } } }
+
+t.test("a job says it can be cut only when the cut is exact and smaller, and keeps what cutting needs", function()
+    local function made(input, losses, duration)
+        local j = job({ "ffmpeg", "-i", input, "/out/a.tmp.mkv" }, input, { input_duration = duration })
+        j.runtime.losses = losses
+        return jobs.daemon_job(j)
+    end
+    local d = made("/v/a.mkv", span, 60)
+    t.eq(d.can_cut, true)
+    t.eq(d.settings.extract, span)
+    t.eq(made("/v/a.mkv", span, nil).can_cut, true)
+    t.eq(made("https://x/a.mkv", span, 60).can_cut, nil)
+    t.eq(made("/v/a.avi", { format = "avi", start = 0, reads_from = 10, reads_to = 21, streams = span.streams }, 60).can_cut, nil)
+    local whole = { format = span.format, start = 0, reads_from = 0, reads_to = 60, streams = span.streams }
+    t.eq(made("/v/a.mkv", whole, 60).can_cut, nil)
+    t.eq(made("/v/a.mkv", whole, 90).can_cut, true)
+end)
+
+local function with_cuts(fn)
+    local extract = require 'src.extract'
+    local run, read, send, age, now = extract.run, daemon.read, daemon.send, daemon.client_age, mp.get_time
+    local c = { sent = {}, runs = {}, cancelled = 0, time = 100 }
+    c.entry = { id = "k" .. tostring(fn), owner = 4242, state = "cutting", can_cut = true, running_on = "nas", temp = "/out/.tachytome_tmp_1.mkv", settings = { input_file = "/v/a.mkv", extract = span } }
+    extract.run       = function(input, _, base, done)
+        c.runs[#c.runs + 1] = { input = input, base = base, done = done }
+        return function() c.cancelled = c.cancelled + 1 end
+    end
+    daemon.read       = function() return { jobs = { c.entry } } end
+    daemon.send       = function(type, f) c.sent[#c.sent + 1] = { type = type, path = f.path, ok = f.ok } end
+    daemon.client_age = function() return c.age end
+    mp.get_time       = function() return c.time end
+    c.tick = function() return jobs.tick({}) end
+    local ok, err = pcall(fn, c)
+    c.entry.state = "failed"
+    c.entry.owner = 1
+    c.tick()
+    extract.run, daemon.read, daemon.send, daemon.client_age, mp.get_time = run, read, send, age, now
+    assert(ok, err)
+end
+
+t.test("the owner claims a cut once, makes it when the daemon agrees and says it's there", function()
+    with_cuts(function(c)
+        t.eq(c.tick(), true)
+        c.tick()
+        t.eq(#c.sent, 1)
+        local path = c.sent[1].path
+        t.eq(c.sent[1].type, "cut_claim")
+        t.ok(path:find("^/out/%.tachytome_tmp_1_cut4242%-%d+%.mkv$"), path)
+        t.eq(#c.runs, 0)
+        c.entry.claimed, c.entry.cut = 4242, { path = path, ready = false }
+        c.tick()
+        c.tick()
+        t.eq(#c.runs, 1)
+        t.eq(c.runs[1].base .. ".mkv", path)
+        c.runs[1].done(path)
+        t.eq(c.sent[2], { type = "cut", path = path, ok = true })
+    end)
+end)
+
+t.test("a cut that can't be made says so, one that's not wanted any more is stopped", function()
+    with_cuts(function(c)
+        c.tick()
+        c.entry.claimed, c.entry.cut = 4242, { path = c.sent[1].path, ready = false }
+        c.tick()
+        c.runs[1].done(nil, "extract_tags")
+        t.eq(c.sent[2].ok, false)
+    end)
+    with_cuts(function(c)
+        c.tick()
+        c.entry.claimed, c.entry.cut = 4242, { path = c.sent[1].path, ready = false }
+        c.tick()
+        c.entry.state, c.entry.claimed, c.entry.cut = "waiting", nil, nil
+        c.tick()
+        t.eq(c.cancelled, 1)
+        c.entry.state = "cutting"
+        c.tick()
+        t.eq(#c.sent, 2)
+        t.ok(c.sent[2].path ~= c.sent[1].path, "another path")
+    end)
+end)
+
+t.test("another mpv cuts only when the owner is gone, and leaves a claimed one alone", function()
+    with_cuts(function(c)
+        c.entry.owner, c.age = 7, 3
+        t.eq(c.tick(), false)
+        t.eq(#c.sent, 0)
+        c.entry.claimed = 9
+        c.age = 30
+        c.tick()
+        t.eq(#c.sent, 0)
+        c.entry.claimed = nil
+        t.eq(c.tick(), true)
+        t.eq(c.sent[1].type, "cut_claim")
+    end)
+end)

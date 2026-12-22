@@ -142,25 +142,41 @@ local function compare(input_file, output)
     return nil
 end
 
+function M.smaller(input_file, report, duration)
+    if not M.args(input_file, report, "") then return false end
+    if not duration or duration <= 0 then return true end
+    return report.reads_from > report.start or report.reads_to < report.start + duration
+end
+
 function M.run(input_file, report, base, done)
     local args, output = M.args(input_file, report, base)
-    if not args then return done(nil, output) end
-    mp.command_native_async({
+    local cancelled    = false
+    if not args then
+        done(nil, output)
+        return function() end
+    end
+    local request = mp.command_native_async({
         name           = "subprocess",
         args           = args,
         playback_only  = false,
         capture_stderr = true
     }, function(_, res)
+        if cancelled then return os.remove(output) end
         if not res or res.status ~= 0 then
             os.remove(output)
             return done(nil, "extract_failed", res and res.stderr)
         end
         probe.async(function() return compare(input_file, output) end, function(reason)
+            if cancelled then return os.remove(output) end
             if not reason then return done(output) end
             os.remove(output)
             done(nil, reason)
         end)
     end)
+    return function()
+        cancelled = true
+        if request then mp.abort_async_command(request) end
+    end
 end
 
 return M

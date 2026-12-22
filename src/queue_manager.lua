@@ -84,7 +84,7 @@ function M.show(on_close, select)
 
     local function differs(a, b)
         if a.is_daemon or b.is_daemon then
-            return a.id ~= b.id or a.state ~= b.state or a.label ~= b.label or a.progress ~= b.progress or a.can_move ~= b.can_move or (a.rec or {}).error ~= (b.rec or {}).error
+            return a.id ~= b.id or a.state ~= b.state or a.label ~= b.label or a.progress ~= b.progress or a.can_move ~= b.can_move or a.device ~= b.device or (a.rec or {}).error ~= (b.rec or {}).error
         end
         return a.label ~= b.label or a.progress ~= b.progress or a.is_active ~= b.is_active or a.rec ~= b.rec or a.job ~= b.job or a.download ~= b.download
     end
@@ -112,6 +112,7 @@ function M.show(on_close, select)
             local job    = jobs[vis[k]]
             local status = ""
             if job.is_active or job.is_download then status = string.format(" %s%s", theme.c("value_color"), theme.escape(job.progress)) end
+            if job.device then status = string.format(" %s%s", theme.c("dim_text_color"), theme.escape(job.device)) end
             if job.is_failed then status = string.format(" %s%s", theme.c("error_color"), theme.escape(lang.t("queue_failed"))) end
             return theme.escape(job.label) .. status
         end)
@@ -324,7 +325,7 @@ function M.show(on_close, select)
 
         v:bind("P", "qm-pause", function()
             local row = jobs[cursor]
-            if row and row.is_daemon and row.is_active and (row.state == "rendering" or row.state == "paused") then
+            if row and row.is_daemon and row.is_active then
                 render.toggle_daemon_pause(row.entry)
             else
                 render.toggle_pause()

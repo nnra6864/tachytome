@@ -370,6 +370,20 @@ for _, item in ipairs(items) do
     if item.value then item.get_val = function() return state_value(item.value) end end
 end
 
+local device_row = {
+    action = "device",
+    help   = "render-queue.md#editing",
+    item    = {
+        name      = "device",
+        label_key = "menu_device",
+        get_val   = actions.get_device_display,
+        action    = function() actions.select_device(M.open) end,
+        keep_open = false
+    }
+}
+
+local device_keys = { "D", "ctrl+d" }
+
 local function row_label(row)
     if row.label then
         if row.label.key and lang.has(row.label.key) then return lang.t(row.label.key) end
@@ -492,8 +506,34 @@ local function find_path(level, action, trail)
     return nil, nil
 end
 
+local function key_taken(map, key)
+    for seq in pairs(map) do
+        if seq == key or seq:sub(1, #key + 1) == key .. "-" then return true end
+    end
+    return false
+end
+
+local function with_device(level)
+    local rows, map, at = {}, {}, nil
+    for i, row in ipairs(level.rows) do
+        rows[i] = row
+        if row.action == "render" then at = i end
+    end
+    for seq, row in pairs(level.map) do map[seq] = row end
+    for _, key in ipairs(device_keys) do
+        if not key_taken(map, key) then
+            device_row.keys = { key }
+            map[key]        = device_row
+            table.insert(rows, at or #rows + 1, device_row)
+            break
+        end
+    end
+    return { rows = rows, map = map }
+end
+
 local function sync_level()
     local level   = #path > 0 and path[#path].level or root_level
+    if level == root_level and actions.can_pick_device() then level = with_device(level) end
     active_rows   = level.rows
     active_map    = level.map
     active_prefix = ""
@@ -782,7 +822,7 @@ fire = function(row)
 end
 
 show_help = function(row)
-    local target  = row.level and help.submenu(row.action) or help.action(row.action)
+    local target  = row.help or row.level and help.submenu(row.action) or help.action(row.action)
     help_mode     = false
     active_prefix = ""
     if state.opts.help_viewer == "mpv" or help.undecided() then return M.run(function(back) help.open(target, back) end) end

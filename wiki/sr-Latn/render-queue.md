@@ -1,7 +1,7 @@
 # Red renderovanja
 
 `r-q` u meniju.<br>
-Svaki render koji pokrenete čeka ovde, i preuzimanja [stranica](path.md#urls), trenutni pokazuje napredak i preostalo vreme, i gore desno.
+Svaki render koji pokrenete čeka ovde, i preuzimanja [stranica](path.md#urls), trenutni pokazuju napredak i preostalo vreme, i gore desno.
 Sa tachytome daemonom red je zajednički za svaki mpv i nastavlja da renderuje i kad se mpv zatvori.
 
 | Taster                           | Radi                                                                                                                                |
@@ -19,6 +19,8 @@ Sa tachytome daemonom red je zajednički za svaki mpv i nastavlja da renderuje i
 
 `e` otvara meni sa podešavanjima rendera, njegov izvor na početku, Sačuvaj izmene ga vraća.<br>
 Esc se vraća na vašu datoteku i podešavanja.
+
+Sa drugim [uređajima](devices.md) postoji red Uređaj, `D`, on vezuje render za jedan od njih, `local` je ovaj računar.
 
 - Trenutni render nastavlja, osim ako promenite nešto osim putanje, Izvora u smeće ili statistika, onda kreće iznova.
 - Render koji se završi ili dođe na red dok ga menjate čeka vas.

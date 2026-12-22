@@ -75,8 +75,6 @@ Not ordered, pick them up between items.
   the recovery prompts.
 
 ### Item 5 follow-ups
-- Daemon errors show raw on failed rows (`headers`, `encoder`, `ffmpeg`,
-  `spawn`), each needs a short string saying what to do.
 - Cancelling a daemon job leaves a downloaded input behind, release it
   once no daemon job uses it.
 - Queue Manager on the daemon's queue only ran in the stubbed suite, try
@@ -112,14 +110,6 @@ Not ordered, pick them up between items.
 - Without the daemon the list says so, and only `local` renders.
 - Stats `local`/`remote` renders become `files`/`urls`, "remote" never
   means two things.
-
-## 8. Rendering on devices
-- Jobs for devices get a cut only input (item 6).
-- A job no device that's on can render fails with an OSD message and
-  goes to the failed list.
-- OSD progress gets a line per active render with the device's name,
-  Queue Manager shows each job's device.
-- `Device: any` row in the queue editor pins a job.
 
 ## 9. Daemon in the installers
 - The installer asks where the daemon goes: for the user, for the system

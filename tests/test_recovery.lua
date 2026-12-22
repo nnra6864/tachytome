@@ -214,21 +214,28 @@ t.test("leftover temp renders are deleted only when nobody owns them", function(
     queue.jobs       = { { settings = {}, runtime = { temp_file = live } } }
     procs[223]       = { comm = "mpv" }
     local path       = write_queue(223, { { status = "queued", settings = { input_file = movie, output_file = sub .. "/s.mkv" }, runtime = { temp_file = saved } } })
+    local shared     = write(sub .. "/" .. queue.temp_prefix .. "daemon.mkv")
+    local cut        = write(sub .. "/" .. queue.temp_prefix .. "daemon_cut.mkv")
+    local daemon     = require 'src.daemon'
+    local read       = daemon.read
+    daemon.read      = function() return { jobs = { { id = "x", temp = shared, cut = { path = cut, ready = true } } } } end
 
     catch()
     recovery.check_orphan_temp_files(sub)
     tick()
     local text = stub.text()
     stub.press("2")
-    queue.jobs = jobs
+    queue.jobs  = jobs
+    daemon.read = read
     os.remove(path)
     restore()
 
     t.ok(text:find("orphan.mkv", 1, true), "the dialog lists the leftover")
     t.ok(not text:find("live.mkv", 1, true), "a live render is not a leftover")
     t.ok(not text:find("saved.mkv", 1, true), "a saved queue's render is not a leftover")
+    t.ok(not text:find("daemon", 1, true), "the daemon's renders and cuts are not leftovers")
     t.eq(exists(orphan), false)
-    for _, p in ipairs({ live, saved, movie, lookalike }) do t.eq(exists(p), true, p) end
+    for _, p in ipairs({ live, saved, shared, cut, movie, lookalike }) do t.eq(exists(p), true, p) end
 end)
 
 t.test("Enter keeps leftovers and a folder is checked once", function()

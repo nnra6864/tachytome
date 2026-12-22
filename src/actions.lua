@@ -37,8 +37,11 @@ local source        = require 'src.source'
 local queue         = require 'src.queue'
 local ytdl          = require 'src.ytdl'
 local deps          = require 'src.deps'
+local live_devices  = require 'src.daemon_devices'
 
 local M = {}
+
+local any_device = ""
 
 local function on_off(val)
     return lang.t(val and "value_on" or "value_off")
@@ -589,7 +592,8 @@ function M.start_render(on_complete)
         show_stats_screen   = state.opts.show_stats_screen,
         show_stats_terminal = state.opts.show_stats_terminal,
         stats_osd_time      = state.opts.stats_osd_time,
-        download            = download and download.download or nil
+        download            = download and download.download or nil,
+        device              = queue_edit.device
     }
     if page then return download_page(settings, res, on_complete) end
     local waiting = resolution.prepare(res, function(ready)
@@ -601,6 +605,32 @@ function M.start_render(on_complete)
         render.start(settings, { rename = M.set_path, on_complete = on_complete, own = queue_edit.job, place = queue_edit.job and queue_edit.place })
     end)
     if waiting then notify.show(lang.t("resolution_detecting")) end
+end
+
+function M.get_device_display()
+    return queue_edit.device or lang.t("value_any")
+end
+
+function M.can_pick_device()
+    local job = queue_edit.job
+    return job ~= nil and job.daemon ~= nil and (job.settings.device ~= nil or #live_devices.list() > 1)
+end
+
+function M.select_device(on_complete)
+    local entries = live_devices.entries()
+    local names   = { any_device }
+    for _, row in ipairs(live_devices.list()) do names[#names + 1] = row.name end
+    ui_list.show(lang.t("menu_device"), names, queue_edit.device or any_device, function(name)
+        queue_edit.device = name ~= any_device and name or nil
+        notify_set("device", M.get_device_display())
+        if on_complete then on_complete() end
+    end, on_complete, {
+        label  = function(name) return name == any_device and lang.t("value_any") or name end,
+        detail = function(i)
+            local entry = entries[names[i]]
+            return entry and lang.has("devices_" .. entry.state) and lang.t("devices_" .. entry.state) or ""
+        end
+    })
 end
 
 function M.manage_queue(on_complete)

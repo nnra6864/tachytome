@@ -4,21 +4,25 @@ local daemon_jobs = require 'src.daemon_jobs'
 local paths       = require 'src.paths'
 local queue       = require 'src.queue'
 local render      = require 'src.render'
-local state       = require 'src.state'
 local notify      = require 'src.notify'
 local lang        = require 'src.lang'
 
 local M = {}
 
 local retrying = {}
+local errors   = {}
 
-local function running(entry)
-    return entry.state == "rendering" or entry.state == "paused"
-end
+local running = daemon_jobs.underway
 
 local function progress(entry)
-    if running(entry) then return render.daemon_progress(entry) end
-    return state.opts.on_text
+    local device = daemon_jobs.device_of(entry)
+    local text   = render.daemon_progress(entry)
+    return device and lang.t("queue_on_device", { device = device, progress = text }) or text
+end
+
+local function error_of(entry)
+    errors[entry.id] = errors[entry.id] or render.daemon_error(entry)
+    return errors[entry.id]
 end
 
 local function row_of(entry, waiting)
@@ -32,11 +36,13 @@ local function row_of(entry, waiting)
         title     = title,
         label     = paths.display_path(settings.output_file or title, settings.input_file)
     }
+    if entry.state ~= "failed" then errors[entry.id] = nil end
     if entry.state == "failed" then
         row.is_failed = true
-        row.rec       = { settings = settings, error = entry.error or "" }
+        row.rec       = { settings = settings, error = error_of(entry) }
     elseif entry.state == "waiting" then
         row.can_move = waiting > 1
+        row.device   = entry.device
     else
         row.is_active = true
         row.progress  = progress(entry)
@@ -64,8 +70,11 @@ function M.rows()
 end
 
 function M.job_of(row)
-    local entry = row.entry
-    return { settings = entry.settings, runtime = {}, daemon = { id = entry.id, owner = entry.owner, state = entry.state } }
+    local entry    = row.entry
+    local settings = {}
+    for k, v in pairs(entry.settings) do settings[k] = v end
+    settings.device = entry.device
+    return { settings = settings, runtime = {}, daemon = { id = entry.id, owner = entry.owner, state = entry.state } }
 end
 
 function M.listed(row)
@@ -78,7 +87,7 @@ end
 function M.log(row)
     local info  = daemon.read("jobs/" .. row.id .. ".json") or {}
     local lines = {}
-    for line in tostring(info.log or info.error or row.rec.error or ""):gmatch("[^\r\n]+") do lines[#lines + 1] = line end
+    for line in tostring(info.log or row.rec.error or info.error or ""):gmatch("[^\r\n]+") do lines[#lines + 1] = line end
     return lines
 end
 
@@ -123,7 +132,7 @@ function M.retry(row, on_done)
     end
     if retrying[entry.id] then return end
     retrying[entry.id] = true
-    queue.build_job_async(entry.settings, function(job, err)
+    queue.build_job_async(M.job_of(row).settings, function(job, err)
         retrying[entry.id] = nil
         if not job then
             notify.show(err, true, "error")

@@ -1,7 +1,9 @@
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local daemon = require 'src.daemon'
-local source = require 'src.source'
+local mp      = require 'mp'
+local utils   = require 'mp.utils'
+local cuts    = require 'src.cuts'
+local daemon  = require 'src.daemon'
+local devices = require 'src.devices'
+local source  = require 'src.source'
 
 local M = {}
 
@@ -15,6 +17,7 @@ local claiming = {}
 local finished = {}
 local notified = {}
 local started  = {}
+local ended    = {}
 
 local function random_id()
     counter = counter + 1
@@ -71,6 +74,7 @@ function M.daemon_job(job)
     local kept = {}
     for k, v in pairs(settings) do kept[k] = v end
     kept.total_frames = runtime.total_frames
+    kept.extract      = input.path and cuts.report(settings.input_file, runtime.losses, tonumber(settings.input_duration)) or nil
 
     local needs = { features = {} }
     needs.encoder = encoder_of(args)
@@ -83,6 +87,8 @@ function M.daemon_job(job)
         input    = input,
         temp     = runtime.temp_file,
         needs    = needs,
+        device   = settings.device,
+        can_cut  = kept.extract and true or nil,
         settings = kept
     }
 end
@@ -101,8 +107,12 @@ local function unclaimed(entry)
     return type(entry.claimed) ~= "number"
 end
 
+local function takes(entry)
+    return mine(entry) or owner_gone(entry)
+end
+
 function M.claimable(entry)
-    return entry.state == "done" and unclaimed(entry) and (mine(entry) or owner_gone(entry))
+    return entry.state == "done" and unclaimed(entry) and takes(entry)
 end
 
 function M.mine_claimed(entry)
@@ -113,7 +123,7 @@ function M.busy(list)
     for _, entry in ipairs(list or {}) do
         if mine(entry) and entry.state ~= "failed" then return true end
         if mine(entry) and entry.state == "failed" and not notified[entry.id] then return true end
-        if M.claimable(entry) then return true end
+        if M.claimable(entry) or cuts.needed(entry, takes) then return true end
     end
     return false
 end
@@ -131,7 +141,7 @@ end
 function M.wall_time(id)
     local at = started[id]
     if not at then return 0 end
-    return mp.get_time() - at
+    return (ended[id] or mp.get_time()) - at
 end
 
 local function ack(id)
@@ -139,29 +149,44 @@ local function ack(id)
     claiming[id] = nil
 end
 
-local function note_start(entry)
-    if mine(entry) and entry.state ~= "waiting" and not started[entry.id] then started[entry.id] = mp.get_time() end
+local function note_times(entry)
+    if not mine(entry) then return end
+    local id = entry.id
+    if entry.state == "rendering" or entry.state == "paused" then
+        started[id] = started[id] or mp.get_time()
+        ended[id]   = nil
+    elseif entry.state == "downloading" or entry.state == "done" then
+        ended[id] = ended[id] or mp.get_time()
+    else
+        started[id], ended[id] = nil, nil
+    end
 end
 
-local function active_of(entry)
-    return mine(entry) and (entry.state == "rendering" or entry.state == "paused")
+function M.underway(entry)
+    return entry.state ~= "waiting" and entry.state ~= "done" and entry.state ~= "failed"
 end
 
 function M.active(list)
-    local total, at, found = 0, 0, nil
+    local total, found = 0, {}
     for _, entry in ipairs(list or {}) do
         if mine(entry) and entry.state ~= "failed" then
             total = total + 1
-            if not found and active_of(entry) then found, at = entry, total end
+            if M.underway(entry) then found[#found + 1] = { entry = entry, at = total } end
         end
     end
-    return found, at, total
+    return found, total
+end
+
+function M.device_of(entry)
+    local name = entry.running_on
+    if type(name) ~= "string" or name == devices.here then return nil end
+    return name
 end
 
 function M.tick(hooks)
     local list = M.pending()
     for _, entry in ipairs(list) do
-        note_start(entry)
+        note_times(entry)
         if M.claimable(entry) then
             local at = claiming[entry.id]
             if not at or mp.get_time() - at >= claim_wait then
@@ -176,6 +201,7 @@ function M.tick(hooks)
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
+    cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end
     if hooks.watched then hooks.watched() end
     return M.busy(list)
