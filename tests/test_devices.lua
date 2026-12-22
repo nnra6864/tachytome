@@ -383,6 +383,19 @@ t.test("with remote off nothing pairs and R turns it on", function()
     end)
 end)
 
+t.test("opening Devices with remote on checks the firewall, with remote off it doesn't", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local", function(d)
+        ui_devices.show()
+        t.eq(d.offered, 1)
+        leave(d)
+        d.files["remote.json"] = { on = false }
+        ui_devices.show()
+        t.eq(d.offered, 1)
+        leave(d)
+    end)
+end)
+
 local function requests(d, fn)
     local ui_request = require 'src.ui_request'
     local tick       = nil

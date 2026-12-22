@@ -81,7 +81,7 @@ Stavite zarez između više njih, npr. LAN i VPN, `192.168.1.20, 100.64.0.5`, ko
 Računar koji renderuje za druge mora da pusti TCP port 23800, onom koji šalje rendere ne treba ništa.<br>
 Na ruteru se ne otvara ništa, van svoje mreže koristite VPN, npr. `NetBird`.
 
-Kad uključite [daljinski rad](#remote), nudi da doda pravilo ako je uključen `ufw` ili `firewalld`, deinstalacija ga uklanja.<br>
+Kad uključite [daljinski rad](#remote), nudi da doda pravilo ako je uključen `ufw` ili `firewalld`, isto i Uređaji dok je uključen, a u terminalu `tachytome remote on` i `tachytome pair`. Deinstalacija ga uklanja.<br>
 Posle Ne pitaj više, obrišite `firewall` u [folderu stanja](recovery.md#state-dir) da ponovo pita.<br>
 Port je otvoren svima koji mogu da dođu do ovog računara, ali dalje prolaze samo upareni.
 

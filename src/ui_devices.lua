@@ -446,7 +446,8 @@ function M.show(on_close)
             if up then daemon.attach() end
             if view.top() ~= v then return end
             if v.active then draw() end
-            if missing and offer then deps.offer_daemon(start) end
+            if missing and offer then return deps.offer_daemon(start) end
+            if up and v.active and live.remote() then firewall.offer() end
         end)
     end
     start(true)

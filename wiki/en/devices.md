@@ -81,7 +81,7 @@ Put commas between several, e.g. LAN and VPN, `192.168.1.20, 100.64.0.5`, the fi
 The machine that renders for others has to let TCP port 23800 in, the one that sends renders needs nothing.<br>
 No port forwarding on the router, use a VPN like NetBird to reach it from outside your network.
 
-Turning [remote](#remote) on offers to add the rule when `ufw` or `firewalld` is on, uninstalling Tachytome removes it.<br>
+Turning [remote](#remote) on offers to add the rule when `ufw` or `firewalld` is on, so do Devices while remote is on and, in the terminal, `tachytome remote on` and `tachytome pair`. Uninstalling Tachytome removes it.<br>
 After Don't ask again, delete `firewall` in the [state dir](recovery.md#state-dir) to be asked again.<br>
 It lets anyone who can reach this machine knock on the port, only paired machines get further.
 
