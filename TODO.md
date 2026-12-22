@@ -117,7 +117,16 @@ Not ordered, pick them up between items.
 - The installer asks where the daemon goes: for the user, for the system
   or not at all. It's the `tachytome-cli` release binary for the OS and CPU.
   The newest release with Tachytome's own major version, 0.0.x until 3.0.0, `tachytome-<os>-<arch>`,
-  checked against its `SHA256SUMS`, always from GitHub.
+  checked against its `SHA256SUMS`.
+- Tachytome and the daemon both come from the server picked in the
+  installer, `github.com` by default, nothing is tied to one server:
+  - Server takes a host, `host/user` or a repo URL, the user is `nnra6864`
+    when left out. `host/user` doesn't work yet.
+  - The daemon is `tachytome-cli` of the same server and user.
+  - Installing without git uses that server too, now it's always GitHub.
+  - Updates and the daemon download in Tachytome use the server it was
+    installed from, without git it has to be saved. `forge.lua` has the
+    URLs of each kind of server.
 - For the user is preselected, it needs no sudo. Not at all stays, for a
   self contained install that renders like before.
 - For the user is `~/.local/bin`, no sudo. It isn't in `PATH` everywhere, so
