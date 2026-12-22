@@ -36,3 +36,4 @@ Pri pokretanju Tachytome traži redove mpv-a koji više ne radi i pita:
 | `logs/`                                          | Zapise poslednjih 20 neuspelih rendera.                                 |
 | Datoteke redova                                  | Redove renderovanja, po mpv-u.                                          |
 | Datoteke za smeće                                | Izvore koji čekaju smeće, po mpv-u.                                     |
+| Datoteke procesa                                 | U kom programu mpv radi, ako nije sam mpv.                              |

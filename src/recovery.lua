@@ -330,6 +330,7 @@ end
 prompt_orphan_queues = function(orphans, idx)
     if idx > #orphans then
         ytdl.clean()
+        process.clean_records()
         return prompt_trash(trash.orphans(), 1)
     end
 
@@ -356,6 +357,7 @@ prompt_orphan_queues = function(orphans, idx)
     ask()
 end
 
+process.record_own()
 mp.add_timeout(0.5, startup_recovery)
 
 return M

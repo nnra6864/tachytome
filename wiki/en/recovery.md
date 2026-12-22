@@ -37,3 +37,4 @@ On start Tachytome looks for queues of an mpv that's no longer running and asks:
 | `logs/`                                          | The last 20 failed render logs.                                       |
 | Queue files                                      | Render queues, per mpv.                                               |
 | Trash files                                      | Sources waiting to be trashed, per mpv.                               |
+| Process files                                    | Which running app an mpv is in, if it isn't mpv itself.               |
