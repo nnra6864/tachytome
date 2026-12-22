@@ -20,7 +20,8 @@ output_dir=~/Clips
 ```
 
 The easy way is the [Config Editor](settings.md#config-editor), `s-s` in the menu then Enter on a config, it describes every option and shows changes live.<br>
-Every option is also in [Options](options.md).
+Every option is also in [Options](options.md).<br>
+Linked files, e.g. from a dotfiles repo, stay links when Tachytome saves them, except on Windows.
 
 ## Mistakes
 

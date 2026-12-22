@@ -82,7 +82,7 @@ end
 
 function M.write(path, lines)
     local text = #lines > 0 and table.concat(lines, "\n") .. "\n" or ""
-    return record(path, text) and file_lines.write_text(path, text)
+    return record(path, text) and file_lines.write_text(file_lines.resolve(path), text)
 end
 
 function M.remove(path)
@@ -109,7 +109,11 @@ local function restore(entry)
     if entry.bak and not old then return true end
     local edited = now and now ~= old and now ~= entry.text and now ~= entry.before
     if edited and not M.backup(entry.path) then return false end
-    if old then return file_lines.replace(entry.bak, entry.path) == true end
+    if old then
+        if not file_lines.write_text(file_lines.resolve(entry.path), old) then return false end
+        os.remove(entry.bak)
+        return true
+    end
     if not now then return true end
     return os.remove(entry.path) == true
 end

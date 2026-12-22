@@ -521,6 +521,38 @@ t.test("a failed write undoes everything and asks again next time", function()
     t.eq((options(h)).quality, 28)
 end)
 
+t.test("a linked config stays a link, also when the migration is undone", function()
+    local h    = home(old_2_0_0(), "2.0.0")
+    local conf = h.conf .. "/work.conf"
+    local dots = h.dir .. "/dots.conf"
+    os.execute(string.format("mv '%s' '%s' && ln -s '%s' '%s'", conf, dots, dots, conf))
+    local before = read(dots)
+    local linked = function() return read(conf) == read(dots) and io.popen("readlink '" .. conf .. "'"):read("*l") == dots end
+    local win    = window(h).run()
+    win.call(function()
+        local file_lines = require 'src.file_lines'
+        local real       = file_lines.write_text
+        local wrote      = false
+        local failed     = false
+        file_lines.write_text = function(path, text)
+            if path == dots then wrote = true end
+            if wrote and not failed and path ~= dots and not path:find("%.json$") and not path:find("%.bak%d*$") then
+                failed = true
+                return false
+            end
+            return real(path, text)
+        end
+        win.dialogs[1].pick(1)
+        file_lines.write_text = real
+        t.ok(wrote and failed, "written, then failed")
+    end)
+    t.ok(linked(), "undone")
+    t.eq(read(dots), before)
+    window(h).run().pick(1)
+    t.ok(linked(), "migrated")
+    t.eq((options(h)).quality, 28)
+end)
+
 t.test("a file edited after a crash is kept when the migration is undone", function()
     local h = home({ ["tachytome/tachytome.conf"] = "configs=work,user\n", ["tachytome/work.conf"] = "mine\n", ["tachytome/work.conf.bak"] = "old\n" }, "2.0.0")
     write(h.state .. "/migration.json", string.format("[{\"path\":\"%s\",\"bak\":\"%s\",\"text\":\"half\\n\"}]", h.conf .. "/work.conf", h.conf .. "/work.conf.bak"))

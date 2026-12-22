@@ -20,7 +20,8 @@ output_dir=~/Clips
 ```
 
 Lakši način je [Uređivač konfiguracije](settings.md#config-editor), `s-s` u meniju pa Enter na konfiguraciji, opisuje svaku opciju i odmah prikazuje izmene.<br>
-Svaka opcija je i u [Opcijama](options.md).
+Svaka opcija je i u [Opcijama](options.md).<br>
+Linkovane datoteke, npr. iz dotfiles repoa, ostaju linkovi kad ih Tachytome sačuva, osim na Windowsu.
 
 ## Greške <a id="mistakes"></a>
 

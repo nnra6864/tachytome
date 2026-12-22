@@ -41,6 +41,12 @@ local function run(args)
         }
         return { status = 0, stdout = help[args[4]] or "Unknown filter '" .. args[4] .. "'.\n", stderr = "" }
     end
+    if cmd == "readlink" then
+        local pipe = io.popen("readlink -f " .. shell_quote(args[#args]))
+        local out  = pipe:read("*a")
+        pipe:close()
+        return { status = out ~= "" and 0 or 1, stdout = out, stderr = "" }
+    end
     if cmd == "mkdir" then
         os.execute("mkdir -p " .. shell_quote(args[#args]))
         return { status = 0, stdout = "", stderr = "" }
@@ -228,7 +234,7 @@ end
 
 function utils.readdir(p, filter)
     local flag = filter == "dirs" and " -type d" or (filter == "files" and " -type f" or "")
-    local pipe = io.popen("find -H " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " 2>/dev/null")
+    local pipe = io.popen("find -L " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " 2>/dev/null")
     if not pipe then return nil end
     local out = {}
     for line in pipe:lines() do out[#out + 1] = line:match("[^/]*$") end

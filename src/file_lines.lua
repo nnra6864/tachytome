@@ -70,6 +70,13 @@ function M.read_text(path)
     return text
 end
 
+function M.resolve(path)
+    if platform.name == "windows" then return path end
+    local res    = utils.subprocess({ args = { "readlink", "-f", path }, cancellable = false })
+    local target = res and res.status == 0 and (res.stdout or ""):gsub("\n$", "") or ""
+    return target ~= "" and target or path
+end
+
 function M.write_text(path, text)
     local tmp = path .. ".tmp"
     local f   = io.open(tmp, "wb")
@@ -101,7 +108,7 @@ end
 
 function M.write(path, lines, eol)
     eol = eol or "\n"
-    return M.write_text(path, #lines > 0 and table.concat(lines, eol) .. eol or "")
+    return M.write_text(M.resolve(path), #lines > 0 and table.concat(lines, eol) .. eol or "")
 end
 
 function M.read_json(path)
