@@ -165,6 +165,13 @@ local function all()
     return out
 end
 
+function M.unfinished()
+    for _, entry in ipairs(M.pending()) do
+        if entry.state ~= "failed" then return true end
+    end
+    return false
+end
+
 function M.start(job)
     starting[job] = true
 end

@@ -648,7 +648,7 @@ function M.follow_daemon()
 end
 
 function M.resume_daemon()
-    if not daemon.running() and not devices.remote() then return end
+    if not daemon.running() and not devices.remote() and not daemon_jobs.unfinished() then return end
     daemon.ensure(function(up)
         if not up then return end
         daemon.attach()
