@@ -567,8 +567,20 @@ local function order_only(lines)
     return found
 end
 
+local function orders_default(lines)
+    if not platform.file_exists(conf.default_path()) then return false end
+    for _, line in ipairs(lines) do
+        for entry in (line:match("^configs=(.*)$") or ""):gmatch("[^,]+") do
+            if entry:match("^%s*!?%s*(.-)%s*$"):gsub("%.conf$", "") == "default" then return true end
+        end
+    end
+    return false
+end
+
 local function has_main()
-    return platform.file_exists(old_main) and not order_only(read_lines(old_main))
+    if not platform.file_exists(old_main) then return false end
+    local lines = read_lines(old_main)
+    return not order_only(lines) or orders_default(lines)
 end
 
 local function strip(line)
