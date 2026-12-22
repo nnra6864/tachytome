@@ -116,6 +116,8 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 - No code generation, no build step, docs work offline. Cyrillic Serbian is converted by `tools/transliterate.sh` and committed.
 - The next release is 3.0.0. Only behavior from the 2.0.0 release needs migrating, things added since on `master` change freely, pure look changes need no migration.
 - Menus stay "menus" in `.menu` files, builtin menus are copied, never edited by users.
+- Deleting the last preset of a file deletes the file, comments included. That's on the user.
+- No new renders from a file a queued render is going to overwrite, their marks would be for the old one.
 
 ## Testing
 

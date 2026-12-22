@@ -74,7 +74,7 @@ Either way:
 
 ## Addresses
 
-An IP or a hostname, with a port if it isn't 23800, e.g. `192.168.1.20`, `desktop.lan:23801` or `[fe80::1]:23801`.<br>
+An IP or a hostname, with a port if it isn't 23800, e.g. `192.168.1.20`, `desktop.lan:23801` or `[fd00::5]:23801`.<br>
 Put commas between several, e.g. LAN and VPN, `192.168.1.20, 100.64.0.5`, the first that answers is used.
 
 ## Firewall

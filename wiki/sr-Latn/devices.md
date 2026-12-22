@@ -74,7 +74,7 @@ U oba slučaja:
 
 ## Adrese <a id="addresses"></a>
 
-IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fe80::1]:23801`.<br>
+IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fd00::5]:23801`.<br>
 Stavite zarez između više njih, npr. LAN i VPN, `192.168.1.20, 100.64.0.5`, koristi se prva koja odgovori.
 
 ## Fajervol <a id="firewall"></a>
