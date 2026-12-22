@@ -288,7 +288,7 @@ t.test("a file waiting to be left is saved until it's trashed", function()
     stub.props = { path = path }
     trash.request(path, "gio trash", "after_render")
     local data = file_lines.read_json(saved)
-    t.eq(data.items, { { path = path, trash_path = "gio trash", how = "after_render" } })
+    t.eq(data.items, { { path = path, trash_path = "gio trash", how = "after_render", size = 1, mtime = 0 } })
     stub.props = { path = dir .. "/next.mp4" }
     stub.emit("start-file")
     t.eq(io.open(saved), nil)
@@ -360,6 +360,210 @@ t.test("closing mpv leaves a played source the daemon still needs", function()
         t.eq(sent, { path })
     end)
     platform.trash_file_sync = sync
+end)
+
+local function restarted(fn)
+    local register, periodic = mp.register_event, mp.add_periodic_timer
+    local ticks              = {}
+    mp.register_event        = function() end
+    mp.add_periodic_timer    = function(_, cb)
+        ticks[#ticks + 1] = cb
+        return { kill = function() ticks = {} end }
+    end
+    package.loaded["src.trash"] = nil
+    local fresh                 = require 'src.trash'
+    package.loaded["src.trash"] = trash
+    local ok, err               = pcall(fn, fresh, function() for _, cb in ipairs(ticks) do cb() end end)
+    mp.register_event, mp.add_periodic_timer = register, periodic
+    assert(ok, err)
+end
+
+local own_file = state_dir .. "/trash-" .. utils.getpid() .. ".json"
+
+local function saved_items(path)
+    return (file_lines.read_json(path or own_file) or {}).items
+end
+
+local function leftover(pid, path, extra)
+    local saved = state_dir .. "/trash-" .. pid .. ".json"
+    local it    = { path = path, trash_path = "gio trash", how = "after_render", size = 1, mtime = 0 }
+    for k, v in pairs(extra or {}) do it[k] = v end
+    file_lines.write_json(saved, { owner_pid = pid, items = { it } })
+    return saved
+end
+
+t.test("a source waiting for its other renders is saved until it's trashed or the request is cancelled", function()
+    local path  = touch("shared.mp4")
+    local calls = capture()
+    queue.jobs  = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    t.eq(saved_items(), { { path = path, trash_path = "gio trash", how = "after_render", size = 1, mtime = 0 } })
+    trash.cancel(path)
+    t.eq(io.open(own_file), nil)
+    trash.request(path, "gio trash", "after_render")
+    queue.jobs = {}
+    trash.settle(path)
+    t.eq(calls, { { "gio", "trash", path } })
+    t.eq(io.open(own_file), nil)
+    reset()
+end)
+
+t.test("a source a closed mpv was waiting to trash is offered once no render needs it", function()
+    local path  = touch("left.mp4")
+    local saved = leftover(999998, path)
+    local calls = capture()
+    local jobs  = { entry("a", path, "waiting") }
+    with_daemon_jobs(jobs, function()
+        t.eq(trash.orphans(), {})
+        t.eq(#saved_items(saved), 1)
+        jobs[1] = nil
+        local found = trash.orphans()
+        t.eq(#found, 1)
+        t.eq(calls, {})
+        trash.adopt(found[1], "gio trash")
+        t.eq(calls, { { "gio", "trash", path } })
+        t.eq(io.open(saved), nil)
+    end)
+end)
+
+t.test("a source another mpv's saved queue still cuts isn't offered or trashed", function()
+    local path  = touch("ignored.mp4")
+    local saved = leftover(999998, path)
+    local other = state_dir .. "/queue-999997.json"
+    local calls = capture()
+    file_lines.write_json(other, { owner_pid = 999997, items = { { status = "queued", settings = { input_file = path, output_file = "/out/x.mkv" } } } })
+    t.eq(trash.orphans(), {})
+    trash.request(path, "gio trash", "after_render")
+    t.eq(calls, {})
+    os.remove(other)
+    t.eq(#trash.orphans(), 1)
+    trash.settle(path)
+    t.eq(calls, { { "gio", "trash", path } })
+    os.remove(saved)
+    reset()
+end)
+
+t.test("a file put in the source's place is never trashed", function()
+    local path  = touch("replaced.mp4")
+    local saved = leftover(999998, path)
+    local calls = capture()
+    queue.jobs  = { job(path) }
+    trash.request(path, "gio trash", "after_render")
+    local f = assert(io.open(path, "w"))
+    f:write("a new render")
+    f:close()
+    queue.jobs = {}
+    local found = { path = saved, items = saved_items(saved) }
+    t.eq(trash.orphans(), {})
+    t.eq(io.open(saved), nil)
+    trash.adopt(found, "gio trash")
+    trash.settle(path)
+    t.eq(calls, {})
+    t.eq(trash.pending(path), false)
+    reset()
+end)
+
+t.test("adopting saves the request before the old file is gone", function()
+    local path   = touch("adopted.mp4")
+    local saved  = leftover(999998, path)
+    local remove = os.remove
+    local before = nil
+    local found  = trash.orphans()
+    queue.jobs   = { job(path) }
+    os.remove    = function(p)
+        if p == saved then before = saved_items() end
+        return remove(p)
+    end
+    trash.adopt(found[1], "gio trash")
+    os.remove = remove
+    t.eq(before and before[1].path, path)
+    t.eq(io.open(saved), nil)
+    trash.cancel(path)
+    reset()
+end)
+
+t.test("a broken trash file is kept as .bad once, one that can't be read is left alone", function()
+    local broken = state_dir .. "/trash-999998.json"
+    local locked = state_dir .. "/trash-999997.json"
+    file_lines.write_text(broken, "{not json")
+    os.execute("mkdir -p '" .. locked .. "'")
+    t.eq(trash.orphans(), {})
+    t.eq(io.open(broken), nil)
+    t.eq(file_lines.read_text(broken .. ".bad"), "{not json")
+    t.ok(utils.file_info(locked), "left alone")
+    t.eq(utils.file_info(locked .. ".bad"), nil)
+    t.eq(trash.orphans(), {})
+    os.remove(broken .. ".bad")
+    os.remove(locked)
+end)
+
+t.test("a source on a drive that's gone is kept for later, a deleted one is forgotten", function()
+    local away = leftover(999998, dir .. "/unmounted/a.mp4")
+    local gone = leftover(999997, dir .. "/deleted.mp4")
+    t.eq(trash.orphans(), {})
+    t.eq(#(saved_items(away) or {}), 1)
+    t.eq(io.open(gone), nil)
+    os.remove(away)
+end)
+
+t.test("requests left by an mpv that had this pid are offered and never overwritten", function()
+    local path = touch("samepid.mp4")
+    leftover(utils.getpid(), path)
+    restarted(function(fresh)
+        local other = touch("samepid2.mp4")
+        queue.jobs  = { job(other) }
+        fresh.request(other, "gio trash", "after_render")
+        local found = fresh.orphans()
+        t.eq(#found, 1)
+        t.eq(found[1].items[1].path, path)
+        t.eq(saved_items()[1].path, other)
+        os.remove(found[1].path)
+        fresh.cancel(other)
+    end)
+    reset()
+end)
+
+t.test("a waiting source is trashed once the last job needing it is gone, whoever finished it", function()
+    local path = touch("waited.mp4")
+    local over = entry("b", dir .. "/y.mp4", "done")
+    local jobs = { entry("a", path, "waiting") }
+    restarted(function(fresh, tick)
+        with_daemon_jobs(jobs, function()
+            local calls = capture()
+            fresh.request(path, "gio trash", "after_render")
+            tick()
+            t.eq(calls, {})
+            over.settings.output_file = path
+            jobs[1]                   = over
+            tick()
+            t.eq(calls, {}, "a finished render is about to replace it")
+            jobs[1] = nil
+            tick()
+            t.eq(calls, { { "gio", "trash", path } })
+            tick()
+            t.eq(#calls, 1)
+        end)
+    end)
+end)
+
+t.test("nothing is trashed while the daemon's queue can't be read", function()
+    local path   = touch("unsure.mp4")
+    local calls  = capture()
+    local read   = daemon.read
+    local answer = { nil, "broken" }
+    daemon.read  = function() return answer[1], answer[2] end
+    local ok, err = pcall(function()
+        trash.request(path, "gio trash", "after_render")
+        t.eq(calls, {})
+        t.eq(trash.pending(path), true)
+        t.eq(#saved_items(), 1)
+        answer = { nil, "missing" }
+        trash.settle(path)
+        t.eq(calls, { { "gio", "trash", path } })
+    end)
+    daemon.read = read
+    reset()
+    assert(ok, err)
 end)
 
 local function read_file(path)
@@ -473,4 +677,23 @@ t.test("a local render whose temp file is gone leaves the file it would replace"
     t.eq(calls, {})
     t.eq(read_file(path), "source")
     reset()
+end)
+
+t.test("trashing the open file waits while the daemon's queue can't be read", function()
+    local actions    = require 'src.actions'
+    local state      = require 'src.state'
+    local path       = touch("open.mp4")
+    local calls      = capture()
+    local read, tool = daemon.read, state.trash_path
+    daemon.read      = function() return nil, "unread" end
+    state.trash_path = "gio trash"
+    stub.props       = { path = path }
+    actions.trash_source()
+    stub.press("y")
+    local waiting    = trash.pending(path)
+    trash.cancel(path)
+    daemon.read, state.trash_path = read, tool
+    reset()
+    t.eq(waiting, true)
+    t.eq(calls, {})
 end)

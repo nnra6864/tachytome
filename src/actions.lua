@@ -371,10 +371,10 @@ function M.trash_source(on_complete)
         return
     end
 
-    local queued = trash.users(current_file)
-    local title  = queued > 0 and lang.t("trash_confirm_queued", { count = queued }) or lang.t("trash_confirm")
+    local queued, unsure = trash.users(current_file)
+    local title          = queued > 0 and lang.t("trash_confirm_queued", { count = queued }) or lang.t("trash_confirm")
     ui_confirm.show(title, current_file, function()
-        if queued > 0 then
+        if queued > 0 or unsure then
             trash.request(current_file, state.trash_path, "trash_now")
         else
             trash.now(current_file, state.trash_path, "trash_now")

@@ -13,7 +13,7 @@ Pri pokretanju Tachytome traži redove mpv-a koji više ne radi i pita:
 
 - Neuspeli renderi se ne oporavljaju, njihovi zapisi ostaju.
 - Renderi linkova kojima su trebala mpv-ova zaglavlja se preskaču, zaglavlja se nikad ne čuvaju.
-- Izvori koji čekaju da odu u smeće kad pređete dalje se takođe nude, **U smeće**, **Zadrži** ili **Ignoriši**.
+- Izvori koji još čekaju da odu u smeće se takođe nude kad ih nijedan render više ne koristi, **U smeće**, **Zadrži** ili **Ignoriši**.
 - Nesačuvane izmene u Uređivaču efekata, Uređivaču menija i izmeni preseta se čuvaju na isti način, Oporavi ponovo otvara uređivač sa njima.
 - Pokvarene datoteke redova i nesačuvanih izmena ostaju kao `.bad`.
 

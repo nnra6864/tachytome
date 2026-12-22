@@ -20,10 +20,38 @@ local own_pid    = utils.getpid()
 local state_dir  = platform.get_state_dir()
 local saved_path = utils.join_path(state_dir, "trash-" .. tostring(own_pid) .. ".json")
 local saved      = false
+local timer      = nil
+
+local check_every = 5
+
+if utils.file_info(saved_path) then
+    file_lines.replace(saved_path, utils.join_path(state_dir, string.format("trash-%d-%d.json", own_pid, os.time())))
+end
+
+local function request_for(path, trash_path, how)
+    local info = utils.file_info(path) or {}
+    return { trash_path = trash_path, how = how, size = info.size, mtime = info.mtime }
+end
+
+local function unchanged(path, req)
+    local info = utils.file_info(path)
+    if not info then return false end
+    if req.size == nil or info.size == req.size and info.mtime == req.mtime then return true end
+    mp.msg.info("Not trashing " .. path .. ", it changed since")
+    return false
+end
 
 local function save()
-    local items = {}
-    for p, req in pairs(deferred) do items[#items + 1] = { path = p, trash_path = req.trash_path, how = req.how } end
+    local items, listed = {}, {}
+    for _, set in ipairs({ pending, deferred }) do
+        for p, req in pairs(set) do
+            local path = paths.absolute(p)
+            if not listed[path] then
+                listed[path]      = true
+                items[#items + 1] = { path = path, trash_path = req.trash_path, how = req.how, size = req.size, mtime = req.mtime }
+            end
+        end
+    end
     if #items == 0 then
         if saved then os.remove(saved_path) end
         saved = false
@@ -38,9 +66,25 @@ local function playing(path)
     return paths.same_path(mp.get_property("path"), path)
 end
 
+local function needed(path)
+    return M.in_use(path) or queue.overwriter(path) ~= nil
+end
+
+local function check()
+    local waiting = {}
+    for p in pairs(pending) do waiting[#waiting + 1] = p end
+    for _, p in ipairs(waiting) do
+        if not needed(p) then M.settle(p) end
+    end
+    if next(pending) then return end
+    timer:kill()
+    timer = nil
+end
+
 local function sync()
     save()
     M.refresh_osd()
+    if next(pending) and not timer then timer = mp.add_periodic_timer(check_every, check) end
 end
 
 function M.refresh_osd()
@@ -101,7 +145,7 @@ end
 
 function M.now(path, trash_path, how, on_done)
     if how == "after_render" and playing(path) then
-        deferred[path] = { trash_path = trash_path, how = how }
+        deferred[path] = request_for(path, trash_path, how)
         sync()
         if on_done then on_done(true) end
         return
@@ -146,7 +190,7 @@ function M.settle(path, on_done)
     for p, req in pairs(pending) do
         if paths.same_path(p, path) and not M.in_use(p) then
             pending[p] = nil
-            if utils.file_info(p) then return M.now(p, req.trash_path, req.how, on_done) end
+            if unchanged(p, req) then return M.now(p, req.trash_path, req.how, on_done) end
         end
     end
     sync()
@@ -154,14 +198,15 @@ function M.settle(path, on_done)
 end
 
 function M.request(path, trash_path, how, on_done)
-    if not path or not trash_path then
+    if not path or not trash_path or not utils.file_info(path) then
         if on_done then on_done() end
         return
     end
     local prev = pending[path]
-    if prev and prev.how == "trash_now" then how = prev.how end
-    pending[path] = { trash_path = trash_path, how = how }
+    if prev and prev.how == "trash_now" and unchanged(path, prev) then how = prev.how end
+    pending[path] = request_for(path, trash_path, how)
     if M.in_use(path) then
+        sync()
         local _, name = utils.split_path(path)
         notify.show(lang.t("trash_waiting", { name = name }), true)
         if on_done then on_done() end
@@ -174,9 +219,9 @@ local function leave()
     for p, req in pairs(deferred) do
         if not playing(p) then
             deferred[p] = nil
-            if M.in_use(p) then
+            if needed(p) then
                 pending[p] = req
-            elseif utils.file_info(p) then
+            elseif unchanged(p, req) then
                 M.now(p, req.trash_path, req.how)
             end
         end
@@ -192,9 +237,9 @@ end)
 
 mp.register_event("shutdown", function()
     for p, req in pairs(deferred) do
-        if not utils.file_info(p) then
+        if not unchanged(p, req) then
             deferred[p] = nil
-        elseif M.in_use(p) then
+        elseif needed(p) then
             mp.msg.info(lang.t("trash_waiting", { name = select(2, utils.split_path(p)) }))
         elseif platform.trash_file_sync(p, req.trash_path) then
             deferred[p] = nil
@@ -207,28 +252,48 @@ mp.register_event("shutdown", function()
     save()
 end)
 
+local function folder_gone(path)
+    return not utils.file_info((utils.split_path(path)))
+end
+
+local function read_orphan(path, pid)
+    local data, problem = file_lines.load_json(path)
+    if problem == "broken" or data and type(data.items) ~= "table" then file_lines.set_aside(path) end
+    if not data or type(data.items) ~= "table" then return nil end
+    local file = { path = path, owner_pid = pid, items = {} }
+    local wait = false
+    for _, it in ipairs(data.items) do
+        if type(it) == "table" and type(it.path) == "string" and not paths.is_url(it.path) then
+            if unchanged(it.path, it) then
+                file.items[#file.items + 1] = it
+                wait                        = wait or needed(it.path)
+            elseif folder_gone(it.path) then
+                file.away = true
+            end
+        end
+    end
+    if wait then return nil end
+    if #file.items > 0 then return file end
+    if not file.away then os.remove(path) end
+end
+
 function M.orphans()
     local found = {}
     for _, name in ipairs(utils.readdir(state_dir) or {}) do
-        local pid = tonumber(name:match("^trash%-(%d+)%.json$"))
-        if pid and pid ~= own_pid and not process.mpv_alive(pid) then
-            local path = utils.join_path(state_dir, name)
-            local data = file_lines.read_json(path)
-            local file = { path = path, owner_pid = pid, items = {} }
-            for _, it in ipairs(type(data) == "table" and type(data.items) == "table" and data.items or {}) do
-                if type(it) == "table" and type(it.path) == "string" and not paths.is_url(it.path) and utils.file_info(it.path) then
-                    file.items[#file.items + 1] = it
-                end
-            end
-            if #file.items > 0 then found[#found + 1] = file else os.remove(path) end
+        local pid  = tonumber(name:match("^trash%-(%d+)%.json$") or name:match("^trash%-(%d+)%-%d+%.json$"))
+        local path = utils.join_path(state_dir, name)
+        if pid and path ~= saved_path and (pid == own_pid or not process.mpv_alive(pid)) then
+            found[#found + 1] = read_orphan(path, pid)
         end
     end
     return found
 end
 
 function M.adopt(file, trash_path)
+    for _, it in ipairs(file.items) do
+        if unchanged(it.path, it) then M.request(it.path, trash_path or it.trash_path, "after_render") end
+    end
     os.remove(file.path)
-    for _, it in ipairs(file.items) do M.request(it.path, trash_path or it.trash_path, "after_render") end
 end
 
 return M
