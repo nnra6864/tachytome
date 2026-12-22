@@ -229,6 +229,19 @@ function Install-Tachytome {
         Commit-Parent "Add Tachytome $($ref.Name)" $clean @(".gitmodules", $sub.Path)
     }
 
+    function Keep-Unpushed($ref) {
+        $refs = @()
+        Git-Quiet -C $target symbolic-ref -q HEAD | Out-Null
+        if ($LASTEXITCODE -ne 0) { $refs += "HEAD" }
+        if (-not $ref.Tag) {
+            Git-Quiet -C $target show-ref -q --verify "refs/heads/$($ref.Name)" | Out-Null
+            if ($LASTEXITCODE -eq 0) { $refs += "refs/heads/$($ref.Name)" }
+        }
+        if ($refs.Count -eq 0) { return }
+        $count = Git-Quiet -C $target rev-list --count @refs --not FETCH_HEAD --remotes --tags
+        if ("$count" -ne "0") { throw "$target has commits that aren't pushed, push them first" }
+    }
+
     function Update-Submodule($ref) {
         Write-Host "Switching the submodule to $($ref.Name)..."
         $new_url = Url-Changed
@@ -236,10 +249,12 @@ function Install-Tachytome {
         if ($ref.Tag) {
             git -C $target fetch -q $from "+refs/tags/$($ref.Name):refs/tags/$($ref.Name)"
             if ($LASTEXITCODE -ne 0) { throw "Failed to fetch $($ref.Name)" }
+            Keep-Unpushed $ref
             git -C $target -c advice.detachedHead=false checkout -q --detach $ref.Name
         } else {
             git -C $target fetch -q $from $ref.Name
             if ($LASTEXITCODE -ne 0) { throw "Failed to fetch $($ref.Name)" }
+            Keep-Unpushed $ref
             git -C $target checkout -q -B $ref.Name FETCH_HEAD
         }
         if ($LASTEXITCODE -ne 0) { throw "Failed to check out $($ref.Name), commit or stash the changes in $target first" }

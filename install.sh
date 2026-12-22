@@ -203,6 +203,15 @@ add_submodule() {
     commit_parent "Add Tachytome $ref_name" .gitmodules "$sub_path"
 }
 
+keep_unpushed() {
+    refs=""
+    git -C "$target" symbolic-ref -q HEAD >/dev/null || refs=HEAD
+    if [ "$ref_kind" = "branch" ] && git -C "$target" show-ref -q --verify "refs/heads/$ref_name"; then refs="$refs refs/heads/$ref_name"; fi
+    [ -n "$refs" ] || return 0
+    count=$(git -C "$target" rev-list --count $refs --not FETCH_HEAD --remotes --tags) || count=""
+    [ "$count" = "0" ] || die "$target has commits that aren't pushed, push them first"
+}
+
 update_submodule() {
     say "Switching the submodule to $ref_name..."
     from=origin
@@ -213,9 +222,11 @@ update_submodule() {
     fi
     if [ "$ref_kind" = "tag" ]; then
         git -C "$target" fetch -q "$from" "+refs/tags/$ref_name:refs/tags/$ref_name" || die "Failed to fetch $ref_name"
+        keep_unpushed
         git -C "$target" -c advice.detachedHead=false checkout -q --detach "$ref_name" || die "Failed to check out $ref_name, commit or stash the changes in $target first"
     else
         git -C "$target" fetch -q "$from" "$ref_name" || die "Failed to fetch $ref_name"
+        keep_unpushed
         git -C "$target" checkout -q -B "$ref_name" FETCH_HEAD || die "Failed to check out $ref_name, commit or stash the changes in $target first"
     fi
     clean=true
