@@ -17,6 +17,7 @@
 - Picking another version there asks to update right away, the Config Editor only sets it.
 - Updates that cross a major version, e.g. `2.4.1 -> 3.0.0`, say so before installing, older versions warn they're unsupported.
 - [Packs](packs.md) with updates are listed in the same confirm and updated after Tachytome.
+- The [daemon](devices.md) is updated in the same confirm if it was installed for you, one installed for everyone is updated by the installer. A running one is replaced once it restarts.
 - `update_check=yes` checks in the background when the menu first opens, says so once per version and shows it next to Update.
 
 ### Where it updates from
@@ -69,6 +70,9 @@ Presets and effects:
 - `effects_presets=blur_fade`, the old default, goes to `user.conf` if you never set it.
 - Skip keeps them as `.bak`.
 - The pack is installed either way, `d` in the [Pack Manager](packs.md#pack-manager) deletes it, Enter there gets it back.
+
+Daemon:
+- Asks once whether to install the [tachytome daemon](devices.md), after a No opening Devices asks again.
 
 ### 1.0.0 -> 2.0.0
 

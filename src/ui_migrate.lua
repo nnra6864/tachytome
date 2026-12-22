@@ -1,8 +1,13 @@
+local mp        = require 'mp'
 local migrate   = require 'src.migrate'
+local state     = require 'src.state'
 local ui_choice = require 'src.ui_choice'
 local notify    = require 'src.notify'
 local updater   = require 'src.updater'
 local lang      = require 'src.lang'
+local daemon    = require 'src.daemon'
+local deps      = require 'src.deps'
+local install   = require 'src.daemon_install'
 
 local M = {}
 
@@ -26,6 +31,14 @@ local function follow_latest()
     end
 end
 
+local function offer_daemon(on_done)
+    if #migrate.ran == 0 or not install.arch() or daemon.binary() then return on_done() end
+    if state.ui_owner then
+        return mp.add_timeout(0.5, function() offer_daemon(on_done) end)
+    end
+    deps.offer_daemon(on_done, on_done, lang.t("dep_daemon_new"))
+end
+
 function M.run(on_reload, on_done)
     local function run_step(i)
         local entry = migrate.pending[i]
@@ -35,7 +48,7 @@ function M.run(on_reload, on_done)
                 on_reload()
             end
             follow_latest()
-            return on_done()
+            return offer_daemon(on_done)
         end
         local labels  = entry.plan.migrate_choices or { "choice_migrate" }
         local choices = {}

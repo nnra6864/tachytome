@@ -88,39 +88,62 @@ local function place(temp, callback)
     end)
 end
 
-local function download(r, kind, tag, callback)
+local function newest(from, major, callback)
+    if not M.arch() then return callback(nil, "no build for this CPU") end
+    local r    = M.repo_of(from)
     local name = M.asset(platform.name, M.arch())
+    forge.names(r, "tags", run, function(tags, err, kind)
+        if not tags then return callback(nil, err) end
+        local tag = M.pick(tags, major)
+        if not tag then return callback(nil, "no release at " .. r.web) end
+        run({ "curl", "-fsSL", forge.release_file(kind, r, tag, "SHA256SUMS") }, function(ok, sums, err_sums)
+            local hash = ok and M.hash_of(sums, name)
+            if not hash then return callback(nil, ok and "SHA256SUMS has no " .. name or err_sums) end
+            callback({ name = name, hash = hash, url = forge.release_file(kind, r, tag, name) })
+        end)
+    end)
+end
+
+local function matches(path, hash, callback)
+    run(hash_args(path), function(ok, out, err)
+        if not ok then return callback(nil, err) end
+        callback(out:lower():find(hash, 1, true) ~= nil)
+    end)
+end
+
+local function download(release, callback)
     local temp = M.path() .. ".new"
     platform.ensure_dir((utils.split_path(temp)))
     local function fail(err)
         os.remove(temp)
         callback(false, err)
     end
-    run({ "curl", "-fsSL", forge.release_file(kind, r, tag, "SHA256SUMS") }, function(ok, sums, err)
-        local want = ok and M.hash_of(sums, name)
-        if not want then return fail(ok and "SHA256SUMS has no " .. name or err) end
-        run({ "curl", "-fsSL", "-o", temp, forge.release_file(kind, r, tag, name) }, function(ok_file, _, err_file)
-            if not ok_file then return fail(err_file) end
-            run(hash_args(temp), function(ok_hash, out, err_hash)
-                if not ok_hash then return fail(err_hash) end
-                if not out:lower():find(want, 1, true) then return fail(name .. " doesn't match SHA256SUMS") end
-                place(temp, function(placed, err_place)
-                    if not placed then return fail(err_place) end
-                    callback(true)
-                end)
+    run({ "curl", "-fsSL", "-o", temp, release.url }, function(ok, _, err)
+        if not ok then return fail(err) end
+        matches(temp, release.hash, function(same, err_hash)
+            if not same then return fail(same == nil and err_hash or release.name .. " doesn't match SHA256SUMS") end
+            place(temp, function(placed, err_place)
+                if not placed then return fail(err_place) end
+                callback(true)
             end)
         end)
     end)
 end
 
 function M.install(from, callback)
-    if not M.arch() then return callback(false, "no build for this CPU") end
-    local r = M.repo_of(from)
-    forge.names(r, "tags", run, function(tags, err, kind)
-        if not tags then return callback(false, err) end
-        local tag = M.pick(tags, ver.parse(ver.current)[1])
-        if not tag then return callback(false, "no release at " .. r.web) end
-        download(r, kind, tag, callback)
+    newest(from, ver.parse(ver.current)[1], function(release, err)
+        if not release then return callback(false, err) end
+        download(release, callback)
+    end)
+end
+
+function M.check(from, major, callback)
+    newest(from, major, function(release, err)
+        if not release then return callback(nil, err) end
+        matches(M.path(), release.hash, function(same, err_hash)
+            if same ~= false then return callback(nil, err_hash) end
+            callback(function(done) download(release, done) end)
+        end)
     end)
 end
 

@@ -17,6 +17,7 @@
 - Izbor druge verzije tu odmah nudi ažuriranje.
 - Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja, starije verzije upozore da nisu podržane.
 - [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
+- [Daemon](devices.md) se ažurira u istoj potvrdi ako je instaliran za vas, onaj za sve ažurira instaler. Pokrenut se menja kad se restartuje.
 - `update_check=yes` proverava u pozadini kad se meni prvi put otvori, javi jednom po verziji i prikaže je pored Ažuriraj.
 
 ### Odakle se ažurira <a id="where-it-updates-from"></a>
@@ -69,6 +70,9 @@ Preseti i efekti:
 - `effects_presets=blur_fade`, staro podrazumevano, ide u `user.conf` ako ga nikad niste postavili.
 - Preskakanje ih čuva kao `.bak`.
 - Paket se instalira u oba slučaja, `d` u [Upravljanju paketima](packs.md#pack-manager) ga briše, Enter ga tamo vraća.
+
+Daemon:
+- Jednom pita da li da instalira [tachytome daemon](devices.md), posle Ne ponovo pitaju Uređaji.
 
 ### 1.0.0 -> 2.0.0 <a id="100---200"></a>
 

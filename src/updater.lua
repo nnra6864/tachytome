@@ -9,6 +9,7 @@ local lang         = require 'src.lang'
 local ver          = require 'src.version'
 local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
+local install      = require 'src.daemon_install'
 local forge        = require 'src.forge'
 local remote       = require 'src.remote'
 local platform     = require 'src.platform'
@@ -220,11 +221,16 @@ end
 
 local function pack_lines(lines)
     lines = lines or {}
-    if #pending == 0 then return lines end
-    lines[#lines + 1] = lang.t("update_packs")
+    local titled = false
     for _, p in ipairs(pending) do
-        lines[#lines + 1] = "  " .. p.name
-        for _, file in ipairs(p.info.changed) do lines[#lines + 1] = "    " .. lang.t("update_pack_changed", { file = file }) end
+        if p.daemon then
+            lines[#lines + 1] = lang.t("update_daemon")
+        else
+            if not titled then lines[#lines + 1] = lang.t("update_packs") end
+            titled            = true
+            lines[#lines + 1] = "  " .. p.name
+            for _, file in ipairs(p.info.changed) do lines[#lines + 1] = "    " .. lang.t("update_pack_changed", { file = file }) end
+        end
     end
     return lines
 end
@@ -275,6 +281,26 @@ local function check_packs(callback)
     step()
 end
 
+local function check_daemon(t, callback)
+    if not platform.file_exists(install.path()) then return callback() end
+    local nums = t.tag and ver.parse(t.name) or ver.parse(ver.current)
+    M.remote(function(from)
+        install.check(from, nums[1], function(apply, err)
+            if apply then
+                table.insert(pending, 1, { name = lang.t("dep_daemon_name"), daemon = true, info = { changed = {}, apply = apply, finish = function() end } })
+            elseif err then
+                mp.msg.warn("Couldn't check the tachytome daemon: " .. tostring(err))
+            end
+            callback()
+        end)
+    end)
+end
+
+local function only_packs_title()
+    if #pending == 1 and pending[1].daemon then return lang.t("packs_update_title", { name = pending[1].name }) end
+    return lang.t("update_packs_title")
+end
+
 local function fail(msg, err, on_complete)
     notify.show(msg, true, "error")
     if err and err ~= "" then mp.msg.error(err) end
@@ -323,7 +349,7 @@ local function confirm_git(dir, t, on_complete)
                 local same = current == t.name
                 if same and (old == new or (not t.tag and tonumber(count) == 0)) then
                     if #pending > 0 then
-                        return ui_confirm.show(lang.t("update_packs_title"), lang.t("update_up_to_date"), function()
+                        return ui_confirm.show(only_packs_title(), lang.t("update_up_to_date"), function()
                             apply_packs(on_complete)
                         end, function()
                             done(on_complete)
@@ -376,7 +402,7 @@ local function update_git(dir, on_complete)
                 if t.tag then spec = "+" .. t.ref .. ":" .. t.ref end
                 git(dir, {"fetch", src.remote, spec}, function(ok, _, err_fetch)
                     if not ok then return fail(failed("git fetch"), err_fetch, on_complete) end
-                    confirm_git(dir, t, on_complete)
+                    check_daemon(t, function() confirm_git(dir, t, on_complete) end)
                 end)
             end)
         end)
@@ -408,11 +434,13 @@ local function apply_archive(dir, t, on_complete)
 end
 
 local function confirm_archive(dir, t, reason, on_complete)
-    ui_confirm.show(lang.t("update_title"), with_major(lang.t("update_method_archive", { version = t.name, reason = reason }), t), function()
-        apply_archive(dir, t, on_complete)
-    end, function()
-        done(on_complete)
-    end, pack_lines())
+    check_daemon(t, function()
+        ui_confirm.show(lang.t("update_title"), with_major(lang.t("update_method_archive", { version = t.name, reason = reason }), t), function()
+            apply_archive(dir, t, on_complete)
+        end, function()
+            done(on_complete)
+        end, pack_lines())
+    end)
 end
 
 local function update_archive(dir, reason, on_complete)

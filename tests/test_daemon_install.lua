@@ -103,3 +103,89 @@ t.test("an install without git updates from the server it saved", function()
     state.opts.version = was
     assert(ok, err)
 end)
+
+t.test("update replaces an older daemon and leaves the newest and a missing one alone", function()
+    local base  = "https://git.example.com/me/tachytome-cli/releases/download/3.1.0/"
+    local name  = install.asset("linux", install.arch())
+    local saved = utils.join_path(mp.get_script_directory(), ".tachytome.json")
+    local was   = state.opts.version
+    local web   = {
+        ["https://git.example.com/api/v1/repos/me/tachytome-cli/tags?limit=100"] = '[{"name":"3.1.0"},{"name":"9.0.0"}]',
+        [base .. "SHA256SUMS"] = sum .. "  " .. name .. "\n",
+        [base .. name]         = "new"
+    }
+    state.opts.version = "3.0.0"
+    local function run(have, hash, answer)
+        web.sum = nil
+        local text, after
+        with_web(web, function()
+            local sub = stub.subprocess
+            stub.subprocess = function(args)
+                if args[1] == "sha256sum" then return { status = 0, stdout = (args[2]:find("%.new$") and sum or hash) .. "  file\n", stderr = "" } end
+                if args[1] == "tar" then return { status = 0, stdout = "", stderr = "" } end
+                if args[1] == "curl" and args[#args]:find("/archive/", 1, true) then return { status = 0, stdout = "", stderr = "" } end
+                return sub(args)
+            end
+            if have then
+                os.execute("mkdir -p '" .. stub.tmp .. "/daemon'")
+                files.write_text(install.path(), "old")
+            end
+            updater.run()
+            text = stub.text()
+            stub.press(answer)
+            after = files.read_text(install.path())
+        end)
+        return text, after
+    end
+    web["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"] = '[{"name":"3.0.0"}]'
+    local ok, err = pcall(function()
+        files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
+        local text, after = run(true, string.rep("cd", 32), "y")
+        t.ok(text:find("tachytome daemon, updated too", 1, true), text)
+        t.eq(after, "new")
+        text, after = run(true, string.rep("cd", 32), "n")
+        t.eq(after, "old")
+        text, after = run(true, sum, "y")
+        t.ok(not text:find("updated too", 1, true), text)
+        t.eq(after, "old")
+        text, after = run(false, sum, "y")
+        t.ok(not text:find("updated too", 1, true), text)
+        t.eq(after, nil)
+    end)
+    os.remove(saved)
+    state.opts.version = was
+    assert(ok, err)
+end)
+
+t.test("an upgrade offers the daemon once, before the other startup questions", function()
+    local daemon     = require 'src.daemon'
+    local migrate    = require 'src.migrate'
+    local ui_migrate = require 'src.ui_migrate'
+    local was        = { ran = migrate.ran, pending = migrate.pending, binary = daemon.binary, install = install.install }
+    local missing    = true
+    local result     = true
+    daemon.binary    = function() return not missing and "/x/tachytome" or nil end
+    install.install  = function(_, done) done(result, "nope") end
+    migrate.pending  = {}
+    local function run(ran, key)
+        local finished = 0
+        migrate.ran    = ran
+        ui_migrate.run(function() end, function() finished = finished + 1 end)
+        local owner = state.ui_owner
+        if key then stub.press(key) end
+        t.eq(finished, 1)
+        t.eq(state.ui_owner, nil)
+        return owner
+    end
+    local ok, err = pcall(function()
+        t.eq(run({}), nil)
+        t.eq(run({ {} }, "y"), "dialog")
+        t.eq(run({ {} }, "n"), "dialog")
+        result = false
+        t.eq(run({ {} }, "y"), "dialog")
+        missing = false
+        t.eq(run({ {} }), nil)
+    end)
+    migrate.ran, migrate.pending, daemon.binary, install.install = was.ran, was.pending, was.binary, was.install
+    assert(ok, err)
+end)
