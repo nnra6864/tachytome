@@ -171,22 +171,4 @@ function M.value(points, t)
     return first.v
 end
 
-function M.segments(points)
-    local out = {}
-    for i = 1, #points - 1 do
-        local a = points[i]
-        local b = points[i + 1]
-        if b.t > a.t then
-            out[#out + 1] = {
-                st   = a.t,
-                d    = b.t - a.t,
-                from = a.v,
-                to   = b.v,
-                fn   = a.fn or easing.parse("linear")
-            }
-        end
-    end
-    return out
-end
-
 return M

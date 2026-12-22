@@ -35,7 +35,7 @@ local function load()
     local deps         = require 'src.deps'
 
     local os_name = platform.name
-    local trash_ok, trash_path = platform.check_trash(os_name)
+    local _, trash_path        = platform.check_trash(os_name)
     state.trash_path           = trash_path
     state.ffmpeg_ok            = platform.check_ffmpeg(os_name)
 

@@ -70,12 +70,6 @@ t.test("keyframe values hold outside and follow the curve between", function()
     local off = points("0@start 1@0 1@-0 0@end", 6)
     near(keyframes.value(off, 0), 1, "a duration of 0 jumps")
     near(keyframes.value(off, 5.99), 1, "up to the end")
-
-    local segs = keyframes.segments(pts)
-    t.eq(#segs, 3)
-    t.eq({ segs[1].st, segs[1].d, segs[1].from, segs[1].to }, { 1, 2, 0, 1 })
-    near(segs[3].fn(0.5), 0.25, "segment curve")
-    t.eq(#keyframes.segments(off), 1)
 end)
 
 t.test("keyframes split into rows to edit and join back", function()
