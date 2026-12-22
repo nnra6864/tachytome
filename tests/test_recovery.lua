@@ -309,3 +309,40 @@ t.test("recovering a crashed queue with a daemon running submits its jobs to the
     queue.jobs = jobs
     restore()
 end)
+
+t.test("a crashed queue is only removed once its jobs are saved again", function()
+    local _, restore   = fake_processes()
+    local jobs, paused = queue.jobs, queue.queue_paused
+    local write_json   = file_lines.write_json
+    local kept         = {}
+    for i, fails in ipairs({ true, false }) do
+        queue.jobs = {}
+        local path = write_queue(118, { item("saved" .. i, "queued", 550 + i, true) })
+        run_startup()
+        file_lines.write_json = fails and function() return false end or write_json
+        stub.press("1")
+        file_lines.write_json = write_json
+        kept[i]               = exists(path)
+        t.eq(#queue.jobs, 1)
+        os.remove(path)
+    end
+    queue.jobs, queue.queue_paused, queue.total_jobs = jobs, paused, 0
+    queue.save()
+    restore()
+    t.eq(kept, { true, false })
+end)
+
+t.test("a crashed queue under this mpv's own pid is replaced, not deleted", function()
+    local _, restore   = fake_processes()
+    local jobs, paused = queue.jobs, queue.queue_paused
+    queue.jobs         = {}
+    queue.has_saved    = false
+    local own          = write_queue(queue.own_pid, { item("reused", "queued", 561, true) })
+    run_startup()
+    stub.press("1")
+    local saved = file_lines.read_json(own)
+    queue.jobs, queue.queue_paused, queue.total_jobs = jobs, paused, 0
+    queue.save()
+    restore()
+    t.eq(saved and #saved.items, 1)
+end)

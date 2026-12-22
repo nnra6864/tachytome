@@ -249,9 +249,9 @@ local function adopt_orphan_queue(file, on_done)
         return adopted
     end, function(adopted)
         adopted = adopted or {}
-        os.remove(file.path)
         if #adopted > 0 and daemon.running() then
             for _, job in ipairs(adopted) do render.submit_daemon(job) end
+            queue.drop_file(file.path)
             if on_done then on_done() end
             return
         end
@@ -261,7 +261,7 @@ local function adopt_orphan_queue(file, on_done)
             queue.queue_paused = true
             notify.show(lang.t("recovery_done"), true)
         end
-        queue.save()
+        if queue.save() then queue.drop_file(file.path) end
         if on_done then on_done() end
     end)
 end

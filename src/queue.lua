@@ -152,7 +152,12 @@ function M.save()
         table.insert(items, M.item_from_job(q_job, "queued"))
     end
 
-    file_lines.write_json(queue_path, { owner_pid = utils.getpid(), items = items })
+    return file_lines.write_json(queue_path, { owner_pid = utils.getpid(), items = items })
+end
+
+function M.drop_file(path)
+    if path == queue_path then return M.save() end
+    return os.remove(path)
 end
 
 function M.move(index, delta)
