@@ -421,13 +421,18 @@ conf_get() {
 
 conf_set() {
     [ "$2" = "$(conf_get "$1" "$3")" ] && return 0
-    mkdir -p "${user_conf%/*}"
-    if [ -f "$user_conf" ]; then
-        grep -v "^$1=" "$user_conf" > "$user_conf.tmp" || true
-        mv "$user_conf.tmp" "$user_conf"
+    text=""
+    if [ -e "$user_conf" ]; then
+        text=$(LC_ALL=C sed "/^$1=/d" "$user_conf") || { warn "Failed to read $user_conf, it's unchanged"; return 0; }
     fi
-    if [ -s "$user_conf" ] && [ -n "$(tail -c 1 "$user_conf")" ]; then printf "\n" >> "$user_conf"; fi
-    printf "%s=%s\n" "$1" "$2" >> "$user_conf" && say "Set $1=$2 in $user_conf" || warn "Failed to write $user_conf"
+    text="${text:+$text
+}$1=$2"
+    if mkdir -p "${user_conf%/*}" && printf "%s\n" "$text" > "$user_conf.tmp" && [ "$(cat "$user_conf.tmp")" = "$text" ] && mv -f "$user_conf.tmp" "$user_conf"; then
+        say "Set $1=$2 in $user_conf"
+    else
+        rm -f "$user_conf.tmp"
+        warn "Failed to write $1=$2 to $user_conf, it's unchanged"
+    fi
 }
 
 pkg_name() {

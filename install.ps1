@@ -514,12 +514,23 @@ function Install-Tachytome {
 
     function Conf-Set($key, $value, $default) {
         if ($value -eq (Conf-Get $key $default)) { return }
-        New-Item -ItemType Directory -Force -Path (Split-Path $user_conf) | Out-Null
-        $lines = @()
-        if (Test-Path $user_conf) { $lines = @(Get-Content $user_conf | Where-Object { $_ -notmatch "^$key=" }) }
-        $lines += "$key=$value"
-        Set-Content -Path $user_conf -Value $lines
-        Write-Host "Set $key=$value in $user_conf"
+        $path  = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($user_conf)
+        $bytes = [Text.Encoding]::GetEncoding(28591)
+        try {
+            New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+            $lines = @()
+            if (Test-Path $path) {
+                $text  = $bytes.GetString([IO.File]::ReadAllBytes($path)) -replace "^\xEF\xBB\xBF", "" -replace "(\r?\n)+$", ""
+                $lines = @($text -split "\r?\n" | Where-Object { $text -and $_ -notmatch "^$key=" })
+            }
+            $lines += "$key=$value"
+            [IO.File]::WriteAllLines("$path.tmp", [string[]]$lines, $bytes)
+            if (Test-Path $path) { [IO.File]::Replace("$path.tmp", $path, [NullString]::Value) } else { [IO.File]::Move("$path.tmp", $path) }
+            Write-Host "Set $key=$value in $user_conf"
+        } catch {
+            Remove-Item -Force "$path.tmp" -ErrorAction SilentlyContinue
+            Write-Warning "Failed to write $key=$value to $user_conf, it's unchanged, $($_.Exception.Message)"
+        }
     }
 
     function Read-Key {
