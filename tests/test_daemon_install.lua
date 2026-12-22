@@ -160,6 +160,7 @@ t.test("update replaces an older daemon and leaves the newest and a missing one 
                 stub.subprocess = function(args)
                     if args[1] == "sha256sum" then return { status = 0, stdout = (args[2]:find("%.new$") and sum or hash) .. "  file\n", stderr = "" } end
                     if args[1] == "rm" then return { status = os.execute("rm -rf '" .. args[#args] .. "'") and 0 or 1, stdout = "", stderr = "" } end
+                    if args[1] == "tar" and args[2] == "-tzf" then return { status = 0, stdout = "", stderr = "" } end
                     if args[1] == "tar" then
                         os.execute("mkdir -p '" .. args[#args] .. "/src'")
                         for _, file in ipairs({ "main.lua", "tachytome.conf", "src/state.lua" }) do files.write_text(args[#args] .. "/" .. file, "x") end
