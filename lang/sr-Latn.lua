@@ -439,6 +439,7 @@ return {
     devices_paired           = "Upareno: {name}",
     devices_pair_title       = "Upari {name}",
     devices_pair_unreachable = "{name} nije dostupan",
+    devices_pair_port        = "{name} nije dostupan, da li njegov fajervol pušta port {port}?",
     devices_pair_version     = "{name} ima nekompatibilnu verziju programa tachytome",
     devices_pair_not_open    = "{name} ne prikazuje kod",
     devices_pair_busy        = "{name} se uparuje sa drugim računarom ili je upravo odbio",

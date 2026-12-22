@@ -48,7 +48,8 @@ end
 
 local function show_error(event)
     local key = "devices_pair_" .. (errors[event.error] and event.error or "failed")
-    notify.show(lang.t(key, { name = event.name }), true, "error")
+    if event.port then key = "devices_pair_port" end
+    notify.show(lang.t(key, { name = event.name, port = event.port }), true, "error")
 end
 
 local function report(event)

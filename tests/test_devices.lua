@@ -194,6 +194,17 @@ t.test("pairing gives up without an answer and says why it failed", function()
     end)
 end)
 
+t.test("a device out of reach on its own port says to check that port", function()
+    with_daemon("local,desk@10.0.0.1:23801,lap@10.0.0.2:23800", function(d)
+        live.pair(live.list()[2], "123456")
+        d.last({ ok = false, error = "unreachable", address = "10.0.0.1:23801", name = "" })
+        t.eq(live.tick(), { kind = "failed", name = "desk", error = "unreachable", port = "23801" })
+        live.pair(live.list()[3], "123456")
+        d.last({ ok = false, error = "unreachable", address = "10.0.0.2:23800", name = "" })
+        t.eq(live.tick(), { kind = "failed", name = "lap", error = "unreachable" })
+    end)
+end)
+
 t.test("the screen lists devices, adds, toggles, moves and deletes them", function()
     local ui_devices = require 'src.ui_devices'
     with_daemon("local", function(d)

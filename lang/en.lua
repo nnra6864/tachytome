@@ -439,6 +439,7 @@ return {
     devices_paired           = "Paired with {name}",
     devices_pair_title       = "Pair {name}",
     devices_pair_unreachable = "Can't reach {name}",
+    devices_pair_port        = "Can't reach {name}, is port {port} open in its firewall?",
     devices_pair_version     = "{name} runs an incompatible tachytome version",
     devices_pair_not_open    = "{name} isn't showing a code",
     devices_pair_busy        = "{name} is pairing with another machine or just said no",

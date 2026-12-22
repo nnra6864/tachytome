@@ -439,6 +439,7 @@ return {
     devices_paired           = "Сопряжено: {name}",
     devices_pair_title       = "Сопряжение с {name}",
     devices_pair_unreachable = "{name} недоступно",
+    devices_pair_port        = "{name} недоступно, пропускает ли его файрвол порт {port}?",
     devices_pair_version     = "У {name} несовместимая версия tachytome",
     devices_pair_not_open    = "{name} не показывает код",
     devices_pair_busy        = "{name} сопрягается с другим компьютером или только что отказало",

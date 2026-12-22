@@ -83,7 +83,8 @@ No port forwarding on the router, use a VPN like NetBird to reach it from outsid
 
 Turning [remote](#remote) on offers to add the rule when `ufw` or `firewalld` is on, so do Devices while remote is on and, in the terminal, `tachytome remote on` and `tachytome pair`. Uninstalling Tachytome removes it.<br>
 After Don't ask again, delete `firewall` in the [state dir](recovery.md#state-dir) to be asked again.<br>
-It lets anyone who can reach this machine knock on the port, only paired machines get further.
+It lets anyone who can reach this machine knock on the port, only paired machines get further.<br>
+Changed the port with `TACHYTOME_PORT`? Let that one through by hand, the rule stays on the old one.
 
 By hand with `ufw`:
 ```sh

@@ -168,11 +168,12 @@ function M.replace(yes)
 end
 
 local function fail(error)
-    local name    = op.name or op.addresses[op.i]
+    local address = op.addresses[op.i]
+    local name    = op.name or address
     local refused = op.refused
     op            = nil
     if refused then return nil end
-    return { kind = "failed", name = name, error = error }
+    return { kind = "failed", name = name, error = error, port = error == "unreachable" and devices.own_port(address) or nil }
 end
 
 local function tick_pair()

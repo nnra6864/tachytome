@@ -83,7 +83,8 @@ Na ruteru se ne otvara ništa, van svoje mreže koristite VPN, npr. `NetBird`.
 
 Kad uključite [daljinski rad](#remote), nudi da doda pravilo ako je uključen `ufw` ili `firewalld`, isto i Uređaji dok je uključen, a u terminalu `tachytome remote on` i `tachytome pair`. Deinstalacija ga uklanja.<br>
 Posle Ne pitaj više, obrišite `firewall` u [folderu stanja](recovery.md#state-dir) da ponovo pita.<br>
-Port je otvoren svima koji mogu da dođu do ovog računara, ali dalje prolaze samo upareni.
+Port je otvoren svima koji mogu da dođu do ovog računara, ali dalje prolaze samo upareni.<br>
+Promenili ste port preko `TACHYTOME_PORT`? Njega propustite ručno, pravilo ostaje na starom.
 
 Ručno, za `ufw`:
 ```sh

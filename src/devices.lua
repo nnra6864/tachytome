@@ -2,7 +2,8 @@ local M = {}
 
 M.here = "local"
 
-local name_max = 63
+local name_max     = 63
+local default_port = 23800
 
 function M.name_ok(name)
     return name ~= M.here and #name <= name_max and name:find("^[%w._-]+$") ~= nil
@@ -28,6 +29,11 @@ end
 
 function M.address_ok(address)
     return split_address(address) ~= nil
+end
+
+function M.own_port(address)
+    local _, port = split_address(address)
+    return port and tonumber(port) ~= default_port and port or nil
 end
 
 function M.addresses(text)
