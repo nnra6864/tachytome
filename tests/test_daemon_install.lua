@@ -69,6 +69,31 @@ t.test("release files, names and archives follow each forge's layout", function(
     t.eq(forge.ref_archive("forgejo", fj, ref), "https://git.example.com/me/fx/archive/refs/tags/1.0.tar.gz")
 end)
 
+t.test("without LuaJIT the CPU comes from uname -m, or from the environment on Windows", function()
+    local platform = require 'src.platform'
+    local was      = { jit = jit, sub = stub.subprocess, name = platform.name, getenv = os.getenv }
+    local machine
+    jit             = nil
+    stub.subprocess = function(args)
+        if args[1] == "uname" and args[2] == "-m" then return { status = machine and 0 or 1, stdout = (machine or "") .. "\n", stderr = "" } end
+    end
+    local ok, err = pcall(function()
+        for name, arch in pairs({ x86_64 = "x86_64", amd64 = "x86_64", aarch64 = "aarch64", arm64 = "aarch64" }) do
+            machine = name
+            t.eq(install.arch(), arch, name)
+        end
+        machine = "riscv64"
+        t.eq(install.arch(), nil)
+        machine = nil
+        t.eq(install.arch(), nil)
+        platform.name = "windows"
+        os.getenv     = function(name) return name == "PROCESSOR_ARCHITECTURE" and "AMD64" or was.getenv(name) end
+        t.eq(install.arch(), "x86_64")
+    end)
+    jit, stub.subprocess, platform.name, os.getenv = was.jit, was.sub, was.name, was.getenv
+    assert(ok, err)
+end)
+
 t.test("the daemon installs from the picked server once its checksum matches", function()
     local base = "https://git.example.com/me/tachytome-cli/releases/download/0.0.2/"
     local name = install.asset("linux", install.arch())

@@ -40,9 +40,15 @@ function M.find()
     return nil
 end
 
+local function machine()
+    if type(jit) == "table" then return jit.arch end
+    if platform.name == "windows" then return os.getenv("PROCESSOR_ARCHITECTURE") end
+    local _, name = platform.check_cmd({ "uname", "-m" })
+    return name
+end
+
 function M.arch()
-    local name = type(jit) == "table" and jit.arch or os.getenv("PROCESSOR_ARCHITECTURE") or ""
-    return archs[name:lower()]
+    return archs[(machine() or ""):lower()]
 end
 
 function M.asset(os_name, arch)

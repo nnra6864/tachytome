@@ -28,7 +28,7 @@ local function run(args)
         if res then return res end
     end
     local cmd = args[1]
-    if cmd == "uname" then return { status = 0, stdout = "Linux\n", stderr = "" } end
+    if cmd == "uname" then return { status = 0, stdout = args[2] == "-m" and "x86_64\n" or "Linux\n", stderr = "" } end
     if cmd == "ffmpeg" and args[3] == "-colors" then
         return { status = 0, stdout = "name   #RRGGBB\nBlack  #000000\nWhite  #ffffff\nRed    #ff0000\n", stderr = "" }
     end
