@@ -249,3 +249,23 @@ t.test("attach creates the client file, sends one hello and removes the file on 
         t.eq(io.open(base .. "/clients/4242"), nil)
     end)
 end)
+
+t.test("a request that can't be written fully is never handed to the daemon", function()
+    reset()
+    local open = io.open
+    io.open = function(path, mode)
+        local f, err = open(path, mode)
+        if not f or mode ~= "wb" then return f, err end
+        return {
+            write = function(self) return self end,
+            close = function()
+                f:close()
+                return nil, "No space left on device", 28
+            end
+        }
+    end
+    local ok, sent = pcall(daemon.send, "submit", { id = "a" })
+    io.open = open
+    t.eq({ ok, sent }, { true, false })
+    t.eq(list("in"), {})
+end)

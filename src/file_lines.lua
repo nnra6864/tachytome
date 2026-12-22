@@ -71,7 +71,8 @@ function M.write_text(path, text)
         return false
     end
     local ok, err = f:write(text)
-    f:close()
+    local closed, close_err = f:close()
+    if ok and not closed then ok, err = closed, close_err end
     if ok then ok, err = M.replace(tmp, path) end
     if not ok then
         os.remove(tmp)
@@ -109,15 +110,6 @@ function M.write_json(path, data)
         return false
     end
     return M.write_text(path, text)
-end
-
-function M.same(a, b)
-    if a == nil or b == nil then return a == b end
-    if #a ~= #b then return false end
-    for i = 1, #a do
-        if a[i] ~= b[i] then return false end
-    end
-    return true
 end
 
 function M.blank(line)

@@ -99,14 +99,8 @@ end
 function M.copy_dir(from, to)
     platform.ensure_dir(to)
     for _, name in ipairs(utils.readdir(from, "files") or {}) do
-        local src = io.open(utils.join_path(from, name), "rb")
-        if not src then return false end
-        local data = src:read("*a")
-        src:close()
-        local dst = io.open(utils.join_path(to, name), "wb")
-        if not dst then return false end
-        dst:write(data)
-        dst:close()
+        local data = file_lines.read_text(utils.join_path(from, name))
+        if not data or not file_lines.write_text(utils.join_path(to, name), data) then return false end
     end
     for _, name in ipairs(utils.readdir(from, "dirs") or {}) do
         if not M.copy_dir(utils.join_path(from, name), utils.join_path(to, name)) then return false end

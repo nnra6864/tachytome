@@ -55,6 +55,21 @@ t.test("json", function()
     t.eq(file_lines.read_json(path), { a = 2 })
 end)
 
+t.test("a write that fails when the file closes keeps the old file", function()
+    local path = dir .. "/full.conf"
+    file_lines.write_text(path, "good\n")
+    patched(io, "open", function(name)
+        local f = assert(io.popen("cat > '" .. name .. "'", "w"))
+        f:close()
+        return {
+            write = function(self) return self end,
+            close = function() return nil, "No space left on device", 28 end
+        }
+    end, function() t.eq(file_lines.write_text(path, "new\n"), false) end)
+    t.eq(file_lines.read_text(path), "good\n")
+    t.eq(file_lines.read_text(path .. ".tmp"), nil)
+end)
+
 t.test("a failed replace keeps both files", function()
     drives(function(src, dst)
         t.ok(not file_lines.replace(src, dst))

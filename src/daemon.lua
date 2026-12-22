@@ -1,8 +1,9 @@
-local mp       = require 'mp'
-local utils    = require 'mp.utils'
-local platform = require 'src.platform'
-local deps     = require 'src.deps'
-local install  = require 'src.daemon_install'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local platform   = require 'src.platform'
+local file_lines = require 'src.file_lines'
+local deps       = require 'src.deps'
+local install    = require 'src.daemon_install'
 
 local M = {}
 
@@ -40,14 +41,6 @@ local function parse(path)
     local ok, value = pcall(utils.parse_json, text)
     if ok and type(value) == "table" then return value end
     return nil
-end
-
-local function write_text(path, text)
-    local f = io.open(path, "wb")
-    if not f then return false end
-    f:write(text)
-    f:close()
-    return true
 end
 
 function M.binary()
@@ -111,9 +104,7 @@ function M.send(type, fields)
     last_ms = math.max(last_ms + 1, os.time() * 1000)
     counter = counter + 1
     local name = string.format("%d-%d-%d.json", last_ms, utils.getpid(), counter)
-    local path = utils.join_path(inbox, name)
-    if not write_text(path .. ".tmp", utils.format_json(request)) then return false end
-    return os.rename(path .. ".tmp", path) and true or false
+    return file_lines.write_json(utils.join_path(inbox, name), request)
 end
 
 function M.read(name)
@@ -131,7 +122,10 @@ local function client_file()
 end
 
 local function touch()
-    write_text(client_file(), tostring(os.time()))
+    local f = io.open(client_file(), "wb")
+    if not f then return end
+    f:write(tostring(os.time()))
+    f:close()
 end
 
 local function greet(info)

@@ -125,3 +125,25 @@ t.test("the bundled pack updates untouched files and lists yours first", functio
     os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
     assert(ok, err)
 end)
+
+t.test("copying a pack fails when a file can't be written fully", function()
+    local from, to = dir .. "/copy-from", dir .. "/copy-to"
+    write("copy-from/a.eff", "a = b\n")
+    t.eq(packs.copy_dir(from, to), true)
+    local open = io.open
+    io.open = function(path, mode)
+        local f, err = open(path, mode)
+        if not f or mode ~= "wb" then return f, err end
+        return {
+            write = function(self) return self end,
+            close = function()
+                f:close()
+                return nil, "No space left on device", 28
+            end
+        }
+    end
+    local ok, copied = pcall(packs.copy_dir, from, to)
+    io.open = open
+    os.execute("rm -rf '" .. from .. "' '" .. to .. "'")
+    t.eq({ ok, copied }, { true, false })
+end)
