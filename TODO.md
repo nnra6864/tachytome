@@ -7,6 +7,8 @@ New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `la
 option descriptions in every `wiki/<lang>/options.md`.
 
 ## Before bumping the version
+- Release `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the
+  installers have a daemon to download.
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`, and renders split into `local` and
   `remote` totals, now `files` and `urls`, old ones are read as those.
@@ -114,7 +116,7 @@ Not ordered, pick them up between items.
 ## 9. Daemon in the installers
 - The installer asks where the daemon goes: for the user, for the system
   or not at all. It's the `tachytome-cli` release binary for the OS and CPU.
-  The newest release with Tachytome's own major version, `tachytome-<os>-<arch>`,
+  The newest release with Tachytome's own major version, 0.0.x until 3.0.0, `tachytome-<os>-<arch>`,
   checked against its `SHA256SUMS`.
 - For the user is `~/.local/bin`, no sudo. It isn't in `PATH` everywhere, so
   Tachytome also looks there itself, and the installer says how to add it.
