@@ -61,7 +61,9 @@ U oba slučaja:
 - Ime koje je već upareno pita da ga preimenujete, zamenite ili otkažete.
 - Uređaj koji ste ranije uparili zadržava ime, nova adresa mu se dodaje.
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
-- Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Mpv pokreće daemon ako je daljinski rad uključen, Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
+- Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
+- Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
+- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
 
 ## Šta se šalje <a id="what-gets-sent"></a>
 

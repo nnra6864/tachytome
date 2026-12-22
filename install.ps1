@@ -527,7 +527,7 @@ function Install-Tachytome {
             $link.TargetPath = $bin
             $link.Save()
             Write-Host "The daemon starts with the system"
-            Start-Process $bin
+            Start-Process explorer.exe "`"$shortcut`""
         } catch {
             Write-Warning "Failed to add the Startup shortcut, run this at login: $bin"
         }

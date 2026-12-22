@@ -6,16 +6,17 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 1. Release `tachytome-cli` 0.0.3
+## 1. Release `tachytome-cli` 0.0.4
+- `tachytome` in a terminal attaches to the daemon, `d` detaches, Ctrl+C stops
+  it.
 - `version` in `build.zig.zon` and the tag must match, the maintainer pushes
   both, a plain `git push` leaves the tag behind.
-- 0.0.2 has no firewall question in `tachytome remote on` and `pair`.
-- It also brings IPv6, jobs waiting for ones with the same file, and a queue
-  that survives a crash right after a render was added.
-- Keep 0.0.2 installed until then. Update (`u`) going from 0.0.2 to 0.0.3 is
-  the first real test of it replacing the daemon.
-- Never tried for real: `ufw` and `firewalld` through that question, Windows
-  and macOS, the daemon started at login, GitLab.
+- Update (`u`) to a newer daemon is the first real test of it replacing one.
+- Never tried for real: `ufw` and `firewalld` through the question in
+  `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
+  login, GitLab.
+- On Windows, by hand: `tachytome` in a shell opens its own window, `d` and
+  Ctrl+C work there, the installer and autostart open none.
 
 ## 2. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The
