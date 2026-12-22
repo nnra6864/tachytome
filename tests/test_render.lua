@@ -1,6 +1,10 @@
-local t      = ...
-local render   = require 'src.render'
-local encoders = require 'src.encoders'
+local t          = ...
+local stub       = t.stub
+local render     = require 'src.render'
+local encoders   = require 'src.encoders'
+local queue      = require 'src.queue'
+local stats      = require 'src.stats'
+local file_lines = require 'src.file_lines'
 
 local function block(frame, fps, time_us, speed)
     return table.concat({
@@ -114,4 +118,63 @@ t.test("the HDR10+ dialog lists the libaom values and picks per choice", functio
     shown.pick(1)
     options.use_encoder = use
     t.eq({ used, declined }, { "aom_av1", true })
+end)
+
+t.test("a finished render moves to another drive in the background, edits made meanwhile still count", function()
+    local dir          = stub.tmp .. "/drives"
+    local save, record = queue.save, stats.record_render
+    local was, rename  = stub.subprocess, os.rename
+    local out, copies, during
+    queue.save          = function() end
+    stats.record_render = function() end
+    os.execute("mkdir -p '" .. dir .. "/a' '" .. dir .. "/b'")
+    os.rename = function(from, to)
+        if from:match("^(.*)/") ~= to:match("^(.*)/") then return nil, "Invalid cross-device link", 18 end
+        return rename(from, to)
+    end
+
+    local function run(name, meanwhile)
+        copies, during = 0, nil
+        local temp = dir .. "/a/" .. name .. ".temp"
+        out        = { input_file = "/v/in.mp4", output_file = dir .. "/b/" .. name, final_name = name, trash_source = false }
+        file_lines.write_text(temp, "new")
+        file_lines.write_text(out.output_file, "old")
+        stub.subprocess = function(args)
+            if args[1] ~= "cp" then return { status = 0, stdout = "", stderr = "" } end
+            copies = copies + 1
+            during = during or file_lines.read_text(dir .. "/b/" .. name)
+            file_lines.write_text(args[#args], file_lines.read_text(args[#args - 1]))
+            if copies == 1 and meanwhile then meanwhile() end
+            return { status = 0, stdout = "", stderr = "" }
+        end
+        queue.jobs = { { settings = out, runtime = { args = { "ffmpeg", "-i", "x", "out" }, output_arg_index = 4, temp_file = temp, duration = 1 } } }
+        render.process_queue()
+    end
+
+    local ok, err = pcall(function()
+        run("one.mkv")
+        t.eq({ copies, during, file_lines.read_text(out.output_file) }, { 1, "old", "new" })
+        t.eq(queue.is_rendering, false)
+
+        run("two.mkv", function() queue.set_output(queue.active, dir .. "/b/moved.mkv") end)
+        t.eq(file_lines.read_text(dir .. "/b/moved.mkv"), "new")
+        t.eq(file_lines.read_text(dir .. "/b/two.mkv"), nil)
+
+        run("three.mkv", function()
+            queue.queue_paused               = true
+            queue.active.runtime.replacement = { settings = { final_name = "again.mkv", input_file = "/v/in.mp4", output_file = "/v/again.mkv" }, runtime = {} }
+        end)
+        t.eq(#queue.jobs, 1)
+        t.eq(queue.jobs[1].settings.final_name, "again.mkv")
+    end)
+    stub.subprocess       = was
+    os.rename             = rename
+    queue.save            = save
+    stats.record_render   = record
+    queue.jobs            = {}
+    queue.queue_paused    = false
+    queue.is_rendering    = false
+    queue.active          = nil
+    queue.current_job_num = 0
+    assert(ok, err)
 end)

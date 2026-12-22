@@ -85,7 +85,6 @@ local function place(temp, callback)
     local path = M.path()
     if platform.name == "windows" then
         os.remove(path .. ".old")
-        if platform.file_exists(path) then os.rename(path, path .. ".old") end
         return callback(file_lines.replace(temp, path))
     end
     run({ "chmod", "+x", temp }, function(ok, _, err)

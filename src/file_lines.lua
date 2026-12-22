@@ -1,15 +1,58 @@
-local mp    = require 'mp'
-local utils = require 'mp.utils'
+local mp       = require 'mp'
+local utils    = require 'mp.utils'
+local platform = require 'src.platform'
 
 local M = {}
 
-function M.replace(src, dst)
-    local ok, err = os.rename(src, dst)
-    if not ok then
-        os.remove(dst)
-        ok, err = os.rename(src, dst)
+local cross_drive = 18
+
+local function free_name(path)
+    local name = path .. ".old"
+    local i    = 1
+    while utils.file_info(name) do
+        i    = i + 1
+        name = path .. ".old" .. i
     end
-    return ok, err
+    return name
+end
+
+function M.replace(src, dst)
+    local ok, err, code = os.rename(src, dst)
+    if ok or platform.name ~= "windows" or not utils.file_info(src) or not utils.file_info(dst) then return ok, err, code end
+    local old = free_name(dst)
+    if not os.rename(dst, old) then return ok, err, code end
+    ok, err, code = os.rename(src, dst)
+    if ok then
+        os.remove(old)
+    else
+        os.rename(old, dst)
+    end
+    return ok, err, code
+end
+
+local function copy_args(src, dst)
+    if platform.name ~= "windows" then return { "cp", "--", src, dst } end
+    local command = "$ErrorActionPreference = 'Stop'; Copy-Item -LiteralPath %s -Destination %s"
+    return { "powershell", "-NoProfile", "-Command", command:format(platform.ps_quote(src), platform.ps_quote(dst)) }
+end
+
+function M.move(src, dst, callback)
+    local ok, err, code = M.replace(src, dst)
+    if ok or code ~= cross_drive then return callback(ok, err) end
+    local _, name = utils.split_path(src)
+    local part    = utils.join_path((utils.split_path(dst)), name)
+    mp.command_native_async({
+        name           = "subprocess",
+        args           = copy_args(src, part),
+        playback_only  = false,
+        capture_stdout = true,
+        capture_stderr = true
+    }, function(_, result, error)
+        local copied, copy_err = false, result and result.stderr or error
+        if result and result.status == 0 then copied, copy_err = M.replace(part, dst) end
+        os.remove(copied and src or part)
+        callback(copied, copy_err)
+    end)
 end
 
 function M.read_text(path)

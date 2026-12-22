@@ -272,10 +272,7 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         trash.settle(settings.input_file)
     end
 
-    local function move_into_place(trashed)
-        local renamed, rename_err = file_lines.replace(runtime.temp_file, settings.output_file)
-        if not renamed then return keep_temp("Rename failed (" .. tostring(rename_err) .. ")") end
-
+    local function moved(trashed)
         finish_job(function(advance)
             if trashed then
                 local how = trash.take(settings.output_file)
@@ -288,14 +285,27 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         end)
     end
 
-    if settings.trash_path and utils.file_info(settings.output_file) then
+    local place
+
+    local function move_into_place(trashed)
+        local target = settings.output_file
+        file_lines.move(runtime.temp_file, target, function(ok, err)
+            if not ok then return keep_temp("Rename failed (" .. tostring(err) .. ")") end
+            if settings.output_file == target then return moved(trashed) end
+            runtime.temp_file = target
+            place()
+        end)
+    end
+
+    place = function()
+        if not settings.trash_path or not utils.file_info(settings.output_file) then return move_into_place(false) end
         trash.now(settings.output_file, settings.trash_path, nil, function(trashed)
             if not trashed then return keep_temp("Could not trash " .. settings.output_file) end
             move_into_place(true)
         end)
-    else
-        move_into_place(false)
     end
+
+    place()
 end
 
 local function draw_lines(overlay, lines)
@@ -390,6 +400,11 @@ function M.process_queue()
         os.remove(pid_file)
 
         local function reset_and_advance(before_next)
+            if runtime.replacement then
+                table.insert(queue.jobs, 1, runtime.replacement)
+                queue.current_job_num = queue.current_job_num - 1
+                notify.show(lang.t("render_restarting", { name = runtime.replacement.settings.final_name }), true)
+            end
             queue.is_rendering  = false
             queue.render_paused = false
             queue.active        = nil
@@ -408,9 +423,6 @@ function M.process_queue()
         local function settle()
             if runtime.replacement then
                 queue.delete_temp_file(runtime.temp_file)
-                table.insert(queue.jobs, 1, runtime.replacement)
-                queue.current_job_num = queue.current_job_num - 1
-                notify.show(lang.t("render_restarting", { name = runtime.replacement.settings.final_name }), true)
                 return reset_and_advance()
             end
 
