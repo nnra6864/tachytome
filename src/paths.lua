@@ -33,6 +33,13 @@ function M.is_url(path)
     return path ~= nil and path:match("^%a[%w+.-]*://") ~= nil
 end
 
+function M.absolute(path)
+    if not path or path == "" or path == "-" or M.is_url(path) or path:match("^[/\\]") or path:match("^%a:") then return path end
+    local cwd = mp.get_property("working-directory") or utils.getcwd() or ""
+    if cwd == "" then return path end
+    return utils.join_path(cwd, (path:gsub("^%.[/\\]", "")))
+end
+
 local reserved = { con = true, prn = true, aux = true, nul = true }
 for i = 1, 9 do
     reserved["com" .. i] = true
@@ -95,7 +102,7 @@ local function resolve_absolute_path_base(custom, opts, input_path, container, t
     end
 
     if not custom or custom == "" then
-        return utils.join_path(base_output_dir, replace_spaces(base_name .. suffix(base_output_dir), opts.space_replacement) .. default_ext)
+        return M.absolute(utils.join_path(base_output_dir, replace_spaces(base_name .. suffix(base_output_dir), opts.space_replacement) .. default_ext))
     end
 
     local custom_mod = custom
@@ -134,7 +141,7 @@ local function resolve_absolute_path_base(custom, opts, input_path, container, t
         end
     end
 
-    return utils.join_path(target_dir, replace_spaces(target_name, opts.space_replacement))
+    return M.absolute(utils.join_path(target_dir, replace_spaces(target_name, opts.space_replacement)))
 end
 
 function M.title(path)
@@ -185,7 +192,7 @@ function M.display_path(path, input_path, full)
         return windows and (path:gsub("/", "\\")) or path
     end
     local home       = os.getenv(windows and "USERPROFILE" or "HOME")
-    local input_dir  = M.source_dir(input_path)
+    local input_dir  = M.absolute(M.source_dir(input_path))
     local best       = path
     local candidates = {
         { prefix = ".", rest = path_under(path, input_dir, windows) },

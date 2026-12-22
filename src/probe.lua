@@ -129,7 +129,7 @@ end
 function M.base(file)
     local marks = keyframe_marks(file)
     if marks and marks.base then return marks.base end
-    local base = file == mp.get_property("path") and mp.get_property_number("demuxer-start-time") or nil
+    local base = paths.same_path(file, mp.get_property("path")) and mp.get_property_number("demuxer-start-time") or nil
     if not base then
         local data = M.ffprobe_get_json(file, { "-show_entries", "format=format_name,start_time", "-of", "json" })
         base       = M.base_of(data and data.format)

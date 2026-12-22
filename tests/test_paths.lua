@@ -140,3 +140,41 @@ t.test("same_path compares absolute normalized paths", function()
     t.ok(paths.same_path("https://h/a//b", "https://h/a/b"))
     t.ok(not paths.same_path("https://h/a/../b", "https://h/b"))
 end)
+
+t.test("relative paths become absolute, URLs and absolute paths stay", function()
+    local cwd = (require 'mp.utils').getcwd()
+    t.eq(paths.absolute("v.mkv"), cwd .. "/v.mkv")
+    t.eq(paths.absolute("./sub/v.mkv"), cwd .. "/sub/v.mkv")
+    t.eq(paths.absolute(".\\v.mkv"), cwd .. "/v.mkv")
+    for _, path in ipairs({ "/a/v.mkv", "C:\\v.mkv", "d:/v.mkv", "\\\\nas\\share\\v.mkv", "https://h/v.mkv", "appending://v.mkv", "-", "" }) do
+        t.eq(paths.absolute(path), path)
+    end
+    t.eq(paths.absolute(nil), nil)
+    t.stub.props["working-directory"] = "/videos"
+    local got                         = paths.absolute("v.mkv")
+    t.stub.props["working-directory"] = nil
+    t.eq(got, "/videos/v.mkv")
+end)
+
+t.test("a relative file renders with absolute input and output and shows short", function()
+    local actions = require 'src.actions'
+    local render  = require 'src.render'
+    local state   = require 'src.state'
+    local was     = { start = render.start, path = t.stub.props.path, dir = state.opts.output_dir }
+    local got
+    render.start                      = function(settings) got = settings end
+    t.stub.props["working-directory"] = "/videos"
+    t.stub.props.path                 = "sub/v.mkv"
+    state.opts.output_dir             = ""
+    local ok, err                     = pcall(function()
+        actions.start_render()
+        t.eq(got.input_file, "/videos/sub/v.mkv")
+        t.eq(got.output_file:match("^/videos/sub/v[^/]*%.mkv$") and true, true, got.output_file)
+        t.eq(paths.display_path("/videos/sub/out.mkv", "sub/v.mkv"), "./out.mkv")
+        state.opts.output_dir = "out"
+        t.eq(paths.resolve_absolute_path("", state.opts), "/videos/out/v.mkv")
+    end)
+    render.start, t.stub.props.path, state.opts.output_dir = was.start, was.path, was.dir
+    t.stub.props["working-directory"] = nil
+    assert(ok, err)
+end)

@@ -64,7 +64,7 @@ function M.daemon_job(job)
             args[i] = "{headers}"
         end
     end
-    local input_file = source.file(settings.input_file)
+    local input_file = paths.absolute(source.file(settings.input_file))
     for i = 2, #args do
         if args[i - 1] == "-i" then args[i] = "{input}" end
     end

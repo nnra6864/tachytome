@@ -566,7 +566,7 @@ function M.start_render(on_complete)
         return
     end
     local settings = {
-        input_file          = path,
+        input_file          = paths.absolute(path),
         input_title         = download and download.input_title or (path and paths.title(path)),
         input_headers       = not page and source.has_headers(path) or nil,
         input_size          = mp.get_property_number("file-size"),
