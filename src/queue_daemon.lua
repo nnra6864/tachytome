@@ -146,7 +146,9 @@ function M.retry(row, on_done)
 end
 
 function M.hold(job)
-    if job.daemon and job.daemon.state ~= "failed" then daemon.send("hold", { id = job.daemon.id }) end
+    if not job.daemon or job.daemon.state == "failed" then return end
+    daemon.attach()
+    daemon.send("hold", { id = job.daemon.id })
 end
 
 function M.set_light(old, new_settings, unhold)

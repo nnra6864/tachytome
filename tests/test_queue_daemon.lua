@@ -25,8 +25,9 @@ local function list()
 end
 
 local function with_shared(jobs, fn)
-    local running, read, send = daemon.running, daemon.read, daemon.send
+    local running, read, send, attach = daemon.running, daemon.read, daemon.send, daemon.attach
     local sent = {}
+    daemon.attach  = function() sent.attached = #sent end
     daemon.running = function() return true end
     daemon.read    = function(name)
         if name == "queue.json" then return { jobs = jobs } end
@@ -38,7 +39,7 @@ local function with_shared(jobs, fn)
         sent[#sent + 1] = req
     end
     local ok, err = pcall(fn, sent)
-    daemon.running, daemon.read, daemon.send = running, read, send
+    daemon.running, daemon.read, daemon.send, daemon.attach = running, read, send, attach
     queue.jobs, queue.failed = {}, {}
     assert(ok, err)
 end
@@ -199,7 +200,7 @@ t.test("editing holds the job, Esc releases it", function()
         stub.press("DOWN")
         stub.press("e")
         t.eq(state.ui_owner, "menu")
-        t.eq(sent, { { type = "hold", id = "b" } })
+        t.eq(sent, { { type = "hold", id = "b" }, attached = 0 })
         t.eq(state.opts.quality, 20)
         queue_edit.cancel()
         t.eq(sent[2], { type = "unhold", id = "b" })
