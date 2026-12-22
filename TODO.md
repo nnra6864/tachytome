@@ -117,7 +117,9 @@ Not ordered, pick them up between items.
 - The installer asks where the daemon goes: for the user, for the system
   or not at all. It's the `tachytome-cli` release binary for the OS and CPU.
   The newest release with Tachytome's own major version, 0.0.x until 3.0.0, `tachytome-<os>-<arch>`,
-  checked against its `SHA256SUMS`.
+  checked against its `SHA256SUMS`, always from GitHub.
+- For the user is preselected, it needs no sudo. Not at all stays, for a
+  self contained install that renders like before.
 - For the user is `~/.local/bin`, no sudo. It isn't in `PATH` everywhere, so
   Tachytome also looks there itself, and the installer says how to add it.
 - Only the system one and the firewall rule use sudo. The whole install works
