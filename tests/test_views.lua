@@ -1220,6 +1220,27 @@ t.test("pack manager lists packs, updates on Enter and adds from a URL", functio
     t.eq(no_bindings(), {})
 end)
 
+t.test("pack manager lists the missing tachytome pack and Enter installs it", function()
+    local ui_packs = require 'src.ui_packs'
+    local packs    = require 'src.packs'
+    local pack     = packs.pack_dir(packs.bundled)
+    os.execute("mv '" .. pack .. "' '" .. pack .. ".keep'")
+    local ok, err = pcall(function()
+        local changed = 0
+        ui_packs.show(function() changed = changed + 1 end, function() end)
+        t.ok(stub.text():find("not installed", 1, true), stub.text())
+        stub.press("d")
+        t.eq(state.ui_owner, "list")
+        stub.press("ENTER")
+        t.ok(packs.has_bundled(), "installed")
+        t.eq(changed, 1)
+        t.ok(stub.text():find("comes with Tachytome", 1, true), stub.text())
+        stub.press("ESC")
+    end)
+    os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
+    assert(ok, err)
+end)
+
 t.test("update lists packs with updates and updates them when tachytome is up to date", function()
     local updater = require 'src.updater'
     local pack    = stub.config_home .. "/script-opts/tachytome/packs/tachytome"

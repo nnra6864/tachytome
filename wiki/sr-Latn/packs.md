@@ -18,17 +18,17 @@ packs/nnra/
 - Samo ime prvo bira vaše datoteke, pa pakete.
 - Njegov `lang/` dopunjuje Tachytome-ove [prevode](translations.md), vaš `lang/` pobeđuje.
 - Datoteke paketa slobodno menjajte, ništa ih ne vraća, ali ažuriranje pita pre nego što ih zameni.
-- Efekti i preseti koji dolaze uz Tachytome su paket [`tachytome`](../../packs/tachytome), [instaler](installation.md#installer) ga nudi.
+- Efekti i preseti koji dolaze uz Tachytome su paket [`tachytome`](../../packs/tachytome), [instaler](installation.md#installer) ga nudi, a Upravljanje paketima ga dodaje kasnije.
 
 ## Upravljanje paketima <a id="pack-manager"></a>
 
 `p` u [Podešavanjima](settings.md), prikazuje vaše pakete i odakle dolaze.
 
-| Taster          | Radi                            |
-|-----------------|---------------------------------|
-| `Enter`/`0`-`9` | Ažurira paket.                  |
-| `a`             | Instalira jedan sa linka repoa. |
-| `d`             | Briše ga, prvo pita.            |
+| Taster          | Radi                                              |
+|-----------------|---------------------------------------------------|
+| `Enter`/`0`-`9` | Ažurira paket, instalira `tachytome` kad ga nema. |
+| `a`             | Instalira jedan sa linka repoa.                   |
+| `d`             | Briše ga, prvo pita.                              |
 
 - Instaliranje ga klonira git-om, ili preuzima njegovo najnovije izdanje, ili podrazumevanu granu kad izdanja nema, sa GitHub-a, GitLab-a ili Forgejo/Gitea, za cgit treba git.
 - Ažuriranje radi pull za git paket, inače ponovo preuzima najnovije izdanje, `tachytome` se ažurira iz Tachytome-ove kopije.

@@ -67,7 +67,8 @@ Preseti i efekti:
 - `default.eff`, `default.res` i `default.trk` se brišu, sada dolaze kao [`tachytome` paket](packs.md).
 - Oni koje ste dodali ili promenili idu u `user.eff`, `user.res` ili `user.trk`, oni koje ste uključili ili isključili ostaju takvi u paketu.
 - `effects_presets=blur_fade`, staro podrazumevano, ide u `user.conf` ako ga nikad niste postavili.
-- Preskakanje ih čuva kao `.bak` i ne instalira paket.
+- Preskakanje ih čuva kao `.bak`.
+- Paket se instalira u oba slučaja, `d` u [Upravljanju paketima](packs.md#pack-manager) ga briše, Enter ga tamo vraća.
 
 ### 1.0.0 -> 2.0.0 <a id="100---200"></a>
 

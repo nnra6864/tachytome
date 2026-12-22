@@ -317,7 +317,6 @@ return {
     presets_session      = "Session",
 
     packs_title          = "Packs",
-    packs_none           = "No packs, a adds one from a repo URL",
     packs_add            = "Add Pack",
     packs_hint_url       = "Repo URL, e.g. https://github.com/user/pack",
     packs_installing     = "Getting the pack...",
@@ -329,9 +328,11 @@ return {
     packs_up_to_date     = "{name} is up to date",
     packs_updated        = "Updated {name}",
     packs_no_source      = "{name} has no source to update from",
+    packs_not_installed  = "{name} isn't installed",
     packs_update_title   = "Update {name}?",
     packs_update_changed = "Your changes to these are replaced:",
     packs_kind_bundled   = "comes with Tachytome",
+    packs_missing        = "not installed, Enter adds it",
     packs_kind_local     = "local",
 
     tracks_audio      = "Audio",
@@ -884,6 +885,7 @@ return {
     migrate_presets_states  = "Turned on or off as you had them: {list}",
     migrate_presets_nothing = "They match the pack's, nothing to keep",
     migrate_presets_done    = "Your presets and effects moved to user files",
+    migrate_pack            = "The effects and presets that come with Tachytome are added as a pack, in packs/tachytome",
     migrate_effects_kept    = "effects_presets=blur_fade goes to user.conf, it's no longer the default",
 
     migrate_menu_files    = "Menus move from the configs to their own files: {list}",

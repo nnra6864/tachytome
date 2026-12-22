@@ -332,7 +332,7 @@ local function apply_states(entry)
 end
 
 local function apply_presets(entry)
-    if not packs.install_bundled() or not apply_states(entry) then return end
+    if not apply_states(entry) then return end
     if #entry.moved > 0 then
         local path  = preset_files.path(preset_files.user, entry.ext)
         local lines = read_lines(path)
@@ -939,7 +939,11 @@ function M.plan()
     if #ported > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_settings", list = ported } end
     if #langs > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_language", list = langs } end
     if user then user_lines(plan) end
-    if #presets > 0 then preset_lines(plan) end
+    if #presets > 0 then
+        preset_lines(plan)
+    elseif not packs.has_bundled() then
+        plan.lines[#plan.lines + 1] = { key = "migrate_pack" }
+    end
     if user then moves = plan_menus({ first = plan.user_first }) end
     menu_plan_lines(plan, moves)
     if user then
@@ -979,6 +983,7 @@ local function apply_user(plan, choice)
 end
 
 function M.apply(plan, choice)
+    local installed = packs.install_bundled()
     for _, f in ipairs(plan.files) do
         local lines = read_lines(f.path)
         local edits = {}
@@ -998,13 +1003,16 @@ function M.apply(plan, choice)
         write_lines(f.path, lines)
     end
 
-    for _, entry in ipairs(plan.presets) do apply_presets(entry) end
+    if installed then
+        for _, entry in ipairs(plan.presets) do apply_presets(entry) end
+    end
     apply_user(plan, choice)
     if plan.keep_effects then apply_effects() end
     apply_menus()
 end
 
 function M.skip(plan)
+    packs.install_bundled()
     for _, entry in ipairs(plan.presets) do backup(entry.path) end
     if not plan.user then return end
     backup(old_main)

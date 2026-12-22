@@ -54,7 +54,21 @@ end
 function M.show(on_change, on_close)
     local list
 
+    local function rows()
+        local out = packs.all()
+        if not packs.has_bundled() then
+            out[#out + 1] = packs.bundled
+            table.sort(out)
+        end
+        return out
+    end
+
+    local function missing(name)
+        return name == packs.bundled and not packs.has_bundled()
+    end
+
     local function detail(name)
+        if missing(name) then return theme.escape(lang.t("packs_missing")) end
         local source, kind = pack_install.source(name)
         return theme.escape(source or lang.t("packs_kind_" .. kind))
     end
@@ -80,7 +94,14 @@ function M.show(on_change, on_close)
         })
     end
 
+    local function install_bundled()
+        if not packs.install_bundled() then return failed("packs_failed", { name = packs.bundled }) end
+        notify.show(lang.t("packs_installed", { name = packs.bundled }), true)
+        changed()
+    end
+
     local function delete(name)
+        if missing(name) then return notify.show(lang.t("packs_not_installed", { name = name }), true) end
         ui_confirm.show(lang.t("delete_confirm", { name = name }), "", function()
             pack_install.remove(name, function(ok, err)
                 if not ok then return failed("packs_failed", { name = name }, err) end
@@ -90,15 +111,15 @@ function M.show(on_change, on_close)
         end)
     end
 
-    list = ui_list.show(lang.t("packs_title"), packs.all(), nil, function(name)
+    list = ui_list.show(lang.t("packs_title"), rows(), nil, function(name)
+        if missing(name) then return install_bundled() end
         M.update(name, changed)
     end, on_close, {
         stay   = true,
         help   = "packs.md#pack-manager",
         action = "update",
-        empty  = lang.t("packs_none"),
-        detail = function(i) return detail(packs.all()[i]) end,
-        reload = function() return packs.all(), nil end,
+        detail = function(i) return detail(rows()[i]) end,
+        reload = function() return rows(), nil end,
         keys   = {
             { "a", "add", add, stay = true, any = true },
             { "d", "delete", delete, stay = true }

@@ -114,10 +114,12 @@ function M.copy_dir(from, to)
     return true
 end
 
+function M.has_bundled()
+    return utils.file_info(M.pack_dir(M.bundled)) ~= nil
+end
+
 function M.install_bundled()
-    local to = M.pack_dir(M.bundled)
-    if utils.file_info(to) then return true end
-    return M.copy_dir(M.bundled_dir(), to)
+    return M.has_bundled() or M.copy_dir(M.bundled_dir(), M.pack_dir(M.bundled))
 end
 
 function M.lang_dirs()

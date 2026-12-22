@@ -67,7 +67,8 @@ Presets and effects:
 - `default.eff`, `default.res` and `default.trk` are deleted, they come as the [`tachytome` pack](packs.md) now.
 - Ones you added or changed move to `user.eff`, `user.res` or `user.trk`, ones you turned on or off stay that way in the pack.
 - `effects_presets=blur_fade`, the old default, goes to `user.conf` if you never set it.
-- Skip keeps them as `.bak` and doesn't install the pack.
+- Skip keeps them as `.bak`.
+- The pack is installed either way, `d` in the [Pack Manager](packs.md#pack-manager) deletes it, Enter there gets it back.
 
 ### 1.0.0 -> 2.0.0
 

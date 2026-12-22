@@ -317,7 +317,6 @@ return {
     presets_session      = "Sesija",
 
     packs_title          = "Paketi",
-    packs_none           = "Nema paketa, a dodaje jedan sa linka repoa",
     packs_add            = "Dodaj paket",
     packs_hint_url       = "Link repoa, npr. https://github.com/user/pack",
     packs_installing     = "Preuzimam paket...",
@@ -329,9 +328,11 @@ return {
     packs_up_to_date     = "{name} je ažuran",
     packs_updated        = "Ažuriran {name}",
     packs_no_source      = "{name} nema odakle da se ažurira",
+    packs_not_installed  = "{name} nije instaliran",
     packs_update_title   = "Ažurirati {name}?",
     packs_update_changed = "Vaše izmene u ovima se menjaju:",
     packs_kind_bundled   = "dolazi uz Tachytome",
+    packs_missing        = "nije instaliran, Enter ga dodaje",
     packs_kind_local     = "lokalni",
 
     tracks_audio      = "Audio",
@@ -884,6 +885,7 @@ return {
     migrate_presets_states  = "Uključeni ili isključeni kao kod vas: {list}",
     migrate_presets_nothing = "Isti su kao u paketu, nema šta da se zadrži",
     migrate_presets_done    = "Vaši preseti i efekti su premešteni u user datoteke",
+    migrate_pack            = "Efekti i preseti koji dolaze uz Tachytome se dodaju kao paket, u packs/tachytome",
     migrate_effects_kept    = "effects_presets=blur_fade ide u user.conf, više nije podrazumevano",
 
     migrate_menu_files    = "Meniji se premeštaju iz konfiguracija u svoje datoteke: {list}",

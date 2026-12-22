@@ -18,17 +18,17 @@ packs/nnra/
 - A bare name picks your own files first, then packs.
 - Its `lang/` adds to Tachytome's [translations](translations.md), your own `lang/` wins.
 - Pack files are yours to change, nothing restores them, but an update asks before replacing them.
-- The effects and presets that come with Tachytome are the [`tachytome`](../../packs/tachytome) pack, the [installer](installation.md#installer) offers it.
+- The effects and presets that come with Tachytome are the [`tachytome`](../../packs/tachytome) pack, the [installer](installation.md#installer) offers it, the Pack Manager adds it later.
 
 ## Pack Manager
 
 `p` in [Settings](settings.md), lists your packs and where they come from.
 
-| Key             | Does                          |
-|-----------------|-------------------------------|
-| `Enter`/`0`-`9` | Updates the pack.             |
-| `a`             | Installs one from a repo URL. |
-| `d`             | Deletes it, asks first.       |
+| Key             | Does                                                      |
+|-----------------|-----------------------------------------------------------|
+| `Enter`/`0`-`9` | Updates the pack, installs `tachytome` when it's missing. |
+| `a`             | Installs one from a repo URL.                             |
+| `d`             | Deletes it, asks first.                                   |
 
 - Installing clones it with git, or downloads its latest release, or its default branch without one, from GitHub, GitLab or Forgejo/Gitea, cgit needs git.
 - Updating pulls a git pack, downloads the latest release again otherwise, `tachytome` updates from Tachytome's own copy.

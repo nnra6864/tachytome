@@ -124,6 +124,29 @@ t.test("the 3.0.0 migration keeps language=sr users on Latin", function()
     write(dir .. "/tachytome/tachytome.conf", "")
 end)
 
+t.test("the 3.0.0 migration installs the pack without old presets too, also when skipped", function()
+    local step = require 'src.migrations.3_0_0'
+    local pack = dir .. "/tachytome/packs/tachytome"
+    os.execute("mv '" .. pack .. "' '" .. pack .. ".keep'")
+    write(dir .. "/tachytome/tachytome.conf", "configs=default\n")
+    local ok, err = pcall(function()
+        for _, name in ipairs({ "skip", "apply" }) do
+            os.execute("rm -rf '" .. pack .. "'")
+            write(dir .. "/tachytome/tachytome.conf", "configs=default\n")
+            local plan   = step.plan()
+            local listed = false
+            for _, line in ipairs(plan.lines) do listed = listed or line.key == "migrate_pack" end
+            t.ok(listed, "listed")
+            step[name](plan)
+            t.ok(read(pack .. "/tracks.trk"), name)
+        end
+    end)
+    os.execute("rm -rf '" .. pack .. "' && mv '" .. pack .. ".keep' '" .. pack .. "'")
+    os.execute("rm -f '" .. dir .. "/tachytome/'*.bak")
+    write(dir .. "/tachytome/tachytome.conf", "")
+    assert(ok, err)
+end)
+
 t.test("the 3.0.0 migration installs the pack, keeps toggles in it and moves your own presets", function()
     local step = require 'src.migrations.3_0_0'
     local pack = dir .. "/tachytome/packs/tachytome"

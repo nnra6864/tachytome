@@ -317,7 +317,6 @@ return {
     presets_session      = "Сеанс",
 
     packs_title          = "Паки",
-    packs_none           = "Паков нет, a добавляет пак по URL репозитория",
     packs_add            = "Добавить пак",
     packs_hint_url       = "URL репозитория, напр. https://github.com/user/pack",
     packs_installing     = "Скачиваю пак...",
@@ -329,9 +328,11 @@ return {
     packs_up_to_date     = "{name} уже последней версии",
     packs_updated        = "Обновлён {name}",
     packs_no_source      = "Для {name} нет источника обновлений",
+    packs_not_installed  = "{name} не установлен",
     packs_update_title   = "Обновить {name}?",
     packs_update_changed = "Ваши изменения в них будут заменены:",
     packs_kind_bundled   = "идёт с Tachytome",
+    packs_missing        = "не установлен, Enter добавит",
     packs_kind_local     = "локальный",
 
     tracks_audio      = "Аудио",
@@ -884,6 +885,7 @@ return {
     migrate_presets_states  = "Включены или выключены, как было у вас: {list}",
     migrate_presets_nothing = "Они совпадают с паком, сохранять нечего",
     migrate_presets_done    = "Ваши пресеты и эффекты перенесены в пользовательские файлы",
+    migrate_pack            = "Эффекты и пресеты, которые идут с Tachytome, добавляются как пак, в packs/tachytome",
     migrate_effects_kept    = "effects_presets=blur_fade уходит в user.conf, это больше не значение по умолчанию",
 
     migrate_menu_files    = "Меню переезжают из конфигов в свои файлы: {list}",
