@@ -175,3 +175,22 @@ t.test("downloads of a queue kept as .bad stay", function()
         t.eq(utils.file_info(other), nil)
     end)
 end)
+
+t.test("a download only daemon jobs use is still one, and stays while they need it", function()
+    with_queue(function(shared)
+        local path  = download("999999-1.mkv")
+        shared.jobs = { entry(path, "waiting") }
+        local found = queue.download_of(path)
+        t.eq(found and found.download, "https://site/1")
+        t.eq(queue.download_of(downloads .. "/other.mkv"), nil)
+        queue.release(found)
+        t.ok(utils.file_info(path))
+        shared.problem = "broken"
+        queue.release(entry(path).settings)
+        t.ok(utils.file_info(path))
+        shared.problem = nil
+        shared.jobs    = { entry(path, "done") }
+        queue.release(entry(path).settings)
+        t.eq(utils.file_info(path), nil)
+    end)
+end)

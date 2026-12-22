@@ -250,7 +250,7 @@ function M.overwriter(path, own)
     return daemon_jobs.overwriter(path, id)
 end
 
-function M.download_of(path)
+local function own_download(path)
     local lists = { M.active and { M.active } or {}, M.jobs, M.failed }
     for _, list in ipairs(lists) do
         for _, j in ipairs(list) do
@@ -259,9 +259,13 @@ function M.download_of(path)
     end
 end
 
+function M.download_of(path)
+    return own_download(path) or daemon_jobs.download_of(path)
+end
+
 function M.release(settings)
     local input = settings.input_file
-    if not settings.download or M.download_of(input) or M.saved_elsewhere(input) or daemon_jobs.in_use(input) then return end
+    if not settings.download or own_download(input) or M.saved_elsewhere(input) or daemon_jobs.in_use(input) then return end
     remove_file(input)
 end
 

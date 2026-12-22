@@ -209,6 +209,13 @@ function M.in_use(path)
     return unsure or count > 0
 end
 
+function M.download_of(path)
+    for _, entry in ipairs((all())) do
+        local settings = entry.settings or {}
+        if settings.download and paths.same_path(settings.input_file, path) then return settings end
+    end
+end
+
 function M.overwriter(path, own)
     local passed = false
     for _, entry in ipairs((all())) do
