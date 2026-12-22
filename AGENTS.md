@@ -112,7 +112,7 @@ Describe behavior, not code, lowercase after the colon. End with the co-author l
 
 - Defaults favor quality and saving space: AV1 preset 4, `trash_source=yes`, high audio bitrate. Don't propose trading them for speed or "safety".
 - Only generic mpv mechanisms: `http-header-fields`, user agent, referrer, `appending://`, `force-media-title`, `script-opts`. Apps embedding mpv (e.g. the maintainer's zeux) get no special cases, app-side fixes are reported, not built.
-- Headers mpv sends are never written to disk.
+- Headers mpv sends are never saved, only a request to the daemon holds them until it's read, in a folder only the user can open.
 - No code generation, no build step, docs work offline. Cyrillic Serbian is converted by `tools/transliterate.sh` and committed.
 - The next release is 3.0.0. Only behavior from the 2.0.0 release needs migrating, things added since on `master` change freely, pure look changes need no migration.
 - Menus stay "menus" in `.menu` files, builtin menus are copied, never edited by users.
