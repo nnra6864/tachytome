@@ -14,6 +14,7 @@ Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i li
 | `r`                              | Preimenuje ga, samo ovde, prazno vraća njegovo ime.              |
 | `d`                              | Briše ga i prekida uparivanje, prvo pita.                        |
 | `c`                              | Prikazuje kod za uparivanje ovog računara.                       |
+| `R`                              | Uključuje ili isključuje [daljinski rad](#remote).               |
 | `/`                              | Pretražuje.                                                      |
 | `Esc`                            | Nazad, sve se odmah čuva u `user.conf`.                          |
 
@@ -26,6 +27,14 @@ Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i li
 | zauzet      | Renderuje.                                         |
 | nedostupan  | Ne može da se dosegne ili tachytome nije pokrenut. |
 | nije uparen | Treba ga upariti.                                  |
+
+## Daljinski rad <a id="remote"></a>
+
+Isključen je dok ga ne uključite sa `R`, ili sa `tachytome remote on` gde mpv nije otvoren. Svaki računar ima svoj prekidač, treba da bude uključen na oba.<br>
+Dok je isključen ništa ne sluša i ne povezuje se, npr. na javnoj mreži, i renderuje samo ovaj računar.
+
+- Uparivanja i lista ostaju.
+- Renderi koje je uređaj imao se vraćaju u red.
 
 ## Uparivanje <a id="pairing"></a>
 

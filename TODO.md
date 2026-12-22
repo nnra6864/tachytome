@@ -114,15 +114,17 @@ Not ordered, pick them up between items.
   means two things.
 
 ### Item 7 follow-ups
-Not urgent, both need the daemon first, see `tachytome-cli`'s TODO.
 - Pairing by request instead of a typed code: add an address, the other
   machine asks to accept, with the same number on both screens to compare.
-- A switch that turns everything remote off, quick to reach, e.g. on
-  public wifi: nothing listens, no device is dialed, only `local`
-  renders, pairings are kept.
-- [?] Where the switch goes, and if remote starts on or off.
-- [?] Offer to add the firewall rule when `ufw` or `firewalld` is active,
-  only on a machine that renders for others, never install a firewall.
+  Needs the daemon first, see `tachytome-cli`'s TODO.
+- Firewall: `ufw` blocks the port on LAN. An app profile in
+  `/etc/ufw/applications.d/tachytome`, so `sudo ufw allow tachytome` works.
+  Offered when remote is turned on and `ufw` is active, added only if the
+  user accepts, uninstalling removes the rule and the profile. The same for
+  `firewalld` with a service file. Never installs a firewall.
+- [?] The device list is in `user.conf`, move it to the state dir, next to
+  the pairings and the remote switch, which are per machine.
+- Maybe later: export and import the device list.
 
 ## 8. Rendering on devices
 - Jobs for devices get a cut only input (item 6).

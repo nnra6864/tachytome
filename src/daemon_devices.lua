@@ -185,6 +185,14 @@ local function tick_rename()
     return { kind = "rename_failed", name = from }
 end
 
+function M.remote()
+    return (daemon.read("remote.json") or {}).on == true
+end
+
+function M.set_remote(on)
+    daemon.send("remote", { on = on })
+end
+
 function M.show_code()
     hosting = { before = mark(pairing().last), since = mp.get_time() }
     daemon.send("pair_code")
@@ -202,6 +210,7 @@ local function tick_host()
     if last and last.address == nil and mark(last) ~= hosting.before then
         hosting = nil
         if last.ok then return { kind = "host", name = last.name } end
+        if last.error == "off" then return nil end
         return { kind = "host_failed", error = last.error }
     end
     if not M.code() and mp.get_time() - hosting.since > rename_wait then hosting = nil end

@@ -75,7 +75,7 @@ end)
 
 local function with_daemon(text, fn)
     local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, opt = state.opts.devices, timer = mp.add_periodic_timer }
-    local d     = { sent = {}, files = { ["devices.json"] = { devices = {} } }, now = 0 }
+    local d     = { sent = {}, files = { ["devices.json"] = { devices = {} }, ["remote.json"] = { on = true } }, now = 0 }
     local timer = nil
     daemon.read    = function(name) return d.files[name] end
     daemon.send    = function(kind, fields) d.sent[#d.sent + 1] = { type = kind, fields = fields } end
@@ -323,6 +323,32 @@ t.test("without the daemon the list says so and pairing doesn't start", function
         stub.press("p")
         t.eq(state.ui_owner, "devices")
         t.eq(#d.sent, 0)
+        leave(d)
+    end)
+end)
+
+t.test("with remote off nothing pairs and R turns it on", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local,desk@10.0.0.1", function(d)
+        d.files["devices.json"].devices = { { name = "local", state = "idle" }, { name = "desk", state = "offline" } }
+        d.files["remote.json"] = nil
+        ui_devices.show()
+        has("Remote is off")
+        has("idle")
+        t.ok(not stub.text():find("offline", 1, true))
+        stub.press("DOWN")
+        stub.press("p")
+        stub.press("c")
+        t.eq(state.ui_owner, "devices")
+        t.eq(#d.sent, 0)
+        stub.press("R")
+        t.eq(d.sent[1], { type = "remote", fields = { on = true } })
+        d.files["remote.json"] = { on = true }
+        d.tick()
+        has("offline")
+        t.ok(not stub.text():find("Remote is off", 1, true))
+        stub.press("R")
+        t.eq(d.sent[2].fields, { on = false })
         leave(d)
     end)
 end)

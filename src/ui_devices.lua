@@ -79,6 +79,7 @@ function M.show(on_close)
     local entries = {}
     local drawn   = nil
     local missing = false
+    local remote  = false
     local search
 
     local function down_text()
@@ -93,7 +94,8 @@ function M.show(on_close)
         local kind, name = live.pending()
         if kind == "pair" and name == row.name then return string.format(" %s%s", theme.c("dim_text_color"), theme.escape(lang.t("devices_pairing"))) end
         local entry = entries[row.name]
-        local now   = row.on and entry and colors[entry.state] and entry.state
+        local shown = remote or row.name == devices.here
+        local now   = shown and row.on and entry and colors[entry.state] and entry.state
         if not now then return "" end
         return string.format(" %s%s", theme.c(colors[now]), theme.escape(lang.t("devices_" .. now)))
     end
@@ -118,6 +120,7 @@ function M.show(on_close)
         if not v.active then return end
         rows      = live.list()
         entries   = live.entries()
+        remote    = live.remote()
         local vis = visible()
         if #vis > 0 and ui.position(vis, cursor) == 0 then cursor = vis[1] end
         local all = {}
@@ -136,8 +139,12 @@ function M.show(on_close)
             body  = body .. ui.tips(all[cursor])
             hints = { { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "p", "pair" }, { "r", "rename" }, { "d", "delete" } }
         end
-        if not starting and not daemon.running() then body = body .. ui.gap() .. ui.note(down_text()) end
-        for _, hint in ipairs({ { "n", "new" }, { "c", "code" }, { "/", "search" } }) do hints[#hints + 1] = hint end
+        if not starting and not daemon.running() then
+            body = body .. ui.gap() .. ui.note(down_text())
+        elseif not starting and not remote then
+            body = body .. ui.gap() .. ui.note(lang.t("devices_remote_off"))
+        end
+        for _, hint in ipairs({ { "n", "new" }, { "c", "code" }, { "R", "remote" }, { "/", "search" } }) do hints[#hints + 1] = hint end
         local text = search.title(v:path(lang.t("devices_title"))) .. "\\N" .. body .. code_text() .. "\\N" .. ui.tooltip(search.hints(hints))
         if changed_only and text == drawn then return end
         drawn = text
@@ -164,6 +171,20 @@ function M.show(on_close)
         if daemon.running() then return false end
         notify.show(down_text(), true, "warn")
         return true
+    end
+
+    local function no_remote()
+        if offline() then return true end
+        if live.remote() then return false end
+        notify.show(lang.t("devices_remote_needed"), true, "warn")
+        return true
+    end
+
+    local function toggle_remote()
+        if offline() then return end
+        local on = not live.remote()
+        live.set_remote(on)
+        notify.show(lang.t(on and "devices_remote_on" or "devices_remote_off"), true)
     end
 
     local function is_here(row)
@@ -298,7 +319,7 @@ function M.show(on_close)
 
     local function pair()
         local row = hovered()
-        if not row or is_here(row) or offline() or busy(true) then return end
+        if not row or is_here(row) or no_remote() or busy(true) then return end
         ui_input.show({
             title     = lang.t("devices_pair_title", { name = row.name }),
             hint      = lang.t("devices_hint_code"),
@@ -311,7 +332,7 @@ function M.show(on_close)
     end
 
     local function show_code()
-        if offline() then return end
+        if no_remote() then return end
         live.show_code()
     end
 
@@ -379,6 +400,7 @@ function M.show(on_close)
         v:bind("r", "dev-rename", rename)
         v:bind("d", "dev-delete", delete)
         v:bind("c", "dev-code", show_code)
+        v:bind("R", "dev-remote", toggle_remote)
         v:bind("/", "dev-search", search.start)
         v:bind("ESC", "dev-esc", function()
             if search.filtering() then return search.clear() end

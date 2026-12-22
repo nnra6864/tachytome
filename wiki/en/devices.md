@@ -14,6 +14,7 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 | `r`                              | Renames it, only here, empty goes back to its own name.          |
 | `d`                              | Deletes and unpairs it, asks first.                              |
 | `c`                              | Shows this machine's pairing code.                               |
+| `R`                              | Turns [remote](#remote) on or off.                               |
 | `/`                              | Searches.                                                        |
 | `Esc`                            | Back, everything is saved to `user.conf` right away.             |
 
@@ -26,6 +27,14 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 | busy     | Rendering.                                    |
 | offline  | Can't be reached, or tachytome isn't running. |
 | unpaired | Needs pairing.                                |
+
+## Remote
+
+Off until you turn it on with `R`, or `tachytome remote on` where mpv isn't open. Each machine has its own switch, both need it on.<br>
+While it's off nothing listens or connects, e.g. on public wifi, and only this machine renders.
+
+- Pairings and the list stay.
+- Renders a device had go back in the queue.
 
 ## Pairing
 
