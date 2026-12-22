@@ -16,7 +16,7 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 | `c`                              | Shows this machine's pairing code.                               |
 | `R`                              | Turns [remote](#remote) on or off.                               |
 | `/`                              | Searches.                                                        |
-| `Esc`                            | Back, everything is saved to `user.conf` right away.             |
+| `Esc`                            | Back, everything is saved right away.                            |
 
 - `local` is this machine, turn it off to keep it free, e.g. for a game.
 - The hovered device's address and the encoders it can use show below.
@@ -76,9 +76,6 @@ macOS asks too if its firewall is on.
 
 ## Options
 
-`devices` keeps the list, `!` turns one off, `|` goes between a device's addresses:
-```
-devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801
-```
+The list, pairings and remote are per machine, kept in the [state dir](recovery.md#state-dir), not in your config.
 
 `device_grace` and `device_unreachable` set what happens when one drops, see [Options](options.md#devices).

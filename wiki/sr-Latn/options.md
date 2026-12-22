@@ -149,7 +149,6 @@ Vidi [Uređaji](devices.md).
 
 | Opcija               | Opis                                                                                                                               | Tip            | Podrazumevano |
 |----------------------|------------------------------------------------------------------------------------------------------------------------------------|----------------|---------------|
-| `devices`            | Ko renderuje, prvi slobodan dobija sledeći render<br>npr. local,desktop@192.168.1.20,!laptop@10.0.0.5:23801, `!` isključuje uređaj | list           | `local`       |
 | `device_grace`       | Koliko sekundi uređaj koji nestane zadržava svoj render, posle ga dobija drugi                                                     | int            | `60`          |
 | `device_unreachable` | Šta kad uključen uređaj nije dostupan<br>`sledeći` upozorava i koristi sledeći<br>`stani` upozorava i pauzira red                  | `next`, `stop` | `next`        |
 

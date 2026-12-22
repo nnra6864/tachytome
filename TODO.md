@@ -94,9 +94,9 @@ Not ordered, pick them up between items.
 - Only used by devices, local renders read the source as now.
 
 ## 7. Devices list
-- `devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801`,
-  `|` between a device's addresses, `!` turns
-  one off, order is who gets the next job when several are free.
+- Kept in `device_list.json` in the state dir, per machine like the
+  pairings and the remote switch. Each has a name, addresses and on or
+  off, order is who gets the next job when several are free.
   `local` can be turned off, e.g. to game.
 - Several addresses per device, e.g. LAN and NetBird, the first that
   answers is used. The daemon takes them as `addresses` in `devices`.
@@ -122,9 +122,6 @@ Not ordered, pick them up between items.
   Offered when remote is turned on and `ufw` is active, added only if the
   user accepts, uninstalling removes the rule and the profile. The same for
   `firewalld` with a service file. Never installs a firewall.
-- [?] The device list is in `user.conf`, move it to the state dir, next to
-  the pairings and the remote switch, which are per machine.
-- Maybe later: export and import the device list.
 
 ## 8. Rendering on devices
 - Jobs for devices get a cut only input (item 6).
@@ -135,8 +132,12 @@ Not ordered, pick them up between items.
 - `Device: any` row in the queue editor pins a job.
 
 ## 9. Daemon in the installers
-- Opt out: download the `tachytome-cli` release binary for the OS and
-  CPU into `bin/`, which is gitignored.
+- The installer asks where the daemon goes: for the user, for the system
+  or not at all. It's the `tachytome-cli` release binary for the OS and CPU.
+- For the user is `~/.local/bin`, no sudo. It isn't in `PATH` everywhere, so
+  Tachytome also looks there itself, and the installer says how to add it.
+- Only the system one and the firewall rule use sudo. The whole install works
+  without it, dependencies are skippable or already there.
 - Without it, Tachytome offers the download like other dependencies
   (`deps.lua`).
 - Opt in: start it with the system, only needed to render for other

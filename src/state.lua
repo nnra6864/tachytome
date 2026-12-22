@@ -46,7 +46,6 @@ local M = {
         screenshot_avif_pixfmt        = "",
         screenshot_avif_opts          = "usage=allintra,crf=0,cpu-used=8",
         screenshot_sw                 = false,
-        devices                       = "local",
         device_grace                  = 60,
         device_unreachable            = "next",
         show_stats_screen             = true,

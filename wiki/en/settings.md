@@ -32,7 +32,7 @@ Lists your [configs](config.md#configs) in load order, then Language, Menus, Pac
 ## Sharing
 
 `e` copies a config as a code, paste it to whoever.<br>
-It carries every option it sets except [Devices](devices.md), your presets it uses, and the packs it uses by repo URL.
+It carries every option it sets, your presets it uses, and the packs it uses by repo URL.
 
 `i` pastes one, listing what it sets, adds and gets first.
 - Its presets go in files named after the config, missing packs get installed.

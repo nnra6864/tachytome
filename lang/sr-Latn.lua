@@ -179,7 +179,6 @@ return {
     hint_space          = "Prazno uklanja razmake",
     hint_path           = "Prazno vraća podrazumevanu",
     hint_easing         = "Ublažavanje, npr. linear ili ease_out_cubic",
-    hint_devices        = "npr. local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23800",
     reason_hex          = "koristi RRGGBB, npr. FF8800",
     reason_hex_alpha    = "koristi RRGGBB ili RRGGBBAA, npr. 000000FF",
     reason_ffmpeg_color = "koristi ime boje, npr. black, ili RRGGBB",
@@ -568,7 +567,6 @@ return {
     opt_screenshot_avif_opts          = { name = "AVIF opcije" },
     opt_screenshot_sw                 = { name = "Softverski snimci ekrana" },
 
-    opt_devices            = { name = "Uređaji" },
     opt_device_grace       = { name = "Čekanje uređaja" },
     opt_device_unreachable = {
         name   = "Nedostupan uređaj",

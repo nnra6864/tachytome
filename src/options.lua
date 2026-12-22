@@ -1,6 +1,5 @@
 local paths      = require 'src.paths'
 local conf       = require 'src.conf'
-local devices    = require 'src.devices'
 local easing     = require 'src.easing'
 local encoders   = require 'src.encoders'
 local ffmpeg     = require 'src.ffmpeg'
@@ -207,7 +206,6 @@ end
 function M.hint(key)
     if M.ranges[key] then return M.range_hint(M.ranges[key]) end
     if is_easing(key) then return lang.t("hint_easing") end
-    if key == "devices" then return lang.t("hint_devices") end
     return nil
 end
 
@@ -242,10 +240,6 @@ function M.valid(key, val, encoder)
     if key == "preset" and e then
         if contains(e.presets, val) then return true end
         return false, lang.t("reason_encoder", { encoder = e.name, list = table.concat(e.presets, ", ") })
-    end
-    if key == "devices" then
-        if select(2, devices.parse(val)) then return true end
-        return false, lang.t("hint_devices")
     end
     if key == "video_encoder" and encoders.find(val) then return true end
     if key == "language" and val:match("^%a[%w_-]*$") then return true end

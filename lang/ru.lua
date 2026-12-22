@@ -179,7 +179,6 @@ return {
     hint_space          = "Пусто убирает пробелы",
     hint_path           = "Пусто сбрасывает",
     hint_easing         = "Плавность, напр. linear или ease_out_cubic",
-    hint_devices        = "напр. local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23800",
     reason_hex          = "используйте RRGGBB, напр. FF8800",
     reason_hex_alpha    = "используйте RRGGBB или RRGGBBAA, напр. 000000FF",
     reason_ffmpeg_color = "используйте название цвета, напр. black, или RRGGBB",
@@ -568,7 +567,6 @@ return {
     opt_screenshot_avif_opts          = { name = "Опции AVIF" },
     opt_screenshot_sw                 = { name = "Программные скриншоты" },
 
-    opt_devices            = { name = "Устройства" },
     opt_device_grace       = { name = "Ожидание устройства" },
     opt_device_unreachable = {
         name   = "Устройство недоступно",

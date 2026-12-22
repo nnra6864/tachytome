@@ -33,7 +33,7 @@ end
 function M.addresses(text)
     local out  = {}
     local seen = {}
-    for part in (text:gsub("%s", "") .. ","):gmatch("(.-)[,|]") do
+    for part in (text:gsub("%s", "") .. ","):gmatch("(.-),") do
         if part ~= "" and not M.address_ok(part) then return nil end
         if part ~= "" and not seen[part] then
             seen[part]    = true
@@ -49,30 +49,18 @@ function M.find(list, name)
     end
 end
 
-function M.parse(text)
+function M.clean(raw)
     local list = {}
-    local ok   = true
-    for entry in text:gmatch("[^,]+") do
-        local off, rest  = entry:match("^%s*(!?)%s*(.-)%s*$")
-        local name, tail = rest:match("^([^@]*)@(.*)$")
-        local row        = { name = name or rest, addresses = tail and M.addresses(tail) or {}, on = off == "" }
-        local good       = row.name == M.here and not tail or M.name_ok(row.name) and #row.addresses > 0
-        if rest ~= "" and good and not M.find(list, row.name) then
-            list[#list + 1] = row
-        elseif rest ~= "" then
-            ok = false
+    for _, entry in ipairs(type(raw) == "table" and raw or {}) do
+        local name      = type(entry) == "table" and type(entry.name) == "string" and entry.name or ""
+        local here      = name == M.here
+        local addresses = not here and type(entry.addresses) == "table" and M.addresses(table.concat(entry.addresses, ",")) or {}
+        if (here or M.name_ok(name) and #addresses > 0) and not M.find(list, name) then
+            list[#list + 1] = { name = name, addresses = addresses, on = entry.on ~= false }
         end
     end
     if not M.find(list, M.here) then list[#list + 1] = { name = M.here, addresses = {}, on = true } end
-    return list, ok
-end
-
-function M.format(list)
-    local out = {}
-    for i, row in ipairs(list) do
-        out[i] = (row.on and "" or "!") .. row.name .. (row.name == M.here and "" or "@" .. table.concat(row.addresses, "|"))
-    end
-    return table.concat(out, ",")
+    return list
 end
 
 local function default_names(address)
@@ -107,7 +95,7 @@ end
 M.without = without
 
 local function add_addresses(row, addresses)
-    row.addresses = M.addresses(table.concat(row.addresses, "|") .. "|" .. table.concat(addresses, "|"))
+    row.addresses = M.addresses(table.concat(row.addresses, ",") .. "," .. table.concat(addresses, ","))
 end
 
 function M.adopt(list, p)

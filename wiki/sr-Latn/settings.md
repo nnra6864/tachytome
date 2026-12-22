@@ -32,7 +32,7 @@ Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Je
 ## Deljenje <a id="sharing"></a>
 
 `e` kopira konfiguraciju kao kod, nalepite ga kome god.<br>
-Nosi svaku opciju koju postavlja osim [Uređaja](devices.md), vaše presete koje koristi, i pakete koje koristi preko linka repoa.
+Nosi svaku opciju koju postavlja, vaše presete koje koristi, i pakete koje koristi preko linka repoa.
 
 `i` lepi jedan, navodeći šta postavlja, dodaje i prvo preuzima.
 - Njegovi preseti idu u datoteke nazvane po konfiguraciji, paketi koji nedostaju se instaliraju.

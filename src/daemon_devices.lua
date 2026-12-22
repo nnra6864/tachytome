@@ -1,11 +1,15 @@
-local mp       = require 'mp'
-local conf     = require 'src.conf'
-local daemon   = require 'src.daemon'
-local devices  = require 'src.devices'
-local encoders = require 'src.encoders'
-local state    = require 'src.state'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local daemon     = require 'src.daemon'
+local devices    = require 'src.devices'
+local encoders   = require 'src.encoders'
+local file_lines = require 'src.file_lines'
+local platform   = require 'src.platform'
+local state      = require 'src.state'
 
 local M = {}
+
+M.path = utils.join_path(platform.get_state_dir(), "device_list.json")
 
 local pair_wait   = 30
 local rename_wait = 3
@@ -19,17 +23,16 @@ local function fields(list)
 end
 
 daemon.devices = function()
-    return fields(M.list()), table.concat({ state.opts.devices, state.opts.device_grace, state.opts.device_unreachable }, "\n")
+    return fields(M.list()), table.concat({ file_lines.read_text(M.path) or "", state.opts.device_grace, state.opts.device_unreachable }, "\n")
 end
 
 function M.list()
-    return (devices.parse(state.opts.devices))
+    local data = file_lines.read_json(M.path)
+    return devices.clean(type(data) == "table" and data.list)
 end
 
 function M.commit(list, force)
-    local text = devices.format(list)
-    state.set("devices", text)
-    local ok = conf.write_option("devices", text)
+    local ok = file_lines.write_json(M.path, { version = 1, list = list })
     daemon.sync(force)
     return ok
 end

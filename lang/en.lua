@@ -179,7 +179,6 @@ return {
     hint_space          = "Empty removes spaces",
     hint_path           = "Empty resets it",
     hint_easing         = "Easing, e.g. linear or ease_out_cubic",
-    hint_devices        = "e.g. local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23800",
     reason_hex          = "use RRGGBB, e.g. FF8800",
     reason_hex_alpha    = "use RRGGBB or RRGGBBAA, e.g. 000000FF",
     reason_ffmpeg_color = "use a color name, e.g. black, or RRGGBB",
@@ -568,7 +567,6 @@ return {
     opt_screenshot_avif_opts          = { name = "AVIF Options" },
     opt_screenshot_sw                 = { name = "Software Screenshots" },
 
-    opt_devices            = { name = "Devices" },
     opt_device_grace       = { name = "Device Grace" },
     opt_device_unreachable = {
         name   = "Device Unreachable",

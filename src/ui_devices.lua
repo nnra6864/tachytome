@@ -194,7 +194,7 @@ function M.show(on_close)
     end
 
     local function commit(list)
-        if not live.commit(list) then notify.show(lang.t("configs_write_failed", { name = "user" }), true, "error") end
+        if not live.commit(list) then notify.show(lang.t("configs_write_failed", { name = "device_list.json" }), true, "error") end
     end
 
     local function toggle()

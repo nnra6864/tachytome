@@ -16,7 +16,7 @@ Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i li
 | `c`                              | Prikazuje kod za uparivanje ovog računara.                       |
 | `R`                              | Uključuje ili isključuje [daljinski rad](#remote).               |
 | `/`                              | Pretražuje.                                                      |
-| `Esc`                            | Nazad, sve se odmah čuva u `user.conf`.                          |
+| `Esc`                            | Nazad, sve se odmah čuva.                                        |
 
 - `local` je ovaj računar, isključite ga da ostane slobodan, npr. za igru.
 - Adresa izabranog uređaja i enkoderi koje može da koristi se vide ispod.
@@ -76,9 +76,6 @@ I macOS pita ako mu je fajervol uključen.
 
 ## Opcije <a id="options"></a>
 
-`devices` čuva listu, `!` isključuje uređaj, `|` ide između adresa jednog uređaja:
-```
-devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801
-```
+Lista, uparivanja i daljinski rad važe samo za taj računar, čuvaju se u [folderu stanja](recovery.md#state-dir), ne u vašoj konfiguraciji.
 
 `device_grace` i `device_unreachable` određuju šta se dešava kad neki nestane, vidi [Opcije](options.md#devices).

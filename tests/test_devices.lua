@@ -1,12 +1,11 @@
-local t       = ...
-local stub    = t.stub
-local mp      = require 'mp'
-local daemon  = require 'src.daemon'
-local devices = require 'src.devices'
-local live    = require 'src.daemon_devices'
-local options = require 'src.options'
-local state   = require 'src.state'
-local conf    = require 'src.conf'
+local t          = ...
+local stub       = t.stub
+local mp         = require 'mp'
+local daemon     = require 'src.daemon'
+local devices    = require 'src.devices'
+local live       = require 'src.daemon_devices'
+local file_lines = require 'src.file_lines'
+local state      = require 'src.state'
 
 local sample = "local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801"
 
@@ -14,25 +13,46 @@ local function row(name, addresses, on)
     return { name = name, addresses = addresses or {}, on = on ~= false }
 end
 
-t.test("the device list reads and writes the same text, local is always in it", function()
-    local list, ok = devices.parse(sample)
-    t.ok(ok)
-    t.eq(list, { row("local"), row("desktop", { "192.168.1.20", "100.64.0.5" }), row("laptop", { "10.0.0.5:23801" }, false) })
-    t.eq(devices.format(list), sample)
-    t.eq(devices.format(devices.parse(" !local , a@b ")), "!local,a@b")
-    t.eq(devices.format(devices.parse("a@b")), "a@b,local")
-    t.eq(devices.format(devices.parse("")), "local")
+local function parse(text)
+    local raw = {}
+    for entry in text:gmatch("[^,]+") do
+        local off, name, addresses = entry:match("^(!?)([^@]+)@?(.*)$")
+        local out                  = {}
+        for address in addresses:gmatch("[^|]+") do out[#out + 1] = address end
+        raw[#raw + 1] = row(name, out, off == "")
+    end
+    return devices.clean(raw)
+end
+
+local function format(list)
+    local out = {}
+    for i, r in ipairs(list) do out[i] = (r.on and "" or "!") .. r.name .. (#r.addresses > 0 and "@" .. table.concat(r.addresses, "|") or "") end
+    return table.concat(out, ",")
+end
+
+local function listed()
+    return format(live.list())
+end
+
+t.test("the device list is kept in the state dir, local is always in it", function()
+    live.commit(parse(sample))
+    t.eq(live.list(), { row("local"), row("desktop", { "192.168.1.20", "100.64.0.5" }), row("laptop", { "10.0.0.5:23801" }, false) })
+    os.remove(live.path)
+    t.eq(live.list(), { row("local") })
+    file_lines.write_text(live.path, "{nope")
+    t.eq(live.list(), { row("local") })
+    os.remove(live.path)
 end)
 
-t.test("bad devices are refused", function()
-    t.ok(options.valid("devices", sample))
-    for _, bad in ipairs({ "desktop", "desk top@1.2.3.4", "a@b,a@c", "a@", "a@b:0", "a@b:70000", "a@b:x", "local@1.2.3.4", "a@b/c", "@b" }) do
-        t.ok(not options.valid("devices", bad), bad)
-    end
+t.test("bad devices are left out", function()
+    local bad = { "x", row("desktop"), row("desk top", { "1.2.3.4" }), row("a", { "b:0" }), row("a", { "b:70000" }), row("a", { "b:x" }), row("a", { "b/c" }), row("", { "b" }), { name = "a" }, { addresses = { "b" } } }
+    t.eq(devices.clean(bad), { row("local") })
+    t.eq(devices.clean({ row("a", { "b" }), row("a", { "c" }), row("local", { "1.2.3.4" }, false) }), { row("a", { "b" }), row("local", {}, false) })
+    t.eq(devices.clean("nope"), { row("local") })
     for _, good in ipairs({ "1.2.3.4", "desktop.lan:23801", "[fe80::1]:23801", "[::1]", "fe80::1" }) do t.ok(devices.address_ok(good), good) end
-    t.eq(devices.addresses(" a | b|a| "), { "a", "b" })
     t.eq(devices.addresses("a, b,a,"), { "a", "b" })
     t.eq(devices.addresses(" , "), nil)
+    t.eq(devices.addresses("a|b"), nil)
 end)
 
 t.test("a new device is called by its address", function()
@@ -47,8 +67,8 @@ end)
 
 local function adopt(text, p)
     p.known    = p.known or {}
-    local plan = devices.adopt(devices.parse(text), p)
-    return plan.list and devices.format(plan.list), plan
+    local plan = devices.adopt(parse(text), p)
+    return plan.list and format(plan.list), plan
 end
 
 t.test("a paired device takes its own name unless the row was named", function()
@@ -74,7 +94,7 @@ t.test("a name an unpaired row has isn't taken over, a paired row asks", functio
 end)
 
 local function with_daemon(text, fn)
-    local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, opt = state.opts.devices, timer = mp.add_periodic_timer }
+    local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, timer = mp.add_periodic_timer }
     local d     = { sent = {}, files = { ["devices.json"] = { devices = {} }, ["remote.json"] = { on = true } }, now = 0 }
     local timer = nil
     daemon.read    = function(name) return d.files[name] end
@@ -100,7 +120,7 @@ local function with_daemon(text, fn)
         d.at    = last.at
         d.files["pairing.json"] = { last = last, taken = extra }
     end
-    state.set("devices", text)
+    file_lines.write_json(live.path, { version = 1, list = parse(text) })
     local ok, err = pcall(fn, d)
     d.now = 1000
     d.files["pairing.json"] = {}
@@ -111,8 +131,7 @@ local function with_daemon(text, fn)
     if live.pending() then live.drop() end
     daemon.read, daemon.send, daemon.running, daemon.sync = was.read, was.send, was.running, was.sync
     daemon.ensure, daemon.attach, mp.get_time, mp.add_periodic_timer = was.ensure, was.attach, was.time, was.timer
-    state.set("devices", was.opt)
-    conf.write_option("devices", was.opt)
+    os.remove(live.path)
     assert(ok, err)
 end
 
@@ -141,7 +160,7 @@ t.test("pairing tries the next address and names the device", function()
         t.eq(live.tick(), nil)
         d.last({ ok = true, address = "100.1.1.1", name = "desktop" })
         t.eq(live.tick(), { kind = "paired", name = "desktop" })
-        t.eq(state.opts.devices, "local,desktop@10.0.0.1|100.1.1.1")
+        t.eq(listed(), "local,desktop@10.0.0.1|100.1.1.1")
         t.eq(live.pending(), nil)
     end)
 end)
@@ -178,23 +197,22 @@ t.test("the screen lists devices, adds, toggles, moves and deletes them", functi
         has("local " .. state.opts.on_text .. " idle")
         has("Encoders: av1, h264")
         stub.press("n")
-        type_in("10.0.0.1|desk.lan")
-        t.eq(state.opts.devices, "local,10.0.0.1@10.0.0.1|desk.lan")
+        type_in("10.0.0.1, desk.lan")
+        t.eq(listed(), "local,10.0.0.1@10.0.0.1|desk.lan")
         has("Address: 10.0.0.1, desk.lan")
         d.files["devices.json"].devices[2] = { name = "10.0.0.1", state = "unpaired" }
         d.tick()
         has("unpaired")
         stub.press("TAB")
-        t.eq(state.opts.devices, "local,!10.0.0.1@10.0.0.1|desk.lan")
+        t.eq(listed(), "local,!10.0.0.1@10.0.0.1|desk.lan")
         stub.press("K")
-        t.eq(state.opts.devices, "!10.0.0.1@10.0.0.1|desk.lan,local")
-        t.eq(conf.file_options("user").devices, state.opts.devices)
+        t.eq(listed(), "!10.0.0.1@10.0.0.1|desk.lan,local")
         stub.press("r")
         type_in("desk")
-        t.eq(state.opts.devices, "!desk@10.0.0.1|desk.lan,local")
+        t.eq(listed(), "!desk@10.0.0.1|desk.lan,local")
         stub.press("d")
         stub.press("ENTER")
-        t.eq(state.opts.devices, "local")
+        t.eq(listed(), "local")
         stub.press("d")
         t.eq(state.ui_owner, "devices")
         leave(d)
@@ -230,7 +248,7 @@ t.test("a taken name asks, Esc gives the new key up, overwriting replaces the ol
         t.eq(d.sent[1].fields, { to = "desktop" })
         d.last({ ok = true, address = "10.0.0.2", name = "desktop" })
         d.tick()
-        t.eq(state.opts.devices, "local,desktop@10.0.0.2")
+        t.eq(listed(), "local,desktop@10.0.0.2")
         leave(d)
     end)
 end)
@@ -256,7 +274,7 @@ t.test("cancelling the new name asks again, a new one keeps the key under it", f
         t.eq(d.sent[1].fields, { to = "tower" })
         d.last({ ok = true, address = "10.0.0.2", name = "tower" })
         d.tick()
-        t.eq(state.opts.devices, "local,desktop@10.0.0.1,tower@10.0.0.2")
+        t.eq(listed(), "local,desktop@10.0.0.1,tower@10.0.0.2")
         leave(d)
     end)
 end)
@@ -272,17 +290,17 @@ t.test("renaming a paired device waits for the daemon, empty takes the name it g
         stub.press("ENTER")
         t.eq(d.sent[#d.sent].fields, { name = "desk", to = "" })
         d.tick()
-        t.eq(state.opts.devices, "local,desk@10.0.0.1")
+        t.eq(listed(), "local,desk@10.0.0.1")
         stub.press("TAB")
-        t.eq(state.opts.devices, "local,desk@10.0.0.1")
+        t.eq(listed(), "local,desk@10.0.0.1")
         list[2].name = "desktop"
         d.tick()
-        t.eq(state.opts.devices, "local,desktop@10.0.0.1")
+        t.eq(listed(), "local,desktop@10.0.0.1")
         stub.press("r")
         type_in("other")
         d.now = 10
         d.tick()
-        t.eq(state.opts.devices, "local,desktop@10.0.0.1")
+        t.eq(listed(), "local,desktop@10.0.0.1")
         t.eq(live.pending(), nil)
         leave(d)
     end)
@@ -366,11 +384,4 @@ t.test("an unreachable device is reported once each time it goes away", function
         entry.warning = nil
         live.unreachable()
     end)
-end)
-
-t.test("a config code leaves the devices out", function()
-    local share = require 'src.share'
-    conf.write_option("devices", sample)
-    t.eq(share.build("user").set.devices, nil)
-    conf.write_option("devices", "local")
 end)
