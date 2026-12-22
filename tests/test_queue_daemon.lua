@@ -363,3 +363,35 @@ t.test("the queue editor has a Device row that pins the job, only with other dev
     end)
     live.list = list_fn
 end)
+
+t.test("cancelling the last job of a downloaded input deletes the download", function()
+    local jobs_mod = require 'src.daemon_jobs'
+    local file     = stub.tmp .. "/downloaded.mkv"
+    local f        = assert(io.open(file, "w"))
+    f:write("x")
+    f:close()
+    local function there()
+        local h = io.open(file, "r")
+        if h then h:close() end
+        return h ~= nil
+    end
+    local a, b = entry("dl1", "a.mkv", "waiting"), entry("dl2", "b.mkv", "waiting")
+    for _, e in ipairs({ a, b }) do e.settings.input_file, e.settings.download = file, "https://x/v" end
+    local jobs  = { a, b }
+    local hooks = { finish = function() end, failed = function() end }
+    with_shared(jobs, function(sent)
+        render.cancel_daemon(a)
+        t.eq(sent[#sent], { type = "cancel", id = "dl1" })
+        t.eq(jobs_mod.tick(hooks), true, "watches until the daemon drops it")
+        t.eq(there(), true)
+        table.remove(jobs, 1)
+        jobs_mod.tick(hooks)
+        t.eq(there(), true, "the other job still reads it")
+        render.cancel_daemon(b)
+        jobs_mod.tick(hooks)
+        t.eq(there(), true, "not before the daemon stopped it")
+        table.remove(jobs, 1)
+        t.eq(jobs_mod.tick(hooks), false)
+        t.eq(there(), false)
+    end)
+end)

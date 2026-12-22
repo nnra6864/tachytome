@@ -363,7 +363,7 @@ function M.show(on_close, select)
             end
 
             local lines = {}
-            if not job.is_failed and not job.is_daemon and trash.pending(input) and trash.users(input) == 1 then lines[1] = lang.t("queue_trashes", { path = paths.display_path(input) }) end
+            if not job.is_failed and trash.pending(input) and trash.users(input) == 1 then lines[1] = lang.t("queue_trashes", { path = paths.display_path(input) }) end
             if not job.is_active and #lines == 0 then
                 remove()
                 jobs = rebuild_jobs()

@@ -3,6 +3,7 @@ local utils   = require 'mp.utils'
 local cuts    = require 'src.cuts'
 local daemon  = require 'src.daemon'
 local devices = require 'src.devices'
+local paths   = require 'src.paths'
 local source  = require 'src.source'
 
 local M = {}
@@ -18,6 +19,7 @@ local finished = {}
 local notified = {}
 local started  = {}
 local ended    = {}
+local leaving  = {}
 
 local function random_id()
     counter = counter + 1
@@ -120,6 +122,7 @@ function M.mine_claimed(entry)
 end
 
 function M.busy(list)
+    if next(leaving) then return true end
     for _, entry in ipairs(list or {}) do
         if mine(entry) and entry.state ~= "failed" then return true end
         if mine(entry) and entry.state == "failed" and not notified[entry.id] then return true end
@@ -130,7 +133,31 @@ end
 
 function M.pending()
     local data = daemon.read("queue.json")
-    return data and data.jobs or {}
+    return data and data.jobs or {}, data ~= nil
+end
+
+function M.users(path)
+    local count = 0
+    for _, entry in ipairs(M.pending()) do
+        if entry.state ~= "done" and paths.same_path((entry.settings or {}).input_file, path) then count = count + 1 end
+    end
+    return count
+end
+
+function M.cancel(id, on_gone)
+    leaving[id] = on_gone
+    daemon.send("cancel", { id = id })
+end
+
+local function check_leaving(list)
+    local here = {}
+    for _, entry in ipairs(list) do here[entry.id] = true end
+    for id, on_gone in pairs(leaving) do
+        if not here[id] then
+            leaving[id] = nil
+            on_gone()
+        end
+    end
 end
 
 function M.runtime_of(entry)
@@ -184,7 +211,8 @@ function M.device_of(entry)
 end
 
 function M.tick(hooks)
-    local list = M.pending()
+    local list, known = M.pending()
+    if known then check_leaving(list) end
     for _, entry in ipairs(list) do
         note_times(entry)
         if M.claimable(entry) then

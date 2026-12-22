@@ -465,17 +465,21 @@ end
 
 local daemon_hooks = {}
 
+local function release_daemon(settings, id)
+    if not settings.download then return end
+    for _, other in ipairs(daemon_jobs.pending()) do
+        local o = other.settings or {}
+        if other.id ~= id and o.download and paths.same_path(o.input_file, settings.input_file) then return end
+    end
+    queue.release(settings)
+end
+
 function daemon_hooks.finish(entry, ack)
     local settings = entry.settings or {}
     local runtime  = daemon_jobs.runtime_of(entry)
     local wall     = daemon_jobs.wall_time(entry.id)
     complete_render(settings, runtime, wall, function(before_next)
-        local shared = false
-        for _, other in ipairs(daemon_jobs.pending()) do
-            local o = other.settings or {}
-            if other.id ~= entry.id and settings.download and o.download and paths.same_path(o.input_file, settings.input_file) then shared = true end
-        end
-        if not shared then queue.release(settings) end
+        release_daemon(settings, entry.id)
         trash.refresh_osd()
         ack()
         if before_next then before_next(function() end) end
@@ -572,6 +576,16 @@ end
 
 function M.submit_daemon(job)
     return daemon_jobs.submit(job, daemon_hooks)
+end
+
+function M.cancel_daemon(entry)
+    local settings = entry.settings or {}
+    if entry.state == "failed" then trash.cancel(settings.input_file) end
+    daemon_jobs.cancel(entry.id, function()
+        trash.settle(settings.input_file)
+        release_daemon(settings, entry.id)
+    end)
+    daemon_jobs.watch(daemon_hooks)
 end
 
 local function follow_daemon()

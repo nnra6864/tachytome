@@ -1,14 +1,15 @@
-local mp         = require 'mp'
-local utils      = require 'mp.utils'
-local platform   = require 'src.platform'
-local paths      = require 'src.paths'
-local queue      = require 'src.queue'
-local notify     = require 'src.notify'
-local lang       = require 'src.lang'
-local stats      = require 'src.stats'
-local theme      = require 'src.theme'
-local file_lines = require 'src.file_lines'
-local process    = require 'src.process'
+local mp          = require 'mp'
+local utils       = require 'mp.utils'
+local platform    = require 'src.platform'
+local paths       = require 'src.paths'
+local queue       = require 'src.queue'
+local notify      = require 'src.notify'
+local lang        = require 'src.lang'
+local stats       = require 'src.stats'
+local theme       = require 'src.theme'
+local file_lines  = require 'src.file_lines'
+local process     = require 'src.process'
+local daemon_jobs = require 'src.daemon_jobs'
 
 local M = {}
 
@@ -57,7 +58,7 @@ function M.users(path)
     for _, rec in ipairs(queue.failed) do
         if paths.same_path(rec.settings.input_file, path) then count = count + 1 end
     end
-    return count
+    return count + daemon_jobs.users(path)
 end
 
 function M.in_use(path)
@@ -191,6 +192,8 @@ mp.register_event("shutdown", function()
     for p, req in pairs(deferred) do
         if not utils.file_info(p) then
             deferred[p] = nil
+        elseif M.in_use(p) then
+            mp.msg.info(lang.t("trash_waiting", { name = select(2, utils.split_path(p)) }))
         elseif platform.trash_file_sync(p, req.trash_path) then
             deferred[p] = nil
             stats.record_trash(p, req.how)

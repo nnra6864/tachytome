@@ -92,7 +92,7 @@ function M.log(row)
 end
 
 function M.cancel(row)
-    daemon.send("cancel", { id = row.id })
+    render.cancel_daemon(row.entry)
     local key = row.is_active and "render_cancelled" or "queue_removed"
     notify.show(lang.t(key, { name = row.title }), true)
 end

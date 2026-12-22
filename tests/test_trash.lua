@@ -4,6 +4,7 @@ local mp       = require 'mp'
 local trash    = require 'src.trash'
 local queue    = require 'src.queue'
 local platform = require 'src.platform'
+local daemon   = require 'src.daemon'
 
 local dir = stub.tmp .. "/trash"
 os.execute("mkdir -p '" .. dir .. "'")
@@ -306,4 +307,57 @@ t.test("a crashed mpv's saved files are offered once its pid is gone, then trash
     t.eq(calls, { { "gio", "trash", path } })
     t.eq(io.open(saved), nil)
     reset()
+end)
+
+local function with_daemon_jobs(entries, fn)
+    local read  = daemon.read
+    daemon.read = function(name) return name == "queue.json" and { jobs = entries } or nil end
+    local ok, err = pcall(fn)
+    daemon.read = read
+    reset()
+    assert(ok, err)
+end
+
+local function entry(id, path, st)
+    return { id = id, owner = 1, state = st, settings = { input_file = path, output_file = dir .. "/" .. id .. ".mkv" } }
+end
+
+t.test("a source the daemon still has to render is never trashed", function()
+    local path = touch("daemon.mp4")
+    local jobs = { entry("a", path, "done"), entry("b", path, "waiting"), entry("c", path, "failed"), entry("d", dir .. "/other.mp4", "waiting") }
+    with_daemon_jobs(jobs, function()
+        local calls = capture()
+        t.eq(trash.users(path), 2)
+        trash.request(path, "gio trash", "after_render")
+        t.eq(calls, {})
+        t.eq(trash.pending(path), true)
+        jobs[2].state, jobs[3].state = "done", "done"
+        trash.request(path, "gio trash", "after_render")
+        t.eq(calls, { { "gio", "trash", path } })
+    end)
+end)
+
+t.test("closing mpv leaves a played source the daemon still needs", function()
+    local path     = touch("closing.mp4")
+    local register = mp.register_event
+    local closing  = nil
+    mp.register_event = function(name, fn) if name == "shutdown" then closing = fn end end
+    package.loaded["src.trash"] = nil
+    local fresh    = require 'src.trash'
+    package.loaded["src.trash"] = trash
+    mp.register_event = register
+    local sync     = platform.trash_file_sync
+    local sent     = {}
+    platform.trash_file_sync = function(p) sent[#sent + 1] = p return true end
+    local jobs = { entry("b", path, "rendering") }
+    with_daemon_jobs(jobs, function()
+        stub.props = { path = path }
+        fresh.now(path, "gio trash", "after_render")
+        closing()
+        t.eq(sent, {})
+        jobs[1].state = "done"
+        closing()
+        t.eq(sent, { path })
+    end)
+    platform.trash_file_sync = sync
 end)
