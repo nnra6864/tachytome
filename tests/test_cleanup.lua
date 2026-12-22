@@ -45,6 +45,20 @@ t.test("the menu offers to remove config lines that do nothing, and only those g
     end)
 end)
 
+t.test("a missing config's path is shortened like the others", function()
+    local getenv = os.getenv
+    os.getenv    = function(name)
+        if name == "HOME" or name == "USERPROFILE" then return stub.config_home end
+        return getenv(name)
+    end
+    local ok, err = pcall(with_configs, { ["tachytome.conf"] = "configs=absent,user\n", ["user.conf"] = "" }, function()
+        menu.open()
+        t.ok(stub.text():find("not found at ~/[^\n]*absent%.conf"), stub.text())
+    end)
+    os.getenv = getenv
+    assert(ok, err)
+end)
+
 t.test("keeping the lines asks once per mpv, new ones ask again", function()
     with_configs({ ["user.conf"] = "keep_me=1\n" }, function()
         menu.open()

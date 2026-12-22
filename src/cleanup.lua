@@ -24,6 +24,7 @@ local function describe(list)
     for _, w in ipairs(list) do
         local vars = {}
         for k, v in pairs(w.vars) do vars[k] = v end
+        if w.fix.missing then vars.path = paths.display_path(vars.path) end
         if w.fix.path then vars.where = paths.display_path(w.fix.path) .. ":" .. w.fix.first end
         lines[#lines + 1] = lang.t(w.key, vars)
         local more = w.fix.path and w.fix.last - w.fix.first or 0
