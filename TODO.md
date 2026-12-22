@@ -113,33 +113,6 @@ Not ordered, pick them up between items.
 - Stats `local`/`remote` renders become `files`/`urls`, "remote" never
   means two things.
 
-## 9. Daemon in the installers
-- The installer asks where the daemon goes: for the user, for the system
-  or not at all. It's the `tachytome-cli` release binary for the OS and CPU.
-  The newest release with Tachytome's own major version, 0.0.x until 3.0.0, `tachytome-<os>-<arch>`,
-  checked against its `SHA256SUMS`.
-- Tachytome and the daemon both come from the server picked in the
-  installer, `github.com` by default, nothing is tied to one server:
-  - Server takes a host, `host/user` or a repo URL, the user is `nnra6864`
-    when left out.
-  - The daemon is `tachytome-cli` of the same server and user.
-  - Installing without git uses that server too, now it's always GitHub.
-  - Updates and the daemon download in Tachytome use the server it was
-    installed from, without git it has to be saved. `forge.lua` has the
-    URLs of each kind of server.
-- For the user is preselected, it needs no sudo. Not at all stays, for a
-  self contained install that renders like before.
-- For the user is `~/.local/bin`, no sudo. It isn't in `PATH` everywhere, so
-  Tachytome also looks there itself, and the installer says how to add it.
-- Only the system one and the firewall rule use sudo. The whole install works
-  without it, dependencies are skippable or already there.
-- Without it, Tachytome offers the download like other dependencies
-  (`deps.lua`).
-- Opt in: start it with the system, only needed to render for other
-  machines. Startup folder shortcut on Windows, LaunchAgent on macOS,
-  systemd user service on Linux, XDG autostart without systemd, else
-  print the command.
-
 ## 10. Post-install experience
 - Polish before 3.0.0, after the daemon is in the installers.
 - An older install just works after an update: what's missing is offered

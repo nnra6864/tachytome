@@ -60,7 +60,7 @@ Either way:
 - A name that's already paired asks to rename, overwrite or cancel.
 - A device you paired before keeps its name, a new address is added to it.
 - A wrong code closes the pairing, `c` shows a new one.
-- Keep `tachytome` or mpv running on it, it's offline otherwise. mpv starts the daemon if remote is on.
+- Keep `tachytome` or mpv running on it, it's offline otherwise. mpv starts the daemon if remote is on, Autostart in the [installer](installation.md#installer) starts it at login.
 
 ## What gets sent
 

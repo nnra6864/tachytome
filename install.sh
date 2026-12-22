@@ -67,22 +67,70 @@ fetch_tags() {
     if git_ok; then
         git ls-remote --tags --refs "$url.git" 2>/dev/null | sorted_tags
     elif has curl; then
-        curl -fsSL "$(api_url)/tags?per_page=100" 2>/dev/null | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' | sorted_tags
+        curl -fsSL "$(api_url)$(tags_path)" 2>/dev/null | tr ',{' '\n\n' | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' | sorted_tags
     fi
 }
 
+web_url() {
+    case "$1" in
+        http://*|https://*) no_login "$1" ;;
+        *)                  printf "https://%s/%s" "$(host_of "$1")" "$(path_of "$1")" ;;
+    esac
+}
+
+find_forge() {
+    case "$(host_of "$url")" in
+        github.com) forge=github ;;
+        *gitlab*)   forge=gitlab ;;
+        *)
+            forge=forgejo
+            web=$(web_url "$url")
+            root="${web%"/$(path_of "$web")"}"
+            if has curl && ! curl -fsSL -o /dev/null "$root/api/v1/version" 2>/dev/null && curl -sSL "$root/api/v4/version" 2>/dev/null | grep -q '"message"'; then forge=gitlab; fi ;;
+    esac
+}
+
 api_url() {
-    host=$(host_of "$url")
-    if [ "$host" = "github.com" ]; then
-        printf "https://api.github.com/repos/%s" "$(path_of "$url")"
-    else
-        printf "https://%s/api/v1/repos/%s" "$host" "$(path_of "$url")"
-    fi
+    web=$(web_url "$url")
+    path=$(path_of "$web")
+    root="${web%"/$path"}"
+    case "$forge" in
+        github) printf "https://api.github.com/repos/%s" "$path" ;;
+        gitlab) printf "%s/api/v4/projects/%s" "$root" "$(printf "%s" "$path" | sed 's#/#%2F#g')" ;;
+        *)      printf "%s/api/v1/repos/%s" "$root" "$path" ;;
+    esac
+}
+
+tags_path() {
+    case "$forge" in
+        gitlab) printf "/repository/tags?per_page=100" ;;
+        github) printf "/tags?per_page=100" ;;
+        *)      printf "/tags?limit=100" ;;
+    esac
+}
+
+archive_url() {
+    web=$(web_url "$url")
+    ref="refs/heads/$ref_name"
+    [ "$ref_kind" = "tag" ] && ref="refs/tags/$ref_name"
+    case "$forge" in
+        gitlab) printf "%s/-/archive/%s/%s-%s.tar.gz" "$web" "$ref_name" "${web##*/}" "$ref_name" ;;
+        *)      printf "%s/archive/%s.tar.gz" "$web" "$ref" ;;
+    esac
+}
+
+release_url() {
+    case "$forge" in
+        gitlab) printf "%s/-/releases/%s/downloads/%s" "$1" "$2" "$3" ;;
+        *)      printf "%s/releases/download/%s/%s" "$1" "$2" "$3" ;;
+    esac
 }
 
 latest_release() {
     has curl || return 0
-    curl -fsSL "$(api_url)/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
+    latest=/releases/latest
+    [ "$forge" = "gitlab" ] && latest=/releases/permalink/latest
+    curl -fsSL "$(api_url)$latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
 }
 
 install_git() {
@@ -111,10 +159,6 @@ path_of() {
 }
 
 server_url() {
-    if [ "$sel_method" = "archive" ]; then
-        printf "https://github.com/%s" "$repo"
-        return 0
-    fi
     if [ -n "$found_url" ] && [ "$sel_server" = "$found_server" ]; then
         printf "%s" "$found_url"
         return 0
@@ -276,19 +320,19 @@ find_parent() {
 install_archive() {
     has curl || die "curl is needed to download Tachytome"
     has tar  || die "tar is needed to extract Tachytome"
-    ref="refs/heads/$ref_name"
-    [ "$ref_kind" = "tag" ] && ref="refs/tags/$ref_name"
+    archive=$(archive_url)
     say "Downloading Tachytome $ref_name into $target..."
     tmp=$(mktemp -d)
-    if ! curl -fsSL -o "$tmp/tachytome.tar.gz" "$url/archive/$ref.tar.gz"; then
+    if ! curl -fsSL -o "$tmp/tachytome.tar.gz" "$archive"; then
         rm -rf "$tmp"
-        die "Failed to download $url/archive/$ref.tar.gz"
+        die "Failed to download $archive"
     fi
     mkdir -p "$1"
     if ! tar -xzf "$tmp/tachytome.tar.gz" --strip-components=1 -C "$1"; then
         rm -rf "$tmp"
-        die "Failed to extract $url/archive/$ref.tar.gz"
+        die "Failed to extract $archive"
     fi
+    printf '{"url":"%s"}\n' "$(web_url "$url")" > "$1/.tachytome.json"
     rm -rf "$tmp"
 }
 
@@ -426,21 +470,23 @@ lang_name() {
 
 row_label() {
     case "$1" in
-        version)  printf "Version" ;;
-        dir)      printf "mpv dir" ;;
-        method)   printf "Method" ;;
-        server)   printf "Server" ;;
-        relative) printf "Relative" ;;
-        updates)  printf "Updates" ;;
-        language) printf "Language" ;;
-        menu)     printf "Menu" ;;
-        presets)  printf "Presets" ;;
-        packs)    printf "Packs" ;;
-        ffmpeg)   printf "FFmpeg" ;;
-        ytdlp)    printf "yt-dlp" ;;
-        trash)    printf "Trash" ;;
-        clip)     printf "Clipboard" ;;
-        *)        printf "%s" "$1" ;;
+        version)   printf "Version" ;;
+        dir)       printf "mpv dir" ;;
+        method)    printf "Method" ;;
+        server)    printf "Server" ;;
+        relative)  printf "Relative" ;;
+        daemon)    printf "Daemon" ;;
+        autostart) printf "Autostart" ;;
+        updates)   printf "Updates" ;;
+        language)  printf "Language" ;;
+        menu)      printf "Menu" ;;
+        presets)   printf "Presets" ;;
+        packs)     printf "Packs" ;;
+        ffmpeg)    printf "FFmpeg" ;;
+        ytdlp)     printf "yt-dlp" ;;
+        trash)     printf "Trash" ;;
+        clip)      printf "Clipboard" ;;
+        *)         printf "%s" "$1" ;;
     esac
 }
 
@@ -456,6 +502,14 @@ row_value() {
         method)
             if [ "$sel_method" = "submodule" ]; then printf "submodule of %s" "$(pretty "$parent")"; else printf "%s" "$sel_method"; fi ;;
         server)   no_login "$sel_server" ;;
+        daemon)
+            case "$sel_daemon" in
+                user)   printf "for you, %s" "$(pretty "$user_bin")" ;;
+                system) printf "for everyone, %s, needs sudo" "$system_bin" ;;
+                found)  printf "found" ;;
+                *)      printf "not at all, only this machine renders" ;;
+            esac ;;
+        autostart) printf "%s" "$sel_autostart" ;;
         relative) if [ "$sel_relative" = "on" ]; then printf "on, %s" "$(relative_url)"; else printf "off"; fi ;;
         updates)  printf "%s" "$sel_updates" ;;
         language) lang_name "$sel_language" ;;
@@ -598,10 +652,12 @@ ask_line() {
 
 rows_now() {
     rows="version dir method"
-    if [ "$sel_method" != "archive" ] && { [ "$is_submodule" = false ] || [ -n "$found_url" ]; }; then
+    if [ "$is_submodule" = false ] || [ -n "$found_url" ]; then
         rows="$rows server"
         if [ "$sel_method" = "submodule" ] && relative_ok; then rows="$rows relative"; fi
     fi
+    rows="$rows daemon"
+    if [ "$sel_daemon" != "off" ]; then rows="$rows autostart"; fi
     rows="$rows $base_rows"
 }
 
@@ -614,7 +670,7 @@ pick_method() {
     [ -n "$parent" ] && items="$items
 submodule  part of $(pretty "$parent")"
     items="$items
-archive    no git, updates from GitHub"
+archive    no git, downloads releases"
     pick "Method" "$items" "$sel_method" || return 0
     if [ "$is_submodule" = true ] && [ "$picked" != "submodule" ]; then
         msg="Already a submodule of $(pretty "$parent")"
@@ -658,6 +714,7 @@ load_versions() {
     [ "$new_url" = "$url" ] && [ -n "${versions_loaded:-}" ] && return 0
     url=$new_url
     versions_loaded=yes
+    find_forge
     tags=$(fetch_tags)
     latest_tag=$(latest_release)
     [ -n "$latest_tag" ] || latest_tag=$(printf "%s\n" "$tags" | sed -n 1p)
@@ -681,6 +738,15 @@ change() {
         method)   pick_method ;;
         server)   pick_server ;;
         relative) if [ "$sel_relative" = "on" ]; then sel_relative=off; else sel_relative=on; fi ;;
+        daemon)
+            if [ "$sel_daemon" = "found" ]; then
+                msg="Already installed at $(command -v tachytome)"
+            elif pick "Daemon" "user    for you, $(pretty "$user_bin")
+system  for everyone, $system_bin, needs sudo
+off     not at all, only this machine renders" "$sel_daemon"; then
+                sel_daemon=$picked
+            fi ;;
+        autostart) if [ "$sel_autostart" = "on" ]; then sel_autostart=off; else sel_autostart=on; fi ;;
         language) if pick "Language" "$language_items" "$sel_language"; then sel_language=$picked; fi ;;
         clip)
             case "$sel_clip" in
@@ -797,12 +863,138 @@ cancel  Cancel" keep || return 0
     printf "\033[?25h\033[H\033[2J" >/dev/tty
     if [ "$is_submodule" = true ] && git_ok; then remove_submodule; else rm -rf "$target"; fi
     say "Removed $target"
+    remove_daemon
     close_firewall
     if [ "$picked" = "remove" ]; then
         rm -rf "${user_conf%/*}" "$state_dir"
         say "Removed ${user_conf%/*} and $state_dir"
     fi
     exit 0
+}
+
+sha_of() {
+    if has sha256sum; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d " " -f 1
+}
+
+daemon_tag() {
+    major=$(sed -n 's/^ *current *= *"\([0-9]*\).*/\1/p' "$target/src/version.lua")
+    printf "%s\n" "$1" | awk -F. -v m="$major" '{ v = $1; sub(/^v/, "", v); if (v == m || v == 0) { print; exit } }'
+}
+
+install_daemon() {
+    case "$sel_daemon" in
+        user)   bin=$user_bin ;;
+        system) bin=$system_bin ;;
+        off)    remove_daemon; return 0 ;;
+        *)      return 0 ;;
+    esac
+    if [ ! -f "$target/src/daemon.lua" ]; then
+        say "Tachytome $ref_name doesn't use the daemon, skipped it"
+        return 1
+    fi
+    case "$(uname -m)" in
+        x86_64|amd64)  arch=x86_64 ;;
+        aarch64|arm64) arch=aarch64 ;;
+        *)             warn "There's no daemon for $(uname -m)"; return 1 ;;
+    esac
+    tachytome_url=$url
+    url="$(web_url "$url")"
+    url="${url%/*}/tachytome-cli"
+    cli=$url
+    tag=$(daemon_tag "$(fetch_tags)")
+    url=$tachytome_url
+    name="tachytome-$platform-$arch"
+    [ -z "$tag" ] || say "Installing the daemon $tag to $(pretty "$bin")..."
+    tmp=$(mktemp -d)
+    ok=false
+    if ! has curl; then
+        warn "curl is needed to download the daemon"
+    elif [ -z "$tag" ]; then
+        warn "No daemon release found at $cli"
+    elif ! curl -fsSL -o "$tmp/sums" "$(release_url "$cli" "$tag" SHA256SUMS)" || ! curl -fsSL -o "$tmp/$name" "$(release_url "$cli" "$tag" "$name")"; then
+        warn "Failed to download the daemon from $cli"
+    elif [ "$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp/sums")" != "$(sha_of "$tmp/$name")" ]; then
+        warn "The daemon doesn't match SHA256SUMS, not installed"
+    else
+        chmod 755 "$tmp/$name"
+        if [ "$sel_daemon" = "user" ]; then
+            mkdir -p "${bin%/*}" && cp "$tmp/$name" "$bin.new" && mv -f "$bin.new" "$bin" && ok=true
+        else
+            as_root sh -c 'mkdir -p "${2%/*}" && cp "$1" "$2.new" && chmod 755 "$2.new" && mv -f "$2.new" "$2"' sh "$tmp/$name" "$bin" && ok=true
+        fi
+        [ "$ok" = true ] || warn "Failed to install the daemon to $bin"
+    fi
+    rm -rf "$tmp"
+    [ "$ok" = true ] || return 1
+    if [ "$sel_daemon" = "system" ]; then rm -f "$user_bin"; fi
+    case ":$PATH:" in
+        *":${bin%/*}:"*) ;;
+        *) say "Tachytome finds it there, to run tachytome yourself add ${bin%/*} to PATH" ;;
+    esac
+}
+
+has_systemd() {
+    [ "$platform" = "linux" ] && has systemctl && systemctl --user show-environment >/dev/null 2>&1
+}
+
+has_autostart() {
+    [ -e "$unit" ] || [ -e "$desktop" ] || [ -e "$agent" ]
+}
+
+remove_autostart() {
+    has_autostart || return 0
+    if [ -e "$unit" ]; then
+        systemctl --user disable --now tachytome.service >/dev/null 2>&1 || true
+        rm -f "$unit"
+        systemctl --user daemon-reload >/dev/null 2>&1 || true
+    fi
+    if [ -e "$agent" ]; then
+        launchctl bootout "gui/$(id -u)" "$agent" 2>/dev/null || true
+        rm -f "$agent"
+    fi
+    rm -f "$desktop"
+    say "The daemon no longer starts with the system"
+}
+
+add_autostart() {
+    if [ "$sel_daemon" = "found" ]; then bin=$(command -v tachytome); fi
+    if [ "$platform" = "macos" ]; then
+        mkdir -p "${agent%/*}"
+        cat > "$agent" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>tachytome</string>
+    <key>ProgramArguments</key><array><string>$bin</string></array>
+    <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+    <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+EOF
+        launchctl bootout "gui/$(id -u)" "$agent" 2>/dev/null || true
+        launchctl bootstrap "gui/$(id -u)" "$agent" || warn "The daemon starts at the next login"
+    elif has_systemd; then
+        mkdir -p "${unit%/*}"
+        printf '[Unit]\nDescription=Tachytome daemon\n\n[Service]\nExecStart="%s"\nRestart=on-failure\nRestartSec=10\n\n[Install]\nWantedBy=default.target\n' "$bin" > "$unit"
+        systemctl --user daemon-reload
+        systemctl --user enable -q tachytome.service && systemctl --user restart tachytome.service || warn "Failed to enable tachytome.service"
+    elif [ -n "${XDG_CURRENT_DESKTOP:-}" ]; then
+        mkdir -p "${desktop%/*}"
+        printf '[Desktop Entry]\nType=Application\nName=Tachytome daemon\nExec="%s"\nNoDisplay=true\n' "$bin" > "$desktop"
+    else
+        warn "Couldn't find what starts programs here, run this at login: $bin"
+        return 0
+    fi
+    say "The daemon starts with the system"
+}
+
+remove_daemon() {
+    remove_autostart
+    if [ -e "$user_bin" ]; then rm -f "$user_bin" && say "Removed $(pretty "$user_bin")"; fi
+    if [ -e "$system_bin" ]; then
+        as_root rm -f "$system_bin" && say "Removed $system_bin" || warn "Failed to remove $system_bin"
+    fi
 }
 
 install_packages() {
@@ -889,6 +1081,20 @@ ctrl_u=$(printf "\025")
 ufw_profile=/etc/ufw/applications.d/tachytome
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tachytome"
 [ "$platform" = "macos" ] && state_dir="$HOME/Library/Application Support/tachytome"
+
+user_bin="$HOME/.local/bin/tachytome"
+system_bin=/usr/local/bin/tachytome
+unit="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/tachytome.service"
+desktop="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/tachytome.desktop"
+agent="$HOME/Library/LaunchAgents/tachytome.plist"
+sel_daemon=user
+if [ -e "$system_bin" ]; then
+    sel_daemon=system
+elif [ ! -e "$user_bin" ] && has tachytome; then
+    sel_daemon=found
+fi
+sel_autostart=off
+if has_autostart; then sel_autostart=on; fi
 
 interactive=false
 if ( : </dev/tty ) 2>/dev/null; then interactive=true; fi
@@ -1067,7 +1273,7 @@ case "$sel_method" in
             drop_old
         fi ;;
     *)
-        say "Installing without git, Update will download releases from GitHub"
+        say "Installing without git, Update will download releases from $(host_of "$url")"
         install_archive "$stage/new"
         swap_in ;;
 esac
@@ -1075,6 +1281,10 @@ if [ -n "$stage" ]; then
     rm -rf "$stage"
     stage=""
     trap - EXIT
+fi
+
+if install_daemon; then
+    if [ "$sel_daemon" != "off" ] && [ "$sel_autostart" = "on" ]; then add_autostart; else remove_autostart; fi
 fi
 
 if [ "$sel_presets" = "on" ] && [ -d "$target/packs/tachytome" ]; then

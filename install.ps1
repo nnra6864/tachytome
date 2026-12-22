@@ -4,7 +4,7 @@ function Install-Tachytome {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $repo = "nnra6864/tachytome"
-    $ver  = @{ Url = ""; Tags = @(); Latest = $null; Items = @() }
+    $ver  = @{ Url = ""; Forge = ""; Tags = @(); Latest = $null; Items = @() }
 
     function Has($name) {
         [bool](Get-Command $name -ErrorAction SilentlyContinue)
@@ -37,7 +37,7 @@ function Install-Tachytome {
                 $names = git ls-remote --tags --refs "$($ver.Url).git" | ForEach-Object { ($_ -split "/")[-1] }
                 if ($LASTEXITCODE -eq 0) { return Sorted-Tags $names }
             }
-            return Sorted-Tags (Invoke-RestMethod "$(Api-Url)/tags?per_page=100").name
+            return Sorted-Tags (Invoke-RestMethod "$(Api-Url)$(Tags-Path)").name
         } catch {
             return @()
         }
@@ -45,7 +45,7 @@ function Install-Tachytome {
 
     function Latest-Release {
         try {
-            return (Invoke-RestMethod "$(Api-Url)/releases/latest").tag_name
+            return (Invoke-RestMethod "$(Api-Url)$(if ($ver.Forge -eq "gitlab") { "/releases/permalink/latest" } else { "/releases/latest" })").tag_name
         } catch {
             return $null
         }
@@ -71,11 +71,12 @@ function Install-Tachytome {
         New-Item -ItemType Directory -Force -Path $tmp | Out-Null
         try {
             $zip = Join-Path $tmp "tachytome.zip"
-            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$repo/archive/$path.zip" -OutFile $zip
+            Invoke-WebRequest -UseBasicParsing -Uri (Archive-Url $ref $path) -OutFile $zip
             Expand-Archive -Path $zip -DestinationPath $tmp
             $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
             New-Item -ItemType Directory -Force -Path $dest | Out-Null
             Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $dest -Recurse -Force
+            [IO.File]::WriteAllText((Join-Path $dest ".tachytome.json"), "{`"url`":`"$(Web-Url $ver.Url)`"}`n")
         } finally {
             Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
         }
@@ -127,14 +128,61 @@ function Install-Tachytome {
         return ($u -replace "^[a-zA-Z][\w+.-]*://[^/]*/", "" -replace "^[^@/:]*@[^:/]*:", "" -replace "/*$", "" -replace "\.git$", "")
     }
 
-    function Api-Url {
+    function Web-Url($u) {
+        if ($u -match "^https?://") { return No-Login $u }
+        return "https://$(Host-Of $u)/$(Path-Of $u)"
+    }
+
+    function Web-Root($web) {
+        return $web.Substring(0, $web.Length - (Path-Of $web).Length - 1)
+    }
+
+    function Find-Forge {
         $h = Host-Of $ver.Url
-        if ($h -eq "github.com") { return "https://api.github.com/repos/$(Path-Of $ver.Url)" }
-        return "https://$h/api/v1/repos/$(Path-Of $ver.Url)"
+        if ($h -eq "github.com") { return "github" }
+        if ($h -match "gitlab") { return "gitlab" }
+        $root = Web-Root (Web-Url $ver.Url)
+        try {
+            Invoke-RestMethod -UseBasicParsing -Uri "$root/api/v1/version" | Out-Null
+            return "forgejo"
+        } catch {}
+        try {
+            Invoke-RestMethod -UseBasicParsing -Uri "$root/api/v4/version" | Out-Null
+        } catch {
+            if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) { return "gitlab" }
+        }
+        return "forgejo"
+    }
+
+    function Api-Url($web = (Web-Url $ver.Url)) {
+        $path = Path-Of $web
+        switch ($ver.Forge) {
+            "github" { return "https://api.github.com/repos/$path" }
+            "gitlab" { return "$(Web-Root $web)/api/v4/projects/$($path -replace "/", "%2F")" }
+        }
+        return "$(Web-Root $web)/api/v1/repos/$path"
+    }
+
+    function Tags-Path {
+        switch ($ver.Forge) {
+            "github" { return "/tags?per_page=100" }
+            "gitlab" { return "/repository/tags?per_page=100" }
+        }
+        return "/tags?limit=100"
+    }
+
+    function Archive-Url($ref, $path) {
+        $web = Web-Url $ver.Url
+        if ($ver.Forge -eq "gitlab") { return "$web/-/archive/$($ref.Name)/$(($web -split "/")[-1])-$($ref.Name).zip" }
+        return "$web/archive/$path.zip"
+    }
+
+    function Release-Url($web, $tag, $name) {
+        if ($ver.Forge -eq "gitlab") { return "$web/-/releases/$tag/downloads/$name" }
+        return "$web/releases/download/$tag/$name"
     }
 
     function Server-Url {
-        if ($sel.method -eq "archive") { return "https://github.com/$repo" }
         if ($sub.Url -and $sel.server -eq $sub.Server) { return $sub.Url }
         $server = $sel.server -replace "/*$", "" -replace "\.git$", ""
         if ($server -match "://|@.*:|^[/.]|^[a-zA-Z]:[\\/]") { return $server }
@@ -178,6 +226,7 @@ function Install-Tachytome {
         $new = Server-Url
         if ($new -eq $ver.Url -and $ver.Items.Count -gt 0) { return }
         $ver.Url    = $new
+        $ver.Forge  = Find-Forge
         $ver.Tags   = @(Fetch-Tags)
         $ver.Latest = Latest-Release
         if (-not $ver.Latest -and $ver.Tags.Count -gt 0) { $ver.Latest = $ver.Tags[0] }
@@ -283,6 +332,106 @@ function Install-Tachytome {
         git -C $sub.Parent rm -q -f $sub.Path
         if ($LASTEXITCODE -ne 0) { throw "Failed to remove the submodule from $(Pretty $sub.Parent)" }
         Commit-Parent "Remove Tachytome" $clean @(".gitmodules", $sub.Path)
+    }
+
+    function Run-Admin($command) {
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+        try {
+            $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList "-NoProfile", "-EncodedCommand", $encoded
+            return $p.ExitCode -eq 0
+        } catch {
+            return $false
+        }
+    }
+
+    function Place-Script($from, $to) {
+        $f = $from -replace "'", "''"
+        $t = $to -replace "'", "''"
+        return "`$ErrorActionPreference = 'Stop'; New-Item -ItemType Directory -Force -Path (Split-Path '$t') | Out-Null; Remove-Item -Force '$t.old' -ErrorAction SilentlyContinue; if (Test-Path '$t') { Move-Item -Force '$t' '$t.old' }; Copy-Item -Force '$f' '$t'"
+    }
+
+    function Remove-Script($path) {
+        $t = $path -replace "'", "''"
+        return "Get-Process tachytome -ErrorAction SilentlyContinue | Where-Object { `$_.Path -eq '$t' } | Stop-Process -Force; Start-Sleep -Milliseconds 300; Remove-Item -Force '$t', '$t.old' -ErrorAction SilentlyContinue; if (Test-Path '$t') { exit 1 }"
+    }
+
+    function Remove-Autostart {
+        if (-not (Test-Path $shortcut)) { return }
+        Remove-Item -Force $shortcut
+        Write-Host "The daemon no longer starts with the system"
+    }
+
+    function Remove-Daemon {
+        Remove-Autostart
+        if (Test-Path $user_bin) {
+            & ([scriptblock]::Create((Remove-Script $user_bin).Replace("exit 1", "return")))
+            if (Test-Path $user_bin) { Write-Warning "Failed to remove $user_bin" } else { Write-Host "Removed $user_bin" }
+        }
+        if (Test-Path $system_bin) {
+            if (Run-Admin (Remove-Script $system_bin)) { Write-Host "Removed $system_bin" } else { Write-Warning "Failed to remove $system_bin" }
+        }
+    }
+
+    function Daemon-Tag($web) {
+        $major = [int]([regex]::Match((Get-Content -Raw (Join-Path $target "src/version.lua")), 'current\s*=\s*"(\d+)').Groups[1].Value)
+        $tags = @(Invoke-RestMethod -UseBasicParsing -Uri "$(Api-Url $web)$(Tags-Path)") | ForEach-Object { $_ } | ForEach-Object { $_.name }
+        return $tags | Where-Object { $_ -match "^v?\d+(\.\d+)+$" } | Sort-Object { [version]($_ -replace "^v", "") } -Descending |
+            Where-Object { $m = ([version]($_ -replace "^v", "")).Major; $m -eq $major -or $m -eq 0 } | Select-Object -First 1
+    }
+
+    function Install-Daemon($ref) {
+        if ($sel.daemon -eq "off") {
+            Remove-Daemon
+            return $true
+        }
+        if ($sel.daemon -eq "found") { return $true }
+        if (-not (Test-Path (Join-Path $target "src/daemon.lua"))) {
+            Write-Host "Tachytome $($ref.Name) doesn't use the daemon, skipped it"
+            return $false
+        }
+        $bin  = if ($sel.daemon -eq "system") { $system_bin } else { $user_bin }
+        $cpu  = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+        $arch = if ($cpu -eq "ARM64") { "aarch64" } else { "x86_64" }
+        $name = "tachytome-windows-$arch.exe"
+        $web  = (Web-Url $ver.Url) -replace "[^/]+$", "tachytome-cli"
+        $tmp  = Join-Path ([IO.Path]::GetTempPath()) ("tachytome_" + [guid]::NewGuid())
+        New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+        try {
+            $tag = Daemon-Tag $web
+            if (-not $tag) { throw "no release found at $web" }
+            Write-Host "Installing the daemon $tag to $bin..."
+            $exe  = Join-Path $tmp $name
+            $sums = Join-Path $tmp "sums"
+            Invoke-WebRequest -UseBasicParsing -Uri (Release-Url $web $tag "SHA256SUMS") -OutFile $sums
+            Invoke-WebRequest -UseBasicParsing -Uri (Release-Url $web $tag $name) -OutFile $exe
+            $want = Get-Content $sums | Where-Object { $_ -match "^(\S+)\s+\*?$([regex]::Escape($name))$" } | ForEach-Object { ($_ -split "\s+")[0] }
+            if (-not $want -or (Get-FileHash -Algorithm SHA256 $exe).Hash -ne $want) { throw "it doesn't match SHA256SUMS" }
+            if ($sel.daemon -eq "system") {
+                if (-not (Run-Admin (Place-Script $exe $bin))) { throw "couldn't write $bin" }
+                if (Test-Path $user_bin) { Remove-Item -Force $user_bin -ErrorAction SilentlyContinue }
+            } else {
+                & ([scriptblock]::Create((Place-Script $exe $bin)))
+            }
+            return $true
+        } catch {
+            Write-Warning "Failed to install the daemon, $($_.Exception.Message)"
+            return $false
+        } finally {
+            Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+        }
+    }
+
+    function Add-Autostart {
+        $bin = switch ($sel.daemon) { "system" { $system_bin } "found" { (Get-Command tachytome).Source } default { $user_bin } }
+        try {
+            $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+            $link.TargetPath = $bin
+            $link.Save()
+            Write-Host "The daemon starts with the system"
+            Start-Process $bin
+        } catch {
+            Write-Warning "Failed to add the Startup shortcut, run this at login: $bin"
+        }
     }
 
     function Find-Parent($dir) {
@@ -477,6 +626,15 @@ function Install-Tachytome {
             "dir"      { return Pretty $mpv_dir }
             "method"   { if ($sel.method -eq "submodule") { return "submodule of $(Pretty $sub.Parent)" } else { return $sel.method } }
             "server"   { return No-Login $sel.server }
+            "daemon"   {
+                switch ($sel.daemon) {
+                    "user"   { return "for you, $(Pretty $user_bin)" }
+                    "system" { return "for everyone, $system_bin, needs admin" }
+                    "found"  { return "found" }
+                }
+                return "not at all, only this machine renders"
+            }
+            "autostart" { return $sel.autostart }
             "relative" { if ($sel.relative -eq "on") { return "on, $(Relative-Url)" } else { return "off" } }
             "language" { if ($sel.language -eq "auto") { return "auto" }; return ($language_items | Where-Object { $_[0] -eq $sel.language } | ForEach-Object { $_[1] }) }
             "updates"  { return $sel.updates }
@@ -499,6 +657,7 @@ function Install-Tachytome {
         Clear-Host
         if ($sub.Existing -and (Has "git")) { Remove-Submodule } else { Remove-Item -Recurse -Force $target }
         Write-Host "Removed $target"
+        Remove-Daemon
         if ($picked -eq "remove") {
             Remove-Item -Recurse -Force $config, $state_dir -ErrorAction SilentlyContinue
             Write-Host "Removed $config and $state_dir"
@@ -512,6 +671,15 @@ function Install-Tachytome {
             "dir"      { $v = Pick-Dir; if ($v) { $ui.Dir = $v } }
             "method"   { Pick-Method }
             "server"   { Pick-Server }
+            "daemon"   {
+                if ($sel.daemon -eq "found") {
+                    $script:msg = "Already installed at $((Get-Command tachytome).Source)"
+                } else {
+                    $v = Pick "Daemon" @(@("user", "for you, $(Pretty $user_bin)"), @("system", "for everyone, $system_bin, needs admin"), @("off", "not at all, only this machine renders")) $sel.daemon
+                    if ($v) { $sel.daemon = $v }
+                }
+            }
+            "autostart" { $sel.autostart = if ($sel.autostart -eq "on") { "off" } else { "on" } }
             "relative" { $sel.relative = if ($sel.relative -eq "on") { "off" } else { "on" } }
             "language" { $v = Pick "Language" $language_items $sel.language; if ($v) { $sel.language = $v } }
             "updates"  { $sel.updates = if ($sel.updates -eq "on") { "off" } else { "on" } }
@@ -554,17 +722,19 @@ function Install-Tachytome {
 
     function Rows-Now {
         $list = @("version", "dir", "method")
-        if ($sel.method -ne "archive" -and (-not $sub.Existing -or $sub.Url)) {
+        if (-not $sub.Existing -or $sub.Url) {
             $list += "server"
             if ($sel.method -eq "submodule" -and (Relative-Ok)) { $list += "relative" }
         }
+        $list += "daemon"
+        if ($sel.daemon -ne "off") { $list += "autostart" }
         return $list + $base_rows
     }
 
     function Pick-Method {
         $items = @(, @("clone", "git clone"))
         if ($sub.Parent) { $items += , @("submodule", "part of $(Pretty $sub.Parent)") }
-        $items += , @("archive", "no git, updates from GitHub")
+        $items += , @("archive", "no git, downloads releases")
         $v = Pick "Method" $items $sel.method
         if (-not $v) { return }
         if ($sub.Existing -and $v -ne "submodule") { $script:msg = "Already a submodule of $(Pretty $sub.Parent)" }
@@ -719,14 +889,21 @@ function Install-Tachytome {
     $language_items = @(@("auto", "system language"), @("en", "English"), @("sr", "Српски"), @("sr-Latn", "Srpski (latinica)"), @("ru", "Русский"))
 
     $sel = @{
-        version  = "latest"
-        language = "auto"
-        updates  = "on"
-        menu     = "default"
-        presets  = "on"
-        server   = "github.com"
-        relative = "on"
+        version   = "latest"
+        language  = "auto"
+        updates   = "on"
+        menu      = "default"
+        presets   = "on"
+        server    = "github.com"
+        relative  = "on"
+        daemon    = "user"
+        autostart = "off"
     }
+    $user_bin   = Join-Path $env:LOCALAPPDATA "Programs\tachytome\tachytome.exe"
+    $system_bin = Join-Path $env:ProgramFiles "tachytome\tachytome.exe"
+    $shortcut   = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\Tachytome daemon.lnk"
+    if (Test-Path $system_bin) { $sel.daemon = "system" } elseif (-not (Test-Path $user_bin) -and (Has "tachytome")) { $sel.daemon = "found" }
+    if (Test-Path $shortcut) { $sel.autostart = "on" }
     $packs  = New-Object System.Collections.ArrayList
     $kind   = Winget-State
     $wg     = @{ Kind = $kind; State = $(if ($kind -eq "found") { "found" } elseif ($interactive) { "on" } else { "off" }) }
@@ -741,7 +918,7 @@ function Install-Tachytome {
         if (-not $interactive -and $d.State -eq "on") { $d.State = "off" }
     }
     $base_rows = @("updates", "language", "menu", "presets", "packs", "winget", "mpv", "ffmpeg", "ytdlp", "git")
-    $labels = @{ version = "Version"; dir = "mpv dir"; method = "Method"; server = "Server"; relative = "Relative"; updates = "Updates"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
+    $labels = @{ version = "Version"; dir = "mpv dir"; method = "Method"; server = "Server"; relative = "Relative"; daemon = "Daemon"; autostart = "Autostart"; updates = "Updates"; language = "Language"; menu = "Menu"; presets = "Presets"; packs = "Packs"; winget = "winget"; mpv = "mpv"; ffmpeg = "FFmpeg"; ytdlp = "yt-dlp"; git = "git" }
     $script:msg = ""
 
     function Conf-Sels {
@@ -857,7 +1034,7 @@ function Install-Tachytome {
                 }
             }
             default     {
-                Write-Host "Installing without git, Update will download releases from GitHub"
+                Write-Host "Installing without git, Update will download releases from $(Host-Of $ver.Url)"
                 Install-Archive (Join-Path $stage "new") $ref
                 Swap-In $stage
             }
@@ -867,6 +1044,10 @@ function Install-Tachytome {
         if ($stage) {
             if ($done) { Remove-Item -Recurse -Force $stage } else { Restore-Old $stage }
         }
+    }
+
+    if (Install-Daemon $ref) {
+        if ($sel.daemon -ne "off" -and $sel.autostart -eq "on") { Add-Autostart } else { Remove-Autostart }
     }
 
     $from = Join-Path $target "packs\tachytome"
