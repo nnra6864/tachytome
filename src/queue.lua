@@ -211,14 +211,23 @@ function M.set_output(job, output_file)
     end
 end
 
-function M.overwriter(path)
-    if M.is_rendering and M.active and paths.same_path(M.active.settings.output_file, path) then return M.active end
+local function daemon_id(job)
+    local shared = job and job.daemon
+    return shared and shared.state ~= "failed" and shared.id or nil
+end
+
+function M.overwriter(path, own)
+    local id     = daemon_id(own)
+    local passed = own ~= nil and own == M.active
+    if M.is_rendering and M.active and not passed and paths.same_path(M.active.settings.output_file, path) then return M.active end
     for _, q_job in ipairs(M.jobs) do
-        if paths.same_path(q_job.settings.output_file, path) then return q_job end
+        if q_job == own then passed = true end
+        if not passed and paths.same_path(q_job.settings.output_file, path) then return q_job end
     end
     for _, d in ipairs(M.downloads) do
-        if paths.same_path(d.settings.output_file, path) then return d end
+        if not passed and not id and paths.same_path(d.settings.output_file, path) then return d end
     end
+    return daemon_jobs.overwriter(path, id)
 end
 
 function M.download_of(path)
@@ -236,20 +245,18 @@ function M.release(settings)
 end
 
 function M.read_later(job, path)
-    local after = job == M.active
+    local id    = daemon_id(job)
+    local after = job == M.active or id ~= nil
+    if id and M.active and paths.same_path(M.active.settings.input_file, path) then return true end
     for _, j in ipairs(M.jobs) do
         if after and paths.same_path(j.settings.input_file, path) then return true end
         if j == job then after = true end
     end
-    return false
+    return after and daemon_jobs.read_later(path, id, id and daemon_jobs.underway(job.daemon))
 end
 
 function M.is_path_in_use(file_path)
     if utils.file_info(file_path) then return true end
-    for _, entry in ipairs(daemon_jobs.pending()) do
-        local out = entry.settings and entry.settings.output_file
-        if out and entry.state ~= "failed" and paths.same_path(out, file_path) then return true end
-    end
     return M.overwriter(file_path) ~= nil
 end
 

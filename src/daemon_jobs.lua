@@ -20,6 +20,7 @@ local notified = {}
 local started  = {}
 local ended    = {}
 local leaving  = {}
+local acked    = {}
 
 local function random_id()
     counter = counter + 1
@@ -144,6 +145,29 @@ function M.users(path)
     return count
 end
 
+function M.overwriter(path, own)
+    local passed = false
+    for _, entry in ipairs(M.pending()) do
+        if entry.id == own then
+            passed = true
+        elseif entry.state ~= "failed" and not acked[entry.id] and not (passed and entry.state == "waiting") then
+            if paths.same_path((entry.settings or {}).output_file, path) then return entry end
+        end
+    end
+end
+
+function M.read_later(path, own, running)
+    local later = own == nil or running
+    for _, entry in ipairs(M.pending()) do
+        if entry.id == own then
+            later = true
+        elseif later and entry.state ~= "done" and entry.state ~= "failed" then
+            if paths.same_path((entry.settings or {}).input_file, path) then return true end
+        end
+    end
+    return false
+end
+
 function M.cancel(id, on_gone)
     leaving[id] = on_gone
     daemon.send("cancel", { id = id })
@@ -174,6 +198,7 @@ end
 local function ack(id)
     daemon.send("ack", { id = id })
     claiming[id] = nil
+    acked[id]    = mp.get_time()
 end
 
 local function note_times(entry)

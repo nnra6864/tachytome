@@ -395,3 +395,94 @@ t.test("cancelling the last job of a downloaded input deletes the download", fun
         t.eq(there(), false)
     end)
 end)
+
+local clip = "/v/clip.mkv"
+
+local function overwrites(id, st, extra)
+    local e = entry(id, "clip.mkv", st, extra)
+    e.settings.output_file = clip
+    return e
+end
+
+local function shown_by(fn)
+    local shown = {}
+    local show  = notify.show
+    notify.show = function(msg) shown[#shown + 1] = msg end
+    local ok, err = pcall(fn)
+    notify.show = show
+    assert(ok, err)
+    return shown
+end
+
+t.test("a source a daemon job overwrites is refused until the job is finished here or failed", function()
+    local warning = require('src.lang').t("render_source_overwritten", { name = "clip.mkv" })
+    for _, st in ipairs({ "waiting", "cutting", "uploading", "rendering", "paused", "downloading", "done" }) do
+        with_shared({ overwrites("ow1", st) }, function()
+            t.eq(shown_by(function() t.eq(render.overwritten(clip), true, st) end), { warning })
+            t.eq(render.overwritten("/v/other.mkv"), false)
+            t.eq(shown_by(function() render.start({ input_file = clip, output_file = "/out/2.mkv", mark_in = 0, mark_out = 1 }, {}) end), { warning })
+        end)
+    end
+    with_shared({ overwrites("ow1", "failed") }, function() t.eq(render.overwritten(clip), false) end)
+    with_shared({ overwrites("ow2", "done", { claimed = 4242 }) }, function()
+        local ack
+        require('src.daemon_jobs').tick({ finish = function(_, fn) ack = fn end })
+        t.ok(queue.overwriter(clip), "still finishing")
+        ack()
+        t.eq(queue.overwriter(clip), nil)
+    end)
+end)
+
+t.test("editing a daemon job minds only the jobs that overwrite its source before it", function()
+    local qd = require 'src.queue_daemon'
+    local function own_of(e) return qd.job_of({ entry = e }) end
+    local a, b = entry("a", "clip.mkv", "waiting"), overwrites("b", "waiting")
+    with_shared({ a, b }, function()
+        t.eq(queue.overwriter(clip, own_of(a)), nil, "b comes later")
+        t.eq(queue.overwriter(clip, own_of(b)), nil, "not itself")
+        t.eq(queue.overwriter(clip), b)
+    end)
+    with_shared({ b, a }, function() t.eq(queue.overwriter(clip, own_of(a)), b) end)
+    b.state = "rendering"
+    with_shared({ a, b }, function() t.eq(queue.overwriter(clip, own_of(a)), b, "b got ahead") end)
+    b.state, a.state = "waiting", "failed"
+    with_shared({ a, b }, function() t.eq(queue.overwriter(clip, own_of(a)), b, "a failed job goes to the end") end)
+    with_shared({ a, b }, function(sent)
+        t.eq(#shown_by(function() qd.retry({ entry = a }) end), 1)
+        t.eq(#sent, 0)
+    end)
+end)
+
+t.test("editing a local job minds only the local jobs before it", function()
+    local first = { settings = { input_file = clip, output_file = "/out/1.mkv" }, runtime = {} }
+    local last  = { settings = { input_file = "/v/x.mkv", output_file = clip }, runtime = {} }
+    with_shared({}, function()
+        queue.jobs = { first, last }
+        t.eq(queue.overwriter(clip, first), nil)
+        t.eq(queue.overwriter(clip), last)
+        queue.jobs = { last, first }
+        t.eq(queue.overwriter(clip, first), last)
+    end)
+end)
+
+t.test("a daemon job's new path can't be a source later jobs still cut", function()
+    local qd = require 'src.queue_daemon'
+    local function own_of(e) return qd.job_of({ entry = e }) end
+    local a, b = entry("a", "a.mkv", "waiting"), entry("b", "clip.mkv", "waiting")
+    with_shared({ a, b }, function()
+        t.eq(queue.read_later(own_of(a), clip), true)
+        t.eq(queue.read_later(own_of(b), "/v/a.mkv"), false, "a is cut before b")
+        t.eq(queue.read_later(own_of(b), clip), false, "its own source")
+        b.state = "rendering"
+        t.eq(queue.read_later(own_of(b), "/v/a.mkv"), true, "b got ahead")
+        b.state = "done"
+        t.eq(queue.read_later(own_of(a), clip), false)
+        b.state = "failed"
+        t.eq(queue.read_later(own_of(a), clip), false)
+        b.state = "waiting"
+        local own  = { settings = { input_file = "/v/l.mkv", output_file = "/out/l.mkv" }, runtime = {} }
+        queue.jobs = { own }
+        t.eq(queue.read_later(own, clip), true, "a local job runs next to the daemon's")
+        t.eq(queue.read_later(own_of(b), "/v/l.mkv"), true)
+    end)
+end)

@@ -634,16 +634,15 @@ local function remove_failed(rec)
     end
 end
 
-local function overwritten(input_file, own)
-    local job = queue.overwriter(input_file)
-    if not job or job == own then return false end
+function M.overwritten(input_file, own)
+    if not queue.overwriter(input_file, own) then return false end
     local _, name = utils.split_path(input_file)
     notify.show(lang.t("render_source_overwritten", { name = name }), true, "warn")
     return true
 end
 
 function M.retry(rec, on_done)
-    if rec.retrying or overwritten(rec.settings.input_file) then return end
+    if rec.retrying or M.overwritten(rec.settings.input_file) then return end
     rec.retrying = true
     queue.build_job_async(rec.settings, function(job, err)
         rec.retrying = false
@@ -844,7 +843,7 @@ function M.start(settings, opts)
         notify.show(lang.t("no_video"), true, "error")
         return done()
     end
-    if overwritten(input_file, opts.own) then return done() end
+    if M.overwritten(input_file, opts.own) then return done() end
 
     probe.async(function()
         local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
