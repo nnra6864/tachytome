@@ -10,6 +10,7 @@ local ver          = require 'src.version'
 local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
 local install      = require 'src.daemon_install'
+local archive_swap = require 'src.archive_swap'
 local forge        = require 'src.forge'
 local remote       = require 'src.remote'
 local platform     = require 'src.platform'
@@ -422,11 +423,19 @@ local function apply_archive(dir, t, on_complete)
         end
         run({"curl", "-fsSL", "-o", archive, urls[i]}, function(ok, _, err)
             if not ok then return get(i + 1, last_err or err) end
-            run({"tar", "-xzf", archive, "--strip-components=1", "-C", dir}, function(ok_tar, _, err_tar)
+            local stage = archive_swap.prepare(dir)
+            run({"tar", "-xzf", archive, "--strip-components=1", "-C", utils.join_path(stage, "new")}, function(ok_tar, _, err_tar)
                 os.remove(archive)
-                if not ok_tar then return fail(failed("tar"), err_tar, on_complete) end
-                notify.show(lang.t("update_done_archive"), true)
-                apply_packs(on_complete)
+                if not ok_tar or not archive_swap.complete(stage) then
+                    return pack_install.remove_dir(stage, function() fail(failed("tar"), err_tar, on_complete) end)
+                end
+                local swapped, err_swap, clean = archive_swap.apply(dir, stage)
+                if not clean then return fail(failed("rename"), tostring(err_swap) .. ", old files are in " .. stage, on_complete) end
+                pack_install.remove_dir(stage, function()
+                    if not swapped then return fail(failed("rename"), err_swap, on_complete) end
+                    notify.show(lang.t("update_done_archive"), true)
+                    apply_packs(on_complete)
+                end)
             end)
         end)
     end

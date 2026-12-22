@@ -106,7 +106,7 @@ function M.latest_ref(repo, callback)
     end, callback)
 end
 
-local function remove_dir(path, callback)
+function M.remove_dir(path, callback)
     if platform.get_platform() == "windows" then
         return run({ "cmd", "/d", "/c", "rmdir", "/s", "/q", (path:gsub("/", "\\")) }, callback)
     end
@@ -131,7 +131,7 @@ local function download(repo, ref, kind, callback)
         run({ "tar", "-xzf", archive, "--strip-components=1", "-C", dir }, function(ok_tar, _, err_tar)
             os.remove(archive)
             if ok_tar then return callback(dir) end
-            remove_dir(dir, function() callback(nil, err_tar) end)
+            M.remove_dir(dir, function() callback(nil, err_tar) end)
         end)
     end)
 end
@@ -222,7 +222,7 @@ function M.install(url, callback)
                 if not dir then return callback(false, "packs_failed", { name = repo.name }, err_dl) end
                 local ok = packs.copy_dir(dir, dest)
                 if ok then save_record(repo.name, { url = repo.url, ref = ref, files = hashes(dir) }) end
-                remove_dir(dir, function()
+                M.remove_dir(dir, function()
                     if not ok then return callback(false, "packs_failed", { name = repo.name }) end
                     callback(true, repo.name)
                 end)
@@ -289,13 +289,13 @@ function M.check(name, callback)
         download(repo, ref, kind, function(dir, err_dl)
             if not dir then return callback({ err = err_dl }) end
             rec.ref = ref
-            check_copy(name, dir, rec, function() remove_dir(dir, function() end) end, callback)
+            check_copy(name, dir, rec, function() M.remove_dir(dir, function() end) end, callback)
         end)
     end)
 end
 
 function M.remove(name, callback)
-    remove_dir(packs.pack_dir(name), function(ok, _, err) callback(ok, err) end)
+    M.remove_dir(packs.pack_dir(name), function(ok, _, err) callback(ok, err) end)
 end
 
 return M

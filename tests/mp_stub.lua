@@ -228,7 +228,7 @@ end
 
 function utils.readdir(p, filter)
     local flag = filter == "dirs" and " -type d" or (filter == "files" and " -type f" or "")
-    local pipe = io.popen("find " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " 2>/dev/null")
+    local pipe = io.popen("find -H " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " 2>/dev/null")
     if not pipe then return nil end
     local out = {}
     for line in pipe:lines() do out[#out + 1] = line:match("[^/]*$") end

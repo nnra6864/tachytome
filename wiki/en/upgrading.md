@@ -30,6 +30,7 @@
 
 - The Latest release is asked from GitHub, GitLab and Forgejo/Gitea hosts, others fall back to the highest tag.
 - Uncommitted changes or local commits the update would throw away are listed first.
+- Without git, files you added stay and a failed update puts the old version back.
 
 ## Migrations
 
