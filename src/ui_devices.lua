@@ -78,7 +78,12 @@ function M.show(on_close)
     local rows    = live.list()
     local entries = {}
     local drawn   = nil
+    local missing = false
     local search
+
+    local function down_text()
+        return lang.t(missing and "devices_no_daemon" or "devices_daemon_down")
+    end
 
     local function visible()
         return ui.visible(#rows, function(i) return search.keep(rows[i].name) end)
@@ -96,7 +101,7 @@ function M.show(on_close)
     local function details(row)
         local entry = entries[row.name] or {}
         local out   = {}
-        if #row.addresses > 0 then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_address"), value = table.concat(row.addresses, " | ") }) end
+        if #row.addresses > 0 then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_address"), value = table.concat(row.addresses, ", ") }) end
         if #row.addresses > 1 and entry.address then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_connected"), value = entry.address }) end
         local names = live.encoder_names(entry)
         if #names > 0 then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_encoders"), value = table.concat(names, ", ") }) end
@@ -131,7 +136,7 @@ function M.show(on_close)
             body  = body .. ui.tips(all[cursor])
             hints = { { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "p", "pair" }, { "r", "rename" }, { "d", "delete" } }
         end
-        if not starting and not daemon.running() then body = body .. ui.gap() .. ui.note(lang.t("devices_no_daemon")) end
+        if not starting and not daemon.running() then body = body .. ui.gap() .. ui.note(down_text()) end
         for _, hint in ipairs({ { "n", "new" }, { "c", "code" }, { "/", "search" } }) do hints[#hints + 1] = hint end
         local text = search.title(v:path(lang.t("devices_title"))) .. "\\N" .. body .. code_text() .. "\\N" .. ui.tooltip(search.hints(hints))
         if changed_only and text == drawn then return end
@@ -157,7 +162,7 @@ function M.show(on_close)
 
     local function offline()
         if daemon.running() then return false end
-        notify.show(lang.t("devices_no_daemon"), true, "warn")
+        notify.show(down_text(), true, "warn")
         return true
     end
 
@@ -207,7 +212,7 @@ function M.show(on_close)
         if not row then return end
         if row.name == devices.here then return toggle() end
         if busy(true) then return end
-        ask_addresses(lang.t("devices_addresses_of", { name = row.name }), table.concat(row.addresses, "|"), function(addresses)
+        ask_addresses(lang.t("devices_addresses_of", { name = row.name }), table.concat(row.addresses, ", "), function(addresses)
             local list    = live.list()
             local current = devices.find(list, row.name)
             if not current then return end
@@ -281,7 +286,7 @@ function M.show(on_close)
         local row = hovered()
         if not row or is_here(row) or busy(true) then return end
         local paired = (entries[row.name] or {}).paired
-        local lines  = { table.concat(row.addresses, " | ") }
+        local lines  = { table.concat(row.addresses, ", ") }
         if paired then lines[2] = lang.t("devices_unpairs") end
         ui_confirm.show(lang.t("delete_confirm", { name = row.name }), "", function()
             if paired then daemon.send("unpair", { name = row.name }) end
@@ -391,6 +396,7 @@ function M.show(on_close)
     view.push(v)
     daemon.ensure(function(up)
         starting = false
+        missing  = not up and not daemon.binary()
         if up then daemon.attach() end
         draw()
     end)

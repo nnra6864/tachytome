@@ -41,11 +41,11 @@ Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i li
 ## Adrese <a id="addresses"></a>
 
 IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fe80::1]:23801`.<br>
-Stavite `|` između više njih, npr. LAN i VPN, `192.168.1.20|100.64.0.5`, koristi se prva koja odgovori.
+Stavite zarez između više njih, npr. LAN i VPN, `192.168.1.20, 100.64.0.5`, koristi se prva koja odgovori.
 
 ## Opcije <a id="options"></a>
 
-`devices` čuva listu, `!` isključuje uređaj:
+`devices` čuva listu, `!` isključuje uređaj, `|` ide između adresa jednog uređaja:
 ```
 devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801
 ```

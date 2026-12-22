@@ -33,7 +33,7 @@ end
 function M.addresses(text)
     local out  = {}
     local seen = {}
-    for part in (text:gsub("%s", "") .. "|"):gmatch("(.-)|") do
+    for part in (text:gsub("%s", "") .. ","):gmatch("(.-)[,|]") do
         if part ~= "" and not M.address_ok(part) then return nil end
         if part ~= "" and not seen[part] then
             seen[part]    = true

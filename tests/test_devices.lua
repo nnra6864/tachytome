@@ -31,7 +31,8 @@ t.test("bad devices are refused", function()
     end
     for _, good in ipairs({ "1.2.3.4", "desktop.lan:23801", "[fe80::1]:23801", "[::1]", "fe80::1" }) do t.ok(devices.address_ok(good), good) end
     t.eq(devices.addresses(" a | b|a| "), { "a", "b" })
-    t.eq(devices.addresses(" | "), nil)
+    t.eq(devices.addresses("a, b,a,"), { "a", "b" })
+    t.eq(devices.addresses(" , "), nil)
 end)
 
 t.test("a new device is called by its address", function()
@@ -179,7 +180,7 @@ t.test("the screen lists devices, adds, toggles, moves and deletes them", functi
         stub.press("n")
         type_in("10.0.0.1|desk.lan")
         t.eq(state.opts.devices, "local,10.0.0.1@10.0.0.1|desk.lan")
-        has("Address: 10.0.0.1 | desk.lan")
+        has("Address: 10.0.0.1, desk.lan")
         d.files["devices.json"].devices[2] = { name = "10.0.0.1", state = "unpaired" }
         d.tick()
         has("unpaired")
@@ -307,9 +308,17 @@ end)
 t.test("without the daemon the list says so and pairing doesn't start", function()
     local ui_devices = require 'src.ui_devices'
     with_daemon("local,desk@10.0.0.1", function(d)
-        d.down = true
+        d.down       = true
+        local daemon = require 'src.daemon'
+        local binary = daemon.binary
+        daemon.binary = function() return "/usr/bin/tachytome" end
         ui_devices.show()
-        has("tachytome isn't running")
+        has("daemon didn't start")
+        stub.press("ESC")
+        daemon.binary = function() return nil end
+        ui_devices.show()
+        daemon.binary = binary
+        has("daemon isn't installed")
         stub.press("DOWN")
         stub.press("p")
         t.eq(state.ui_owner, "devices")

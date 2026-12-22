@@ -41,11 +41,11 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 ## Addresses
 
 An IP or a hostname, with a port if it isn't 23800, e.g. `192.168.1.20`, `desktop.lan:23801` or `[fe80::1]:23801`.<br>
-Put `|` between several, e.g. LAN and VPN, `192.168.1.20|100.64.0.5`, the first that answers is used.
+Put commas between several, e.g. LAN and VPN, `192.168.1.20, 100.64.0.5`, the first that answers is used.
 
 ## Options
 
-`devices` keeps the list, `!` turns one off:
+`devices` keeps the list, `!` turns one off, `|` goes between a device's addresses:
 ```
 devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801
 ```
