@@ -40,7 +40,9 @@ function M.move(src, dst, callback)
     local ok, err, code = M.replace(src, dst)
     if ok or code ~= cross_drive then return callback(ok, err) end
     local _, name = utils.split_path(src)
-    local part    = utils.join_path((utils.split_path(dst)), name)
+    local folder  = utils.split_path(dst)
+    if folder == utils.split_path(src) then return callback(ok, err) end
+    local part = utils.join_path(folder, name)
     mp.command_native_async({
         name           = "subprocess",
         args           = copy_args(src, part),

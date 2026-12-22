@@ -97,6 +97,17 @@ t.test("a move to another drive copies next to the target, then replaces it", fu
     stub.subprocess = was
 end)
 
+t.test("a move that fails inside one folder keeps the source", function()
+    local src, dst = dir .. "/same_src", dir .. "/same_dst"
+    file_lines.write_text(src, "new")
+    local result
+    patched(os, "rename", function() return nil, "Invalid cross-device link", 18 end, function()
+        file_lines.move(src, dst, function(ok) result = { ok } end)
+    end)
+    t.eq(result, {})
+    t.eq(file_lines.read_text(src), "new")
+end)
+
 t.test("a move that fills the other drive keeps the source and the old target", function()
     local was = stub.subprocess
     drives(function(src, dst)
