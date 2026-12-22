@@ -227,8 +227,6 @@ local function adopt_orphan_queue(file, on_done)
                 kill_orphan_ffmpeg(it)
             end
             local settings = it.settings
-            queue.delete_temp_file(it.runtime.temp_file)
-
             if not paths.is_url(settings.input_file) and not utils.file_info(settings.input_file) then
                 notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
             elseif settings.input_headers and not source.has_headers(settings.input_file) then
@@ -238,6 +236,7 @@ local function adopt_orphan_queue(file, on_done)
             else
                 local job, err = queue.build_job(settings)
                 if job then
+                    queue.delete_temp_file(it.runtime.temp_file)
                     adopted[#adopted + 1] = job
                 else
                     notify.show(lang.t("recovery_skipped", { reason = err, name = settings.final_name }), true, "warn")
