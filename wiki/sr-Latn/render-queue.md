@@ -32,7 +32,6 @@ Render čeka one pre sebe u redu koji koriste isti fajl, i na drugim [uređajima
 | On                                 | Npr.                                                                                                |
 |------------------------------------|-----------------------------------------------------------------------------------------------------|
 | Prepisuje fajl koji oni još čitaju | Isečete `a.mkv` pa `b` iz `clip.mkv`, `b` sačuvan preko `clip.mkv`. `b` kreće kad je `a.mkv` gotov. |
-| Čita fajl koji oni prepisuju       | Kreće kad novi fajl bude tu.                                                                        |
 | Piše isti fajl                     | Ostaje poslednji dodat.                                                                             |
 
 - Čeka i dok [menjate](#editing) ili pauzirate onaj pre njega, renderi posle njega idu dalje.

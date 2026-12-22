@@ -32,7 +32,6 @@ A render waits for the ones before it in the queue that use the same file, also 
 | It                                | E.g.                                                                                                      |
 |-----------------------------------|-----------------------------------------------------------------------------------------------------------|
 | Overwrites a file they still read | You cut `a.mkv` and then `b` from `clip.mkv`, `b` saved over `clip.mkv`. `b` starts once `a.mkv` is done. |
-| Reads a file they overwrite       | It starts once the new file is there.                                                                     |
 | Writes the same file              | The last one queued stays.                                                                                |
 
 - It also waits while you [edit](#editing) or pause the one before it, the renders after it go on.
