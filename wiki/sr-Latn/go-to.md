@@ -10,7 +10,8 @@ Postavi početak i Postavi kraj, `s-i` i `s-o`, primaju isti unos.
 | `Enter` | Ide na upisano vreme.       |
 
 Početak i kraj su navedeni ispod unosa.<br>
-Prima samo ono što vreme može da sadrži, lepljenje zadržava samo te znakove.
+Prima samo ono što vreme može da sadrži, lepljenje zadržava samo te znakove.<br>
+Oznaka upisana između dva frejma može da pomeri video do pola frejma u odnosu na kopiran zvuk, oznake postavljene tokom gledanja su na frejmu.
 
 ## Primeri <a id="examples"></a>
 

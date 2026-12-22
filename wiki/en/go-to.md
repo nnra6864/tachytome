@@ -10,7 +10,8 @@ Set In and Set Out, `s-i` and `s-o`, take the same input.
 | `Enter` | Goes to the typed time.            |
 
 Mark In and Out are listed below the input.<br>
-It only takes what a time can hold, pasting keeps just those characters.
+It only takes what a time can hold, pasting keeps just those characters.<br>
+A mark typed between two frames can shift the video by up to half a frame against copied audio, marks set while playing are on a frame.
 
 ## Examples
 
