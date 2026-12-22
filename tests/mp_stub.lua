@@ -228,10 +228,10 @@ end
 
 function utils.readdir(p, filter)
     local flag = filter == "dirs" and " -type d" or (filter == "files" and " -type f" or "")
-    local pipe = io.popen("find " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " -printf '%f\\n' 2>/dev/null")
+    local pipe = io.popen("find " .. shell_quote(p) .. " -mindepth 1 -maxdepth 1" .. flag .. " 2>/dev/null")
     if not pipe then return nil end
     local out = {}
-    for line in pipe:lines() do out[#out + 1] = line end
+    for line in pipe:lines() do out[#out + 1] = line:match("[^/]*$") end
     pipe:close()
     if not utils.file_info(p) then return nil end
     return out
@@ -255,6 +255,7 @@ function M.install(root)
     local getenv  = os.getenv
     os.getenv     = function(name)
         if name == "XDG_STATE_HOME" then return base .. "/state" end
+        if name == "LC_ALL" then return "en_US.UTF-8" end
         return getenv(name)
     end
     package.loaded["mp"]       = mp

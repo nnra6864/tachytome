@@ -86,6 +86,7 @@ local files = {}
 local pipe  = io.popen("ls tests/test_*.lua")
 for line in pipe:lines() do files[#files + 1] = line end
 pipe:close()
+table.sort(files)
 
 local only = arg[1]
 for _, file in ipairs(files) do

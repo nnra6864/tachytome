@@ -176,13 +176,13 @@ t.test("retrying a failure from lost headers submits it again from here and canc
 end)
 
 local function editable(sent_fn)
-    local source = stub.root .. "/b.mkv"
+    local source = stub.tmp .. "/b.mkv"
     local f      = assert(io.open(source, "w"))
     f:write("x")
     f:close()
     local jobs = list()
     jobs[2].settings.input_file  = source
-    jobs[2].settings.output_file = stub.root .. "/b-out.mkv"
+    jobs[2].settings.output_file = stub.tmp .. "/b-out.mkv"
     jobs[2].settings.tracks      = ""
     jobs[2].settings.quality     = 20
     state.restore({})

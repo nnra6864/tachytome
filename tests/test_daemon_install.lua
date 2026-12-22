@@ -11,6 +11,17 @@ local files   = require 'src.file_lines'
 
 local sum = string.rep("ab", 32)
 
+local function with_script_dir(fn)
+    local was = mp.get_script_directory
+    local dir = stub.tmp .. "/script"
+    os.execute("mkdir -p '" .. dir .. "'")
+    mp.get_script_directory = function() return dir end
+    local ok, err = pcall(fn, utils.join_path(dir, ".tachytome.json"))
+    mp.get_script_directory = was
+    os.execute("rm -rf '" .. dir .. "'")
+    assert(ok, err)
+end
+
 local function with_web(web, fn)
     local ran = {}
     local was = { sub = stub.subprocess, path = install.path }
@@ -84,81 +95,85 @@ t.test("the daemon installs from the picked server once its checksum matches", f
 end)
 
 t.test("an install without git updates from the server it saved", function()
-    local saved = utils.join_path(mp.get_script_directory(), ".tachytome.json")
-    local was   = state.opts.version
-    state.opts.version = "latest"
-    local ok, err = pcall(function()
-        files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
-        with_web({
-            ["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"]     = '[{"name":"9.0.0"}]',
-            ["https://git.example.com/api/v1/repos/me/tachytome/releases/latest"] = '{"tag_name":"9.0.0"}'
-        }, function(ran)
-            local found
-            updater.check(function(name) found = name end)
-            t.eq(found, "9.0.0")
-            for _, line in ipairs(ran) do t.ok(not line:find("github", 1, true), line) end
+    with_script_dir(function(saved)
+        local was          = state.opts.version
+        state.opts.version = "latest"
+        local ok, err = pcall(function()
+            files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
+            with_web({
+                ["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"]     = '[{"name":"9.0.0"}]',
+                ["https://git.example.com/api/v1/repos/me/tachytome/releases/latest"] = '{"tag_name":"9.0.0"}'
+            }, function(ran)
+                local found
+                updater.check(function(name) found = name end)
+                t.eq(found, "9.0.0")
+                for _, line in ipairs(ran) do t.ok(not line:find("github", 1, true), line) end
+            end)
         end)
+        os.remove(saved)
+        state.opts.version = was
+        assert(ok, err)
     end)
-    os.remove(saved)
-    state.opts.version = was
-    assert(ok, err)
 end)
 
 t.test("update replaces an older daemon and leaves the newest and a missing one alone", function()
-    local base  = "https://git.example.com/me/tachytome-cli/releases/download/3.1.0/"
-    local name  = install.asset("linux", install.arch())
-    local saved = utils.join_path(mp.get_script_directory(), ".tachytome.json")
-    local was   = state.opts.version
-    local web   = {
-        ["https://git.example.com/api/v1/repos/me/tachytome-cli/tags?limit=100"] = '[{"name":"3.1.0"},{"name":"9.0.0"}]',
-        [base .. "SHA256SUMS"] = sum .. "  " .. name .. "\n",
-        [base .. name]         = "new"
-    }
-    state.opts.version = "3.0.0"
-    local function run(have, hash, answer)
-        web.sum = nil
-        local text, after
-        with_web(web, function()
-            local sub = stub.subprocess
-            stub.subprocess = function(args)
-                if args[1] == "sha256sum" then return { status = 0, stdout = (args[2]:find("%.new$") and sum or hash) .. "  file\n", stderr = "" } end
-                if args[1] == "tar" then return { status = 0, stdout = "", stderr = "" } end
-                if args[1] == "curl" and args[#args]:find("/archive/", 1, true) then return { status = 0, stdout = "", stderr = "" } end
-                return sub(args)
-            end
-            if have then
-                os.execute("mkdir -p '" .. stub.tmp .. "/daemon'")
-                files.write_text(install.path(), "old")
-            end
-            updater.run()
-            text = stub.text()
-            stub.press(answer)
-            after = files.read_text(install.path())
+    with_script_dir(function(saved)
+        local base = "https://git.example.com/me/tachytome-cli/releases/download/3.1.0/"
+        local name = install.asset("linux", install.arch())
+        local was  = state.opts.version
+        local web  = {
+            ["https://git.example.com/api/v1/repos/me/tachytome-cli/tags?limit=100"] = '[{"name":"3.1.0"},{"name":"9.0.0"}]',
+            [base .. "SHA256SUMS"] = sum .. "  " .. name .. "\n",
+            [base .. name]         = "new"
+        }
+        state.opts.version = "3.0.0"
+        local function run(have, hash, answer)
+            web.sum = nil
+            local text, after
+            with_web(web, function()
+                local sub = stub.subprocess
+                stub.subprocess = function(args)
+                    if args[1] == "sha256sum" then return { status = 0, stdout = (args[2]:find("%.new$") and sum or hash) .. "  file\n", stderr = "" } end
+                    if args[1] == "tar" then return { status = 0, stdout = "", stderr = "" } end
+                    if args[1] == "curl" and args[#args]:find("/archive/", 1, true) then return { status = 0, stdout = "", stderr = "" } end
+                    return sub(args)
+                end
+                if have then
+                    os.execute("mkdir -p '" .. stub.tmp .. "/daemon'")
+                    files.write_text(install.path(), "old")
+                end
+                updater.run()
+                text = stub.text()
+                stub.press(answer)
+                after = files.read_text(install.path())
+            end)
+            return text, after
+        end
+        web["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"] = '[{"name":"3.0.0"}]'
+        local ok, err = pcall(function()
+            files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
+            local text, after = run(true, string.rep("cd", 32), "y")
+            t.ok(text:find("tachytome daemon, updated too", 1, true), text)
+            t.eq(after, "new")
+            text, after = run(true, string.rep("cd", 32), "n")
+            t.eq(after, "old")
+            text, after = run(true, sum, "y")
+            t.ok(not text:find("updated too", 1, true), text)
+            t.eq(after, "old")
+            text, after = run(false, sum, "y")
+            t.ok(not text:find("updated too", 1, true), text)
+            t.eq(after, nil)
         end)
-        return text, after
-    end
-    web["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"] = '[{"name":"3.0.0"}]'
-    local ok, err = pcall(function()
-        files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
-        local text, after = run(true, string.rep("cd", 32), "y")
-        t.ok(text:find("tachytome daemon, updated too", 1, true), text)
-        t.eq(after, "new")
-        text, after = run(true, string.rep("cd", 32), "n")
-        t.eq(after, "old")
-        text, after = run(true, sum, "y")
-        t.ok(not text:find("updated too", 1, true), text)
-        t.eq(after, "old")
-        text, after = run(false, sum, "y")
-        t.ok(not text:find("updated too", 1, true), text)
-        t.eq(after, nil)
+        os.remove(saved)
+        state.opts.version = was
+        assert(ok, err)
     end)
-    os.remove(saved)
-    state.opts.version = was
-    assert(ok, err)
 end)
 
 t.test("an upgrade offers the daemon once, before the other startup questions", function()
     local daemon     = require 'src.daemon'
+    local conf       = require 'src.conf'
+    local held       = conf.hold
     local migrate    = require 'src.migrate'
     local ui_migrate = require 'src.ui_migrate'
     local was        = { ran = migrate.ran, pending = migrate.pending, binary = daemon.binary, install = install.install }
@@ -187,5 +202,6 @@ t.test("an upgrade offers the daemon once, before the other startup questions", 
         t.eq(run({ {} }), nil)
     end)
     migrate.ran, migrate.pending, daemon.binary, install.install = was.ran, was.pending, was.binary, was.install
+    conf.hold = held
     assert(ok, err)
 end)

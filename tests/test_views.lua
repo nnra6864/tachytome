@@ -1115,7 +1115,7 @@ t.test("editing a queued render loads its settings and gives yours back", functi
     local queue_manager = require 'src.queue_manager'
     local menu          = require 'src.menu'
     local style         = state.opts.menu_path_display
-    local source        = stub.root .. "/clip.mp4"
+    local source        = stub.tmp .. "/clip.mp4"
     local f             = assert(io.open(source, "w"))
     f:write("x")
     f:close()
@@ -1125,7 +1125,7 @@ t.test("editing a queued render loads its settings and gives yours back", functi
     state.opts.menu_path_display   = "full"
     state.mark_in                  = 0
 
-    local settings = { input_file = source, output_file = stub.root .. "/clip.mkv", final_name = "clip.mkv", mark_in = 2, mark_out = 5, quality = 20, video_encoder = "av1", preset = "6", tracks = "" }
+    local settings = { input_file = source, output_file = stub.tmp .. "/clip.mkv", final_name = "clip.mkv", mark_in = 2, mark_out = 5, quality = 20, video_encoder = "av1", preset = "6", tracks = "" }
     local job          = { settings = settings, runtime = {} }
     queue.jobs         = { job }
     queue.queue_paused = true
@@ -1136,7 +1136,7 @@ t.test("editing a queued render loads its settings and gives yours back", functi
     t.eq(queue.editing, job)
     t.eq(state.opts.quality, 20)
     t.eq(state.mark_in, 2)
-    t.eq(state.custom_output_name, stub.root .. "/clip.mkv")
+    t.eq(state.custom_output_name, stub.tmp .. "/clip.mkv")
     local text = stub.text()
     t.ok(text:find("Tachytome/Render Queue/clip.mkv", 1, true), text)
     t.ok(text:find("Save Changes", 1, true), text)
