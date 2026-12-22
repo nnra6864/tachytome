@@ -3,6 +3,9 @@ local utils       = require 'mp.utils'
 local platform    = require 'src.platform'
 local file_lines  = require 'src.file_lines'
 local conf        = require 'src.conf'
+local menus       = require 'src.menus'
+local packs       = require 'src.packs'
+local tx          = require 'src.migrations.transaction'
 local tracks_step = require 'src.migrations.3_0_0'
 
 local M = {
@@ -21,10 +24,6 @@ local bases     = { builtin = "simple", default = "simple", example = "simple", 
 
 local function read_lines(path)
     return file_lines.read(path) or {}
-end
-
-local function write_lines(path, lines)
-    return file_lines.write(path, lines)
 end
 
 local function strip(line)
@@ -101,16 +100,26 @@ local function by_name(blocks)
     return map
 end
 
-local function builtin_names()
-    local opts  = {}
-    local menus = {}
+local function builtin_options()
+    local opts = {}
     for _, line in ipairs(read_lines(conf.builtin_path)) do
         local key = line:match("^([%w_]+)=")
         if key then opts[key] = true end
-        local menu = line:match("^menu%s+(%S+)%s+{")
-        if menu then menus[menu] = true end
     end
-    return opts, menus
+    return opts
+end
+
+local function own_conf()
+    local own = { opts = {}, menus = {}, flats = {} }
+    for _, line in ipairs(read_lines(conf.main_path())) do
+        local text = strip(line)
+        local key  = line:match("^([%w_]+)=")
+        local menu = text:match("^menu%s+([^%s{]+)%s*{$")
+        if key then own.opts[key] = true end
+        if menu then own.menus[menu] = true end
+        if not menu and text:find("^menu%s") then own.flats[table.concat(words(text), " ")] = true end
+    end
+    return own
 end
 
 local function old_data_dir()
@@ -132,18 +141,6 @@ local function fix_queue(path)
     file_lines.write_json(path, data)
 end
 
-local function backup(path)
-    if not platform.file_exists(path) then return nil end
-    local bak = path .. ".bak"
-    os.remove(bak)
-    local ok, err = os.rename(path, bak)
-    if not ok then
-        mp.msg.warn("Failed to back up " .. path .. ": " .. tostring(err))
-        return nil
-    end
-    return bak
-end
-
 local function old_options()
     for _, line in ipairs(read_lines(old_conf)) do
         local text = strip(line)
@@ -152,8 +149,16 @@ local function old_options()
     return false
 end
 
+local function keeps_options()
+    return old_options() and not platform.file_exists(conf.order_path())
+end
+
+local function effects_path()
+    return utils.join_path(platform.get_conf_dir(), "custom.eff")
+end
+
 local function asks()
-    return (old_options() and not platform.file_exists(conf.main_path())) or platform.file_exists(old_eff)
+    return keeps_options() or platform.file_exists(old_eff)
 end
 
 function M.detect()
@@ -186,9 +191,10 @@ function M.plan()
     if not asks() then return nil end
 
     local plan = { options = {}, dropped = {}, menus = {}, menu_lines = {}, effects = {}, effect_lines = {}, backups = {} }
-    local known, builtin_menus = builtin_names()
+    local known = builtin_options()
+    local own   = own_conf()
 
-    if old_options() and not platform.file_exists(conf.main_path()) then
+    if keeps_options() then
         local stock  = parse_conf(utils.join_path(stock_dir, "tachytome.conf"))
         local user   = parse_conf(old_conf)
         local stocks = by_name(stock.blocks)
@@ -200,24 +206,24 @@ function M.plan()
             if key ~= "selected_keymap" and val ~= stock.opts[key] then
                 if legacy[new] then
                     old_tracks[new] = val
-                elseif known[new] then
+                elseif known[new] and not own.opts[new] then
                     plan.options[#plan.options + 1] = { key = new, val = val }
-                else
+                elseif not known[new] then
                     plan.dropped[#plan.dropped + 1] = key
                 end
             end
         end
         local chain = tracks_step.chain(old_tracks)
-        if chain ~= "" then plan.options[#plan.options + 1] = { key = "tracks", val = chain } end
+        if chain ~= "" and not own.opts.tracks then plan.options[#plan.options + 1] = { key = "tracks", val = chain } end
 
         local renamed = {}
         local kept    = {}
         for _, b in ipairs(user.blocks) do
             if not same_block(b, stocks[b.name]) then
                 local name = b.name
-                if builtin_menus[name] or name == "builtin" then name = "old_" .. name end
+                if menus.is_builtin(name) or name == "builtin" then name = "old_" .. name end
                 renamed[b.name] = name
-                kept[#kept + 1] = b
+                if not own.menus[name] then kept[#kept + 1] = b end
             end
         end
 
@@ -244,25 +250,31 @@ function M.plan()
             plan.menu_lines[#plan.menu_lines + 1] = "}"
         end
 
-        if #user.flats > 0 then plan.menu_lines[#plan.menu_lines + 1] = "" end
+        local flats = {}
         for _, f in ipairs(user.flats) do
-            plan.menu_lines[#plan.menu_lines + 1] = "menu " .. f.seq .. " " .. action(f.action)
+            local line = "menu " .. f.seq .. " " .. action(f.action)
+            if not own.flats[line] then flats[#flats + 1] = line end
         end
-        plan.rebinds = #user.flats
+        if #flats > 0 then plan.menu_lines[#plan.menu_lines + 1] = "" end
+        for _, line in ipairs(flats) do plan.menu_lines[#plan.menu_lines + 1] = line end
+        plan.rebinds = #flats
 
         plan.backups[#plan.backups + 1] = "tachytome.conf"
+        plan.old_conf                   = true
     end
 
     if platform.file_exists(old_eff) then
         local stocks = by_name(parse_effects(utils.join_path(stock_dir, "tachytome-effects.conf")))
+        local own_eff = by_name(parse_effects(effects_path()))
         for _, b in ipairs(parse_effects(old_eff)) do
-            if not same_block(b, stocks[b.name]) then
+            if not same_block(b, stocks[b.name]) and not own_eff[b.name] then
                 plan.effects[#plan.effects + 1] = b.name
                 if #plan.effect_lines > 0 then plan.effect_lines[#plan.effect_lines + 1] = "" end
                 for _, line in ipairs(b.raw) do plan.effect_lines[#plan.effect_lines + 1] = line end
             end
         end
         plan.backups[#plan.backups + 1] = "tachytome-effects.conf"
+        plan.old_eff                    = true
     end
 
     plan.lines = { { key = "migrate_intro" } }
@@ -276,31 +288,46 @@ function M.plan()
     if #plan.dropped > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_dropped", list = plan.dropped } end
     if #plan.menus > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_menus", list = plan.menus } end
     if (plan.rebinds or 0) > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_rebinds", count = plan.rebinds } end
-    plan.lines[#plan.lines + 1] = { key = "migrate_menu" }
+    if not own.opts.selected_menu then plan.lines[#plan.lines + 1] = { key = "migrate_menu" } end
     if #plan.effects > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_effects", list = plan.effects } end
+    if not packs.has_bundled() then plan.lines[#plan.lines + 1] = { key = "migrate_pack" } end
+    if platform.file_exists(conf.main_path()) and (#plan.options > 0 or #plan.menu_lines > 0) then plan.backups[#plan.backups + 1] = "user.conf" end
+    if platform.file_exists(effects_path()) and #plan.effects > 0 then plan.backups[#plan.backups + 1] = "custom.eff" end
     plan.lines[#plan.lines + 1] = { key = "migrate_backup", list = plan.backups }
     return plan
 end
 
-function M.apply(plan)
-    if old_options() then backup(old_conf) end
-    backup(old_eff)
-
-    local dir   = platform.get_conf_dir()
-    local lines = {}
-    platform.ensure_dir(dir)
-    for _, o in ipairs(plan.options) do lines[#lines + 1] = o.key .. "=" .. o.val end
-    for _, line in ipairs(plan.menu_lines) do
+local function append(path, added)
+    if #added == 0 then return true end
+    local lines = read_lines(path)
+    for _, line in ipairs(added) do
         if #lines > 0 or line ~= "" then lines[#lines + 1] = line end
     end
-    write_lines(conf.main_path(), lines)
-
-    if #plan.effect_lines > 0 then write_lines(utils.join_path(dir, "custom.eff"), plan.effect_lines) end
+    return tx.write(path, lines)
 end
 
-function M.skip()
-    if old_options() then backup(old_conf) end
-    backup(old_eff)
+local function put_away(plan)
+    if plan.old_conf and not tx.remove(old_conf) then return false end
+    return not plan.old_eff or tx.remove(old_eff)
+end
+
+function M.apply(plan)
+    if not packs.install_bundled() then return false end
+    platform.ensure_dir(platform.get_conf_dir())
+
+    local lines = {}
+    for _, o in ipairs(plan.options) do lines[#lines + 1] = o.key .. "=" .. o.val end
+    for _, line in ipairs(plan.menu_lines) do lines[#lines + 1] = line end
+
+    local effects = {}
+    if #plan.effect_lines > 0 and platform.file_exists(effects_path()) then effects[1] = "" end
+    for _, line in ipairs(plan.effect_lines) do effects[#effects + 1] = line end
+
+    return append(conf.main_path(), lines) and append(effects_path(), effects) and put_away(plan)
+end
+
+function M.skip(plan)
+    return packs.install_bundled() and put_away(plan)
 end
 
 return M

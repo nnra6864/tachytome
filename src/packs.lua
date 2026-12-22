@@ -113,7 +113,10 @@ function M.has_bundled()
 end
 
 function M.install_bundled()
-    return M.has_bundled() or M.copy_dir(M.bundled_dir(), M.pack_dir(M.bundled))
+    if M.has_bundled() then return true end
+    local tmp = M.pack_dir("." .. M.bundled .. ".tmp")
+    if not M.copy_dir(M.bundled_dir(), tmp) then return false end
+    return os.rename(tmp, M.pack_dir(M.bundled)) == true or M.has_bundled()
 end
 
 function M.lang_dirs()

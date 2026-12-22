@@ -33,6 +33,7 @@ On start Tachytome looks for queues of an mpv that's no longer running and asks:
 | `config_warnings`                                | The config mistakes not to ask about again.                           |
 | `stats.json`                                     | [Stats](stats.md).                                                    |
 | `version`                                        | The version that last ran, for [migrations](upgrading.md#migrations). |
+| `migration.json`                                 | The changes of a migration that didn't finish, to undo them.          |
 | `logs/`                                          | The last 20 failed render logs.                                       |
 | Queue files                                      | Render queues, per mpv.                                               |
 | Trash files                                      | Sources waiting to be trashed, per mpv.                               |

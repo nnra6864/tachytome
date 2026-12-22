@@ -256,6 +256,7 @@ function M.install(root)
     os.getenv     = function(name)
         if name == "XDG_STATE_HOME" then return base .. "/state" end
         if name == "LC_ALL" then return "en_US.UTF-8" end
+        if name == "XDG_DATA_HOME" then return base .. "/data" end
         return getenv(name)
     end
     package.loaded["mp"]       = mp

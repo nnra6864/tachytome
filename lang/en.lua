@@ -866,6 +866,7 @@ return {
     migrate_done       = "Config migrated, the old files are kept as .bak",
     migrate_skipped    = "Started fresh, the old files are kept as .bak",
     migrate_later      = "Migration postponed, using the defaults until it's done",
+    migrate_elsewhere  = "Already done in another mpv window",
 
     migrate_tracks_intro   = "Combine Audio, Combined Only and the track lists are now one tracks chain",
     migrate_tracks         = "Converted: {list}",

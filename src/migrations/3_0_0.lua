@@ -6,6 +6,7 @@ local conf         = require 'src.conf'
 local preset_files = require 'src.preset_files'
 local packs        = require 'src.packs'
 local menus        = require 'src.menus'
+local tx           = require 'src.migrations.transaction'
 
 local M = {
     version = "3.0.0"
@@ -25,22 +26,6 @@ local old_effects  = "blur_fade"
 
 local function read_lines(path)
     return file_lines.read(path) or {}
-end
-
-local function write_lines(path, lines)
-    return file_lines.write(path, lines)
-end
-
-local function backup(path)
-    if not platform.file_exists(path) then return nil end
-    local bak = path .. ".bak"
-    os.remove(bak)
-    local ok, err = os.rename(path, bak)
-    if not ok then
-        mp.msg.warn("Failed to back up " .. path .. ": " .. tostring(err))
-        return nil
-    end
-    return bak
 end
 
 local function yes(val)
@@ -300,7 +285,7 @@ local function apply_effects()
     local lines = read_lines(path)
     lines[#lines + 1] = "effects_presets=" .. old_effects
     platform.ensure_dir(platform.get_conf_dir())
-    write_lines(path, lines)
+    return tx.write(path, lines)
 end
 
 local function preset_plans()
@@ -328,20 +313,20 @@ local function apply_states(entry)
             end
         end
     end
-    return write_lines(path, lines)
+    return file_lines.write(path, lines)
 end
 
 local function apply_presets(entry)
-    if not apply_states(entry) then return end
+    if not apply_states(entry) then return false end
     if #entry.moved > 0 then
         local path  = preset_files.path(preset_files.user, entry.ext)
         local lines = read_lines(path)
         if #lines > 0 then lines[#lines + 1] = "" end
         for _, line in ipairs(entry.moved) do lines[#lines + 1] = line end
         platform.ensure_dir(platform.get_conf_dir())
-        if not write_lines(path, lines) then return end
+        if not tx.write(path, lines) then return false end
     end
-    os.remove(entry.path)
+    return tx.remove(entry.path)
 end
 
 local function split_configs(val)
@@ -778,12 +763,30 @@ end
 
 local function write_menu(name, lines)
     platform.ensure_dir(platform.get_conf_dir())
-    write_lines(utils.join_path(platform.get_conf_dir(), name .. "." .. menus.ext), lines)
+    return tx.write(utils.join_path(platform.get_conf_dir(), name .. "." .. menus.ext), lines)
+end
+
+local function new_selection(m, src, line)
+    local val = line:match("^selected_menu=(.*)$")
+    val       = val and val:match("^%s*(.-)%s*$")
+    if not val then return nil end
+    if m.extra and src.enabled and val == m.extra.chosen then return m.extra.file end
+    return m.rename[val]
+end
+
+local function adds_selection(m)
+    if not m.extra or m.extra.chosen ~= menus.fallback then return false end
+    for _, src in ipairs(m.sources) do
+        for _, line in ipairs(src.lines) do
+            if src.enabled and line:match("^selected_menu=") then return false end
+        end
+    end
+    return true
 end
 
 local function apply_menus()
     local m = plan_menus(nil)
-    if not has_menus(m) then return end
+    if not has_menus(m) then return true end
     local pending = {}
     for _, def in ipairs(m.defs) do pending[#pending + 1] = def end
     local written = {}
@@ -813,9 +816,10 @@ local function apply_menus()
             for _, line in ipairs(lines) do header[#header + 1] = line end
             lines = header
         end
-        write_menu(def.file, lines)
+        if not write_menu(def.file, lines) then return false end
         written[def.file] = true
         menus.load()
+        return true
     end
     while #pending > 0 do
         local picked = nil
@@ -823,21 +827,21 @@ local function apply_menus()
             local ok, base = ready(def)
             if ok then
                 picked = i
-                convert(def, base)
+                if not convert(def, base) then return false end
                 break
             end
         end
         if not picked then
             picked = 1
             local _, base = ready(pending[1])
-            convert(pending[1], base)
+            if not convert(pending[1], base) then return false end
         end
         table.remove(pending, picked)
     end
     if m.extra then
         local units = {}
         for _, flat in ipairs(m.extra.flats) do units[#units + 1] = { kind = "line", text = flat.text, lines = { flat.text } } end
-        write_menu(m.extra.file, menu_lines_of(units, m.extra.base))
+        if not write_menu(m.extra.file, menu_lines_of(units, m.extra.base)) then return false end
         menus.load()
     end
 
@@ -856,33 +860,22 @@ local function apply_menus()
             if file_lines.blank(lines[top]) and (top == 1 or file_lines.blank(lines[top - 1])) then table.remove(lines, top) end
         end
         for k, line in ipairs(lines) do
-            local val = line:match("^selected_menu=(.*)$")
-            val       = val and val:match("^%s*(.-)%s*$")
-            if val and m.extra and src.enabled and val == m.extra.chosen then
-                lines[k] = "selected_menu=" .. m.extra.file
-                changed  = true
-            elseif val and m.rename[val] then
-                lines[k] = "selected_menu=" .. m.rename[val]
+            local name = new_selection(m, src, line)
+            if name then
+                lines[k] = "selected_menu=" .. name
                 changed  = true
             end
         end
-        if changed then write_lines(src.path, lines) end
+        if changed and not tx.write(src.path, lines) then return false end
     end
-    if m.extra and m.extra.chosen == menus.fallback then
-        local set = false
-        for _, src in ipairs(m.sources) do
-            for _, line in ipairs(src.lines) do
-                if src.enabled and line:match("^selected_menu=") then set = true end
-            end
-        end
-        if not set then
-            local path  = conf.main_path()
-            local lines = read_lines(path)
-            lines[#lines + 1] = "selected_menu=" .. m.extra.file
-            write_lines(path, lines)
-        end
+    if adds_selection(m) then
+        local path  = conf.main_path()
+        local lines = read_lines(path)
+        lines[#lines + 1] = "selected_menu=" .. m.extra.file
+        if not tx.write(path, lines) then return false end
     end
     menus.load()
+    return true
 end
 
 function M.detect()
@@ -912,9 +905,39 @@ local function preset_lines(plan)
     if plan.keep_effects then plan.lines[#plan.lines + 1] = { key = "migrate_effects_kept" } end
 end
 
+local function touched(plan, m)
+    local dir   = platform.get_conf_dir()
+    local names = {}
+    local seen  = {}
+    local function add(name)
+        if seen[name] or not platform.file_exists(utils.join_path(dir, name)) then return end
+        seen[name]        = true
+        names[#names + 1] = name
+    end
+    if plan.user then
+        add("tachytome.conf")
+        add("default.conf")
+        add("user.conf")
+    end
+    for _, f in ipairs(plan.files) do add(f.name) end
+    for _, entry in ipairs(plan.presets) do
+        add(old_presets .. "." .. entry.ext)
+        if #entry.moved > 0 then add(preset_files.user .. "." .. entry.ext) end
+    end
+    if plan.keep_effects or has_menus(m) and adds_selection(m) then add("user.conf") end
+    for _, c in ipairs(m.cuts) do add(c.src.file) end
+    for _, src in ipairs(has_menus(m) and m.sources or {}) do
+        for _, line in ipairs(src.lines) do
+            if new_selection(m, src, line) then add(src.file) end
+        end
+    end
+    return names
+end
+
 function M.plan()
-    local found   = scan()
+    menus.load()
     local user    = has_main()
+    local found   = scan()
     local presets = preset_plans()
     local moves   = plan_menus(user and {})
     if #found == 0 and not user and #presets == 0 and not has_menus(moves) then return nil end
@@ -946,6 +969,7 @@ function M.plan()
     end
     if user then moves = plan_menus({ first = plan.user_first }) end
     menu_plan_lines(plan, moves)
+    plan.lines[#plan.lines + 1] = { key = "migrate_backup", list = touched(plan, moves) }
     if user then
         plan.done    = "migrate_user_done"
         plan.skipped = "migrate_skipped"
@@ -972,51 +996,53 @@ function M.plan()
 end
 
 local function apply_user(plan, choice)
-    if not plan.user or not has_main() then return end
+    if not plan.user or not has_main() then return true end
     platform.ensure_dir(platform.get_conf_dir())
     local lines, kept = build_user()
     if plan.migrate_choices then plan.user_first = choice == 1 end
-    if not write_lines(conf.main_path(), lines) then return end
-    os.remove(conf.default_path())
-    if #kept == 0 then return os.remove(old_main) end
-    write_lines(old_main, { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") })
+    if not tx.write(conf.main_path(), lines) or not tx.remove(conf.default_path()) then return false end
+    if #kept == 0 then return tx.remove(old_main) end
+    return tx.write(old_main, { "configs=" .. table.concat(order_of(kept, plan.user_first), ",") })
+end
+
+local function apply_file(f)
+    local lines = read_lines(f.path)
+    local edits = {}
+    for i, line in pairs(f.actions) do lines[i] = line end
+    for k, row in ipairs(f.rows) do edits[#edits + 1] = { at = row, line = k == 1 and f.chain ~= "" and "tracks=" .. f.chain or nil } end
+    for i, insert in pairs(f.settings) do edits[#edits + 1] = { at = i, insert = insert } end
+    table.sort(edits, function(a, b) return a.at > b.at end)
+    for _, edit in ipairs(edits) do
+        if edit.insert then
+            for k, line in ipairs(edit.insert) do table.insert(lines, edit.at + k, line) end
+        elseif edit.line then
+            lines[edit.at] = edit.line
+        else
+            table.remove(lines, edit.at)
+        end
+    end
+    return tx.write(f.path, lines)
 end
 
 function M.apply(plan, choice)
-    local installed = packs.install_bundled()
+    if not packs.install_bundled() then return false end
     for _, f in ipairs(plan.files) do
-        local lines = read_lines(f.path)
-        local edits = {}
-        for i, line in pairs(f.actions) do lines[i] = line end
-        for k, row in ipairs(f.rows) do edits[#edits + 1] = { at = row, line = k == 1 and f.chain ~= "" and "tracks=" .. f.chain or nil } end
-        for i, insert in pairs(f.settings) do edits[#edits + 1] = { at = i, insert = insert } end
-        table.sort(edits, function(a, b) return a.at > b.at end)
-        for _, edit in ipairs(edits) do
-            if edit.insert then
-                for k, line in ipairs(edit.insert) do table.insert(lines, edit.at + k, line) end
-            elseif edit.line then
-                lines[edit.at] = edit.line
-            else
-                table.remove(lines, edit.at)
-            end
-        end
-        write_lines(f.path, lines)
+        if not apply_file(f) then return false end
     end
-
-    if installed then
-        for _, entry in ipairs(plan.presets) do apply_presets(entry) end
+    for _, entry in ipairs(plan.presets) do
+        if not apply_presets(entry) then return false end
     end
-    apply_user(plan, choice)
-    if plan.keep_effects then apply_effects() end
-    apply_menus()
+    if not apply_user(plan, choice) then return false end
+    if plan.keep_effects and not apply_effects() then return false end
+    return apply_menus()
 end
 
 function M.skip(plan)
-    packs.install_bundled()
-    for _, entry in ipairs(plan.presets) do backup(entry.path) end
-    if not plan.user then return end
-    backup(old_main)
-    backup(conf.default_path())
+    if not packs.install_bundled() then return false end
+    for _, entry in ipairs(plan.presets) do
+        if not tx.remove(entry.path) then return false end
+    end
+    return not plan.user or tx.remove(old_main) and tx.remove(conf.default_path())
 end
 
 return M

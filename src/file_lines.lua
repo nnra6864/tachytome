@@ -114,6 +114,14 @@ function M.write_json(path, data)
     return M.write_text(path, text)
 end
 
+function M.same(a, b)
+    if #a ~= #b then return false end
+    for i = 1, #a do
+        if a[i] ~= b[i] then return false end
+    end
+    return true
+end
+
 function M.blank(line)
     return line == nil or line:match("^%s*$") ~= nil
 end

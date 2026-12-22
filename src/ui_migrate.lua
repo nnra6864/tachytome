@@ -1,15 +1,18 @@
-local mp        = require 'mp'
-local migrate   = require 'src.migrate'
-local state     = require 'src.state'
-local ui_choice = require 'src.ui_choice'
-local notify    = require 'src.notify'
-local updater   = require 'src.updater'
-local lang      = require 'src.lang'
-local daemon    = require 'src.daemon'
-local deps      = require 'src.deps'
-local install   = require 'src.daemon_install'
+local mp         = require 'mp'
+local migrate    = require 'src.migrate'
+local file_lines = require 'src.file_lines'
+local state      = require 'src.state'
+local ui_choice  = require 'src.ui_choice'
+local notify     = require 'src.notify'
+local updater    = require 'src.updater'
+local lang       = require 'src.lang'
+local daemon     = require 'src.daemon'
+local deps       = require 'src.deps'
+local install    = require 'src.daemon_install'
 
 local M = {}
+
+local retry = 0.2
 
 function M.describe(plan)
     local lines = {}
@@ -39,10 +42,33 @@ local function offer_daemon(on_done)
     deps.offer_daemon(on_done, on_done, lang.t("dep_daemon_new"))
 end
 
+local function postpone(on_done)
+    notify.show(lang.t("migrate_later"), true, "warn")
+    on_done()
+end
+
 function M.run(on_reload, on_done)
+    if migrate.state == "failed" then return postpone(on_done) end
+    if migrate.state == "busy" then
+        mp.add_timeout(retry, function()
+            migrate.check()
+            if not migrate.state and #migrate.pending == 0 then on_reload() end
+            M.run(on_reload, on_done)
+        end)
+        return
+    end
+
+    local function elsewhere()
+        migrate.finish()
+        on_reload()
+        notify.show(lang.t("migrate_elsewhere"), true)
+        on_done()
+    end
+
     local function run_step(i)
-        local entry = migrate.pending[i]
-        if not entry then
+        if #migrate.pending > 0 and migrate.current() then return elsewhere() end
+        local step = #migrate.pending > 0 and migrate.ran[i]
+        if not step then
             if #migrate.pending > 0 then
                 migrate.finish()
                 on_reload()
@@ -50,25 +76,35 @@ function M.run(on_reload, on_done)
             follow_latest()
             return offer_daemon(on_done)
         end
-        local labels  = entry.plan.migrate_choices or { "choice_migrate" }
+        local plan = step.plan()
+        if not plan then return run_step(i + 1) end
+
+        local labels  = plan.migrate_choices or { "choice_migrate" }
+        local lines   = M.describe(plan)
         local choices = {}
         for k, label in ipairs(labels) do choices[k] = { label = lang.t(label) } end
         choices[#labels + 1] = { label = lang.t("choice_skip") }
         choices[#labels + 2] = { label = lang.t("choice_later") }
-        ui_choice.show(lang.t("migrate_title", { version = entry.step.version }), "", choices, #choices, function(idx)
-            if idx == #choices then
-                notify.show(lang.t("migrate_later"), true, "warn")
-                return on_done()
-            end
-            if idx <= #labels then
-                entry.step.apply(entry.plan, idx)
-                notify.show(lang.t(entry.plan.done or entry.step.done or "migrate_done"), true)
+
+        local function settle(choice)
+            local status, next_i = migrate.settle(i, choice, function(fresh) return file_lines.same(M.describe(fresh), lines) end)
+            if status == "busy" then return mp.add_timeout(retry, function() settle(choice) end) end
+            if status == "elsewhere" then return elsewhere() end
+            if status == "changed" then return run_step(i) end
+            if status == "failed" then return postpone(on_done) end
+            if choice then
+                notify.show(lang.t(plan.done or step.done or "migrate_done"), true)
             else
-                entry.step.skip(entry.plan)
-                notify.show(lang.t(entry.plan.skipped or entry.step.skipped or "migrate_skipped"), true)
+                notify.show(lang.t(plan.skipped or step.skipped or "migrate_skipped"), true)
             end
-            run_step(i + 1)
-        end, M.describe(entry.plan))
+            run_step(next_i)
+        end
+
+        ui_choice.show(lang.t("migrate_title", { version = step.version }), "", choices, #choices, function(idx)
+            if idx < #choices then return settle(idx <= #labels and idx or nil) end
+            if migrate.current() then return elsewhere() end
+            postpone(on_done)
+        end, lines)
     end
     run_step(1)
 end

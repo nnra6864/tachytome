@@ -34,4 +34,6 @@ Serbian is written in Latin, `lang/sr-Latn.lua` and `wiki/sr-Latn/`, then `tools
 | `apply`   | Migrate.                                    |
 | `skip`    | Skip, start fresh.                          |
 
+`apply` and `skip` write through [`transaction.lua`](../../src/migrations/transaction.lua), it keeps the `.bak` files and undoes a migration that didn't finish, `false` from them undoes it too.
+
 Keep the previous version's builtin files in `src/migrations/<version>/` when the handler needs to tell your changes from the defaults.

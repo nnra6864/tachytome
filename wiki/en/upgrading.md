@@ -42,6 +42,7 @@ When a new version changes the config format, the first start after updating sho
 | **Skip, start fresh** | Uses the new defaults, the old files stay as `.bak`. |
 | **Later**             | Asks again next start, uses the defaults until then. |
 
+If mpv dies or the disk fills up in the middle, everything goes back to how it was and it asks again next start.<br>
 The version it last ran is kept in the [state dir](recovery.md#state-dir).
 
 ### 2.0.0 -> 3.0.0
@@ -77,7 +78,8 @@ Daemon:
 
 ### 1.0.0 -> 2.0.0
 
-- `mpv/script-opts/tachytome.conf` becomes `mpv/script-opts/tachytome/user.conf`, only options you changed are kept.
+- `mpv/script-opts/tachytome.conf` becomes `mpv/script-opts/tachytome/user.conf`, only options you changed are kept.<br>
+  Lines already in `user.conf`, e.g. from the installer, stay and win over the old ones.
 - `combine_audio`, `first_audio_only` and `combined_audio_name` become a [`tracks`](tracks.md) chain, options that no longer exist are dropped.
 - Everyone moves to the new `default` menu, `selected_keymap` is dropped.
 - Your keymaps become menus, `keymap mine ... end` turns into `menu mine { ... }`.<br>

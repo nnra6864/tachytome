@@ -866,6 +866,7 @@ return {
     migrate_done       = "Konfiguracija je preneta, stare datoteke su sačuvane kao .bak",
     migrate_skipped    = "Krenuto ispočetka, stare datoteke su sačuvane kao .bak",
     migrate_later      = "Prenos je odložen, koriste se podrazumevane vrednosti dok se ne završi",
+    migrate_elsewhere  = "Već urađeno u drugom mpv prozoru",
 
     migrate_tracks_intro   = "Spoji audio, Samo spojeni i liste traka su sada jedan lanac traka",
     migrate_tracks         = "Pretvoreno: {list}",
