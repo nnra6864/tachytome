@@ -31,6 +31,7 @@ M.total_jobs      = 0
 M.current_job_num = 0
 M.has_saved       = false
 M.own_pid         = own_pid
+M.path            = queue_path
 
 M.setting_keys = {
     "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
@@ -167,6 +168,9 @@ function M.save()
     for _, q_job in ipairs(M.jobs) do
         table.insert(items, M.item_from_job(q_job, "queued"))
     end
+    for _, rec in ipairs(M.failed) do
+        if rec.settings.download then table.insert(items, { status = "failed", settings = rec.settings, runtime = {} }) end
+    end
 
     return file_lines.write_json(queue_path, { owner_pid = utils.getpid(), items = items })
 end
@@ -174,6 +178,19 @@ end
 function M.drop_file(path)
     if path == queue_path then return M.save() end
     return os.remove(path)
+end
+
+local function spare_path()
+    local name = "0"
+    while utils.file_info(utils.join_path(state_dir, "queue-" .. name .. ".json")) do name = name .. "0" end
+    return utils.join_path(state_dir, "queue-" .. name .. ".json")
+end
+
+function M.close_file(file, kept)
+    local own = file.path == queue_path
+    if #kept == 0 then return M.drop_file(file.path) end
+    local data = { owner_pid = not own and file.owner_pid or nil, items = kept }
+    if file_lines.write_json(own and spare_path() or file.path, data) and own then M.save() end
 end
 
 function M.move(index, delta)

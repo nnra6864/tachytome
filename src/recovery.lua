@@ -183,17 +183,14 @@ local function collect_orphan_queues()
                 end
             end
 
+            local owner = tonumber(parsed.owner_pid)
+            local alive = owner and process.mpv_alive(owner) and (owner ~= queue.own_pid or queue.has_saved)
             if #items == 0 then
-                os.remove(path)
+                if #parsed.items == 0 or not alive then os.remove(path) end
+            elseif alive then
+                mp.msg.info("Render queue is owned by a running mpv instance (pid " .. owner .. "), skipping recovery.")
             else
-                local owner = tonumber(parsed.owner_pid)
-                if owner == queue.own_pid and not queue.has_saved then
-                    table.insert(orphans, {path = path, owner_pid = owner, items = items})
-                elseif owner and process.mpv_alive(owner) then
-                    mp.msg.info("Render queue is owned by a running mpv instance (pid " .. owner .. "), skipping recovery.")
-                else
-                    table.insert(orphans, {path = path, owner_pid = owner, items = items})
-                end
+                table.insert(orphans, {path = path, owner_pid = owner, items = items})
             end
         end
     end
@@ -221,7 +218,13 @@ local function show_recover_dialog(file, on_recover, on_discard, on_ignore)
     end, lines)
 end
 
+local function skip(it, reason)
+    queue.delete_temp_file(it.runtime.temp_file)
+    notify.show(lang.t("recovery_skipped", { reason = reason, name = it.settings.final_name }), true, "warn")
+end
+
 local function adopt_orphan_queue(file, on_done)
+    local kept = {}
     probe.async(function()
         local adopted = {}
         for _, it in ipairs(file.items) do
@@ -231,18 +234,20 @@ local function adopt_orphan_queue(file, on_done)
             local settings = it.settings
 
             if not paths.is_url(settings.input_file) and not utils.file_info(settings.input_file) then
-                notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
+                it.status       = "queued"
+                kept[#kept + 1] = it
+                notify.show(lang.t("recovery_kept", { name = settings.final_name }), true, "warn")
             elseif settings.input_headers and not source.has_headers(settings.input_file) then
-                notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_headers"), name = settings.final_name }), true, "warn")
+                skip(it, lang.t("recovery_no_headers"))
             elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
-                notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_bad_marks"), name = settings.final_name }), true, "warn")
+                skip(it, lang.t("recovery_bad_marks"))
             else
                 local job, err = queue.build_job(settings)
                 if job then
                     queue.delete_temp_file(it.runtime.temp_file)
                     adopted[#adopted + 1] = job
                 else
-                    notify.show(lang.t("recovery_skipped", { reason = err, name = settings.final_name }), true, "warn")
+                    skip(it, err)
                 end
             end
         end
@@ -251,7 +256,7 @@ local function adopt_orphan_queue(file, on_done)
         adopted = adopted or {}
         if #adopted > 0 and daemon.running() then
             for _, job in ipairs(adopted) do render.submit_daemon(job) end
-            queue.drop_file(file.path)
+            queue.close_file(file, kept)
             if on_done then on_done() end
             return
         end
@@ -261,7 +266,7 @@ local function adopt_orphan_queue(file, on_done)
             queue.queue_paused = true
             notify.show(lang.t("recovery_done"), true)
         end
-        if queue.save() then queue.drop_file(file.path) end
+        if file.path == queue.path or queue.save() then queue.close_file(file, kept) end
         if on_done then on_done() end
     end)
 end

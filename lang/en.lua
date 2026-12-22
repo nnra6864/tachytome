@@ -809,7 +809,7 @@ return {
     recovery_discard_confirm = "Discard the interrupted renders?",
     recovery_discard_body    = "Their temp files are deleted, the sources stay",
     recovery_skipped         = "Skipped a recovered render, {reason}: {name}",
-    recovery_no_source       = "source missing",
+    recovery_kept            = "Kept for next time, source missing: {name}",
     recovery_no_headers      = "its login isn't kept",
     recovery_bad_marks       = "invalid marks",
     recovery_done            = "Render queue recovered and paused",

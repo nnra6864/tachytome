@@ -127,6 +127,20 @@ t.test("cleaning keeps downloads daemon jobs, unread requests and failed renders
     end)
 end)
 
+t.test("cleaning keeps the download of another mpv's failed render that came from a recovered queue", function()
+    with_queue(function()
+        local path  = download("999999-1.mkv")
+        local other = state_dir .. "/queue-999996.json"
+        file_lines.write_json(other, { owner_pid = 999996, items = { { status = "failed", settings = entry(path).settings, runtime = {} } } })
+        ytdl.clean()
+        local kept = utils.file_info(path)
+        os.remove(other)
+        t.ok(kept)
+        ytdl.clean()
+        t.eq(utils.file_info(path), nil)
+    end)
+end)
+
 t.test("a job cancelled right before mpv closed leaves a download the next start cleans", function()
     with_queue(function(shared)
         local path  = download("999999-1.mkv")

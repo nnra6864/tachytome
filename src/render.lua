@@ -683,7 +683,11 @@ M.queue_job = queue_job
 
 local function remove_failed(rec)
     for i, r in ipairs(queue.failed) do
-        if r == rec then return table.remove(queue.failed, i) end
+        if r == rec then
+            table.remove(queue.failed, i)
+            if rec.settings.download then queue.save() end
+            return rec
+        end
     end
 end
 

@@ -12,6 +12,7 @@ On start Tachytome looks for queues of an mpv that's no longer running and asks:
 | **Ignore**  | Leaves them for next time.          |
 
 - Failed renders aren't recovered, their logs stay.
+- Renders whose source isn't there, e.g. on a drive that isn't mounted, are asked about again next time.
 - Renders of URLs that needed mpv's headers are skipped, headers are never saved.
 - Sources still waiting to be trashed are offered too once no render needs them, **Trash**, **Keep** or **Ignore**.
 - Unsaved changes in the Effect Editor, Menu Editor and preset editing are kept the same way, Recover reopens the editor with them.

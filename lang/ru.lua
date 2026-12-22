@@ -809,7 +809,7 @@ return {
     recovery_discard_confirm = "Отбросить прерванные рендеры?",
     recovery_discard_body    = "Их временные файлы удаляются, исходники остаются",
     recovery_skipped         = "Пропущен восстановленный рендер, {reason}: {name}",
-    recovery_no_source       = "нет исходника",
+    recovery_kept            = "Оставлено на следующий раз, нет исходника: {name}",
     recovery_no_headers      = "его вход на сайт не сохраняется",
     recovery_bad_marks       = "неверные отметки",
     recovery_done            = "Очередь рендера восстановлена и на паузе",

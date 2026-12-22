@@ -809,7 +809,7 @@ return {
     recovery_discard_confirm = "Одбацити прекинута рендеровања?",
     recovery_discard_body    = "Њихове привремене датотеке се бришу, извори остају",
     recovery_skipped         = "Прескочено опорављено рендеровање, {reason}: {name}",
-    recovery_no_source       = "извор недостаје",
+    recovery_kept            = "Остављено за следећи пут, извор недостаје: {name}",
     recovery_no_headers      = "пријава се не чува",
     recovery_bad_marks       = "неисправне ознаке",
     recovery_done            = "Ред рендеровања је опорављен и паузиран",

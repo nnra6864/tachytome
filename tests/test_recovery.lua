@@ -205,9 +205,13 @@ t.test("recovering a crashed queue kills its ffmpeg and queues what can still re
     stub.press("1")
 
     t.eq(kills, { { "kill", "-KILL", "531" } })
-    t.eq(exists(path), false)
+    local left = file_lines.read_json(path)
+    os.remove(path)
+    t.eq(#left.items, 1, "the one without its source is asked about again")
+    t.eq(left.owner_pid, 115)
+    t.eq({ left.items[1].settings.final_name, left.items[1].status }, { "lost.mkv", "queued" })
     t.eq(exists(mine.runtime.temp_file), false)
-    t.eq(exists(lost.runtime.temp_file), true, "a render that can't be redone keeps its temp file")
+    t.eq(exists(lost.runtime.temp_file), true, "it keeps its temp file until then")
     os.remove(lost.runtime.temp_file)
     t.eq(exists(mine.settings.input_file), true)
     t.eq(#queue.jobs, 1)
@@ -345,4 +349,67 @@ t.test("a crashed queue under this mpv's own pid is replaced, not deleted", func
     queue.save()
     restore()
     t.eq(saved and #saved.items, 1)
+end)
+
+t.test("a render without its source is offered again and recovers once the source is back", function()
+    local _, restore   = fake_processes()
+    local jobs, paused = queue.jobs, queue.queue_paused
+    queue.jobs         = {}
+    queue.has_saved    = false
+    local it           = item("drive", "active", 571, true)
+    local input        = it.settings.input_file
+    os.remove(input)
+    write_queue(queue.own_pid, { it })
+    run_startup()
+    stub.press("1")
+    restore()
+    local own, spare = 0, nil
+    for _, path in ipairs(queue.scan_files()) do
+        if path == queue.path then own = own + 1 else spare = path end
+    end
+    local first = #queue.jobs
+    t.ok(spare, "moved out of this mpv's own file")
+
+    _, restore = fake_processes()
+    write(input)
+    run_startup()
+    t.ok(stub.text():find("drive.mkv", 1, true), stub.text())
+    stub.press("1")
+    local second, gone, temp = #queue.jobs, not exists(spare), exists(it.runtime.temp_file)
+    queue.jobs, queue.queue_paused, queue.total_jobs = jobs, paused, 0
+    queue.save()
+    os.remove(it.runtime.pid_file)
+    restore()
+    t.eq({ first, second, gone, temp }, { 0, 1, true, false })
+end)
+
+t.test("a running mpv's failed download keeps its queue file, a closed one's doesn't", function()
+    local _, restore = fake_processes()
+    local failed     = queue.failed
+    local jobs       = queue.jobs
+    queue.jobs       = {}
+    queue.failed     = {
+        { settings = { input_file = "/d/1-1.mkv", output_file = "/o.mkv", download = "https://site/1" }, log = {} },
+        { settings = { input_file = "/d/plain.mkv", output_file = "/p.mkv" }, log = {} }
+    }
+    queue.save()
+    queue.failed = failed
+    local saved  = file_lines.read_json(queue.path)
+    queue.jobs   = jobs
+    queue.save()
+    t.eq(#saved.items, 1)
+    t.eq(saved.items[1].status, "failed")
+
+    procs[225]   = { comm = "mpv" }
+    local alive  = write_queue(225, saved.items)
+    local closed = write_queue(119, saved.items)
+    run_startup()
+    local dialog = state.ui_owner
+    local kept   = { exists(alive), exists(closed) }
+    local used   = exists(alive) and queue.saved_elsewhere("/d/1-1.mkv")
+    os.remove(alive)
+    restore()
+    t.eq(dialog, nil)
+    t.eq(kept, { true, false })
+    t.eq(used, true)
 end)
