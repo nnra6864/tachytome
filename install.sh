@@ -994,8 +994,35 @@ EOF
     say "The daemon starts with the system"
 }
 
+daemon_pids() {
+    if [ -d /proc/self ]; then
+        real=$(readlink -f "$1") || return 0
+        for proc in /proc/[0-9]*; do
+            if [ "$(readlink "$proc/exe" 2>/dev/null)" = "$real" ]; then printf "%s\n" "${proc#/proc/}"; fi
+        done
+    else
+        ps -A -o pid= -o comm= | while read -r pid comm; do
+            if [ "$comm" = "$1" ]; then printf "%s\n" "$pid"; fi
+        done
+    fi
+}
+
+stop_daemon() {
+    pids=$(daemon_pids "$1")
+    [ -n "$pids" ] || return 0
+    for pid in $pids; do kill "$pid" 2>/dev/null || true; done
+    waited=0
+    while [ -n "$(daemon_pids "$1")" ] && [ "$waited" -lt 10 ]; do
+        sleep 1
+        waited=$((waited + 1))
+    done
+    for pid in $(daemon_pids "$1"); do kill -9 "$pid" 2>/dev/null || true; done
+}
+
 remove_daemon() {
     remove_autostart
+    if [ -e "$user_bin" ]; then stop_daemon "$user_bin"; fi
+    if [ -e "$system_bin" ]; then stop_daemon "$system_bin"; fi
     if [ -e "$user_bin" ]; then rm -f "$user_bin" && say "Removed $(pretty "$user_bin")"; fi
     if [ -e "$system_bin" ]; then
         as_root rm -f "$system_bin" && say "Removed $system_bin" || warn "Failed to remove $system_bin"
