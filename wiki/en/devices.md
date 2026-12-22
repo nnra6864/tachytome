@@ -43,6 +43,28 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 An IP or a hostname, with a port if it isn't 23800, e.g. `192.168.1.20`, `desktop.lan:23801` or `[fe80::1]:23801`.<br>
 Put commas between several, e.g. LAN and VPN, `192.168.1.20, 100.64.0.5`, the first that answers is used.
 
+## Firewall
+
+The machine that renders for others has to let TCP port 23800 in, the one that sends renders needs nothing.<br>
+No port forwarding on the router, use a VPN like NetBird to reach it from outside your network.
+
+`ufw`, with your own network, for a VPN add a second rule with its network, e.g. `100.64.0.0/10`:
+```sh
+sudo ufw allow from 192.168.1.0/24 to any port 23800 proto tcp
+```
+
+`firewalld`:
+```sh
+sudo firewall-cmd --permanent --add-port=23800/tcp && sudo firewall-cmd --reload
+```
+
+Windows asks when tachytome first listens, allow it on private networks, or in PowerShell as admin:
+```powershell
+New-NetFirewallRule -DisplayName Tachytome -Direction Inbound -Protocol TCP -LocalPort 23800 -Action Allow
+```
+
+macOS asks too if its firewall is on.
+
 ## Options
 
 `devices` keeps the list, `!` turns one off, `|` goes between a device's addresses:

@@ -121,6 +121,8 @@ Not urgent, both need the daemon first, see `tachytome-cli`'s TODO.
   public wifi: nothing listens, no device is dialed, only `local`
   renders, pairings are kept.
 - [?] Where the switch goes, and if remote starts on or off.
+- [?] Offer to add the firewall rule when `ufw` or `firewalld` is active,
+  only on a machine that renders for others, never install a firewall.
 
 ## 8. Rendering on devices
 - Jobs for devices get a cut only input (item 6).

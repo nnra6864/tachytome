@@ -43,6 +43,28 @@ Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i li
 IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fe80::1]:23801`.<br>
 Stavite zarez između više njih, npr. LAN i VPN, `192.168.1.20, 100.64.0.5`, koristi se prva koja odgovori.
 
+## Fajervol <a id="firewall"></a>
+
+Računar koji renderuje za druge mora da pusti TCP port 23800, onom koji šalje rendere ne treba ništa.<br>
+Na ruteru se ne otvara ništa, van svoje mreže koristite VPN, npr. `NetBird`.
+
+`ufw`, sa vašom mrežom, za VPN dodajte još jedno pravilo sa njegovom mrežom, npr. `100.64.0.0/10`:
+```sh
+sudo ufw allow from 192.168.1.0/24 to any port 23800 proto tcp
+```
+
+`firewalld`:
+```sh
+sudo firewall-cmd --permanent --add-port=23800/tcp && sudo firewall-cmd --reload
+```
+
+Windows pita kad tachytome prvi put počne da sluša, dozvolite na privatnim mrežama, ili u `PowerShell` kao administrator:
+```powershell
+New-NetFirewallRule -DisplayName Tachytome -Direction Inbound -Protocol TCP -LocalPort 23800 -Action Allow
+```
+
+I macOS pita ako mu je fajervol uključen.
+
 ## Opcije <a id="options"></a>
 
 `devices` čuva listu, `!` isključuje uređaj, `|` ide između adresa jednog uređaja:

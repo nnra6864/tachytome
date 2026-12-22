@@ -43,6 +43,28 @@
 IP или име у мрежи, са портом ако није 23800, нпр. `192.168.1.20`, `desktop.lan:23801` или `[fe80::1]:23801`.<br>
 Ставите зарез између више њих, нпр. LAN и VPN, `192.168.1.20, 100.64.0.5`, користи се прва која одговори.
 
+## Фајервол <a id="firewall"></a>
+
+Рачунар који рендерује за друге мора да пусти TCP порт 23800, оном који шаље рендере не треба ништа.<br>
+На рутеру се не отвара ништа, ван своје мреже користите VPN, нпр. `NetBird`.
+
+`ufw`, са вашом мрежом, за VPN додајте још једно правило са његовом мрежом, нпр. `100.64.0.0/10`:
+```sh
+sudo ufw allow from 192.168.1.0/24 to any port 23800 proto tcp
+```
+
+`firewalld`:
+```sh
+sudo firewall-cmd --permanent --add-port=23800/tcp && sudo firewall-cmd --reload
+```
+
+Windows пита кад tachytome први пут почне да слуша, дозволите на приватним мрежама, или у `PowerShell` као администратор:
+```powershell
+New-NetFirewallRule -DisplayName Tachytome -Direction Inbound -Protocol TCP -LocalPort 23800 -Action Allow
+```
+
+И macOS пита ако му је фајервол укључен.
+
 ## Опције <a id="options"></a>
 
 `devices` чува листу, `!` искључује уређај, `|` иде између адреса једног уређаја:
