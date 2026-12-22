@@ -147,6 +147,7 @@ return {
 
     choice_yes         = "Да",
     choice_no          = "Нет",
+    choice_never       = "Больше не спрашивать",
     choice_copy        = "Копировать",
     choice_close       = "Закрыть",
     choice_rename      = "Переименовать",

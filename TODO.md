@@ -140,7 +140,17 @@ Not ordered, pick them up between items.
   systemd user service on Linux, XDG autostart without systemd, else
   print the command.
 
-## 10. Rewrite AGENTS.md
+## 10. Post-install experience
+- Polish before 3.0.0, after the daemon is in the installers.
+- An older install just works after an update: what's missing is offered
+  when it's first needed, like FFmpeg now, e.g. the daemon in Devices.
+- The firewall rule is offered in the terminal too, by `tachytome remote on`
+  and `tachytome pair`, with the same Don't ask again. The rule and its
+  `firewall` record are in `src/firewall.lua`, the CLI needs the same ones.
+- A machine with remote on but no rule gets asked too, not only when `R`
+  turns it on.
+
+## 11. Rewrite AGENTS.md
 - Last, the maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
   edge cases and specific bug workarounds.

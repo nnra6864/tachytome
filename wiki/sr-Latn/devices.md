@@ -58,6 +58,7 @@ Računar koji renderuje za druge mora da pusti TCP port 23800, onom koji šalje 
 Na ruteru se ne otvara ništa, van svoje mreže koristite VPN, npr. `NetBird`.
 
 Kad uključite [daljinski rad](#remote), nudi da doda pravilo ako je uključen `ufw` ili `firewalld`, deinstalacija ga uklanja.<br>
+Posle Ne pitaj više, obrišite `firewall` u [folderu stanja](recovery.md#state-dir) da ponovo pita.<br>
 Port je otvoren svima koji mogu da dođu do ovog računara, ali dalje prolaze samo upareni.
 
 Ručno, za `ufw`:

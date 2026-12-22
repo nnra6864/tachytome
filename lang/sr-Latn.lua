@@ -147,6 +147,7 @@ return {
 
     choice_yes         = "Da",
     choice_no          = "Ne",
+    choice_never       = "Ne pitaj više",
     choice_copy        = "Kopiraj",
     choice_close       = "Zatvori",
     choice_rename      = "Preimenuj",

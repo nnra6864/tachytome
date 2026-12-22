@@ -147,6 +147,7 @@ return {
 
     choice_yes         = "Yes",
     choice_no          = "No",
+    choice_never       = "Don't ask again",
     choice_copy        = "Copy",
     choice_close       = "Close",
     choice_rename      = "Rename",
