@@ -396,7 +396,7 @@ function M.show(on_close, select)
 
         v:bind("r", "qm-retry", function()
             local row = jobs[cursor]
-            if not (row and row.is_failed) then return end
+            if not (row and row.is_failed) then return notify.show(lang.t(row and "queue_only_failed" or "queue_empty"), true) end
             local function redraw()
                 if not v.active then return end
                 jobs = rebuild_jobs()
@@ -408,7 +408,7 @@ function M.show(on_close, select)
 
         v:bind("l", "qm-log", function()
             local row = jobs[cursor]
-            if not (row and row.is_failed) then return end
+            if not (row and row.is_failed) then return notify.show(lang.t(row and "queue_only_failed" or "queue_empty"), true) end
             ui_log.show(row.title, row.is_daemon and queue_daemon.log(row) or row.rec.log or {}, row.rec.log_file)
         end)
 

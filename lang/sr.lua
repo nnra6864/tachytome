@@ -704,6 +704,7 @@ return {
     queue_move_source      = "{name} не може да се препише пре него што се исече",
     queue_not_running      = "Не док се рендерује",
     queue_only_running     = "Само док се рендерује",
+    queue_only_failed      = "Само за неуспела рендеровања",
     queue_updated          = "Измењено у реду: {name}",
     queue_downloading      = "Преузимање {progress}",
     queue_wait_download    = "Још се преузима: {name}",

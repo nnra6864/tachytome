@@ -704,6 +704,7 @@ return {
     queue_move_source      = "{name} can't be overwritten before it's cut",
     queue_not_running      = "Not while it renders",
     queue_only_running     = "Only while it renders",
+    queue_only_failed      = "Only for failed renders",
     queue_updated          = "Updated in the queue: {name}",
     queue_downloading      = "Downloading {progress}",
     queue_wait_download    = "Still downloading: {name}",

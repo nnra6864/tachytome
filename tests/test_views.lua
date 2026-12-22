@@ -238,7 +238,23 @@ t.test("render queue opens empty", function()
     t.ok(stub.text():find("Render queue is empty", 1, true), stub.text())
     stub.press("d")
     t.eq(state.ui_owner, "queue")
+    local notify = require 'src.notify'
+    local show   = notify.show
+    local said   = {}
+    notify.show  = function(msg, osd) said[#said + 1] = { msg, osd } end
+    stub.press("r")
+    stub.press("l")
     local queue  = require 'src.queue'
+    queue.jobs   = { { settings = { output_file = "/a/b.mkv", input_file = "/a/a.mkv", final_name = "b.mkv" }, runtime = {} } }
+    stub.press("ESC")
+    queue_manager.show()
+    stub.press("r")
+    stub.press("l")
+    queue.jobs   = {}
+    notify.show  = show
+    local empty  = { "Render queue is empty", true }
+    local failed = { "Only for failed renders", true }
+    t.eq(said, { empty, empty, failed, failed })
     local paused = queue.queue_paused
     stub.press("P")
     t.eq(queue.queue_paused, not paused)

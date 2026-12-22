@@ -704,6 +704,7 @@ return {
     queue_move_source      = "{name} ne može da se prepiše pre nego što se iseče",
     queue_not_running      = "Ne dok se renderuje",
     queue_only_running     = "Samo dok se renderuje",
+    queue_only_failed      = "Samo za neuspela renderovanja",
     queue_updated          = "Izmenjeno u redu: {name}",
     queue_downloading      = "Preuzimanje {progress}",
     queue_wait_download    = "Još se preuzima: {name}",

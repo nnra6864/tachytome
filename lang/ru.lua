@@ -704,6 +704,7 @@ return {
     queue_move_source      = "{name} нельзя перезаписать, пока его не нарезали",
     queue_not_running      = "Пока идёт рендер нельзя",
     queue_only_running     = "Только во время рендера",
+    queue_only_failed      = "Только для неудавшихся рендеров",
     queue_updated          = "Обновлено в очереди: {name}",
     queue_downloading      = "Скачивается {progress}",
     queue_wait_download    = "Ещё скачивается: {name}",
