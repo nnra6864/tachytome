@@ -598,7 +598,7 @@ end
 
 local function finish_twice(settings, between)
     local stats = require 'src.stats'
-    local e     = { id = "tw", owner = 1, state = "done", claimed = 4242, temp = dir .. "/.tachytome_tmp_tw.mkv", settings = settings }
+    local e     = { id = "tw", owner = 1, state = "done", claimed = require 'src.daemon'.client, temp = dir .. "/.tachytome_tmp_tw.mkv", settings = settings }
     local out    = { acks = 0, renders = 0, calls = {} }
     local calls  = out.calls
     local hooks  = daemon_hooks()

@@ -30,8 +30,8 @@ local warned   = false
 local function random_id()
     counter = counter + 1
     math.randomseed(os.time() + counter * 7919 + math.floor((mp.get_time() or 0) * 1000))
-    local out = {}
-    for i = 1, 32 do out[i] = string.format("%x", math.random(0, 15)) end
+    local out = { string.format("%08x", daemon.client) }
+    for i = 2, 25 do out[i] = string.format("%x", math.random(0, 15)) end
     return table.concat(out)
 end
 
@@ -90,7 +90,7 @@ function M.daemon_job(job)
 
     return {
         id       = random_id(),
-        owner    = utils.getpid(),
+        owner    = daemon.client,
         args     = args,
         input    = input,
         temp     = runtime.temp_file,
@@ -104,7 +104,7 @@ function M.daemon_job(job)
 end
 
 local function mine(entry)
-    return entry.owner == utils.getpid()
+    return entry.owner == daemon.client
 end
 
 local function owner_gone(entry)
@@ -126,7 +126,7 @@ function M.claimable(entry)
 end
 
 function M.mine_claimed(entry)
-    return entry.state == "done" and entry.claimed == utils.getpid()
+    return entry.state == "done" and entry.claimed == daemon.client
 end
 
 function M.busy(list)

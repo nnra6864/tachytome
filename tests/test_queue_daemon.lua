@@ -426,7 +426,7 @@ t.test("a source a daemon job overwrites is refused until the job is finished he
         end)
     end
     with_shared({ overwrites("ow1", "failed") }, function() t.eq(render.overwritten(clip), false) end)
-    with_shared({ overwrites("ow2", "done", { claimed = 4242 }) }, function()
+    with_shared({ overwrites("ow2", "done", { claimed = daemon.client }) }, function()
         local ack
         require('src.daemon_jobs').tick({ finish = function(_, fn) ack = fn end })
         t.ok(queue.overwriter(clip), "still finishing")

@@ -4,6 +4,7 @@ local platform    = require 'src.platform'
 local paths       = require 'src.paths'
 local probe       = require 'src.probe'
 local file_lines  = require 'src.file_lines'
+local process     = require 'src.process'
 local builder     = require 'src.ffmpeg'
 local state       = require 'src.state'
 local daemon_jobs = require 'src.daemon_jobs'
@@ -15,7 +16,7 @@ local state_dir  = platform.get_state_dir()
 local queue_path = utils.join_path(state_dir, "queue-" .. tostring(own_pid) .. ".json")
 
 local temp_seq  = 0
-local temp_seed = tostring(os.time()) .. "-" .. tostring(math.floor(mp.get_time() * 1000))
+local temp_seed = string.format("%d-%d-%d-%d", os.time(), math.floor(mp.get_time() * 1000), own_pid, process.instance)
 
 M.temp_prefix     = ".tachytome_tmp_"
 M.jobs            = {}

@@ -25,12 +25,12 @@ end
 
 function M.needed(entry, takes)
     if not wanted(entry) then return false end
-    return entry.claimed == utils.getpid() or type(entry.claimed) ~= "number" and takes(entry)
+    return entry.claimed == daemon.client or type(entry.claimed) ~= "number" and takes(entry)
 end
 
 local function ask(entry)
     seq              = seq + 1
-    local base       = string.format("%s_cut%d-%d", entry.temp:gsub("%.[^%./\\]+$", ""), utils.getpid(), seq)
+    local base       = string.format("%s_cut%.0f-%d", entry.temp:gsub("%.[^%./\\]+$", ""), daemon.client, seq)
     local args, path = extract.args(entry.settings.input_file, entry.settings.extract, base)
     if not args then return end
     asked[entry.id] = { base = base, path = path, at = mp.get_time() }
@@ -49,7 +49,7 @@ local function drop_stale(list)
     local mine = {}
     for _, entry in ipairs(list) do
         local cut = asked[entry.id]
-        if cut and wanted(entry) and (not cut.started or entry.claimed == utils.getpid() and entry.cut and entry.cut.path == cut.path) then mine[entry.id] = true end
+        if cut and wanted(entry) and (not cut.started or entry.claimed == daemon.client and entry.cut and entry.cut.path == cut.path) then mine[entry.id] = true end
     end
     for id, cut in pairs(asked) do
         if not mine[id] then
@@ -64,7 +64,7 @@ function M.tick(list, takes)
     for _, entry in ipairs(list) do
         if M.needed(entry, takes) then
             local cut  = asked[entry.id]
-            local mine = entry.claimed == utils.getpid()
+            local mine = entry.claimed == daemon.client
             if not mine and (not cut or mp.get_time() - cut.at >= ask_wait) then
                 ask(entry)
             elseif mine and cut and not cut.started and entry.cut and entry.cut.path == cut.path then

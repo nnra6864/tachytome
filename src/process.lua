@@ -7,6 +7,15 @@ local M = {}
 
 local os_name     = platform.name
 local start_field = 20
+local ids         = 997
+
+local function instance()
+    local n = 0
+    for digit in tostring(M):match("%x+$"):gmatch("%x") do n = (n * 16 + tonumber(digit, 16)) % ids end
+    return n
+end
+
+M.instance = instance()
 
 function M.signal_pid(pid, sig)
     mp.command_native_async({

@@ -167,7 +167,7 @@ end
 function M.start(settings, on_done)
     platform.ensure_dir(dir())
     seq = seq + 1
-    local id       = tostring(queue.own_pid) .. "-" .. tostring(seq)
+    local id       = string.format("%d-%d-%d", queue.own_pid, process.instance, seq)
     local base     = utils.join_path(dir(), id)
     local from, to = M.section(settings.mark_in, settings.mark_out)
     local d        = {

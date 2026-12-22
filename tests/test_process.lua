@@ -177,3 +177,18 @@ t.test("on Windows an app's own name is looked up without blocking and compared"
     t.eq(#records(88002), 0)
     stub.subprocess = nil
 end)
+
+t.test("two players in one process have their own client number", function()
+    local kept, seen, count = {}, {}, 0
+    local was               = package.loaded["src.process"]
+    for i = 1, 8 do
+        package.loaded["src.process"] = nil
+        kept[i]                       = require 'src.process'
+        local n                       = kept[i].instance
+        t.ok(n >= 0 and n < 1000, n)
+        if not seen[n] then count = count + 1 end
+        seen[n] = true
+    end
+    package.loaded["src.process"] = was
+    t.ok(count > 1, "all the same")
+end)

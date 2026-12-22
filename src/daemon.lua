@@ -4,6 +4,7 @@ local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
 local deps       = require 'src.deps'
 local install    = require 'src.daemon_install'
+local process    = require 'src.process'
 
 local M = {}
 
@@ -13,6 +14,7 @@ local poll_ticks  = 20
 local touch_every = 5
 
 M.devices = nil
+M.client  = (utils.getpid() * 1000 + process.instance) % 2 ^ 32
 
 local waiting  = nil
 local attached = false
@@ -25,6 +27,10 @@ local function dir(sub)
     local base = utils.join_path(platform.get_state_dir(), "daemon")
     if not sub then return base end
     return utils.join_path(base, sub)
+end
+
+local function client_file(client)
+    return utils.join_path(dir("clients"), string.format("%.0f", client))
 end
 
 function M.binary()
@@ -81,13 +87,13 @@ function M.at(index)
 end
 
 function M.send(type, fields)
-    local request = { type = type, version = 1, client = utils.getpid() }
+    local request = { type = type, version = 1, client = M.client }
     for k, v in pairs(fields or {}) do request[k] = v end
     local inbox = dir("in")
     platform.ensure_dir(inbox)
     last_ms = math.max(last_ms + 1, os.time() * 1000)
     counter = counter + 1
-    local name = string.format("%d-%d-%d.json", last_ms, utils.getpid(), counter)
+    local name = string.format("%.0f-%.0f-%d.json", last_ms, M.client, counter)
     local path = utils.join_path(inbox, name)
     return file_lines.write_json(path, request) and path or false
 end
@@ -111,18 +117,14 @@ function M.requests()
     return found, unsure
 end
 
-function M.client_age(pid)
-    local info = utils.file_info(utils.join_path(dir("clients"), tostring(pid)))
+function M.client_age(client)
+    local info = utils.file_info(client_file(client))
     if not info or not info.is_file then return nil end
     return os.time() - info.mtime
 end
 
-local function client_file()
-    return utils.join_path(dir("clients"), tostring(utils.getpid()))
-end
-
 local function touch()
-    local f = io.open(client_file(), "wb")
+    local f = io.open(client_file(M.client), "wb")
     if not f then return end
     f:write(tostring(os.time()))
     f:close()
@@ -154,7 +156,7 @@ function M.attach()
         touch()
         M.sync()
     end)
-    mp.register_event("shutdown", function() os.remove(client_file()) end)
+    mp.register_event("shutdown", function() os.remove(client_file(M.client)) end)
     greet(live())
     M.sync()
 end

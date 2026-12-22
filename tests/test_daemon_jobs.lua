@@ -22,7 +22,9 @@ t.test("daemon_job puts placeholders where the input and output go and leaves th
     t.eq(d.temp, "/out/a.tmp.mkv")
     t.eq(d.needs.encoder, "libsvtav1")
     t.eq(#d.needs.features, 0)
-    t.eq(d.owner, 4242)
+    t.eq(d.owner, daemon.client)
+    t.eq(#d.id, 32)
+    t.eq(tonumber(d.id:sub(1, 8), 16), daemon.client, "no other player can make the same id")
     t.eq(#d.id, 32)
     t.eq(d.id:match("^%x+$") ~= nil, true)
     t.eq(d.settings, j.settings)
@@ -71,11 +73,11 @@ end
 
 t.test("the owner claims its done job, then finishes and acks once claimed", function()
     local log = {}
-    with_daemon({ { id = "a", owner = 4242, state = "done" } }, {}, function(sent)
+    with_daemon({ { id = "a", owner = daemon.client, state = "done" } }, {}, function(sent)
         t.eq(jobs.tick(hooks(log)), true)
         t.eq(sent, { { type = "claim", id = "a" } })
     end)
-    with_daemon({ { id = "a", owner = 4242, state = "done", claimed = 4242 } }, {}, function(sent)
+    with_daemon({ { id = "a", owner = daemon.client, state = "done", claimed = daemon.client } }, {}, function(sent)
         jobs.tick(hooks(log))
         t.eq(log, { "finish a" })
         t.eq(sent, { { type = "ack", id = "a" } })
@@ -100,7 +102,7 @@ end)
 
 t.test("a job claimed by someone else is skipped", function()
     local log = {}
-    with_daemon({ { id = "d", owner = 4242, state = "done", claimed = 99 } }, {}, function(sent)
+    with_daemon({ { id = "d", owner = daemon.client, state = "done", claimed = 99 } }, {}, function(sent)
         t.eq(jobs.tick(hooks(log)), true)
         t.eq(#sent, 0)
         t.eq(#log, 0)
@@ -109,7 +111,7 @@ end)
 
 t.test("a failed own job is reported once and stays in the daemon", function()
     local log = {}
-    with_daemon({ { id = "e", owner = 4242, state = "failed" } }, {}, function(sent)
+    with_daemon({ { id = "e", owner = daemon.client, state = "failed" } }, {}, function(sent)
         jobs.tick(hooks(log))
         t.eq(jobs.tick(hooks(log)), false)
         t.eq(log, { "failed e" })
@@ -190,8 +192,8 @@ local function with_files(data, info, fn)
 end
 
 t.test("a rendering own daemon job draws its progress and the overlay goes when none is active", function()
-    local entry = { id = "p", owner = 4242, state = "rendering", settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } }
-    local other = { id = "q", owner = 4242, state = "waiting", settings = { final_name = "b.mkv" } }
+    local entry = { id = "p", owner = daemon.client, state = "rendering", settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } }
+    local other = { id = "q", owner = daemon.client, state = "waiting", settings = { final_name = "b.mkv" } }
     local attach, watch = daemon.attach, jobs.watch
     local hooks_real
     daemon.attach = function() end
@@ -215,7 +217,7 @@ t.test("a rendering own daemon job draws its progress and the overlay goes when 
 end)
 
 t.test("pause, resume and queue_pause are chosen by the daemon job state", function()
-    local mine = function(state) return { id = "p", owner = 4242, state = state, settings = { final_name = "a.mkv" } } end
+    local mine = function(state) return { id = "p", owner = daemon.client, state = state, settings = { final_name = "a.mkv" } } end
     with_files({ jobs = { mine("rendering") } }, {}, function(sent)
         render.toggle_pause()
         t.eq(sent, { "pause p" })
@@ -239,7 +241,7 @@ t.test("pause, resume and queue_pause are chosen by the daemon job state", funct
 end)
 
 t.test("a local render in this mpv still pauses through the Lua renderer while a daemon runs", function()
-    with_files({ jobs = { { id = "p", owner = 4242, state = "rendering", settings = { final_name = "a.mkv" } } } }, {}, function(sent)
+    with_files({ jobs = { { id = "p", owner = daemon.client, state = "rendering", settings = { final_name = "a.mkv" } } } }, {}, function(sent)
         queue.jobs[1] = { settings = { final_name = "local.mkv" }, runtime = {} }
         local ok, err = pcall(render.toggle_pause)
         queue.jobs[1]      = nil
@@ -263,9 +265,9 @@ end)
 t.test("several active renders draw a line each, with the device that has them", function()
     local lang    = require 'src.lang'
     local entries = {
-        { id = "a", owner = 4242, state = "rendering", running_on = "nas",   settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } },
-        { id = "b", owner = 4242, state = "rendering", running_on = "local", settings = { final_name = "b.mkv", mark_in = 0, mark_out = 10 } },
-        { id = "c", owner = 4242, state = "waiting",   settings = { final_name = "c.mkv" } }
+        { id = "a", owner = daemon.client, state = "rendering", running_on = "nas",   settings = { final_name = "a.mkv", mark_in = 0, mark_out = 10 } },
+        { id = "b", owner = daemon.client, state = "rendering", running_on = "local", settings = { final_name = "b.mkv", mark_in = 0, mark_out = 10 } },
+        { id = "c", owner = daemon.client, state = "waiting",   settings = { final_name = "c.mkv" } }
     }
     local attach, watch = daemon.attach, jobs.watch
     local hooks_real
@@ -312,7 +314,7 @@ local function with_cuts(fn)
     local extract = require 'src.extract'
     local run, read, send, age, now = extract.run, daemon.read, daemon.send, daemon.client_age, mp.get_time
     local c = { sent = {}, runs = {}, cancelled = 0, time = 100 }
-    c.entry = { id = "k" .. tostring(fn), owner = 4242, state = "cutting", can_cut = true, running_on = "nas", temp = "/out/.tachytome_tmp_1.mkv", settings = { input_file = "/v/a.mkv", extract = span } }
+    c.entry = { id = "k" .. tostring(fn), owner = daemon.client, state = "cutting", can_cut = true, running_on = "nas", temp = "/out/.tachytome_tmp_1.mkv", settings = { input_file = "/v/a.mkv", extract = span } }
     extract.run       = function(input, _, base, done)
         c.runs[#c.runs + 1] = { input = input, base = base, done = done }
         return function() c.cancelled = c.cancelled + 1 end
@@ -337,9 +339,9 @@ t.test("the owner claims a cut once, makes it when the daemon agrees and says it
         t.eq(#c.sent, 1)
         local path = c.sent[1].path
         t.eq(c.sent[1].type, "cut_claim")
-        t.ok(path:find("^/out/%.tachytome_tmp_1_cut4242%-%d+%.mkv$"), path)
+        t.ok(path:find("^/out/%.tachytome_tmp_1_cut%d+%-%d+%.mkv$"), path)
         t.eq(#c.runs, 0)
-        c.entry.claimed, c.entry.cut = 4242, { path = path, ready = false }
+        c.entry.claimed, c.entry.cut = daemon.client, { path = path, ready = false }
         c.tick()
         c.tick()
         t.eq(#c.runs, 1)
@@ -352,14 +354,14 @@ end)
 t.test("a cut that can't be made says so, one that's not wanted any more is stopped", function()
     with_cuts(function(c)
         c.tick()
-        c.entry.claimed, c.entry.cut = 4242, { path = c.sent[1].path, ready = false }
+        c.entry.claimed, c.entry.cut = daemon.client, { path = c.sent[1].path, ready = false }
         c.tick()
         c.runs[1].done(nil, "extract_tags")
         t.eq(c.sent[2].ok, false)
     end)
     with_cuts(function(c)
         c.tick()
-        c.entry.claimed, c.entry.cut = 4242, { path = c.sent[1].path, ready = false }
+        c.entry.claimed, c.entry.cut = daemon.client, { path = c.sent[1].path, ready = false }
         c.tick()
         c.entry.state, c.entry.claimed, c.entry.cut = "waiting", nil, nil
         c.tick()
@@ -398,7 +400,7 @@ end
 t.test("a finished job the daemon still lists is acked again after a while, not finished again", function()
     local log = {}
     at_time(function(clock)
-        with_daemon({ { id = "again", owner = 4242, state = "done", claimed = 4242 } }, {}, function(sent)
+        with_daemon({ { id = "again", owner = daemon.client, state = "done", claimed = daemon.client } }, {}, function(sent)
             jobs.tick(hooks(log))
             jobs.tick(hooks(log))
             t.eq(#sent, 1)
@@ -412,7 +414,7 @@ end)
 
 t.test("a job that fails again after it ran again is reported again", function()
     local log   = {}
-    local entry = { id = "twice", owner = 4242, state = "failed" }
+    local entry = { id = "twice", owner = daemon.client, state = "failed" }
     with_daemon({ entry }, {}, function()
         jobs.tick(hooks(log))
         entry.state = "rendering"
@@ -427,7 +429,7 @@ end)
 t.test("a retry that fails before it was seen running is reported, the old failure isn't", function()
     local log     = {}
     local request = stub.tmp .. "/retry.json"
-    with_daemon({ { id = "fast", owner = 4242, state = "failed" } }, {}, function()
+    with_daemon({ { id = "fast", owner = daemon.client, state = "failed" } }, {}, function()
         jobs.tick(hooks(log))
         daemon.send = function() return request end
         local f = assert(io.open(request, "w"))
@@ -483,7 +485,7 @@ end
 
 local function taken(c)
     os.remove(c.request)
-    c.jobs = { { id = c.last.id, owner = 4242, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/o.mkv" } } }
+    c.jobs = { { id = c.last.id, owner = daemon.client, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/o.mkv" } } }
 end
 
 t.test("a job counts from the moment it's queued, once, until the daemon drops it", function()
@@ -518,7 +520,7 @@ t.test("a job that can't be sent renders here", function()
     with_submits(function(c)
         local j = c.job("/v/s.mkv", "/v/s.mkv")
         c.sends = false
-        c.jobs  = { { id = "first", owner = 4242, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/1.mkv" } } }
+        c.jobs  = { { id = "first", owner = daemon.client, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/1.mkv" } } }
         render.queue_job(j)
         c.ensured(true)
         t.eq(queue.jobs, { j })
@@ -555,7 +557,7 @@ t.test("a render here waits for the daemon's and earlier ones with the same file
         end
         local ok, err = pcall(function()
             queue.queue_paused = false
-            c.jobs             = { { id = "a", owner = 4242, state = "waiting", settings = { input_file = "/v/clip.mkv", output_file = "/v/1.mkv" } } }
+            c.jobs             = { { id = "a", owner = daemon.client, state = "waiting", settings = { input_file = "/v/clip.mkv", output_file = "/v/1.mkv" } } }
             queue.jobs         = { local_job("/v/b.mkv", "/v/clip.mkv"), local_job("/v/clip.mkv", "/v/c.mkv"), local_job("/v/d.mkv", "/v/e.mkv"), local_job("/v/f.mkv", "/v/1.mkv") }
             t.eq(run(), { "/v/d.mkv" })
             t.eq(#queue.jobs, 3)
