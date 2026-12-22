@@ -1,0 +1,254 @@
+local mp       = require 'mp'
+local conf     = require 'src.conf'
+local daemon   = require 'src.daemon'
+local devices  = require 'src.devices'
+local encoders = require 'src.encoders'
+local state    = require 'src.state'
+
+local M = {}
+
+local pair_wait   = 30
+local rename_wait = 3
+
+local op      = nil
+local hosting = nil
+local warned  = {}
+
+local function fields(list)
+    return { list = list, grace = math.floor(state.opts.device_grace), unreachable = state.opts.device_unreachable }
+end
+
+daemon.devices = function()
+    return fields(M.list()), table.concat({ state.opts.devices, state.opts.device_grace, state.opts.device_unreachable }, "\n")
+end
+
+function M.list()
+    return (devices.parse(state.opts.devices))
+end
+
+function M.commit(list, force)
+    local text = devices.format(list)
+    state.set("devices", text)
+    local ok = conf.write_option("devices", text)
+    daemon.sync(force)
+    return ok
+end
+
+function M.entries()
+    local data = daemon.running() and daemon.read("devices.json") or {}
+    local out  = {}
+    for _, entry in ipairs(data.devices or {}) do out[entry.name] = entry end
+    return out
+end
+
+local names = nil
+
+function M.encoder_names(entry)
+    if not names then
+        names = {}
+        for _, enc in ipairs(encoders.list) do names[enc.args("0", enc.preset)[2]] = enc.name end
+    end
+    local has = {}
+    for _, codec in ipairs(entry.encoders or {}) do
+        if names[codec] then has[names[codec]] = true end
+    end
+    local out = {}
+    for _, enc in ipairs(encoders.list) do
+        if has[enc.name] then out[#out + 1] = enc.name end
+    end
+    return out
+end
+
+local function known()
+    local out = {}
+    for name, entry in pairs(M.entries()) do out[name] = entry.paired or nil end
+    return out
+end
+
+local function pairing()
+    return daemon.read("pairing.json") or {}
+end
+
+local function mark(last)
+    if not last then return "" end
+    return table.concat({ tostring(last.at), tostring(last.name), tostring(last.address), tostring(last.ok), tostring(last.error) }, "\n")
+end
+
+local function restart()
+    op.before = mark(pairing().last)
+    op.since  = mp.get_time()
+    op.asking = false
+end
+
+local function next_address()
+    restart()
+    op.i = op.i + 1
+    daemon.send("pair", { address = op.addresses[op.i], code = op.code })
+end
+
+function M.pending()
+    return op and op.kind, op and op.name
+end
+
+function M.pair(row, code)
+    op = { kind = "pair", name = row.name, code = code, addresses = row.addresses, i = 0, known = known() }
+    next_address()
+end
+
+function M.keep(to, replaced)
+    restart()
+    op.replaced = replaced
+    daemon.send("pair_keep", { to = to })
+end
+
+function M.drop()
+    daemon.send("pair_drop")
+    op = nil
+end
+
+local function adopted(plan)
+    if plan.rename then
+        daemon.send("devices", fields(devices.without(plan.list, plan.name)))
+        daemon.send("rename", { name = op.key, to = plan.name })
+    end
+    M.commit(plan.list, true)
+    op = nil
+    return { kind = "paired", name = plan.name }
+end
+
+local function settle(key)
+    op.key     = key
+    local plan = devices.adopt(M.list(), { name = op.name, key = key, address = op.addresses[op.i], known = op.known, replaced = op.replaced })
+    if not plan.replace then return adopted(plan) end
+    op.asking = true
+    return { kind = "replace", name = plan.name }
+end
+
+function M.replace(yes)
+    if not yes then
+        daemon.send("unpair", { name = op.key })
+        op = nil
+        return nil
+    end
+    daemon.send("unpair", { name = op.name })
+    return adopted({ list = M.list(), name = op.name, rename = true })
+end
+
+local function fail(error)
+    local name = op.name or op.addresses[op.i]
+    op = nil
+    return { kind = "failed", name = name, error = error }
+end
+
+local function tick_pair()
+    if op.asking then return nil end
+    local data = pairing()
+    local last = data.last
+    if not last or last.address == nil or mark(last) == op.before then
+        if mp.get_time() - op.since > pair_wait then return fail("unreachable") end
+        return nil
+    end
+    if last.ok then return settle(last.name) end
+    if last.error == "unreachable" and op.i < #op.addresses and not data.taken then return next_address() end
+    if last.error ~= "name_taken" or not data.taken then return fail(last.error) end
+    local row = op.name and devices.find(M.list(), op.name)
+    if row and not op.known[row.name] and not op.tried and not devices.has_default_name(row) then
+        op.tried = true
+        return M.keep(row.name)
+    end
+    op.asking = true
+    return { kind = "taken", name = data.taken.name }
+end
+
+function M.rename(name, to)
+    op = { kind = "rename", name = name, since = mp.get_time() }
+    daemon.send("rename", { name = name, to = to })
+end
+
+local function tick_rename()
+    local entries = M.entries()
+    local list    = M.list()
+    local row     = devices.find(list, op.name)
+    local from    = op.name
+    if row and next(entries) and not entries[from] then
+        for name in pairs(entries) do
+            if not devices.find(list, name) then
+                row.name = name
+                op       = nil
+                M.commit(list, true)
+                return { kind = "renamed", from = from, to = name }
+            end
+        end
+    end
+    if row and mp.get_time() - op.since <= rename_wait then return nil end
+    op = nil
+    return { kind = "rename_failed", name = from }
+end
+
+function M.show_code()
+    hosting = { before = mark(pairing().last), since = mp.get_time() }
+    daemon.send("pair_code")
+end
+
+function M.code()
+    if not daemon.running() then return nil end
+    local data = pairing()
+    local left = data.code and (data["until"] or 0) - os.time() or 0
+    if left > 0 then return data.code, left end
+end
+
+local function tick_host()
+    local last = pairing().last
+    if last and last.address == nil and mark(last) ~= hosting.before then
+        hosting = nil
+        if last.ok then return { kind = "host", name = last.name } end
+        return { kind = "host_failed", error = last.error }
+    end
+    if not M.code() and mp.get_time() - hosting.since > rename_wait then hosting = nil end
+end
+
+function M.tick()
+    local event = nil
+    if op and op.kind == "pair" then
+        event = tick_pair()
+    elseif op then
+        event = tick_rename()
+    end
+    if not event and hosting then event = tick_host() end
+    return event
+end
+
+function M.resume()
+    if op and op.asking then
+        op.asking = false
+        if op.key then return settle(op.key) end
+        local taken = pairing().taken
+        if taken then
+            op.asking = true
+            return { kind = "taken", name = taken.name }
+        end
+        op = nil
+    end
+    local taken = not op and daemon.running() and pairing().taken
+    if not taken then return nil end
+    op = { kind = "pair", addresses = { taken.address }, i = 1, known = known(), asking = true }
+    for _, row in ipairs(M.list()) do
+        for _, address in ipairs(row.addresses) do
+            if address == taken.address then op.name = row.name end
+        end
+    end
+    return { kind = "taken", name = taken.name }
+end
+
+function M.unreachable()
+    local out = {}
+    for name, entry in pairs(M.entries()) do
+        local bad = entry.warning == "unreachable"
+        if bad and not warned[name] then out[#out + 1] = name end
+        warned[name] = bad or nil
+    end
+    table.sort(out)
+    return out
+end
+
+return M

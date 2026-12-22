@@ -143,6 +143,16 @@ See [Screenshot](screenshot.md).
 | `screenshot_avif_opts`          | key=value,..., crf is quality, lower is better<br>The default only works with libaom-av1 | string                              | `usage=allintra,crf=0,cpu-used=8` |
 | `screenshot_sw`                 | Renders them in software instead of on the GPU                                           | bool                                | `no`                              |
 
+## Devices
+
+See [Devices](devices.md).
+
+| Option               | Description                                                                                                                       | Type           | Default |
+|----------------------|-----------------------------------------------------------------------------------------------------------------------------------|----------------|---------|
+| `devices`            | Who renders, the first free one gets the next render<br>e.g. local,desktop@192.168.1.20,!laptop@10.0.0.5:23801, `!` turns one off | list           | `local` |
+| `device_grace`       | Seconds a device that drops keeps its render, then another one gets it                                                            | int            | `60`    |
+| `device_unreachable` | What to do when a device that's on can't be reached<br>`next` warns and uses the next one<br>`stop` warns and pauses the queue    | `next`, `stop` | `next`  |
+
 ## Stats
 
 See [Stats](stats.md).

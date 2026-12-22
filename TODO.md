@@ -9,7 +9,7 @@ option descriptions in every `wiki/<lang>/options.md`.
 ## Before bumping the version
 - `stats.json` went to `"version": 2`, with the old totals kept in a
   `legacy` block and in `stats.v1.json`, and renders split into `local` and
-  `remote` totals, item 7 renames them to `files` and `urls`.
+  `remote` totals, now `files` and `urls`, old ones are read as those.
 - Check that pushing the 3.0.0 tag triggers the wiki build:
   `.forgejo/workflows/wiki.yaml` has `tags: ["*"]` and a `paths:` filter,
   a tag push may not count as changing those paths.
@@ -94,7 +94,8 @@ Not ordered, pick them up between items.
 - Only used by devices, local renders read the source as now.
 
 ## 7. Devices list
-- `devices=local,desktop@192.168.1.20,!laptop@10.0.0.5:23800`, `!` turns
+- `devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801`,
+  `|` between a device's addresses, `!` turns
   one off, order is who gets the next job when several are free.
   `local` can be turned off, e.g. to game.
 - Several addresses per device, e.g. LAN and NetBird, the first that

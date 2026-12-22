@@ -1,0 +1,53 @@
+# Uređaji
+
+`s-s` u meniju, pa `D`.<br>
+Računari koji renderuju za vas, redosledom kojim dobijaju sledeći render kad ih je više slobodno.<br>
+Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i lista to kaže.
+
+| Taster                           | Radi                                                             |
+|----------------------------------|------------------------------------------------------------------|
+| `Tab`                            | Uključuje ili isključuje uređaj, isključen završava ono što ima. |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera ga.                                                       |
+| `n`                              | Novi uređaj, po [adresi](#addresses).                            |
+| `Enter`                          | Menja mu adresu.                                                 |
+| `p`                              | [Uparuje](#pairing) se sa njim.                                  |
+| `r`                              | Preimenuje ga, samo ovde, prazno vraća njegovo ime.              |
+| `d`                              | Briše ga i prekida uparivanje, prvo pita.                        |
+| `c`                              | Prikazuje kod za uparivanje ovog računara.                       |
+| `/`                              | Pretražuje.                                                      |
+| `Esc`                            | Nazad, sve se odmah čuva u `user.conf`.                          |
+
+- `local` je ovaj računar, isključite ga da ostane slobodan, npr. za igru.
+- Adresa izabranog uređaja i enkoderi koje može da koristi se vide ispod.
+
+| Stanje      | Znači                                              |
+|-------------|----------------------------------------------------|
+| slobodan    | Ne radi ništa.                                     |
+| zauzet      | Renderuje.                                         |
+| nedostupan  | Ne može da se dosegne ili tachytome nije pokrenut. |
+| nije uparen | Treba ga upariti.                                  |
+
+## Uparivanje <a id="pairing"></a>
+
+1. Na drugom računaru pritisnite `c` ovde, ili pokrenite `tachytome pair`, prikazuje kod 2 minuta.
+2. Na ovom ga dodajte sa `n`, pritisnite `p` i unesite kod.
+
+- Novi uređaj se zove po adresi dok se ne upari, onda po svom imenu u mreži, osim ako ste ga preimenovali.
+- Ime koje je već upareno pita da ga preimenujete, zamenite ili otkažete.
+- Uređaj koji ste ranije uparili zadržava ime, nova adresa mu se dodaje.
+- Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
+- Neka `tachytome` ili mpv radi na njemu, inače je nedostupan.
+
+## Adrese <a id="addresses"></a>
+
+IP ili ime u mreži, sa portom ako nije 23800, npr. `192.168.1.20`, `desktop.lan:23801` ili `[fe80::1]:23801`.<br>
+Stavite `|` između više njih, npr. LAN i VPN, `192.168.1.20|100.64.0.5`, koristi se prva koja odgovori.
+
+## Opcije <a id="options"></a>
+
+`devices` čuva listu, `!` isključuje uređaj:
+```
+devices=local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801
+```
+
+`device_grace` i `device_unreachable` određuju šta se dešava kad neki nestane, vidi [Opcije](options.md#devices).

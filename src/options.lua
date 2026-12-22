@@ -1,5 +1,6 @@
 local paths      = require 'src.paths'
 local conf       = require 'src.conf'
+local devices    = require 'src.devices'
 local easing     = require 'src.easing'
 local encoders   = require 'src.encoders'
 local ffmpeg     = require 'src.ffmpeg'
@@ -52,24 +53,25 @@ local inherit = {
 }
 
 local choices = {
-    container         = paths.containers,
-    screenshot_format = screenshot.formats,
-    cursor_style      = text_edit.cursor_styles,
-    tracks_type       = { "audio", "video" },
-    help_viewer       = { "browser", "mpv" },
-    help_hint         = { "auto", "show", "hide" },
-    menu_path_display = { "full", "short", "last" },
-    file_path_display = { "absolute", "full", "short", "last" },
-    stats_scope       = { "trashed", "all" },
-    resolution_mode   = resolution.modes,
-    scaler_down       = resolution.scalers,
-    scaler_up         = resolution.scalers,
-    flash_in_easing   = easing.names,
-    flash_out_easing  = easing.names,
-    start_in_easing   = easing.names,
-    start_out_easing  = easing.names,
-    selected_menu     = function() return menus.names() end,
-    language          = function()
+    container          = paths.containers,
+    screenshot_format  = screenshot.formats,
+    cursor_style       = text_edit.cursor_styles,
+    tracks_type        = { "audio", "video" },
+    help_viewer        = { "browser", "mpv" },
+    help_hint          = { "auto", "show", "hide" },
+    menu_path_display  = { "full", "short", "last" },
+    file_path_display  = { "absolute", "full", "short", "last" },
+    stats_scope        = { "trashed", "all" },
+    device_unreachable = { "next", "stop" },
+    resolution_mode    = resolution.modes,
+    scaler_down        = resolution.scalers,
+    scaler_up          = resolution.scalers,
+    flash_in_easing    = easing.names,
+    flash_out_easing   = easing.names,
+    start_in_easing    = easing.names,
+    start_out_easing   = easing.names,
+    selected_menu      = function() return menus.names() end,
+    language           = function()
         local codes = { "auto" }
         for _, code in ipairs(lang.available()) do codes[#codes + 1] = code end
         return codes
@@ -108,6 +110,7 @@ M.ranges = {
     file_path_dir_length        = { min = 1 },
     key_repeat_delay            = { min = 0 },
     key_repeat_rate             = { min = 0 },
+    device_grace                = { min = 0, max = 86400 },
     screenshot_jpeg_quality     = { min = 0, max = 100 },
     screenshot_png_compression  = { min = 0, max = 9 },
     screenshot_png_filter       = { min = 0, max = 5 },
@@ -204,6 +207,7 @@ end
 function M.hint(key)
     if M.ranges[key] then return M.range_hint(M.ranges[key]) end
     if is_easing(key) then return lang.t("hint_easing") end
+    if key == "devices" then return lang.t("hint_devices") end
     return nil
 end
 
@@ -238,6 +242,10 @@ function M.valid(key, val, encoder)
     if key == "preset" and e then
         if contains(e.presets, val) then return true end
         return false, lang.t("reason_encoder", { encoder = e.name, list = table.concat(e.presets, ", ") })
+    end
+    if key == "devices" then
+        if select(2, devices.parse(val)) then return true end
+        return false, lang.t("hint_devices")
     end
     if key == "video_encoder" and encoders.find(val) then return true end
     if key == "language" and val:match("^%a[%w_-]*$") then return true end

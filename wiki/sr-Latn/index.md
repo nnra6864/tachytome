@@ -31,6 +31,7 @@ Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde
 | [Trake](tracks.md)                  | Zadržavanje, izbacivanje, miksovanje i preimenovanje traka.   |
 | [Efekti](effects.md)                | Fejdovi, zamućenja i sve ostalo što ffmpeg ume.               |
 | [Red renderovanja](render-queue.md) | Pauziranje, izmena, ponavljanje rendera.                      |
+| [Uređaji](devices.md)               | Renderovanje na drugim računarima, uparivanje.                |
 | [Snimak ekrana](screenshot.md)      | Kopiranje frejmova u klipbord.                                |
 
 ## Podešavanje <a id="configuring"></a>

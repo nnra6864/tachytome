@@ -69,13 +69,14 @@ local function read_rows(configs)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs, on_language, on_version)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs, on_language, on_version, on_devices)
     local rows    = read_rows(configs)
     local changed = false
     local links   = {}
     if on_language then links[#links + 1] = { label = "menu_language", open = on_language, value = lang.display } end
     if on_menus then links[#links + 1] = { label = "configs_menus", open = on_menus } end
     if on_packs then links[#links + 1] = { label = "configs_packs", open = on_packs } end
+    if on_devices then links[#links + 1] = { label = "devices_title", open = on_devices } end
     if on_version then links[#links + 1] = { label = "menu_version", open = on_version, value = function() return state.opts.version end } end
     if on_update then links[#links + 1] = { label = "configs_update", open = on_update, value = function() return updater.available or "" end } end
     links[#links + 1] = { label = "configs_translate", open = ui_translate.toggle, on = function() return ui_translate.enabled end }
@@ -202,6 +203,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if on_language then hints[#hints + 1] = { "l", "language" } end
         if on_menus then hints[#hints + 1] = { "m", "menus" } end
         if on_packs then hints[#hints + 1] = { "p", "packs" } end
+        if on_devices then hints[#hints + 1] = { "D", "devices" } end
         if on_version then hints[#hints + 1] = { "v", "version" } end
         if on_update then hints[#hints + 1] = { "u", "update" } end
         hints[#hints + 1] = { "t", "translate" }
@@ -482,6 +484,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if on_language then v:bind("l", "cfg-language", on_language) end
         if on_menus then v:bind("m", "cfg-menus", on_menus) end
         if on_packs then v:bind("p", "cfg-packs", on_packs) end
+        if on_devices then v:bind("D", "cfg-devices", on_devices) end
         v:bind("t", "cfg-translate", function()
             ui_translate.toggle()
             draw()

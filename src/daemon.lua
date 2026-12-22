@@ -10,8 +10,12 @@ local poll_every  = 0.25
 local poll_ticks  = 20
 local touch_every = 5
 
+M.devices = nil
+
 local waiting  = nil
 local attached = false
+local greeted  = nil
+local sent     = nil
 local last_ms  = 0
 local counter  = 0
 
@@ -52,10 +56,14 @@ function M.binary()
     return deps.find("tachytome")
 end
 
-function M.running()
+local function live()
     local info = parse(utils.join_path(dir(), "daemon.json"))
-    if not info or type(info.beat) ~= "number" then return false end
-    return os.time() - info.beat <= beat_max
+    if not info or type(info.beat) ~= "number" or os.time() - info.beat > beat_max then return nil end
+    return info
+end
+
+function M.running()
+    return live() ~= nil
 end
 
 local function finish(ok)
@@ -125,14 +133,35 @@ local function touch()
     write_text(client_file(), tostring(os.time()))
 end
 
+local function greet(info)
+    greeted = info and info.pid
+    sent    = nil
+    M.send("hello", { ffmpeg = "ffmpeg" })
+end
+
+function M.sync(force)
+    local info = attached and live()
+    if not info then return end
+    if info.pid ~= greeted then greet(info) end
+    if not M.devices then return end
+    local fields, key = M.devices()
+    if key == sent and not force then return end
+    sent = key
+    M.send("devices", fields)
+end
+
 function M.attach()
-    if attached then return end
+    if attached then return M.sync() end
     attached = true
     platform.ensure_dir(dir("clients"))
     touch()
-    mp.add_periodic_timer(touch_every, touch)
+    mp.add_periodic_timer(touch_every, function()
+        touch()
+        M.sync()
+    end)
     mp.register_event("shutdown", function() os.remove(client_file()) end)
-    M.send("hello", { ffmpeg = "ffmpeg" })
+    greet(live())
+    M.sync()
 end
 
 return M

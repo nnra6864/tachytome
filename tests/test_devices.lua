@@ -1,0 +1,341 @@
+local t       = ...
+local stub    = t.stub
+local mp      = require 'mp'
+local daemon  = require 'src.daemon'
+local devices = require 'src.devices'
+local live    = require 'src.daemon_devices'
+local options = require 'src.options'
+local state   = require 'src.state'
+local conf    = require 'src.conf'
+
+local sample = "local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801"
+
+local function row(name, addresses, on)
+    return { name = name, addresses = addresses or {}, on = on ~= false }
+end
+
+t.test("the device list reads and writes the same text, local is always in it", function()
+    local list, ok = devices.parse(sample)
+    t.ok(ok)
+    t.eq(list, { row("local"), row("desktop", { "192.168.1.20", "100.64.0.5" }), row("laptop", { "10.0.0.5:23801" }, false) })
+    t.eq(devices.format(list), sample)
+    t.eq(devices.format(devices.parse(" !local , a@b ")), "!local,a@b")
+    t.eq(devices.format(devices.parse("a@b")), "a@b,local")
+    t.eq(devices.format(devices.parse("")), "local")
+end)
+
+t.test("bad devices are refused", function()
+    t.ok(options.valid("devices", sample))
+    for _, bad in ipairs({ "desktop", "desk top@1.2.3.4", "a@b,a@c", "a@", "a@b:0", "a@b:70000", "a@b:x", "local@1.2.3.4", "a@b/c", "@b" }) do
+        t.ok(not options.valid("devices", bad), bad)
+    end
+    for _, good in ipairs({ "1.2.3.4", "desktop.lan:23801", "[fe80::1]:23801", "[::1]", "fe80::1" }) do t.ok(devices.address_ok(good), good) end
+    t.eq(devices.addresses(" a | b|a| "), { "a", "b" })
+    t.eq(devices.addresses(" | "), nil)
+end)
+
+t.test("a new device is called by its address", function()
+    t.eq(devices.default_name("192.168.1.20:23801", {}), "192.168.1.20")
+    t.eq(devices.default_name("192.168.1.20:23801", { row("192.168.1.20") }), "192.168.1.20-23801")
+    t.eq(devices.default_name("192.168.1.20", { row("192.168.1.20") }), nil)
+    t.eq(devices.default_name("[fe80::1]", {}), "fe80-1")
+    t.eq(devices.default_name("local", {}), "device")
+    t.ok(devices.has_default_name(row("192.168.1.20", { "192.168.1.20" })))
+    t.ok(not devices.has_default_name(row("desk", { "192.168.1.20" })))
+end)
+
+local function adopt(text, p)
+    p.known    = p.known or {}
+    local plan = devices.adopt(devices.parse(text), p)
+    return plan.list and devices.format(plan.list), plan
+end
+
+t.test("a paired device takes its own name unless the row was named", function()
+    t.eq(adopt("local,10.0.0.1@10.0.0.1", { name = "10.0.0.1", key = "desktop", address = "10.0.0.1" }), "local,desktop@10.0.0.1")
+    local text, plan = adopt("local,desk@10.0.0.1", { name = "desk", key = "desktop", address = "10.0.0.1" })
+    t.eq(text, "local,desk@10.0.0.1")
+    t.eq({ plan.rename, plan.name }, { true, "desk" })
+    t.eq(adopt("local", { name = "gone", key = "desktop", address = "10.0.0.1" }), "local,desktop@10.0.0.1")
+end)
+
+t.test("a device paired before gets the new address instead of a second row", function()
+    local known = { desktop = true }
+    t.eq(adopt("local,desktop@10.0.0.1,100.1.1.1@100.1.1.1", { name = "100.1.1.1", key = "desktop", address = "100.1.1.1", known = known }), "local,desktop@10.0.0.1|100.1.1.1")
+    t.eq(adopt("local,desktop@10.0.0.1,100.1.1.1@100.1.1.1", { name = "100.1.1.1", key = "desktop", address = "100.1.1.1", known = known, replaced = true }), "local,desktop@100.1.1.1")
+end)
+
+t.test("a name an unpaired row has isn't taken over, a paired row asks", function()
+    local text, plan = adopt("local,desktop@10.0.0.1,b@10.0.0.2", { name = "b", key = "desktop", address = "10.0.0.2" })
+    t.eq(text, "local,desktop@10.0.0.1,b@10.0.0.2")
+    t.eq({ plan.rename, plan.name }, { true, "b" })
+    local _, ask = adopt("local,b@10.0.0.2", { name = "b", key = "desktop", address = "10.0.0.2", known = { b = true } })
+    t.ok(ask.replace)
+end)
+
+local function with_daemon(text, fn)
+    local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, opt = state.opts.devices, timer = mp.add_periodic_timer }
+    local d     = { sent = {}, files = { ["devices.json"] = { devices = {} } }, now = 0 }
+    local timer = nil
+    daemon.read    = function(name) return d.files[name] end
+    daemon.send    = function(kind, fields) d.sent[#d.sent + 1] = { type = kind, fields = fields } end
+    daemon.running = function() return not d.down end
+    daemon.sync    = function() d.sent[#d.sent + 1] = { type = "sync", fields = daemon.devices() } end
+    daemon.ensure  = function(done) done(not d.down) end
+    daemon.attach  = function() end
+    mp.get_time    = function() return d.now end
+    mp.add_periodic_timer = function(_, cb)
+        timer = cb
+        return { kill = function() timer = nil end }
+    end
+    function d.tick() if timer then timer() end end
+    function d.types()
+        local out = {}
+        for i, s in ipairs(d.sent) do out[i] = s.type end
+        d.sent = {}
+        return out
+    end
+    function d.last(last, extra)
+        last.at = (d.at or 0) + 1
+        d.at    = last.at
+        d.files["pairing.json"] = { last = last, taken = extra }
+    end
+    state.set("devices", text)
+    local ok, err = pcall(fn, d)
+    d.now = 1000
+    d.files["pairing.json"] = {}
+    for _ = 1, 3 do
+        live.tick()
+        d.now = d.now + 1000
+    end
+    if live.pending() then live.drop() end
+    daemon.read, daemon.send, daemon.running, daemon.sync = was.read, was.send, was.running, was.sync
+    daemon.ensure, daemon.attach, mp.get_time, mp.add_periodic_timer = was.ensure, was.attach, was.time, was.timer
+    state.set("devices", was.opt)
+    conf.write_option("devices", was.opt)
+    assert(ok, err)
+end
+
+local function type_in(text)
+    for c in text:gmatch(".") do stub.press(c) end
+    stub.press("ENTER")
+end
+
+local function has(text)
+    t.ok(stub.text():find(text, 1, true), text .. " in " .. stub.text())
+end
+
+local function leave(d)
+    stub.press("ESC")
+    d.tick()
+    t.eq(state.ui_owner, nil)
+end
+
+t.test("pairing tries the next address and names the device", function()
+    with_daemon("local,10.0.0.1@10.0.0.1|100.1.1.1", function(d)
+        live.pair(live.list()[2], "123456")
+        t.eq(d.sent[1].fields, { address = "10.0.0.1", code = "123456" })
+        d.last({ ok = false, error = "unreachable", address = "10.0.0.1", name = "" })
+        t.eq(live.tick(), nil)
+        t.eq(d.sent[2].fields.address, "100.1.1.1")
+        t.eq(live.tick(), nil)
+        d.last({ ok = true, address = "100.1.1.1", name = "desktop" })
+        t.eq(live.tick(), { kind = "paired", name = "desktop" })
+        t.eq(state.opts.devices, "local,desktop@10.0.0.1|100.1.1.1")
+        t.eq(live.pending(), nil)
+    end)
+end)
+
+t.test("pairing a named device renames its key between two device lists", function()
+    with_daemon("local,desk@10.0.0.1", function(d)
+        live.pair(live.list()[2], "123456")
+        d.last({ ok = true, address = "10.0.0.1", name = "desktop" })
+        t.eq(live.tick().name, "desk")
+        t.eq(#d.sent[2].fields.list, 1)
+        t.eq(d.sent[3].fields, { name = "desktop", to = "desk" })
+        t.eq(#d.sent[4].fields.list, 2)
+        t.eq(d.types(), { "pair", "devices", "rename", "sync" })
+    end)
+end)
+
+t.test("pairing gives up without an answer and says why it failed", function()
+    with_daemon("local,desk@10.0.0.1", function(d)
+        live.pair(live.list()[2], "123456")
+        d.now = 31
+        t.eq(live.tick(), { kind = "failed", name = "desk", error = "unreachable" })
+        live.pair(live.list()[2], "123456")
+        d.last({ ok = false, error = "wrong_code", address = "10.0.0.1", name = "" })
+        t.eq(live.tick().error, "wrong_code")
+    end)
+end)
+
+t.test("the screen lists devices, adds, toggles, moves and deletes them", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local", function(d)
+        d.files["devices.json"].devices = { { name = "local", state = "idle", encoders = { "libsvtav1", "libx264", "other" } } }
+        ui_devices.show()
+        t.eq(state.ui_owner, "devices")
+        has("local " .. state.opts.on_text .. " idle")
+        has("Encoders: av1, h264")
+        stub.press("n")
+        type_in("10.0.0.1|desk.lan")
+        t.eq(state.opts.devices, "local,10.0.0.1@10.0.0.1|desk.lan")
+        has("Address: 10.0.0.1 | desk.lan")
+        d.files["devices.json"].devices[2] = { name = "10.0.0.1", state = "unpaired" }
+        d.tick()
+        has("unpaired")
+        stub.press("TAB")
+        t.eq(state.opts.devices, "local,!10.0.0.1@10.0.0.1|desk.lan")
+        stub.press("K")
+        t.eq(state.opts.devices, "!10.0.0.1@10.0.0.1|desk.lan,local")
+        t.eq(conf.file_options("user").devices, state.opts.devices)
+        stub.press("r")
+        type_in("desk")
+        t.eq(state.opts.devices, "!desk@10.0.0.1|desk.lan,local")
+        stub.press("d")
+        stub.press("ENTER")
+        t.eq(state.opts.devices, "local")
+        stub.press("d")
+        t.eq(state.ui_owner, "devices")
+        leave(d)
+    end)
+end)
+
+t.test("a taken name asks, Esc gives the new key up, overwriting replaces the old device", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local,desktop@10.0.0.1,10.0.0.2@10.0.0.2", function(d)
+        d.files["devices.json"].devices = { { name = "desktop", state = "idle", paired = true }, { name = "10.0.0.2", state = "unpaired" } }
+        ui_devices.show()
+        local function try()
+            stub.press("p")
+            type_in("123456")
+            has("pairing...")
+            d.last({ ok = false, error = "name_taken", address = "10.0.0.2", name = "desktop" }, { name = "desktop", address = "10.0.0.2" })
+            d.tick()
+            t.eq(state.ui_owner, "dialog")
+            has("desktop is already paired")
+        end
+        stub.press("DOWN")
+        stub.press("DOWN")
+        try()
+        d.types()
+        d.files["pairing.json"].taken = nil
+        stub.press("ESC")
+        t.eq(d.types(), { "pair_drop" })
+        t.eq(state.ui_owner, "devices")
+        try()
+        d.sent = {}
+        d.files["pairing.json"].taken = nil
+        stub.press("2")
+        t.eq(d.sent[1].fields, { to = "desktop" })
+        d.last({ ok = true, address = "10.0.0.2", name = "desktop" })
+        d.tick()
+        t.eq(state.opts.devices, "local,desktop@10.0.0.2")
+        leave(d)
+    end)
+end)
+
+t.test("cancelling the new name asks again, a new one keeps the key under it", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local,desktop@10.0.0.1,10.0.0.2@10.0.0.2", function(d)
+        d.files["devices.json"].devices = { { name = "desktop", state = "idle", paired = true } }
+        ui_devices.show()
+        stub.press("DOWN")
+        stub.press("DOWN")
+        stub.press("p")
+        type_in("123456")
+        d.last({ ok = false, error = "name_taken", address = "10.0.0.2", name = "desktop" }, { name = "desktop", address = "10.0.0.2" })
+        d.tick()
+        stub.press("ENTER")
+        t.eq(state.ui_owner, "input")
+        stub.press("ESC")
+        t.eq(state.ui_owner, "dialog")
+        stub.press("ENTER")
+        d.sent = {}
+        type_in("tower")
+        t.eq(d.sent[1].fields, { to = "tower" })
+        d.last({ ok = true, address = "10.0.0.2", name = "tower" })
+        d.tick()
+        t.eq(state.opts.devices, "local,desktop@10.0.0.1,tower@10.0.0.2")
+        leave(d)
+    end)
+end)
+
+t.test("renaming a paired device waits for the daemon, empty takes the name it gives", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local,desk@10.0.0.1", function(d)
+        local list = { { name = "local", state = "idle" }, { name = "desk", state = "idle", paired = true } }
+        d.files["devices.json"].devices = list
+        ui_devices.show()
+        stub.press("DOWN")
+        stub.press("r")
+        stub.press("ENTER")
+        t.eq(d.sent[#d.sent].fields, { name = "desk", to = "" })
+        d.tick()
+        t.eq(state.opts.devices, "local,desk@10.0.0.1")
+        stub.press("TAB")
+        t.eq(state.opts.devices, "local,desk@10.0.0.1")
+        list[2].name = "desktop"
+        d.tick()
+        t.eq(state.opts.devices, "local,desktop@10.0.0.1")
+        stub.press("r")
+        type_in("other")
+        d.now = 10
+        d.tick()
+        t.eq(state.opts.devices, "local,desktop@10.0.0.1")
+        t.eq(live.pending(), nil)
+        leave(d)
+    end)
+end)
+
+t.test("c shows this machine's code and says who paired", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local", function(d)
+        ui_devices.show()
+        stub.press("c")
+        t.eq(d.sent[#d.sent].type, "pair_code")
+        d.files["pairing.json"] = { code = "424242", ["until"] = os.time() + 90 }
+        d.tick()
+        has("424242")
+        d.last({ ok = true, name = "laptop" })
+        t.eq(live.tick(), { kind = "host", name = "laptop" })
+        d.tick()
+        t.ok(not stub.text():find("424242", 1, true))
+        leave(d)
+    end)
+end)
+
+t.test("without the daemon the list says so and pairing doesn't start", function()
+    local ui_devices = require 'src.ui_devices'
+    with_daemon("local,desk@10.0.0.1", function(d)
+        d.down = true
+        ui_devices.show()
+        has("tachytome isn't running")
+        stub.press("DOWN")
+        stub.press("p")
+        t.eq(state.ui_owner, "devices")
+        t.eq(#d.sent, 0)
+        leave(d)
+    end)
+end)
+
+t.test("an unreachable device is reported once each time it goes away", function()
+    with_daemon("local", function(d)
+        local entry = { name = "desk", warning = "unreachable" }
+        d.files["devices.json"].devices = { entry }
+        t.eq(live.unreachable(), { "desk" })
+        t.eq(live.unreachable(), {})
+        entry.warning = nil
+        t.eq(live.unreachable(), {})
+        entry.warning = "unreachable"
+        t.eq(live.unreachable(), { "desk" })
+        entry.warning = nil
+        live.unreachable()
+    end)
+end)
+
+t.test("a config code leaves the devices out", function()
+    local share = require 'src.share'
+    conf.write_option("devices", sample)
+    t.eq(share.build("user").set.devices, nil)
+    conf.write_option("devices", "local")
+end)

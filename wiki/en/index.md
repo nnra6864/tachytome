@@ -31,6 +31,7 @@ Looking for something specific? Search. Every option, key and syntax is in here 
 | [Tracks](tracks.md)               | Keeping, dropping, mixing and renaming tracks.          |
 | [Effects](effects.md)             | Fades, blurs and anything else ffmpeg can do.           |
 | [Render Queue](render-queue.md)   | Pausing, editing, retrying renders.                     |
+| [Devices](devices.md)             | Rendering on other machines, pairing.                   |
 | [Screenshot](screenshot.md)       | Copying frames to the clipboard.                        |
 
 ## Configuring

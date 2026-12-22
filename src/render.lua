@@ -21,6 +21,7 @@ local options     = require 'src.options'
 local encoders    = require 'src.encoders'
 local daemon      = require 'src.daemon'
 local daemon_jobs = require 'src.daemon_jobs'
+local devices     = require 'src.daemon_devices'
 
 local M = {}
 
@@ -490,6 +491,11 @@ end
 
 local function daemon_progress_text(entry)
     return theme.escape(M.daemon_progress(entry))
+end
+
+function daemon_hooks.watched()
+    local key = state.opts.device_unreachable == "stop" and "devices_unreachable_stop" or "devices_unreachable"
+    for _, name in ipairs(devices.unreachable()) do notify.show(lang.t(key, { name = name }), true, "warn") end
 end
 
 function daemon_hooks.progress(entry, at, total)

@@ -30,6 +30,7 @@ local screens  = {
     layers      = "presets.md",
     queue       = "render-queue.md",
     configs     = "settings.md",
+    devices     = "devices.md",
     settings    = "settings.md#config-editor",
     resolution  = "resolution.md#resolution-list",
     tracks      = "tracks.md#tracks-list",

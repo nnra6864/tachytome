@@ -177,6 +177,7 @@ function M.tick(hooks)
         end
     end
     if hooks.progress then hooks.progress(M.active(list)) end
+    if hooks.watched then hooks.watched() end
     return M.busy(list)
 end
 

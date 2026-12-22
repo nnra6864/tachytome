@@ -25,6 +25,7 @@ local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
 local ui_menus      = require 'src.ui_menus'
 local ui_packs      = require 'src.ui_packs'
+local ui_devices    = require 'src.ui_devices'
 local packs         = require 'src.packs'
 local config_apply  = require 'src.config_apply'
 local ui_layers     = require 'src.ui_layers'
@@ -730,7 +731,7 @@ function M.select_configs(on_reload, on_complete)
     end, on_complete, function(list, row)
         if list then apply_configs(list, on_reload) end
         ui_settings.show(row.name, row.pinned or row.enabled, setting_pickers(), on_reload)
-    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end, function() M.update(on_reload) end, function() M.select_packs(on_reload) end, function() M.select_language() end, function() M.select_version() end)
+    end, function(list) apply_configs(list, on_reload) end, function() M.select_menu(on_reload) end, function() M.update(on_reload) end, function() M.select_packs(on_reload) end, function() M.select_language() end, function() M.select_version() end, function() ui_devices.show() end)
 end
 
 function M.select_language(on_complete)

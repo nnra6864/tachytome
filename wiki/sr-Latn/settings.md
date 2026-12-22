@@ -1,7 +1,7 @@
 # Podešavanja
 
 `s-s` u meniju.<br>
-Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Verziju, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
+Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Uređaje, Verziju, Ažuriranje i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
 
 | Taster                           | Radi                                                                           |
 |----------------------------------|--------------------------------------------------------------------------------|
@@ -19,6 +19,7 @@ Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Je
 | `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                      |
 | `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                 |
 | `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                 |
+| `D`                              | [Uređaji](devices.md) koji renderuju za vas.                                   |
 | `t`                              | Uključuje ili isključuje [Režim prevođenja](translations.md#translation-mode). |
 | `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.                                |
 
@@ -31,7 +32,7 @@ Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Je
 ## Deljenje <a id="sharing"></a>
 
 `e` kopira konfiguraciju kao kod, nalepite ga kome god.<br>
-Nosi svaku opciju koju postavlja, vaše presete koje koristi, i pakete koje koristi preko linka repoa.
+Nosi svaku opciju koju postavlja osim [Uređaja](devices.md), vaše presete koje koristi, i pakete koje koristi preko linka repoa.
 
 `i` lepi jedan, navodeći šta postavlja, dodaje i prvo preuzima.
 - Njegovi preseti idu u datoteke nazvane po konfiguraciji, paketi koji nedostaju se instaliraju.

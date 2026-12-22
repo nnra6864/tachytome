@@ -1,7 +1,7 @@
 # Settings
 
 `s-s` in the menu.<br>
-Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Version, Update and Translation Mode, each opens with Enter or its key.
+Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Devices, Version, Update and Translation Mode, each opens with Enter or its key.
 
 | Key                              | Does                                                                  |
 |----------------------------------|-----------------------------------------------------------------------|
@@ -19,6 +19,7 @@ Lists your [configs](config.md#configs) in load order, then Language, Menus, Pac
 | `u`                              | [Updates](upgrading.md#update) Tachytome.                             |
 | `m`                              | [Menu Manager](menus.md#menu-manager).                                |
 | `p`                              | [Pack Manager](packs.md#pack-manager).                                |
+| `D`                              | [Devices](devices.md) that render for you.                            |
 | `t`                              | Turns [Translation Mode](translations.md#translation-mode) on or off. |
 | `Esc`                            | Saves the order and reloads if it changed.                            |
 
@@ -31,7 +32,7 @@ Lists your [configs](config.md#configs) in load order, then Language, Menus, Pac
 ## Sharing
 
 `e` copies a config as a code, paste it to whoever.<br>
-It carries every option it sets, your presets it uses, and the packs it uses by repo URL.
+It carries every option it sets except [Devices](devices.md), your presets it uses, and the packs it uses by repo URL.
 
 `i` pastes one, listing what it sets, adds and gets first.
 - Its presets go in files named after the config, missing packs get installed.

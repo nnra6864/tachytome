@@ -159,7 +159,7 @@ function M.build(name)
         end
     end
     for _, key in ipairs(conf.keys()) do
-        if values[key] then data.set[key] = values[key] end
+        if values[key] and conf.section(key) ~= "devices" then data.set[key] = values[key] end
     end
     return data
 end
