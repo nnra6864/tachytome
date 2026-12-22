@@ -29,6 +29,7 @@ No more copying paths, no more external software with poor UX, it's all there, r
 - [Tracks](wiki/en/tracks.md) you keep, drop, mix and rename, e.g. game and mic in one track.
 - [Effects](wiki/en/effects.md) like fades and blurs, or any ffmpeg filter.
 - A [render queue](wiki/en/render-queue.md) that survives crashes.
+- Renders on your [other devices](wiki/en/devices.md) too, e.g. your server while you play.
 - Trashes the source once it's cut, on by default, I go through 1TB of clips that way.
 - [Screenshots](wiki/en/screenshot.md) straight to the clipboard.
 - URLs and YouTube work too.

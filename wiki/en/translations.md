@@ -43,7 +43,7 @@ return {
 | `language_name`            | The language's own name, shown in the Language list, e.g. `Српски`.             |
 | `menu_<action>`            | A menu item, also the title of what it opens and its notifications.             |
 | `submenu_<name>`           | A submenu, its capitalized name without it, `my_stuff` is `My stuff`.           |
-| `key_hint`, `key_<action>` | The Keys at the bottom, e.g. `{keys} to {action}`.                              |
+| `key_hint`, `key_<action>` | The Keys at the bottom, e.g. `{keys} {action}`.                                 |
 | `opt_<option>`             | An option's `name` and `values`, e.g. `opt_font_size = { name = "Font Size" }`. |
 | `section_<group>`          | An option group, e.g. `section_input_cursor`.                                   |
 

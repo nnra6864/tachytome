@@ -12,30 +12,30 @@ Want your own? See [Menus](menus.md).
 
 ## Main
 
-| Key     | Item              | Does                                                                    |
-|---------|-------------------|-------------------------------------------------------------------------|
-| `g`     | Go To             | Jumps to a time, see [Go To](go-to.md).                                 |
-| `i`     | Mark In           | Marks the start.                                                        |
-| `o`     | Mark Out          | Marks the end.                                                          |
-| `s-i`   | Set In            | Types in Mark In, same input as Go To.                                  |
-| `s-o`   | Set Out           | Types in Mark Out.                                                      |
-| `v`     | Video             | [Video](#video) submenu.                                                |
-| `a`     | Audio             | [Audio](#audio) submenu.                                                |
-| `T`     | Tracks            | Tracks kept in the output, see [Tracks](tracks.md).                     |
-| `e`     | Effects           | Effects applied to the output, see [Effects](effects.md).               |
-| `P`     | Presets           | Layers presets' options on top of yours, see [Presets](presets.md).     |
-| `p`     | Path              | Output path, see [Path](path.md).                                       |
-| `_`     | Space Replacement | Character spaces in names become.                                       |
-| `t`     | Trash Source      | Trashes the source once its last render finishes and you leave it.      |
-| `Enter` | Render            | Renders, or queues it behind the running one.                           |
-| `r-q`   | Render Queue      | See [Render Queue](render-queue.md).                                    |
-| `r-p`   | Pause Render      | Pauses the render and the queue, only the queue on Windows.             |
-| `y`     | Screenshot        | Copies the frame, the menu stays open, see [Screenshot](screenshot.md). |
-| `d`     | Trash Source Now  | Trashes the source and moves on, or once its renders finish.            |
-| `s-s`   | Settings          | Configs, menus, packs and updates, see [Settings](settings.md).         |
-| `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md).                       |
-| `?`     | Help              | Then a key, shows its docs, see [Help](interface.md#help).              |
-| `Esc`   | Close             | Closes the menu.                                                        |
+| Key     | Item              | Does                                                                                         |
+|---------|-------------------|----------------------------------------------------------------------------------------------|
+| `g`     | Go To             | Jumps to a time, see [Go To](go-to.md).                                                      |
+| `i`     | Mark In           | Marks the start.                                                                             |
+| `o`     | Mark Out          | Marks the end.                                                                               |
+| `s-i`   | Set In            | Types in Mark In, same input as Go To.                                                       |
+| `s-o`   | Set Out           | Types in Mark Out.                                                                           |
+| `v`     | Video             | [Video](#video) submenu.                                                                     |
+| `a`     | Audio             | [Audio](#audio) submenu.                                                                     |
+| `T`     | Tracks            | Tracks kept in the output, see [Tracks](tracks.md).                                          |
+| `e`     | Effects           | Effects applied to the output, see [Effects](effects.md).                                    |
+| `P`     | Presets           | Layers presets' options on top of yours, see [Presets](presets.md).                          |
+| `p`     | Path              | Output path, see [Path](path.md).                                                            |
+| `_`     | Space Replacement | Character spaces in names become.                                                            |
+| `t`     | Trash Source      | Trashes the source once its last render finishes and you leave it.                           |
+| `Enter` | Render            | Renders, or queues it behind the running one.                                                |
+| `r-q`   | Render Queue      | See [Render Queue](render-queue.md).                                                         |
+| `r-p`   | Pause Render      | Pauses the render and the queue, on Windows only the queue without the [daemon](devices.md). |
+| `y`     | Screenshot        | Copies the frame, the menu stays open, see [Screenshot](screenshot.md).                      |
+| `d`     | Trash Source Now  | Trashes the source and moves on, or once its renders finish.                                 |
+| `s-s`   | Settings          | Configs, menus, packs and updates, see [Settings](settings.md).                              |
+| `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md).                                            |
+| `?`     | Help              | Then a key, shows its docs, see [Help](interface.md#help).                                   |
+| `Esc`   | Close             | Closes the menu.                                                                             |
 
 ## Video
 

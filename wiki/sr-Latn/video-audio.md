@@ -20,7 +20,7 @@ Kvalitet i Preset u tabeli su preporučeni, izbor enkodera ih postavlja.
 
 | Opcija           | Radi                                                                                                                                                                                                                   |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Kvalitet         | Manje je bolji kvalitet i veća datoteka, `0`-`63` za AV1, `0`-`51` za ostale.                                                                                                                                          |
+| Kvalitet         | Manje je bolji kvalitet i veća datoteka, `0`-`63` za AV1, `0`-`51` za ostale, `amd_av1` i `intel_av1`, Intel počinje od `1`.                                                                                           |
 | Preset           | Više truda je sporije, ali manje pri istom kvalitetu.<br>`av1` `0`-`13`, `aom_av1` `0`-`6`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
 | FPS              | Prazno zadržava izvorni, promenljivi FPS ostaje promenljiv.                                                                                                                                                            |
 | Ključni frejmovi | Najveći razmak između ključnih frejmova, npr. `120` frejmova ili `2s`.<br>Kraći brže premotava, ali pravi veće datoteke, prazno prati izvor, ili podrazumevano enkodera ispod sekunde.                                 |

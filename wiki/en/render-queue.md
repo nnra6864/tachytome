@@ -6,7 +6,7 @@ With the tachytome daemon the queue is shared by every mpv and keeps rendering a
 
 | Key                              | Does                                                                                                                              |
 |----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `P`                              | Pauses or resumes, only the queue on Windows.                                                                                     |
+| `P`                              | Pauses or resumes, on Windows only the queue without the daemon.                                                                  |
 | `Shift+Up`/`K`, `Shift+Down`/`J` | Moves a queued render, the running one stays first.                                                                               |
 | `Enter`, `e`                     | [Edits](#editing) it.                                                                                                             |
 | `p`                              | Changes its path, another container [asks first](containers.md) if it loses anything.                                             |

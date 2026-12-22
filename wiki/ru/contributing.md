@@ -7,12 +7,15 @@
 ## Тесты <a id="tests"></a>
 
 ```sh
-luajit tests/run.lua          # всё
-luajit tests/run.lua tracks   # файлы, совпадающие с tracks
-UPDATE=1 luajit tests/run.lua # перезаписывает снапшоты
+luajit tests/run.lua                      # всё
+luajit tests/run.lua tracks               # файлы, совпадающие с tracks
+UPDATE=1 luajit tests/run.lua             # перезаписывает снапшоты
+FFMPEG=1 luajit tests/run.lua ffmpeg_live # рендерит созданные клипы вашим ffmpeg
 ```
 
-Они запускаются с заглушкой `mp` во временной папке, mpv не нужен.
+Они запускаются с заглушкой `mp` во временной папке, mpv не нужен.<br>
+mpv собирают с LuaJIT, Lua 5.1 или 5.2, код должен работать на всех.<br>
+У [демона](devices.md) [свой репозиторий](https://github.com/nnra6864/tachytome-cli).
 
 ## Переводы <a id="translations"></a>
 
@@ -33,5 +36,7 @@ UPDATE=1 luajit tests/run.lua # перезаписывает снапшоты
 | `plan`     | Перечисляет, что изменится, чтобы решил пользователь. |
 | `apply`    | Миграция.                                             |
 | `skip`     | Пропустить, начать с чистого листа.                   |
+
+`apply` и `skip` пишут через [`transaction.lua`](../../src/migrations/transaction.lua), он хранит файлы `.bak` и отменяет незавершённый перенос, `false` из них тоже отменяет его.
 
 Храните встроенные файлы предыдущей версии в `src/migrations/<version>/`, когда обработчику нужно отличать ваши изменения от значений по умолчанию.

@@ -7,12 +7,15 @@ AI је дозвољен док год код потпуно прегледат�
 ## Тестови <a id="tests"></a>
 
 ```sh
-luajit tests/run.lua          # sve
-luajit tests/run.lua tracks   # datoteke koje se poklapaju sa tracks
-UPDATE=1 luajit tests/run.lua # ponovo piše snimke ekrana testova
+luajit tests/run.lua                      # sve
+luajit tests/run.lua tracks               # datoteke koje se poklapaju sa tracks
+UPDATE=1 luajit tests/run.lua             # ponovo piše snimke ekrana testova
+FFMPEG=1 luajit tests/run.lua ffmpeg_live # renderuje napravljene klipove vašim ffmpeg-om
 ```
 
-Раде над лажним `mp` у привременом фолдеру, mpv није потребан.
+Раде над лажним `mp` у привременом фолдеру, mpv није потребан.<br>
+mpv користи LuaJIT, Lua 5.1 или 5.2, код мора да ради на свима.<br>
+[Даемон](devices.md) има [свој репо](https://github.com/nnra6864/tachytome-cli).
 
 ## Преводи <a id="translations"></a>
 
@@ -33,5 +36,7 @@ UPDATE=1 luajit tests/run.lua # ponovo piše snimke ekrana testova
 | `plan`    | Наводи шта се мења, да корисник одлучи. |
 | `apply`   | Пренеси.                                |
 | `skip`    | Прескочи, крени испочетка.              |
+
+`apply` и `skip` пишу кроз [`transaction.lua`](../../src/migrations/transaction.lua), on чува `.bak` датотеке и поништава пренос који није завршен, `false` из њих га такође поништава.
 
 Чувајте уграђене датотеке претходне верзије у `src/migrations/<verzija>/` кад handler треба да разликује ваше измене од подразумеваних.

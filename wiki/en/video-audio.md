@@ -20,7 +20,7 @@ Quality and Preset in the table are the recommended ones, picking an encoder set
 
 | Option    | Does                                                                                                                                                                                                                    |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Quality   | Lower is better quality and a larger file, `0`-`63` for AV1, `0`-`51` for the rest.                                                                                                                                     |
+| Quality   | Lower is better quality and a larger file, `0`-`63` for AV1, `0`-`51` for the rest, `amd_av1` and `intel_av1`, Intel starts at `1`.                                                                                     |
 | Preset    | More effort is slower but smaller at the same quality.<br>`av1` `0`-`13`, `aom_av1` `0`-`6`, `h265`/`h264` `placebo`-`ultrafast`, `nv_` `p7`-`p1`, `amd_` `quality`/`balanced`/`speed`, `intel_` `veryslow`-`veryfast`. |
 | FPS       | Empty keeps the source's, variable FPS stays variable.                                                                                                                                                                  |
 | Keyframes | Max distance between keyframes, e.g. `120` frames or `2s`.<br>Shorter seeks faster but makes larger files, empty matches the source, or the encoder's default under a second.                                           |

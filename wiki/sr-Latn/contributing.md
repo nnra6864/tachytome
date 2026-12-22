@@ -7,12 +7,15 @@ AI je dozvoljen dok god kod potpuno pregledate, razumete i, najvažnije, testira
 ## Testovi <a id="tests"></a>
 
 ```sh
-luajit tests/run.lua          # sve
-luajit tests/run.lua tracks   # datoteke koje se poklapaju sa tracks
-UPDATE=1 luajit tests/run.lua # ponovo piše snimke ekrana testova
+luajit tests/run.lua                      # sve
+luajit tests/run.lua tracks               # datoteke koje se poklapaju sa tracks
+UPDATE=1 luajit tests/run.lua             # ponovo piše snimke ekrana testova
+FFMPEG=1 luajit tests/run.lua ffmpeg_live # renderuje napravljene klipove vašim ffmpeg-om
 ```
 
-Rade nad lažnim `mp` u privremenom folderu, mpv nije potreban.
+Rade nad lažnim `mp` u privremenom folderu, mpv nije potreban.<br>
+mpv koristi LuaJIT, Lua 5.1 ili 5.2, kod mora da radi na svima.<br>
+[Daemon](devices.md) ima [svoj repo](https://github.com/nnra6864/tachytome-cli).
 
 ## Prevodi <a id="translations"></a>
 
@@ -33,5 +36,7 @@ Srpski se piše latinicom, `lang/sr-Latn.lua` i `wiki/sr-Latn/`, pa `tools/trans
 | `plan`    | Navodi šta se menja, da korisnik odluči. |
 | `apply`   | Prenesi.                                 |
 | `skip`    | Preskoči, kreni ispočetka.               |
+
+`apply` i `skip` pišu kroz [`transaction.lua`](../../src/migrations/transaction.lua), on čuva `.bak` datoteke i poništava prenos koji nije završen, `false` iz njih ga takođe poništava.
 
 Čuvajte ugrađene datoteke prethodne verzije u `src/migrations/<verzija>/` kad handler treba da razlikuje vaše izmene od podrazumevanih.

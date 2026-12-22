@@ -58,14 +58,16 @@ Options:
   E.g. `audio_tracks=1,3` with `combine_audio=yes` becomes `tracks=keep 1,3 mix "Combined" at 1`.<br>
   The mix keeps its old name, `Combined` when unset, Combined Only becomes `keep @mixes`.<br>
   Split over several configs, each gets the chain they made together up to it.
+- `language=sr` becomes `sr-Latn`, `sr` is Cyrillic now.
 - Interrupted render queues are converted too.
+- Old [stats](stats.md) stay in the totals, new ones count a source once, when it's trashed.
 - Skip keeps `tachytome.conf` and `default.conf` as `.bak`, starts with an empty `user.conf` and leaves the old track options, ignored with a warning.
 
 Menus:
 - Menus move out of the configs into [`.menu` files](menus.md), `menu mine { ... }` becomes `mine.menu`, names taken by Tachytome's get `old_`.
 - Rebinds like `menu R render` go to a new `user.menu` built on your selected menu, which gets selected.
 - The `configs` action is now `config_manager`.
-- `simple` is `default` showing only what cutting needs, the other keys still work.
+- `simple` is `default` showing only what cutting needs, the other keys still work. Its own keys are gone, e.g. Encoder is `v-e`, not `e`.
 - Settings opens straight from `s-s`, menus that changed its old submenu get the 2.0.0 items back so they stay the same.
 
 Presets and effects:

@@ -13,8 +13,8 @@
 | `1.2.5`   | Tačno 1.2.5.                                                         |
 
 - Tagovi izgledaju kao `v1.2.5` ili `1.2.5`, ostali kao `v2.0-rc1` se preskaču.
-- Lista `version` prikazuje grane i svako izdanje, npr. `2  najnoviji 2.x.x, sada 2.0.0`.
-- Izbor druge verzije tu odmah nudi ažuriranje.
+- `v` u Podešavanjima navodi `master`, `latest`, ostale grane i svako izdanje, npr. `2  najnoviji 2.x.x, sada 2.0.0`, `/` pretražuje.
+- Izbor druge verzije tu odmah nudi ažuriranje, Uređivač konfiguracije je samo postavlja.
 - Ažuriranja koja prelaze glavnu verziju, npr. `2.4.1 -> 3.0.0`, to kažu pre instaliranja, starije verzije upozore da nisu podržane.
 - [Paketi](packs.md) sa ažuriranjima se navode u istoj potvrdi i ažuriraju posle Tachytome-a.
 - [Daemon](devices.md) se ažurira u istoj potvrdi ako je instaliran za vas, onaj za sve ažurira instaler. Pokrenut se menja kad se restartuje.
@@ -43,6 +43,7 @@ Kad nova verzija promeni format konfiguracije, prvo pokretanje posle ažuriranja
 | **Preskoči, kreni ispočetka** | Koristi nove podrazumevane, stare datoteke ostaju kao `.bak`.       |
 | **Kasnije**                   | Pita ponovo pri sledećem pokretanju, do tada koristi podrazumevane. |
 
+Ako se mpv ugasi ili se disk napuni na pola, sve se vraća kako je bilo i pita ponovo pri sledećem pokretanju.<br>
 Verzija koja je poslednja radila se čuva u [folderu stanja](recovery.md#state-dir).
 
 ### 2.0.0 -> 3.0.0 <a id="200---300"></a>
@@ -55,15 +56,18 @@ Opcije:
 - `default` izlazi iz `configs=`, njegove linije se učitavaju pre konfiguracija kad je bio prvi, inače posle njih, zakomentarisane kad je bio isključen.
 - `combine_audio`, `combined_audio_only`, `combined_audio_name`, `audio_tracks` i `video_tracks` postaju jedan lanac [`tracks`](tracks.md).<br>
   Npr. `audio_tracks=1,3` sa `combine_audio=yes` postaje `tracks=keep 1,3 mix "Combined" at 1`.<br>
-  Miks zadržava staro ime, `Combined` kad nije postavljeno, Samo spojeni postaje `keep @mixes`.
+  Miks zadržava staro ime, `Combined` kad nije postavljeno, Samo spojeni postaje `keep @mixes`.<br>
+  Kad su podeljene u više konfiguracija, svaka dobija lanac koji su do nje zajedno pravile.
+- `language=sr` postaje `sr-Latn`, `sr` je sada ćirilica.
 - Prekinuti redovi renderovanja se takođe pretvaraju.
+- Stare [statistike](stats.md) ostaju u zbiru, nove broje izvor jednom, kad ode u smeće.
 - Preskakanje čuva `tachytome.conf` i `default.conf` kao `.bak`, počinje sa praznim `user.conf` i ostavlja stare opcije traka, zanemarene uz upozorenje.
 
 Meniji:
 - Meniji izlaze iz konfiguracija u [`.menu` datoteke](menus.md), `menu mine { ... }` postaje `mine.menu`, imena koja Tachytome već koristi dobijaju `old_`.
 - Prevezivanja kao `menu R render` idu u nov `user.menu` koji gradi na vašem izabranom meniju, i on postaje izabran.
 - Akcija `configs` je sada `config_manager`.
-- `simple` je `default` koji prikazuje samo ono što treba za sečenje, ostali tasteri i dalje rade.
+- `simple` je `default` koji prikazuje samo ono što treba za sečenje, ostali tasteri i dalje rade. Njegovih starih tastera više nema, npr. Enkoder je `v-e`, ne `e`.
 - Podešavanja se otvaraju pravo sa `s-s`, meniji koji su menjali njihov stari podmeni dobijaju nazad stavke iz 2.0.0 pa ostaju isti.
 
 Preseti i efekti:
@@ -78,7 +82,8 @@ Daemon:
 
 ### 1.0.0 -> 2.0.0 <a id="100---200"></a>
 
-- `mpv/script-opts/tachytome.conf` postaje `mpv/script-opts/tachytome/user.conf`, zadržavaju se samo opcije koje ste promenili.
+- `mpv/script-opts/tachytome.conf` postaje `mpv/script-opts/tachytome/user.conf`, zadržavaju se samo opcije koje ste promenili.<br>
+  Linije koje su već u `user.conf`, npr. od instalera, ostaju i pobeđuju stare.
 - `combine_audio`, `first_audio_only` i `combined_audio_name` postaju lanac [`tracks`](tracks.md), opcije kojih više nema se izbacuju.
 - Svi prelaze na nov `default` meni, `selected_keymap` se izbacuje.
 - Vaše keymape postaju meniji, `keymap mine ... end` postaje `menu mine { ... }`.<br>

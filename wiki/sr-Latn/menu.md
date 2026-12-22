@@ -29,7 +29,7 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `t`     | Izvor u smeće         | Baca izvor u smeće kad se njegov poslednji render završi i pređete na drugu datoteku. |
 | `Enter` | Renderuj              | Renderuje, ili ga stavlja u red iza trenutnog.                                        |
 | `r-q`   | Red renderovanja      | Vidi [Red renderovanja](render-queue.md).                                             |
-| `r-p`   | Pauziraj renderovanje | Pauzira render i red, na Windowsu samo red.                                           |
+| `r-p`   | Pauziraj renderovanje | Pauzira render i red, na Windowsu samo red ako nema [daemona](devices.md).            |
 | `y`     | Snimak ekrana         | Kopira frejm, meni ostaje otvoren, vidi [Snimak ekrana](screenshot.md).               |
 | `d`     | Odmah u smeće         | Baca izvor u smeće i ide dalje, ili kad se njegovi renderi završe.                    |
 | `s-s`   | Podešavanja           | Konfiguracije, meniji, paketi i ažuriranja, vidi [Podešavanja](settings.md).          |

@@ -2,7 +2,8 @@
 
 `s-s` u meniju, pa `D`.<br>
 Računari koji renderuju za vas, redosledom kojim dobijaju sledeći render kad ih je više slobodno.<br>
-Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar, a otvaranje liste nudi da ga instalira za vašeg korisnika.
+Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar, a otvaranje liste nudi da ga instalira za vašeg korisnika.<br>
+Za računar bez mpv-a preuzmite ga sa njegovih [izdanja](https://github.com/nnra6864/tachytome-cli/releases), treba mu samo FFmpeg. Radi i na Androidu, u Termuxu.
 
 | Taster                           | Radi                                                               |
 |----------------------------------|--------------------------------------------------------------------|
@@ -112,6 +113,7 @@ I macOS pita ako mu je fajervol uključen.
 
 ## Opcije <a id="options"></a>
 
-Lista, uparivanja i daljinski rad važe samo za taj računar, čuvaju se u [folderu stanja](recovery.md#state-dir), ne u vašoj konfiguraciji.
+Lista, uparivanja i daljinski rad važe samo za taj računar, čuvaju se u [folderu stanja](recovery.md#state-dir), ne u vašoj konfiguraciji.<br>
+Daemon tu piše i svoj zapis, `daemon/daemon.log`.
 
 `device_grace` i `device_unreachable` određuju šta se dešava kad neki nestane, vidi [Opcije](options.md#devices).

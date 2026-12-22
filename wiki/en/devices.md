@@ -2,7 +2,8 @@
 
 `s-s` in the menu, then `D`.<br>
 Machines that render for you, in the order they get the next render when several are free.<br>
-Needs the tachytome daemon on both, without it only this machine renders and opening the list offers to install it for your user.
+Needs the tachytome daemon on both, without it only this machine renders and opening the list offers to install it for your user.<br>
+For a machine without mpv get it from its [releases](https://github.com/nnra6864/tachytome-cli/releases), FFmpeg is all it needs. Android works too, in Termux.
 
 | Key                              | Does                                                             |
 |----------------------------------|------------------------------------------------------------------|
@@ -112,6 +113,7 @@ macOS asks too if its firewall is on.
 
 ## Options
 
-The list, pairings and remote are per machine, kept in the [state dir](recovery.md#state-dir), not in your config.
+The list, pairings and remote are per machine, kept in the [state dir](recovery.md#state-dir), not in your config.<br>
+The daemon logs to `daemon/daemon.log` in there.
 
 `device_grace` and `device_unreachable` set what happens when one drops, see [Options](options.md#devices).

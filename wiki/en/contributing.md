@@ -7,12 +7,15 @@ AI is allowed as long as you fully review, understand and, most importantly, tes
 ## Tests
 
 ```sh
-luajit tests/run.lua          # everything
-luajit tests/run.lua tracks   # files matching tracks
-UPDATE=1 luajit tests/run.lua # rewrites the snapshots
+luajit tests/run.lua                      # everything
+luajit tests/run.lua tracks               # files matching tracks
+UPDATE=1 luajit tests/run.lua             # rewrites the snapshots
+FFMPEG=1 luajit tests/run.lua ffmpeg_live # renders generated clips with your ffmpeg
 ```
 
-They run against a stubbed `mp` in a temp dir, no mpv needed.
+They run against a stubbed `mp` in a temp dir, no mpv needed.<br>
+mpv builds use LuaJIT, Lua 5.1 or 5.2, the code has to run on all of them.<br>
+The [daemon](devices.md) has [its own repo](https://github.com/nnra6864/tachytome-cli).
 
 ## Translations
 

@@ -43,7 +43,7 @@ return {
 | `language_name`            | Название языка на нём самом, видно в списке Язык, напр. `Русский`.          |
 | `menu_<action>`            | Пункт меню, а также заголовок того, что он открывает, и его уведомлений.    |
 | `submenu_<name>`           | Подменю, без него — его имя с заглавной буквы, `my_stuff` — это `My stuff`. |
-| `key_hint`, `key_<action>` | Подсказки клавиш внизу, напр. `{keys} to {action}`.                         |
+| `key_hint`, `key_<action>` | Подсказки клавиш внизу, напр. `{keys} {action}`.                            |
 | `opt_<option>`             | `name` и `values` опции, напр. `opt_font_size = { name = "Font Size" }`.    |
 | `section_<group>`          | Группа опций, напр. `section_input_cursor`.                                 |
 
