@@ -4,19 +4,20 @@
 Računari koji renderuju za vas, redosledom kojim dobijaju sledeći render kad ih je više slobodno.<br>
 Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i lista to kaže.
 
-| Taster                           | Radi                                                             |
-|----------------------------------|------------------------------------------------------------------|
-| `Tab`                            | Uključuje ili isključuje uređaj, isključen završava ono što ima. |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera ga.                                                       |
-| `n`                              | Novi uređaj, po [adresi](#addresses).                            |
-| `Enter`                          | Menja mu adresu.                                                 |
-| `p`                              | [Uparuje](#pairing) se sa njim.                                  |
-| `r`                              | Preimenuje ga, samo ovde, prazno vraća njegovo ime.              |
-| `d`                              | Briše ga i prekida uparivanje, prvo pita.                        |
-| `c`                              | Prikazuje kod za uparivanje ovog računara.                       |
-| `R`                              | Uključuje ili isključuje [daljinski rad](#remote).               |
-| `/`                              | Pretražuje.                                                      |
-| `Esc`                            | Nazad, sve se odmah čuva.                                        |
+| Taster                           | Radi                                                               |
+|----------------------------------|--------------------------------------------------------------------|
+| `Tab`                            | Uključuje ili isključuje uređaj, isključen završava ono što ima.   |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera ga.                                                         |
+| `n`                              | Novi uređaj, po [adresi](#addresses).                              |
+| `Enter`                          | Menja mu adresu.                                                   |
+| `p`                              | Traži [uparivanje](#pairing), ili ponovo prikazuje otvoren zahtev. |
+| `P`                              | Uparuje se unosom njegovog koda.                                   |
+| `r`                              | Preimenuje ga, samo ovde, prazno vraća njegovo ime.                |
+| `d`                              | Briše ga i prekida uparivanje, prvo pita.                          |
+| `c`                              | Prikazuje kod za uparivanje ovog računara.                         |
+| `R`                              | Uključuje ili isključuje [daljinski rad](#remote).                 |
+| `/`                              | Pretražuje.                                                        |
+| `Esc`                            | Nazad, sve se odmah čuva.                                          |
 
 - `local` je ovaj računar, isključite ga da ostane slobodan, npr. za igru.
 - Adresa izabranog uređaja i enkoderi koje može da koristi se vide ispod.
@@ -38,14 +39,28 @@ Dok je isključen ništa ne sluša i ne povezuje se, npr. na javnoj mreži, i re
 
 ## Uparivanje <a id="pairing"></a>
 
-1. Na drugom računaru pritisnite `c` ovde, ili pokrenite `tachytome pair`, prikazuje kod 2 minuta.
-2. Na ovom ga dodajte sa `n`, pritisnite `p` i unesite kod.
+1. Uključite [daljinski rad](#remote) na oba.
+2. Dodajte drugi računar sa `n`, odmah mu stiže zahtev, `p` ga šalje ponovo.
+3. Oba prikazuju isti broj, prihvatite na oba u roku od 2 minuta.
+
+- Pitanje se otvara gde god da ste u mpv-u, u svakom mpv prozoru, a ako kucate čeka da završite.
+- Odbijte ako se brojevi razlikuju, neko je između.
+- `p` ga ponovo otvara dok oba ne prihvate, odbijanje tada povlači vaš pristanak.
+- Posle odbijanja tom računaru se ne može poslati zahtev 30 sekundi.
+- Ako tamo nema mpv-a, `tachytome pair` pita u terminalu.
+
+Kodom, kad niko nije za drugim računarom:
+
+1. Na njemu pokrenite `tachytome pair`, npr. preko SSH-a, ili pritisnite `c` ovde, prikazuje kod 2 minuta.
+2. Na ovom pritisnite `P` i unesite kod.
+
+U oba slučaja:
 
 - Novi uređaj se zove po adresi dok se ne upari, onda po svom imenu u mreži, osim ako ste ga preimenovali.
 - Ime koje je već upareno pita da ga preimenujete, zamenite ili otkažete.
 - Uređaj koji ste ranije uparili zadržava ime, nova adresa mu se dodaje.
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
-- Neka `tachytome` ili mpv radi na njemu, inače je nedostupan.
+- Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Mpv pokreće daemon ako je daljinski rad uključen.
 
 ## Adrese <a id="addresses"></a>
 

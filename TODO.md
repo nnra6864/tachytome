@@ -113,13 +113,6 @@ Not ordered, pick them up between items.
 - Stats `local`/`remote` renders become `files`/`urls`, "remote" never
   means two things.
 
-### Item 7 follow-ups
-- Pairing by request instead of a typed code: add an address, the other
-  machine asks to accept, with the same number on both screens to compare.
-  The daemon does its part, see Pairing by request in `tachytome-cli`'s
-  `doc/DESIGN.md`. The question opens wherever you are in mpv, not only in
-  Devices. The typed code stays for a machine nobody sits at.
-
 ## 8. Rendering on devices
 - Jobs for devices get a cut only input (item 6).
 - A job no device that's on can render fails with an OSD message and

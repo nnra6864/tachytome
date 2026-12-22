@@ -202,6 +202,10 @@ t.test("the screen lists devices, adds, toggles, moves and deletes them", functi
         stub.press("n")
         type_in("10.0.0.1, desk.lan")
         t.eq(listed(), "local,10.0.0.1@10.0.0.1|desk.lan")
+        t.eq(d.sent[#d.sent], { type = "ask", fields = { address = "10.0.0.1" } })
+        has("pairing...")
+        d.last({ ok = false, error = "busy", address = "10.0.0.1", name = "" })
+        d.tick()
         has("Address: 10.0.0.1, desk.lan")
         d.files["devices.json"].devices[2] = { name = "10.0.0.1", state = "unpaired" }
         d.tick()
@@ -228,7 +232,7 @@ t.test("a taken name asks, Esc gives the new key up, overwriting replaces the ol
         d.files["devices.json"].devices = { { name = "desktop", state = "idle", paired = true }, { name = "10.0.0.2", state = "unpaired" } }
         ui_devices.show()
         local function try()
-            stub.press("p")
+            stub.press("P")
             type_in("123456")
             has("pairing...")
             d.last({ ok = false, error = "name_taken", address = "10.0.0.2", name = "desktop" }, { name = "desktop", address = "10.0.0.2" })
@@ -263,7 +267,7 @@ t.test("cancelling the new name asks again, a new one keeps the key under it", f
         ui_devices.show()
         stub.press("DOWN")
         stub.press("DOWN")
-        stub.press("p")
+        stub.press("P")
         type_in("123456")
         d.last({ ok = false, error = "name_taken", address = "10.0.0.2", name = "desktop" }, { name = "desktop", address = "10.0.0.2" })
         d.tick()
@@ -372,6 +376,180 @@ t.test("with remote off nothing pairs and R turns it on", function()
         t.eq(d.sent[2].fields, { on = false })
         t.eq(d.offered, 1)
         leave(d)
+    end)
+end)
+
+local function requests(d, fn)
+    local ui_request = require 'src.ui_request'
+    local tick       = nil
+    local was        = mp.add_periodic_timer
+    mp.add_periodic_timer = function(_, cb)
+        tick = cb
+        return { kill = function() end }
+    end
+    ui_request.start(function(show)
+        d.menu         = "closed"
+        state.ui_owner = nil
+        show(function() d.menu = "back" end)
+    end)
+    mp.add_periodic_timer = was
+    d.poll = tick or d.poll
+    fn()
+end
+
+local request_tick = nil
+
+local function with_requests(text, fn)
+    with_daemon(text, function(d)
+        requests(d, function()
+            request_tick = d.poll or request_tick
+            d.poll       = function()
+                d.now = d.now + 1
+                request_tick()
+            end
+        end)
+        function d.request(id, incoming, answered)
+            local last = (d.files["pairing.json"] or {}).last
+            d.files["pairing.json"] = { last = last, request = id and { id = id, name = "desktop", number = "042042", incoming = incoming, answered = answered or false } }
+        end
+        fn(d)
+        d.request(nil)
+        for _ = 1, 6 do d.poll() end
+        t.eq(state.ui_owner, nil)
+    end)
+end
+
+t.test("a request opens over whatever is on, no and yes answer it, and it says who paired", function()
+    with_requests("local", function(d)
+        d.request("a", true)
+        d.poll()
+        has("desktop wants to pair, number: 042042")
+        stub.press("y")
+        t.eq(#d.sent, 0)
+        d.now = d.now + 1
+        stub.press("n")
+        t.eq(d.sent[1], { type = "ask_answer", fields = { id = "a", yes = false } })
+        t.eq(state.ui_owner, nil)
+        d.request("a", true, true)
+        d.poll()
+        t.eq(state.ui_owner, nil)
+        d.last({ ok = false, error = "declined", name = "desktop" })
+        d.poll()
+        t.ok(not stub.text():find("said no", 1, true))
+        d.request("b", true)
+        d.poll()
+        d.now = d.now + 1
+        stub.press("ENTER")
+        t.eq(d.sent[2].fields, { id = "b", yes = true })
+        has("Waiting for desktop")
+        d.last({ ok = true, name = "desktop" })
+        d.poll()
+        has("Paired with desktop")
+    end)
+end)
+
+t.test("a request waits while you type and closes once it's answered elsewhere", function()
+    local ui_input = require 'src.ui_input'
+    with_requests("local", function(d)
+        ui_input.show({ title = "Name" })
+        d.request("c", true)
+        d.poll()
+        t.eq(state.ui_owner, "input")
+        stub.press("ESC")
+        d.poll()
+        t.eq(state.ui_owner, "dialog")
+        d.request("c", true, true)
+        d.poll()
+        t.eq(state.ui_owner, nil)
+        d.request("d", true)
+        d.poll()
+        t.eq(state.ui_owner, "dialog")
+        d.last({ ok = false, error = "expired", name = "desktop" })
+        d.poll()
+        t.eq(state.ui_owner, nil)
+        has("wasn't paired in time")
+        d.request("h", true)
+        d.poll()
+        d.last({ ok = false, error = "declined", name = "desktop" })
+        d.poll()
+        has("Not paired with desktop")
+        t.ok(not stub.text():find("said no", 1, true))
+        t.eq(#d.sent, 0)
+    end)
+end)
+
+t.test("a request over the main menu brings the menu back", function()
+    with_requests("local", function(d)
+        state.ui_owner = "menu"
+        d.request("e", true)
+        d.poll()
+        t.eq(d.menu, "closed")
+        t.eq(state.ui_owner, "dialog")
+        d.now = d.now + 1
+        stub.press("n")
+        t.eq(d.menu, "back")
+    end)
+end)
+
+t.test("asking shows the number here too, p opens it again to take the yes back", function()
+    local ui_devices = require 'src.ui_devices'
+    with_requests("local,10.0.0.1@10.0.0.1", function(d)
+        d.request("f", false)
+        d.poll()
+        t.eq(state.ui_owner, nil)
+        d.request(nil)
+        d.poll()
+        ui_devices.show()
+        stub.press("DOWN")
+        stub.press("p")
+        t.eq(d.sent[1], { type = "ask", fields = { address = "10.0.0.1" } })
+        d.request("g", false)
+        d.poll()
+        has("Pair with desktop? Number: 042042")
+        d.now = d.now + 1
+        stub.press("y")
+        t.eq(state.ui_owner, "devices")
+        d.request("g", false, true)
+        d.now = d.now + 60
+        d.tick()
+        d.poll()
+        has("pairing...")
+        stub.press("p")
+        d.poll()
+        t.eq(state.ui_owner, "dialog")
+        d.now = d.now + 1
+        stub.press("n")
+        t.eq(d.sent[3].fields, { id = "g", yes = false })
+        d.last({ ok = false, error = "declined", address = "10.0.0.1", name = "desktop" })
+        d.tick()
+        d.poll()
+        t.eq(live.pending(), nil)
+        t.ok(not stub.text():find("said no", 1, true))
+        stub.press("p")
+        d.last({ ok = true, address = "10.0.0.1", name = "desktop" })
+        d.tick()
+        has("Paired with desktop")
+        t.eq(listed(), "local,desktop@10.0.0.1")
+        leave(d)
+    end)
+end)
+
+t.test("a declined request leaves the shown code alone", function()
+    with_daemon("local", function(d)
+        live.show_code()
+        d.last({ ok = false, error = "declined", name = "desktop" })
+        t.eq(live.tick(), nil)
+        d.last({ ok = true, name = "desktop" })
+        t.eq(live.tick(), { kind = "host", name = "desktop" })
+    end)
+end)
+
+t.test("a device given up on isn't asked about again before the daemon forgets it", function()
+    with_daemon("local", function(d)
+        d.last({ ok = false, error = "name_taken", address = "10.0.0.9", name = "desktop" }, { name = "desktop", address = "10.0.0.9" })
+        t.eq(live.resume().kind, "taken")
+        live.drop()
+        t.eq(live.resume(), nil)
     end)
 end)
 

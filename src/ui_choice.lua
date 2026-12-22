@@ -1,3 +1,4 @@
+local mp    = require 'mp'
 local view  = require 'src.view'
 local theme = require 'src.theme'
 local lang  = require 'src.lang'
@@ -7,10 +8,11 @@ local M = {}
 
 local visible_lines = 10
 
-function M.show(title, body, choices, esc_index, on_pick, lines)
-    local v   = view.new("dialog")
-    local top = 1
-    lines     = lines or {}
+function M.show(title, body, choices, esc_index, on_pick, lines, guard)
+    local v     = view.new("dialog")
+    local top   = 1
+    local ready = guard and mp.get_time() + guard
+    lines       = lines or {}
 
     local rows  = {}
     local binds = {}
@@ -52,6 +54,7 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
     v:on_open(function()
         for _, b in ipairs(binds) do
             v:bind(b.key, "choice-" .. b.key, function()
+                if ready and mp.get_time() < ready then return end
                 v:close(function()
                     if on_pick then on_pick(b.index) end
                 end)
@@ -66,6 +69,7 @@ function M.show(title, body, choices, esc_index, on_pick, lines)
         draw()
     end)
     view.push(v)
+    return v
 end
 
 function M.show_exists(display_name, on_rename, on_overwrite, on_cancel, title, lines)

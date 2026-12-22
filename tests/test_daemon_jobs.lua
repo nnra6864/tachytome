@@ -133,7 +133,8 @@ t.test("queue_job uses the Lua renderer when there is no daemon", function()
     assert(ok, err)
 end)
 
-t.test("resume_daemon does nothing without a daemon and attaches and watches with one", function()
+t.test("resume_daemon does nothing without a daemon, attaches and watches with one, starts it when remote is on", function()
+    local read, ensure = daemon.read, daemon.ensure
     local running, attach, watch = daemon.running, daemon.attach, jobs.watch
     local calls = {}
     daemon.attach = function() calls[#calls + 1] = "attach" end
@@ -145,7 +146,16 @@ t.test("resume_daemon does nothing without a daemon and attaches and watches wit
         daemon.running = function() return true end
         render.resume_daemon()
         t.eq(calls, { "attach", "watch" })
+        daemon.running = function() return false end
+        daemon.read    = function() return { on = true } end
+        daemon.ensure  = function(done)
+            calls[#calls + 1] = "start"
+            done(true)
+        end
+        render.resume_daemon()
+        t.eq(calls, { "attach", "watch", "start", "attach", "watch" })
     end)
+    daemon.read, daemon.ensure = read, ensure
     daemon.running, daemon.attach, jobs.watch = running, attach, watch
     assert(ok, err)
 end)

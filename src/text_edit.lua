@@ -4,6 +4,8 @@ local theme = require 'src.theme'
 
 local M = {}
 
+local bound = {}
+
 local separators = "[%s%-_/\\%.,:;%(%)%[%]{}<>]"
 
 local function is_sep(text, i)
@@ -117,7 +119,12 @@ local function clipboard(filter)
     return text
 end
 
+function M.typing()
+    return next(bound) ~= nil
+end
+
 function M.add_bindings(prefix, edit, filter)
+    bound[prefix] = true
     for _, b in ipairs(bindings) do
         mp.add_forced_key_binding(b.key, prefix .. "-" .. b.name, function() edit(b.fn) end, {repeatable=true})
     end
@@ -130,6 +137,7 @@ function M.add_bindings(prefix, edit, filter)
 end
 
 function M.remove_bindings(prefix)
+    bound[prefix] = nil
     for _, b in ipairs(bindings) do mp.remove_key_binding(prefix .. "-" .. b.name) end
     for _, key in ipairs(paste_keys) do mp.remove_key_binding(prefix .. "-paste-" .. key) end
 end

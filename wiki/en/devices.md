@@ -10,7 +10,8 @@ Needs the tachytome daemon on both, without it only this machine renders and the
 | `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it.                                                        |
 | `n`                              | New device, by its [address](#addresses).                        |
 | `Enter`                          | Edits its address.                                               |
-| `p`                              | [Pairs](#pairing) with it.                                       |
+| `p`                              | Asks it to [pair](#pairing), or shows an open request again.     |
+| `P`                              | Pairs by typing its code.                                        |
 | `r`                              | Renames it, only here, empty goes back to its own name.          |
 | `d`                              | Deletes and unpairs it, asks first.                              |
 | `c`                              | Shows this machine's pairing code.                               |
@@ -38,14 +39,28 @@ While it's off nothing listens or connects, e.g. on public wifi, and only this m
 
 ## Pairing
 
-1. On the other machine press `c` here, or run `tachytome pair`, it shows a code for 2 minutes.
-2. On this one add it with `n`, press `p` and type the code.
+1. Turn [remote](#remote) on on both.
+2. Add the other machine with `n`, it's asked to pair right away, `p` asks again.
+3. Both show the same number, say yes on both within 2 minutes.
+
+- The question opens wherever you are in mpv, in every mpv window, if you're typing it waits until you're done.
+- Say no if the numbers differ, someone is in between.
+- `p` opens it again until both said yes, no takes your yes back.
+- After a no that machine can't be asked for 30 seconds.
+- Without mpv there, `tachytome pair` asks in the terminal.
+
+By code, when nobody sits at the other machine:
+
+1. Run `tachytome pair` on it, e.g. over SSH, or press `c` here, it shows a code for 2 minutes.
+2. On this one press `P` and type the code.
+
+Either way:
 
 - A new device is called by its address until it's paired, then by its hostname, unless you renamed it.
 - A name that's already paired asks to rename, overwrite or cancel.
 - A device you paired before keeps its name, a new address is added to it.
 - A wrong code closes the pairing, `c` shows a new one.
-- Keep `tachytome` or mpv running on it, it's offline otherwise.
+- Keep `tachytome` or mpv running on it, it's offline otherwise. mpv starts the daemon if remote is on.
 
 ## Addresses
 

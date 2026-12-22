@@ -115,4 +115,5 @@ mp.add_timeout(0, load)
 mp.add_timeout(1, function()
     local render = require 'src.render'
     render.resume_daemon()
+    require('src.ui_request').start(load().menu.run)
 end)

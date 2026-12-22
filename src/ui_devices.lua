@@ -12,6 +12,7 @@ local ui          = require 'src.ui'
 local ui_input    = require 'src.ui_input'
 local ui_confirm  = require 'src.ui_confirm'
 local ui_choice   = require 'src.ui_choice'
+local ui_request  = require 'src.ui_request'
 local view        = require 'src.view'
 
 local M = {}
@@ -30,7 +31,10 @@ local errors = {
     version     = true,
     not_open    = true,
     busy        = true,
-    wrong_code  = true
+    wrong_code  = true,
+    declined    = true,
+    expired     = true,
+    lost        = true
 }
 
 local timer    = nil
@@ -64,6 +68,7 @@ local function tick()
     local event = live.tick()
     if event then report(event) end
     if handle then return handle(event) end
+    if event and (event.kind == "taken" or event.kind == "replace") then notify.show(lang.t("devices_taken_open", { name = event.name }), true, "warn") end
     if live.pending() then return end
     timer:kill()
     timer = nil
@@ -138,7 +143,7 @@ function M.show(on_close)
             hints = { { "Tab/Enter", "toggle" }, { "Shift+Up/Down", "move" } }
         else
             body  = body .. ui.tips(all[cursor])
-            hints = { { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "p", "pair" }, { "r", "rename" }, { "d", "delete" } }
+            hints = { { "Tab", "toggle" }, { "Enter", "edit" }, { "Shift+Up/Down", "move" }, { "p", "pair" }, { "P", "pair_code" }, { "r", "rename" }, { "d", "delete" } }
         end
         if not starting and not daemon.running() then
             body = body .. ui.gap() .. ui.note(down_text())
@@ -247,6 +252,12 @@ function M.show(on_close)
         end)
     end
 
+    local function ask(row)
+        live.ask(row)
+        watch()
+        draw()
+    end
+
     local function create()
         if busy() then return end
         local function add(addresses, input)
@@ -259,6 +270,7 @@ function M.show(on_close)
             cursor = math.min(cursor, #list) + 1
             table.insert(list, cursor, { name = name, addresses = addresses, on = true })
             commit(list)
+            if daemon.running() and live.remote() and not live.pending() then ask(list[cursor]) end
         end
         ask_addresses(lang.t("devices_new"), nil, add)
     end
@@ -320,6 +332,13 @@ function M.show(on_close)
     end
 
     local function pair()
+        if ui_request.reopen() then return end
+        local row = hovered()
+        if not row or is_here(row) or no_remote() or busy(true) then return end
+        ask(row)
+    end
+
+    local function pair_code()
         local row = hovered()
         if not row or is_here(row) or no_remote() or busy(true) then return end
         ui_input.show({
@@ -399,6 +418,7 @@ function M.show(on_close)
         v:bind("ENTER", "dev-enter", edit)
         v:bind("n", "dev-new", create)
         v:bind("p", "dev-pair", pair)
+        v:bind("P", "dev-pair-code", pair_code)
         v:bind("r", "dev-rename", rename)
         v:bind("d", "dev-delete", delete)
         v:bind("c", "dev-code", show_code)

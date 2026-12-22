@@ -530,9 +530,12 @@ function M.submit_daemon(job)
 end
 
 function M.resume_daemon()
-    if not daemon.running() then return end
-    daemon.attach()
-    daemon_jobs.watch(daemon_hooks)
+    if not daemon.running() and not devices.remote() then return end
+    daemon.ensure(function(up)
+        if not up then return end
+        daemon.attach()
+        daemon_jobs.watch(daemon_hooks)
+    end)
 end
 
 local function queue_job(job, on_complete)

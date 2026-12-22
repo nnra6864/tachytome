@@ -14,8 +14,11 @@ M.path = utils.join_path(platform.get_state_dir(), "device_list.json")
 local pair_wait   = 30
 local rename_wait = 3
 
+local request_ends = { declined = true, expired = true, lost = true }
+
 local op      = nil
 local hosting = nil
+local dropped = nil
 local warned  = {}
 
 local function fields(list)
@@ -77,6 +80,15 @@ local function mark(last)
     return table.concat({ tostring(last.at), tostring(last.name), tostring(last.address), tostring(last.ok), tostring(last.error) }, "\n")
 end
 
+function M.last_mark()
+    return mark(pairing().last)
+end
+
+function M.host_result(before)
+    local last = pairing().last
+    if last and last.address == nil and mark(last) ~= before then return last end
+end
+
 local function restart()
     op.before = mark(pairing().last)
     op.since  = mp.get_time()
@@ -86,7 +98,7 @@ end
 local function next_address()
     restart()
     op.i = op.i + 1
-    daemon.send("pair", { address = op.addresses[op.i], code = op.code })
+    daemon.send(op.code and "pair" or "ask", { address = op.addresses[op.i], code = op.code })
 end
 
 function M.pending()
@@ -98,6 +110,23 @@ function M.pair(row, code)
     next_address()
 end
 
+function M.ask(row)
+    M.pair(row, nil)
+end
+
+function M.request()
+    return daemon.running() and pairing().request or nil
+end
+
+function M.asking()
+    return op ~= nil and op.kind == "pair" and not op.code and not op.asking
+end
+
+function M.answer(request, yes)
+    daemon.send("ask_answer", { id = request.id, yes = yes })
+    if not request.incoming and M.asking() then op.refused = not yes end
+end
+
 function M.keep(to, replaced)
     restart()
     op.replaced = replaced
@@ -106,6 +135,7 @@ end
 
 function M.drop()
     daemon.send("pair_drop")
+    dropped = M.last_mark()
     op = nil
 end
 
@@ -138,8 +168,10 @@ function M.replace(yes)
 end
 
 local function fail(error)
-    local name = op.name or op.addresses[op.i]
-    op = nil
+    local name    = op.name or op.addresses[op.i]
+    local refused = op.refused
+    op            = nil
+    if refused then return nil end
     return { kind = "failed", name = name, error = error }
 end
 
@@ -148,6 +180,7 @@ local function tick_pair()
     local data = pairing()
     local last = data.last
     if not last or last.address == nil or mark(last) == op.before then
+        if data.request and not op.code then op.since = mp.get_time() end
         if mp.get_time() - op.since > pair_wait then return fail("unreachable") end
         return nil
     end
@@ -209,8 +242,10 @@ function M.code()
 end
 
 local function tick_host()
-    local last = pairing().last
-    if last and last.address == nil and mark(last) ~= hosting.before then
+    local last = M.host_result(hosting.before)
+    if last and request_ends[last.error] then
+        hosting.before = mark(last)
+    elseif last then
         hosting = nil
         if last.ok then return { kind = "host", name = last.name } end
         if last.error == "off" then return nil end
@@ -242,7 +277,7 @@ function M.resume()
         op = nil
     end
     local taken = not op and daemon.running() and pairing().taken
-    if not taken then return nil end
+    if not taken or M.last_mark() == dropped then return nil end
     op = { kind = "pair", addresses = { taken.address }, i = 1, known = known(), asking = true }
     for _, row in ipairs(M.list()) do
         for _, address in ipairs(row.addresses) do
