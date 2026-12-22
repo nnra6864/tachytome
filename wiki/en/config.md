@@ -27,6 +27,9 @@ Every option is also in [Options](options.md).
 Mistakes in any config, menu or preset file, like an unknown option or a bad value, are listed under the menu with the file and line until you fix them.<br>
 A bad value keeps the previous one, the Config Editor refuses it and says why.
 
+Opening the menu offers to remove the ones in configs, it lists every line first.<br>
+Keep asks again in the next mpv, Don't ask again only when there are new ones, or after you delete `config_warnings` in the [state dir](recovery.md#state-dir).
+
 ## Configs
 
 More `.conf` files load in the order of `configs` in `tachytome.conf`:

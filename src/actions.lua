@@ -727,13 +727,17 @@ function M.select_presets(on_complete)
     ui_layers.show(on_complete)
 end
 
-local function apply_configs(list, on_reload)
-    conf.write_configs(list)
+function M.reload_configs(on_reload)
     state.load()
     config_apply.reapply()
     effects.seed()
     lang.load()
     if on_reload then on_reload() end
+end
+
+local function apply_configs(list, on_reload)
+    conf.write_configs(list)
+    M.reload_configs(on_reload)
     notify.show(lang.t("configs_applied", { list = M.get_configs_display() }))
 end
 

@@ -27,6 +27,9 @@ Svaka opcija je i u [Opcijama](options.md).
 Greške u bilo kojoj konfiguraciji, meniju ili datoteci preseta, kao nepoznata opcija ili loša vrednost, su navedene ispod menija sa datotekom i linijom dok ih ne ispravite.<br>
 Loša vrednost zadržava prethodnu, Uređivač konfiguracije je odbija i kaže zašto.
 
+Otvaranje menija nudi da ukloni one u konfiguracijama, prvo navede svaku liniju.<br>
+Zadrži pita ponovo u sledećem mpv-u, Ne pitaj više tek kad ima novih, ili kad obrišete `config_warnings` u [folderu stanja](recovery.md#state-dir).
+
 ## Konfiguracije <a id="configs"></a>
 
 Dodatne `.conf` datoteke se učitavaju redosledom iz `configs` u `tachytome.conf`:

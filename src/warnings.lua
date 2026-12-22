@@ -7,7 +7,7 @@ function M.clear(source)
     sources[source] = nil
 end
 
-function M.add(source, key, vars)
+function M.add(source, key, vars, fix)
     if not sources[source] then
         sources[source] = {}
         local known = false
@@ -17,7 +17,7 @@ function M.add(source, key, vars)
         if not known then order[#order + 1] = source end
     end
     local list = sources[source]
-    list[#list + 1] = { key = key, vars = vars }
+    list[#list + 1] = { key = key, vars = vars, fix = fix }
 end
 
 function M.list()

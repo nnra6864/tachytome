@@ -30,6 +30,7 @@ mpv се срушио, или сте га затворили усред ренд
 | `resolution_history.json`, `tracks_history.json` | Ланце и имена које сте уписали.                                        |
 | `device_list.json`                               | Листу [уређаја](devices.md).                                           |
 | `firewall`                                       | Правило за фајервол које је Tachytome додао, или да не пита.           |
+| `config_warnings`                                | Грешке у конфигурацији за које више не пита.                           |
 | `stats.json`                                     | [Статистике](stats.md).                                                |
 | `version`                                        | Верзију која је последња радила, за [пренос](upgrading.md#migrations). |
 | `logs/`                                          | Записе последњих 20 неуспелих рендера.                                 |

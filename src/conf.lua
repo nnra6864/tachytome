@@ -19,6 +19,7 @@ local reserved   = { ["default.conf"] = true, ["user.conf"] = true, ["tachytome.
 local defaults   = nil
 local override   = nil
 local origins    = {}
+local fixes      = {}
 local dependent  = { "quality", "preset" }
 
 local function typeconv(default, val)
@@ -31,30 +32,31 @@ local function typeconv(default, val)
     return val
 end
 
-local function warn(msg, key, vars)
+local function warn(msg, key, vars, fix)
     if override then return end
     if not warnings.muted then mp.msg.warn(msg) end
-    warnings.add("conf", key, vars)
+    warnings.add("conf", key, vars, fix)
 end
 
-local function warn_reason(where, key, val, reason)
-    warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', " .. reason .. ", ignoring", "warn_bad_value_reason", { where = where, key = key, value = val, reason = reason })
+local function warn_reason(where, key, val, reason, fix)
+    warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', " .. reason .. ", ignoring", "warn_bad_value_reason", { where = where, key = key, value = val, reason = reason }, fix)
 end
 
-local function set_opt(opts, key, val, where, builtin)
+local function set_opt(opts, key, val, where, builtin, fix)
     if opts[key] == nil then
-        return warn(where .. " unknown key '" .. key .. "', ignoring", "warn_unknown_key", { where = where, key = key })
+        return warn(where .. " unknown key '" .. key .. "', ignoring", "warn_unknown_key", { where = where, key = key }, fix)
     end
     local conv = typeconv(opts[key], val)
     if conv == nil then
-        return warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', ignoring", "warn_bad_value", { where = where, key = key, value = val })
+        return warn(where .. " invalid value '" .. val .. "' for key '" .. key .. "', ignoring", "warn_bad_value", { where = where, key = key, value = val }, fix)
     end
     if M.validate then
         local ok, reason = M.validate(key, val)
-        if not ok then return warn_reason(where, key, val, reason) end
+        if not ok then return warn_reason(where, key, val, reason, fix) end
     end
     opts[key]    = conv
     origins[key] = not builtin and where or nil
+    fixes[key]   = fix
 end
 
 local function check_dependent(opts)
@@ -63,7 +65,7 @@ local function check_dependent(opts)
         local val        = M.format(opts[key])
         local ok, reason = M.validate(key, val, opts.video_encoder)
         if not ok then
-            if origins[key] then warn_reason(origins[key], key, val, reason) end
+            if origins[key] then warn_reason(origins[key], key, val, reason, fixes[key]) end
             opts[key] = M.fallback(key, opts.video_encoder)
         end
     end
@@ -127,6 +129,7 @@ local function parse_file(path, name, opts, mode)
 
     local depth = 0
     local n     = 0
+    local menu  = nil
     for raw in f:lines() do
         n = n + 1
         local line    = raw:gsub("\r$", "")
@@ -135,30 +138,36 @@ local function parse_file(path, name, opts, mode)
         if hash then content = content:sub(1, hash - 1) end
         content = content:match("^%s*(.-)%s*$")
         local where = name .. ":" .. n
+        local fix   = mode ~= "builtin" and { path = path, first = n, last = n, text = content } or nil
 
         local eq = line:find("=", 1, true)
         if depth == 0 and eq and line:sub(1, 1) ~= "#" and not content:find("^menu%s") then
             local key = line:sub(1, eq - 1)
             if key ~= "configs" then
-                if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where, mode == "builtin") end
+                if not overridden(path, key) then set_opt(opts, key, line:sub(eq + 1), where, mode == "builtin", fix) end
             else
                 local order = paths.display_path(M.order_path())
-                warn(where .. " configs moved to " .. order .. ", ignoring", "warn_configs_moved", { where = where, path = order })
+                warn(where .. " configs moved to " .. order .. ", ignoring", "warn_configs_moved", { where = where, path = order }, fix)
             end
         elseif depth > 0 then
             if content:find("{$") then
                 depth = depth + 1
             elseif content == "}" then
                 depth = depth - 1
+                if depth == 0 and menu then menu.last = n end
             end
         elseif content:find("^menu%s") then
-            warn(where .. " menus moved to .menu files, ignoring", "warn_menu_in_config", { where = where })
-            if content:find("{$") then depth = 1 end
+            warn(where .. " menus moved to .menu files, ignoring", "warn_menu_in_config", { where = where }, fix)
+            if content:find("{$") then
+                depth = 1
+                menu  = fix
+            end
         elseif content ~= "" then
-            warn(where .. " invalid line '" .. content .. "', ignoring", "warn_invalid_line", { where = where, line = content })
+            warn(where .. " invalid line '" .. content .. "', ignoring", "warn_invalid_line", { where = where, line = content }, fix)
         end
     end
     f:close()
+    if depth > 0 and menu then menu.path = nil end
     apply_override(path, opts, name)
 end
 
@@ -183,13 +192,14 @@ local function read_order()
         local hash    = raw:find("#", 1, true)
         local content = (hash and raw:sub(1, hash - 1) or raw):match("^%s*(.-)%s*$")
         local where   = "tachytome.conf:" .. i
+        local fix     = { path = M.order_path(), first = i, last = i, text = content }
         if content:sub(1, 8) == "configs=" and found then
-            warn(where .. " configs already set, ignoring", "warn_configs_twice", { where = where })
+            warn(where .. " configs already set, ignoring", "warn_configs_twice", { where = where }, fix)
         elseif content:sub(1, 8) == "configs=" then
             found      = true
             list, seen = parse_configs(content:sub(9), where)
         elseif content ~= "" and not M.hold then
-            warn(where .. " only configs goes in tachytome.conf, ignoring", "warn_order_line", { where = where, line = content })
+            warn(where .. " only configs goes in tachytome.conf, ignoring", "warn_order_line", { where = where, line = content }, fix)
         end
     end
     if not seen.user then
@@ -234,6 +244,50 @@ local function write_lines(path, lines, key)
     return false
 end
 
+local function drop_lines(path, list)
+    local lines = read_lines(path)
+    table.sort(list, function(a, b) return a.first > b.first end)
+    for _, fix in ipairs(list) do
+        local row = lines[fix.first]
+        if not row or not row:find(fix.text, 1, true) then return false end
+        for i = fix.last, fix.first, -1 do table.remove(lines, i) end
+        local i = fix.first
+        if lines[i - 1] == "" and (lines[i] == nil or lines[i] == "") then table.remove(lines, i - 1) end
+    end
+    return write_lines(path, lines, path)
+end
+
+function M.fixes()
+    local out = {}
+    if M.hold then return out end
+    for _, w in ipairs(warnings.list()) do
+        if w.fix and (w.fix.path or w.fix.missing) then out[#out + 1] = w end
+    end
+    return out
+end
+
+function M.remove_invalid(list)
+    if M.hold then return false end
+    local by_path = {}
+    local missing = {}
+    for _, w in ipairs(list) do
+        if w.fix.missing then
+            missing[w.fix.missing] = true
+        else
+            by_path[w.fix.path] = by_path[w.fix.path] or {}
+            table.insert(by_path[w.fix.path], w.fix)
+        end
+    end
+    local ok = true
+    for path, fixes in pairs(by_path) do ok = drop_lines(path, fixes) and ok end
+    if not next(missing) then return ok end
+    local kept = {}
+    for _, c in ipairs(M.configs) do
+        if not missing[c.name] then kept[#kept + 1] = c end
+    end
+    return M.write_configs(kept) and ok
+end
+
 function M.main_path()
     return M.config_path("user")
 end
@@ -261,6 +315,7 @@ function M.read_options(opts)
     end
     if not override then warnings.clear("conf") end
     origins     = {}
+    fixes       = {}
     M.configs   = {}
     M.user_path = ensure_main_conf()
     parse_file(M.builtin_path, "tachytome.conf (builtin)", opts, "builtin")
@@ -272,7 +327,7 @@ function M.read_options(opts)
         elseif (c.enabled or target) and (c.exists or target) then
             parse_file(M.config_path(c.name), c.name .. ".conf", opts, "config")
         elseif c.enabled then
-            warn(c.where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = c.where, name = c.name, path = M.config_path(c.name) })
+            warn(c.where .. " config '" .. c.name .. "' not found at " .. M.config_path(c.name), "warn_config_missing", { where = c.where, name = c.name, path = M.config_path(c.name) }, { missing = c.name })
         end
     end
     if override and not override.loaded then

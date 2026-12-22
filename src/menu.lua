@@ -19,6 +19,7 @@ local queue_edit = require 'src.queue_edit'
 local key_repeat = require 'src.key_repeat'
 local help       = require 'src.help'
 local updater    = require 'src.updater'
+local cleanup    = require 'src.cleanup'
 
 local M             = {}
 local menu_active   = false
@@ -879,6 +880,10 @@ function M.open()
         M.close()
         return queue_edit.cancel()
     end
+    if cleanup.offer(function(removed)
+        if removed then actions.reload_configs(reload) end
+        M.open()
+    end) then return end
     menu_active    = true
     state.ui_owner = "menu"
     key_repeat.sync()
