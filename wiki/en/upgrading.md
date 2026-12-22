@@ -55,7 +55,8 @@ Options:
 - `default` leaves `configs=`, its lines load before the configs when it was first, after them otherwise, commented out when it was off.
 - `combine_audio`, `combined_audio_only`, `combined_audio_name`, `audio_tracks` and `video_tracks` become one [`tracks`](tracks.md) chain.<br>
   E.g. `audio_tracks=1,3` with `combine_audio=yes` becomes `tracks=keep 1,3 mix "Combined" at 1`.<br>
-  The mix keeps its old name, `Combined` when unset, Combined Only becomes `keep @mixes`.
+  The mix keeps its old name, `Combined` when unset, Combined Only becomes `keep @mixes`.<br>
+  Split over several configs, each gets the chain they made together up to it.
 - Interrupted render queues are converted too.
 - Skip keeps `tachytome.conf` and `default.conf` as `.bak`, starts with an empty `user.conf` and leaves the old track options, ignored with a warning.
 

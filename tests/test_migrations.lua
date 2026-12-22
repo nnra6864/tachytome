@@ -287,10 +287,72 @@ t.test("2.0.0 to 3.0.0 keeps options, menus, rebinds and presets, every changed 
     local opts, keys = options(h)
     t.eq(opts.warned, {})
     t.eq({ opts.quality, opts.output_dir, opts.container, opts.effects_presets, opts.selected_menu }, { 28, "~/Clips", "mp4", "blur_fade", "user" })
+    t.eq(opts.tracks, "keep 1,2 mix \"Combined\" at 1 keep @mixes")
     t.eq({ keys.R, keys.x }, { "render", "path" })
     t.ok(read(h.conf .. "/old_simple.menu"):find("C config_manager", 1, true), "renamed action")
     t.eq({ keys["s-s x"], keys["s-s v"] }, { "stats", "version" })
     t.eq(#window(h).run().dialogs, 0)
+end)
+
+local function tracks_of(files, version, pick)
+    local h = home(files, version or "2.0.0")
+    window(h).run().pick(pick or 1)
+    return (options(h)).tracks, h
+end
+
+t.test("track options split over configs migrate as they applied together", function()
+    t.eq(tracks_of({
+        ["tachytome/tachytome.conf"] = "configs=a,b\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\n",
+        ["tachytome/b.conf"]         = "combined_audio_only=yes\n"
+    }), "mix \"Combined\" at 1 keep @mixes")
+    t.eq(tracks_of({
+        ["tachytome/tachytome.conf"] = "configs=b,a\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\n",
+        ["tachytome/b.conf"]         = "combined_audio_only=yes\n"
+    }), "mix \"Combined\" at 1 keep @mixes")
+    t.eq(tracks_of({
+        ["tachytome/tachytome.conf"] = "configs=a,b\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\n",
+        ["tachytome/b.conf"]         = "combine_audio=no\n"
+    }), "")
+    t.eq(tracks_of({
+        ["tachytome/tachytome.conf"] = "configs=a,user\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\naudio_tracks=1\n",
+        ["tachytome/user.conf"]      = "audio_tracks=all\ncombine_audio=maybe\n"
+    }), "mix \"Combined\" at 1")
+end)
+
+t.test("track options around configs= win wherever user.conf ends up", function()
+    local files = {
+        ["tachytome/tachytome.conf"] = "quality=20\nconfigs=a\ncombine_audio=no\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\nquality=30\n"
+    }
+    local tracks, h = tracks_of(files)
+    t.eq(tracks, "")
+    t.eq(read(h.conf .. "/tachytome.conf"), "configs=user,a\n")
+
+    files = {
+        ["tachytome/tachytome.conf"] = "combine_audio=yes\nconfigs=a\n",
+        ["tachytome/a.conf"]         = "combined_audio_only=yes\n"
+    }
+    t.eq(tracks_of(files), "mix \"Combined\" at 1 keep @mixes")
+
+    files = {
+        ["tachytome/tachytome.conf"] = "quality=20\ncombine_audio=yes\nconfigs=a\ncontainer=mp4\nvideo_tracks=1\n",
+        ["tachytome/a.conf"]         = "combined_audio_only=yes\n"
+    }
+    for pick = 1, 2 do t.eq(tracks_of(files, nil, pick), "mix \"Combined\" at 1 keep @mixes video 1") end
+end)
+
+t.test("a disabled config gets the chain it would load with and changes nothing", function()
+    local tracks, h = tracks_of({
+        ["tachytome/tachytome.conf"] = "configs=a,!b\n",
+        ["tachytome/a.conf"]         = "combine_audio=yes\n",
+        ["tachytome/b.conf"]         = "combined_audio_only=yes\n"
+    })
+    t.eq(tracks, "mix \"Combined\" at 1")
+    t.eq(read(h.conf .. "/b.conf"), "tracks=mix \"Combined\" at 1 keep @mixes\n")
 end)
 
 t.test("a second window does nothing once the first migrated", function()

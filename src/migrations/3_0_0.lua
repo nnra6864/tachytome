@@ -13,6 +13,7 @@ local M = {
 }
 
 local old_keys     = { combine_audio = true, combined_audio_only = true, combined_audio_name = true, audio_tracks = true, video_tracks = true }
+local switches     = { combine_audio = true, combined_audio_only = true }
 local old_actions  = { configs = "config_manager" }
 local old_settings = {
     default = { "s stats", "m menu_preset", "c config_manager", "l language", "v version", "U update" },
@@ -116,14 +117,96 @@ local function port_settings(found, menus)
     end
 end
 
-local function scan()
+local user_place = nil
+
+local function configs_at()
+    for i, line in ipairs(read_lines(old_main)) do
+        if line:sub(1, 8) == "configs=" then return i end
+    end
+    return math.huge
+end
+
+local function config_entries(user)
+    local out  = {}
+    local line = read_lines(old_main)[configs_at()] or ""
+    if not user then line = line:gsub("#.*$", "") end
+    for entry in line:sub(9):gmatch("[^,]+") do
+        local name = entry:match("^%s*(.-)%s*$")
+        local on   = name:sub(1, 1) ~= "!"
+        if not on then name = name:sub(2):match("^%s*(.-)$") end
+        out[#out + 1] = { name = name:gsub("%.conf$", ""), on = on }
+    end
+    return out
+end
+
+local function track_segments(found, user)
+    local files = {}
+    local seen  = {}
+    local segs  = {}
+    local at    = configs_at()
+    for _, f in ipairs(found) do files[f.name:gsub("%.conf$", "")] = f end
+    local function add(name, on, first, last)
+        seen[name] = true
+        local rows = {}
+        for _, row in ipairs(files[name] and files[name].rows or {}) do
+            if row.line >= (first or 1) and row.line <= (last or math.huge) then rows[#rows + 1] = row end
+        end
+        if #rows > 0 then segs[#segs + 1] = { file = files[name], rows = rows, on = on, own = name == "user" or name == "default" or name == "tachytome" } end
+    end
+    if user then add("tachytome", true, 1, at) end
+    for _, entry in ipairs(config_entries(user)) do
+        if not seen[entry.name] then add(entry.name, (entry.on or entry.name == "user") and (user or entry.name ~= "default")) end
+    end
+    if user then add("tachytome", true, at + 1) end
+    if not seen.user then add("user", true) end
+    for _, f in ipairs(found) do
+        local name = f.name:gsub("%.conf$", "")
+        if not seen[name] then add(name, false) end
+    end
+    return segs
+end
+
+local function overlay(base, rows)
+    local out = {}
+    for key, val in pairs(base) do out[key] = val end
+    for _, row in ipairs(rows) do
+        if not switches[row.key] or row.val == "yes" or row.val == "no" then out[row.key] = row.val end
+    end
+    return out
+end
+
+local function plan_tracks(found, user)
+    local segs   = track_segments(found, user)
+    local merged = {}
+    local last   = {}
+    for _, seg in ipairs(segs) do
+        local opts = overlay(merged, seg.rows)
+        seg.chain  = M.chain(opts)
+        if seg.on then
+            merged        = opts
+            last[seg.own] = seg
+        end
+    end
+    if user then
+        local place = user_place()
+        if last[true] and place ~= "first" then last[true].chain = M.chain(merged) end
+        if last[false] and place ~= "last" then last[false].chain = M.chain(merged) end
+    end
+    local any = false
+    for _, seg in ipairs(segs) do any = any or seg.chain ~= "" end
+    for _, seg in ipairs(segs) do
+        seg.line                              = any and "tracks=" .. seg.chain or nil
+        seg.file.tracks[#seg.file.tracks + 1] = seg
+    end
+end
+
+local function scan(user)
     local dir, files = conf_files()
     local found      = {}
     local menus      = {}
     for _, name in ipairs(files) do
         local path    = utils.join_path(dir, name)
         local lines   = read_lines(path)
-        local opts    = {}
         local rows    = {}
         local actions = {}
         local renamed = {}
@@ -136,8 +219,7 @@ local function scan()
             local eq   = line:find("=", 1, true)
             local key  = depth == 0 and eq and line:sub(1, 1) ~= "#" and line:sub(1, eq - 1)
             if key and old_keys[key] then
-                opts[key]       = line:sub(eq + 1)
-                rows[#rows + 1] = i
+                rows[#rows + 1] = { line = i, key = key, val = line:sub(eq + 1) }
             elseif key == "language" and line:sub(eq + 1):match("^%s*(.-)%s*$") == "sr" then
                 actions[i]        = "language=sr-Latn"
                 langs[#langs + 1] = name
@@ -168,13 +250,14 @@ local function scan()
                 end
             end
         end
-        found[#found + 1] = { name = name, path = path, rows = rows, chain = M.chain(opts), actions = actions, renamed = renamed, languages = langs, blocks = blocks, settings = {}, ported = {} }
+        found[#found + 1] = { name = name, path = path, rows = rows, tracks = {}, actions = actions, renamed = renamed, languages = langs, blocks = blocks, settings = {}, ported = {} }
     end
     for _, menu in pairs(menus) do
         for _, block in ipairs(menu.blocks) do block.base = menu.base end
         if not menu.base then menu.settings = true end
     end
     port_settings(found, menus)
+    plan_tracks(found, user)
     local out = {}
     for _, f in ipairs(found) do
         if #f.rows > 0 or #f.renamed > 0 or #f.ported > 0 or #f.languages > 0 then out[#out + 1] = f end
@@ -434,6 +517,14 @@ local function order_of(kept, user_first)
     for _, name in ipairs(kept) do names[#names + 1] = name end
     if not user_first then names[#names + 1] = "user" end
     return names
+end
+
+user_place = function()
+    local lines, kept, _, split = build_user()
+    local before                = #moved_of(lines, 1, split) > 0
+    local after                 = #moved_of(lines, split + 1, #lines) > 0
+    if #kept > 0 and before and after then return "ask" end
+    return #kept > 0 and before and "first" or "last"
 end
 
 local function user_lines(plan)
@@ -879,7 +970,7 @@ local function apply_menus()
 end
 
 function M.detect()
-    return #scan() > 0 or has_main() or #preset_plans() > 0 or has_menus(plan_menus(has_main() and {}))
+    return #scan(has_main()) > 0 or has_main() or #preset_plans() > 0 or has_menus(plan_menus(has_main() and {}))
 end
 
 function M.prepare()
@@ -937,7 +1028,7 @@ end
 function M.plan()
     menus.load()
     local user    = has_main()
-    local found   = scan()
+    local found   = scan(user)
     local presets = preset_plans()
     local moves   = plan_menus(user and {})
     if #found == 0 and not user and #presets == 0 and not has_menus(moves) then return nil end
@@ -949,7 +1040,7 @@ function M.plan()
     local langs   = {}
     plan.keep_effects = keeps_effects(plan)
     for _, f in ipairs(found) do
-        if #f.rows > 0 then tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, f.chain) end
+        for _, seg in ipairs(f.tracks) do tracks[#tracks + 1] = string.format("%s: tracks=%s", f.name, seg.chain) end
         for _, entry in ipairs(f.renamed) do renamed[#renamed + 1] = entry end
         for _, entry in ipairs(f.ported) do ported[#ported + 1] = entry end
         if #f.languages > 0 then langs[#langs + 1] = f.name end
@@ -1009,7 +1100,9 @@ local function apply_file(f)
     local lines = read_lines(f.path)
     local edits = {}
     for i, line in pairs(f.actions) do lines[i] = line end
-    for k, row in ipairs(f.rows) do edits[#edits + 1] = { at = row, line = k == 1 and f.chain ~= "" and "tracks=" .. f.chain or nil } end
+    for _, seg in ipairs(f.tracks) do
+        for k, row in ipairs(seg.rows) do edits[#edits + 1] = { at = row.line, line = k == 1 and seg.line or nil } end
+    end
     for i, insert in pairs(f.settings) do edits[#edits + 1] = { at = i, insert = insert } end
     table.sort(edits, function(a, b) return a.at > b.at end)
     for _, edit in ipairs(edits) do
