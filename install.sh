@@ -341,10 +341,52 @@ set_aside() {
     mv "$target" "$stage/old"
 }
 
+find_changed() {
+    changed=false
+    [ -e "$target/.git" ] || return 0
+    changed=true
+    if git_ok && files=$(git -C "$target" status --porcelain --untracked-files=normal 2>/dev/null); then
+        commits=$(git -C "$target" rev-list --count --all --not --remotes --tags 2>/dev/null || echo 1)
+        if [ -z "$files" ] && [ "$commits" -eq 0 ]; then changed=false; fi
+    fi
+}
+
+backup_path() {
+    printf "%s" "$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
+}
+
+backup_submodule() {
+    backup=$(backup_path)
+    git_dir=$(cd "$target" && cd "$(git rev-parse --git-dir)" && pwd -P) || die "Failed to back up $target, nothing removed"
+    if ! { cp -RPp "$target" "$backup" && rm -f "$backup/.git" && cp -RPp "$git_dir" "$backup/.git"; }; then
+        rm -rf "$backup"
+        die "Failed to back up $target, nothing removed"
+    fi
+    git config -f "$backup/.git/config" --unset core.worktree || true
+    say "Copied the current install to $backup"
+}
+
+remove_install() {
+    find_changed
+    if [ "$is_submodule" = true ] && git_ok; then
+        if [ "$changed" = true ]; then backup_submodule; fi
+        remove_submodule
+    elif [ "$changed" = true ]; then
+        backup=$(backup_path)
+        mv "$target" "$backup" || die "Failed to back up $target, nothing removed"
+        if [ "$is_submodule" = true ]; then rm -f "$backup/.git"; fi
+        say "Moved the current install to $backup"
+        return 0
+    else
+        rm -rf "$target"
+    fi
+    say "Removed $target"
+}
+
 drop_old() {
     [ -e "$stage/old" ] || return 0
     if [ "$changed" = true ]; then
-        backup="$mpv_dir/tachytome-backup-$(date +%Y%m%d%H%M%S)"
+        backup=$(backup_path)
         mv "$stage/old" "$backup"
         say "Moved the current install to $backup"
     else
@@ -866,8 +908,7 @@ cancel  Cancel" keep || return 0
     [ "$picked" = "cancel" ] && return 0
     stty "$tty_mode" </dev/tty
     printf "\033[?25h\033[H\033[2J" >/dev/tty
-    if [ "$is_submodule" = true ] && git_ok; then remove_submodule; else rm -rf "$target"; fi
-    say "Removed $target"
+    remove_install
     remove_daemon
     close_firewall
     if [ "$picked" = "remove" ]; then
@@ -1187,16 +1228,8 @@ use_dir() {
     if [ -n "$found_raw" ] && [ "$found_relative" = "off" ] && [ "$(host_of "$found_url")" = "$(host_of "$parent_remote")" ]; then sel_relative=off; fi
 
     note=""
-    changed=false
+    find_changed
     if [ -e "$target" ]; then
-        if [ -e "$target/.git" ]; then
-            changed=true
-            if git_ok && git -C "$target" status --porcelain >/dev/null 2>&1; then
-                files=$(git -C "$target" status --porcelain | wc -l)
-                commits=$(git -C "$target" rev-list --count HEAD --not --remotes --tags 2>/dev/null || echo 1)
-                if [ "$files" -eq 0 ] && [ "$commits" -eq 0 ]; then changed=false; fi
-            fi
-        fi
         note="Already installed at $target, installing replaces it"
         if [ "$changed" = true ]; then note="Already installed at $target, it has local changes, installing backs it up first"; fi
         if [ "$is_submodule" = true ]; then note="Already a submodule of $(pretty "$parent"), installing switches it to the picked version"; fi

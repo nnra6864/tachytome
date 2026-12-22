@@ -86,11 +86,57 @@ function Install-Tachytome {
         if (Test-Path $target) { Move-Item -Path $target -Destination (Join-Path $stage "old") }
     }
 
+    function Find-Changed {
+        if (-not (Test-Path (Join-Path $target ".git"))) { return $false }
+        if (-not (Has "git")) { return $true }
+        $files = @(Git-Quiet -C $target status --porcelain --untracked-files=normal)
+        if ($LASTEXITCODE -ne 0 -or $files.Count -gt 0) { return $true }
+        $commits = Git-Quiet -C $target rev-list --count --all --not --remotes --tags
+        return $LASTEXITCODE -ne 0 -or [int]$commits -ne 0
+    }
+
+    function Backup-Path {
+        return Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
+    }
+
+    function Backup-Submodule {
+        $backup = Backup-Path
+        try {
+            $git_dir = Git-Quiet -C $target rev-parse --absolute-git-dir
+            if ($LASTEXITCODE -ne 0) { throw "git can't read it" }
+            Copy-Item -Path $target -Destination $backup -Recurse -Force
+            Remove-Item -Force (Join-Path $backup ".git")
+            Copy-Item -Path $git_dir -Destination (Join-Path $backup ".git") -Recurse -Force
+        } catch {
+            Remove-Item -Recurse -Force $backup -ErrorAction SilentlyContinue
+            throw "Failed to back up $target, nothing removed, $($_.Exception.Message)"
+        }
+        Git-Quiet config -f (Join-Path $backup ".git/config") --unset core.worktree
+        Write-Host "Copied the current install to $backup"
+    }
+
+    function Remove-Install {
+        $changed = Find-Changed
+        if ($sub.Existing -and (Has "git")) {
+            if ($changed) { Backup-Submodule }
+            Remove-Submodule
+        } elseif ($changed) {
+            $backup = Backup-Path
+            Move-Item -Path $target -Destination $backup
+            if ($sub.Existing) { Remove-Item -Force (Join-Path $backup ".git") }
+            Write-Host "Moved the current install to $backup"
+            return
+        } else {
+            Remove-Item -Recurse -Force $target
+        }
+        Write-Host "Removed $target"
+    }
+
     function Drop-Old($stage) {
         $old = Join-Path $stage "old"
         if (-not (Test-Path $old)) { return }
         if ($changed) {
-            $backup = Join-Path $mpv_dir ("tachytome-backup-" + (Get-Date -Format "yyyyMMddHHmmss"))
+            $backup = Backup-Path
             Move-Item -Path $old -Destination $backup
             Write-Host "Moved the current install to $backup"
         } else {
@@ -666,8 +712,7 @@ function Install-Tachytome {
         $picked = Pick "Uninstall Tachytome?" @(@("keep", "Keep your config"), @("remove", "Remove your config too, $config and $state_dir"), @("cancel", "Cancel")) "keep"
         if (-not $picked -or $picked -eq "cancel") { return $false }
         Clear-Host
-        if ($sub.Existing -and (Has "git")) { Remove-Submodule } else { Remove-Item -Recurse -Force $target }
-        Write-Host "Removed $target"
+        Remove-Install
         Remove-Daemon
         if ($picked -eq "remove") {
             Remove-Item -Recurse -Force $config, $state_dir -ErrorAction SilentlyContinue
@@ -954,17 +999,7 @@ function Install-Tachytome {
         }
         if (Test-Path $pack) { $sel.presets = "installed" } elseif ($sel.presets -eq "installed") { $sel.presets = "on" }
 
-        $changed = $false
-        if (Test-Path (Join-Path $target ".git")) {
-            $changed = $true
-            if (Has "git") {
-                $files = @(Git-Quiet -C $target status --porcelain)
-                if ($LASTEXITCODE -eq 0) {
-                    $commits = Git-Quiet -C $target rev-list --count HEAD --not --remotes --tags
-                    if ($LASTEXITCODE -eq 0 -and $files.Count -eq 0 -and [int]$commits -eq 0) { $changed = $false }
-                }
-            }
-        }
+        $changed = Find-Changed
         $scripts_dir = Join-Path $mpv_dir "scripts"
         $was_server = if ($sub -and $sub.Server) { $sub.Server } else { "github.com" }
         $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false; Url = ""; Server = ""; Raw = ""; Relative = "off" }
