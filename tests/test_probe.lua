@@ -13,10 +13,11 @@ local function touch(name, text)
     return path
 end
 
-local function ffprobe(reply)
+local function ffprobe(reply, start)
     local calls     = {}
     stub.subprocess = function(args)
         if args[1] ~= "ffprobe" then return end
+        if table.concat(args, " "):find("format=format_name,start_time", 1, true) then return { status = 0, stdout = start or "{}", stderr = "" } end
         calls[#calls + 1] = args
         local out = type(reply) == "function" and reply(args, #calls) or reply
         if not out then return { status = 1, stdout = "", stderr = "" } end
@@ -42,6 +43,32 @@ t.test("the nearest keyframe is the last one at or before the mark", function()
     t.eq(calls[1][#calls[1]], file)
     t.eq(arg_after(calls[1], "-read_intervals"), "0.000%3.100")
     t.eq(arg_after(calls[1], "-select_streams"), "v:0")
+    stub.subprocess = nil
+end)
+
+t.test("keyframe times count from where mpv starts the file", function()
+    local late  = '{"format":{"format_name":"mpegts","start_time":"1.400000"}}'
+    local calls = ffprobe("1.400000,K__\n3.402000,K__\n5.404000,K__\n", late)
+    t.ok(math.abs(probe.nearest_keyframe_at_or_before(touch("late.ts"), 3) - 2.002) < 1e-9, "relative")
+    t.eq(arg_after(calls[1], "-read_intervals"), "1.400%4.500")
+    ffprobe("3.402000,3.300000,K__\n", late)
+    t.ok(math.abs(probe.keyframe_dts(dir .. "/late.ts", 2.002) - 1.9) < 1e-9, "dts")
+    ffprobe(packets, '{"format":{"format_name":"mov,mp4,m4a,3gp,3g2,mj2","start_time":"1.400000"}}')
+    t.eq(probe.nearest_keyframe_at_or_before(touch("late.mp4"), 3), 2.002, "mpv keeps an mp4's own times")
+    ffprobe(packets, late)
+    local playing = touch("playing.ts")
+    stub.props    = { path = playing, ["demuxer-start-time"] = 1.001 }
+    t.ok(math.abs(probe.nearest_keyframe_at_or_before(playing, 2) - 1.001) < 1e-9, "mpv's own start wins")
+    stub.props      = {}
+    stub.subprocess = nil
+end)
+
+t.test("frames are counted from Mark In up to Mark Out", function()
+    local file = touch("frames.mkv")
+    ffprobe("0.9\n1.0\n1.033\n1.05\n1.1\n2.0\n")
+    local count, gap = probe.frames(file, 1, 2)
+    t.eq(count, 4)
+    t.ok(math.abs(gap - 0.017) < 1e-9, "shortest gap")
     stub.subprocess = nil
 end)
 

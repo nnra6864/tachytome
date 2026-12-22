@@ -49,8 +49,12 @@ function t.ok(v, label)
 end
 
 local current_file = nil
+local shard, shards = (os.getenv("SHARD") or "1/1"):match("^(%d+)/(%d+)$")
 
 function t.test(name, fn)
+    local sum = 0
+    for i = 1, #name do sum = (sum * 31 + name:byte(i)) % 65521 end
+    if sum % tonumber(shards) ~= tonumber(shard) - 1 then return end
     local ok, err = xpcall(fn, debug.traceback)
     if ok then
         t.passed = t.passed + 1

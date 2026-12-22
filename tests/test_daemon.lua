@@ -1,9 +1,10 @@
-local t      = ...
-local stub   = t.stub
-local mp     = require 'mp'
-local utils  = require 'mp.utils'
-local json   = require 'tests.json'
-local daemon = require 'src.daemon'
+local t       = ...
+local stub    = t.stub
+local mp      = require 'mp'
+local utils   = require 'mp.utils'
+local json    = require 'tests.json'
+local daemon  = require 'src.daemon'
+local install = require 'src.daemon_install'
 
 local base = require('src.platform').get_state_dir() .. "/daemon"
 
@@ -47,7 +48,8 @@ local function with_timers(fn)
 end
 
 local function with_binary(found, fn)
-    local was = stub.subprocess
+    local was, find = stub.subprocess, install.find
+    install.find    = function() return nil end
     stub.subprocess = function(args)
         if args[1] == "sh" then
             if found then return { status = 0, stdout = found .. "\n", stderr = "" } end
@@ -56,6 +58,7 @@ local function with_binary(found, fn)
     end
     local ok, err = pcall(fn)
     stub.subprocess = was
+    install.find    = find
     assert(ok, err)
 end
 

@@ -34,6 +34,7 @@ stub.subprocess = function(args)
     if args[1] ~= "ffprobe" then return nil end
     local all = table.concat(args, " ")
     if all:find("-show_streams", 1, true) then return { status = 0, stdout = json.encode({ streams = streams, format = format }) } end
+    if all:find("format=format_name,start_time -of", 1, true) then return { status = 0, stdout = json.encode({ format = format }) } end
     if all:find("creation_time", 1, true) then return { status = 0, stdout = "2024-05-01T12:00:00.000000Z\n" } end
     if all:find("dts_time", 1, true) then return { status = 0, stdout = keyframes(true) } end
     if all:find("packet=", 1, true) then return { status = 0, stdout = keyframes(false) } end
@@ -261,15 +262,83 @@ t.test("the report says where the render reads the source from and to", function
     t.eq(seeks({ mark_in = 0, mark_out = 5 }), { ss = "", from = 0, to = 5 }, "from the start reads from the start")
 end)
 
-t.test("seeks are absolute when the source starts later", function()
-    format.start_time = "1.500000"
-    local ok, err     = pcall(function()
-        t.eq(seeks({}), { ss = "abs 11.5", from = 11.5, to = 22.5 }, "accurate")
+local function starts_at(start, name, fn)
+    local function fresh(text)
+        local w = assert(io.open(input, "w"))
+        w:write(text)
+        w:close()
+    end
+    fresh(name)
+    format.start_time, format.format_name = start, name
+    local ok, err = pcall(fn)
+    format.start_time, format.format_name = "0.000000", "matroska,webm"
+    fresh("x")
+    if not ok then error(err, 0) end
+end
+
+t.test("seeks are absolute when the source starts later, keyframes are found from Mark In", function()
+    starts_at("1.500000", "flv", function()
+        t.eq(seeks({}), { ss = "abs 12", from = 12, to = 22.5 }, "accurate")
         t.eq(seeks({ accurate_cut = false }), { ss = "abs 12.5", from = 12.5, to = 22.5 }, "fast")
         t.eq(seeks({ mark_in = 0, mark_out = 5 }), { ss = "", from = 1.5, to = 6.5 }, "from the start")
     end)
-    format.start_time = "0.000000"
+end)
+
+t.test("a fast cut of a TS seeks to a keyframe, ffmpeg would lose the video before the next one", function()
+    starts_at("0.000000", "mpegts", function()
+        t.eq(seeks({ accurate_cut = false }), { ss = "abs 10", from = 10, to = 21 })
+    end)
+end)
+
+t.test("mpv never moves mp4 to 0, so its marks already count the start", function()
+    starts_at("1.500000", "mov,mp4,m4a,3gp,3g2,mj2", function()
+        t.eq(seeks({}), { ss = "abs 10", from = 10, to = 21 }, "accurate")
+        t.eq(seeks({ accurate_cut = false }), { ss = "abs 11", from = 11, to = 21 }, "fast")
+        local args = build(ffmpeg, { mark_in = 0, mark_out = 5 })
+        t.ok(table.concat(args, " "):find("-itsoffset 1.5 -i", 1, true), "without a seek ffmpeg would move it to 0")
+    end)
+end)
+
+local function with_rates(rate, packets, fn)
+    local prev, name = stub.subprocess, format.format_name
+    streams[1].r_frame_rate, streams[1].time_base, format.duration = rate, "1/90000", "120"
+    if packets then format.format_name = "mov,mp4,m4a,3gp,3g2,mj2" end
+    stub.subprocess = function(args)
+        if packets and args[1] == "ffprobe" and table.concat(args, " "):find("packet=pts_time ", 1, true) then return { status = 0, stdout = packets } end
+        return prev(args)
+    end
+    local ok, err = pcall(fn)
+    stub.subprocess, format.format_name = prev, name
+    streams[1].r_frame_rate, streams[1].time_base, format.duration = nil, nil, nil
     if not ok then error(err, 0) end
+end
+
+local function timing(changes)
+    local args, _, report = build(ffmpeg, changes)
+    local base            = nil
+    for i, a in ipairs(args) do
+        if a == "-enc_time_base:v" then base = args[i + 1] end
+    end
+    return { base = base, vfr = report.vfr, frames = report.frames }
+end
+
+t.test("VFR sources keep their time base and count their frames", function()
+    with_rates("60/1", "10.9\n11.0\n11.1\n11.3\n20.9\n21.0\n", function()
+        t.eq(timing({ mark_in = 11, mark_out = 21 }), { base = "1/90000", vfr = true, frames = 4 })
+        t.eq(timing({ fps_override = 30 }), { vfr = true }, "a set FPS makes it constant")
+        t.eq(timing({ lossless_cut = true }), {}, "a lossless cut copies")
+    end)
+end)
+
+t.test("a constant frame rate keeps ffmpeg's time base", function()
+    with_rates("30000/1001", "11.0\n", function() t.eq(timing({}), { vfr = false }) end)
+end)
+
+t.test("MP4 subtitles become SRT in MKV", function()
+    streams[4].codec_name = "mov_text"
+    local args            = build(ffmpeg, {})
+    streams[4].codec_name = "subrip"
+    t.ok(table.concat(args, " "):find("-c:s:0 subrip", 1, true))
 end)
 
 t.test("an unknown start keeps relative seeks and reports nothing", function()

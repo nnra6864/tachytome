@@ -129,13 +129,13 @@ local checks = {
     { field = "tags",    reason = "extract_tags" }
 }
 
-local function compare(input_file, output)
+local function compare(input_file, output, vfr)
     local want = probe_streams(input_file)
     local got  = probe_streams(output)
     if #want == 0 or #got ~= #want then return "extract_streams" end
     for _, check in ipairs(checks) do
         for i, s in ipairs(want) do
-            if got[i][check.field] ~= s[check.field] then return check.reason end
+            if not (vfr and check.field == "rate") and got[i][check.field] ~= s[check.field] then return check.reason end
         end
     end
     if got.tags ~= want.tags then return "extract_tags" end
@@ -166,7 +166,7 @@ function M.run(input_file, report, base, done)
             os.remove(output)
             return done(nil, "extract_failed", res and res.stderr)
         end
-        probe.async(function() return compare(input_file, output) end, function(reason)
+        probe.async(function() return compare(input_file, output, report.vfr) end, function(reason)
             if cancelled then return os.remove(output) end
             if not reason then return done(output) end
             os.remove(output)

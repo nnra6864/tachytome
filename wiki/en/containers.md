@@ -22,6 +22,7 @@ HDR10+ an encoder drops is listed there too, only `aom_av1` keeps it, the dialog
 | `ts`         | Anything       | -                      | DVB only   |                                    |
 
 - Styled ASS/SSA subtitles lose fonts, colors and positions in `mov_text` and WebVTT, picture ones like PGS are left out.
+- `mov_text` subtitles from `mp4` and `mov` become SRT in `mkv`.
 - A subtitle line running past Mark Out ends there, one already showing at Mark In is left out.
 - Attachments only go in `mkv`.
 - The timecode phones and cameras write is kept in `mkv`, `mp4`, `mov` and `webm`.

@@ -7,7 +7,7 @@ local M = {}
 
 local ask_wait = 5
 
-local fields = { "format", "start", "reads_from", "reads_to", "streams" }
+local fields = { "format", "start", "reads_from", "reads_to", "streams", "vfr" }
 
 local seq   = 0
 local asked = {}

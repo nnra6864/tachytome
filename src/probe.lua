@@ -9,6 +9,7 @@ local keyframe_cache     = {}
 local keyframe_pending   = {}
 local keyframe_listeners = {}
 local keyframe_window    = 60
+local reorder            = 1
 local interval_cache     = {}
 local interval_pending   = {}
 local interval_query     = {"-select_streams", "v:0", "-read_intervals", "%+60", "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
@@ -93,16 +94,17 @@ function M.get_creation_time(file)
     return creation_time
 end
 
-local function keyframe_query(t, window)
-    local from = string.format("%.3f%%%.3f", math.max(0, t - window), t + 0.1)
+local function keyframe_query(t, window, base)
+    local from = string.format("%.3f%%%.3f", math.max(0, t - window) + base, t + 0.1 + base)
     return {"-select_streams", "v:0", "-read_intervals", from, "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"}
 end
 
-local function last_keyframe(raw, t)
+local function last_keyframe(raw, t, base)
     local best = nil
     for line in (raw or ""):gmatch("[^\r\n]+") do
         local pts, flags = line:match("^(.-),(.*)$")
         local k          = tonumber(pts)
+        if k then k = k - base end
         if k and flags:find("K", 1, true) and k <= t + 0.0005 and (not best or k > best) then best = k end
     end
     return best
@@ -117,6 +119,23 @@ local function keyframe_marks(file)
         keyframe_cache[file] = cached
     end
     return cached.marks
+end
+
+function M.base_of(format)
+    if not format or (format.format_name or ""):find("mov,mp4", 1, true) then return 0 end
+    return tonumber(format.start_time) or 0
+end
+
+function M.base(file)
+    local marks = keyframe_marks(file)
+    if marks and marks.base then return marks.base end
+    local base = file == mp.get_property("path") and mp.get_property_number("demuxer-start-time") or nil
+    if not base then
+        local data = M.ffprobe_get_json(file, { "-show_entries", "format=format_name,start_time", "-of", "json" })
+        base       = M.base_of(data and data.format)
+    end
+    if marks then marks.base = base end
+    return base
 end
 
 local function parse_interval(raw)
@@ -184,11 +203,12 @@ function M.nearest_keyframe_at_or_before(file, t)
     local key = string.format("%.3f", t)
     if marks[key] ~= nil then return marks[key] or nil end
 
+    local base   = M.base(file)
     local window = keyframe_window
-    local found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window)), t)
+    local found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window, base)), t, base)
     while not found and t - window > 0 do
         window = window * 4
-        found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window)), t)
+        found  = last_keyframe(M.ffprobe_get(file, keyframe_query(t, window, base)), t, base)
     end
     marks[key] = found or false
     return found
@@ -198,17 +218,39 @@ function M.keyframe_dts(file, t)
     local marks = keyframe_marks(file)
     local key   = string.format("dts%.3f", t)
     if marks and marks[key] ~= nil then return marks[key] or nil end
-    local from  = string.format("%.3f%%+#64", math.max(0, t - 0.001))
+    local base  = M.base(file)
+    local from  = string.format("%.3f%%%.3f", math.max(0, t - reorder) + base, t + 0.1 + base)
     local raw   = M.ffprobe_get(file, {"-select_streams", "v:0", "-read_intervals", from, "-show_entries", "packet=pts_time,dts_time,flags", "-of", "csv=p=0"})
     local found = nil
     for line in (raw or ""):gmatch("[^\r\n]+") do
         local pts, dts, flags = line:match("^(.-),(.-),(.*)$")
-        if not found and flags and flags:find("K", 1, true) and tonumber(pts) and math.abs(tonumber(pts) - t) < 0.0005 then
-            found = tonumber(dts)
+        if not found and flags and flags:find("K", 1, true) and tonumber(pts) and math.abs(tonumber(pts) - base - t) < 0.0005 then
+            found = tonumber(dts) and tonumber(dts) - base
         end
     end
     if marks then marks[key] = found or false end
     return found
+end
+
+function M.frames(file, from, to)
+    local marks = keyframe_marks(file)
+    if not marks then return nil end
+    local key = string.format("frames%.3f-%.3f", from, to)
+    if marks[key] then return marks[key].count, marks[key].gap end
+    local base  = M.base(file)
+    local range = string.format("%.3f%%%.3f", from + base, to + base + reorder)
+    local raw   = M.ffprobe_get(file, {"-select_streams", "v:0", "-read_intervals", range, "-show_entries", "packet=pts_time", "-of", "csv=p=0"})
+    local times = {}
+    for pts in (raw or ""):gmatch("[%d%.%-]+") do
+        local at = (tonumber(pts) or -1) - base
+        if at >= from - 0.0005 and at < to - 0.0005 then times[#times + 1] = at end
+    end
+    if #times == 0 then return nil end
+    table.sort(times)
+    local gap = nil
+    for i = 2, #times do gap = math.min(gap or math.huge, times[i] - times[i - 1]) end
+    marks[key] = { count = #times, gap = gap }
+    return #times, gap
 end
 
 function M.listen_keyframes(name, fn)
@@ -225,24 +267,10 @@ function M.probe_keyframe_before(file, t)
     if keyframe_pending[pending] then return nil, true end
     keyframe_pending[pending] = true
 
-    local function attempt(window)
-        local cmd = {"ffprobe", "-v", "error"}
-        for _, v in ipairs(keyframe_query(t, window)) do table.insert(cmd, v) end
-        source.input(cmd, file)
-        mp.command_native_async({
-            name           = "subprocess",
-            args           = cmd,
-            playback_only  = false,
-            capture_stdout = true
-        }, function(_, result)
-            local found = last_keyframe(result and result.status == 0 and result.stdout or nil, t)
-            if not found and t - window > 0 then return attempt(window * 4) end
-            keyframe_pending[pending] = nil
-            marks[key]                = found or false
-            for _, fn in pairs(keyframe_listeners) do fn() end
-        end)
-    end
-    attempt(keyframe_window)
+    M.async(function() return M.nearest_keyframe_at_or_before(file, t) end, function()
+        keyframe_pending[pending] = nil
+        for _, fn in pairs(keyframe_listeners) do fn() end
+    end)
     return nil, true
 end
 

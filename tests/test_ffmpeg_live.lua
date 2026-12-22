@@ -307,7 +307,7 @@ local function lines(args)
 end
 
 local function frames(path)
-    return lines({ "ffmpeg", "-v", "error", "-i", path, "-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-c:v", "rawvideo", "-c:a", "pcm_f32le", "-c:s", "copy", "-f", "framemd5", "-" })
+    return lines({ "ffmpeg", "-v", "error", "-i", path, "-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-c:v", "rawvideo", "-enc_time_base:v", "1/1000", "-c:a", "pcm_f32le", "-c:s", "copy", "-f", "framemd5", "-" })
 end
 
 local muxer_tags = { major_brand = true, minor_version = true, compatible_brands = true, vendor_id = true, encoder = true }
@@ -321,12 +321,16 @@ local function clean_tags(entry)
     return json.encode(entry)
 end
 
-local function layout(path)
+local function layout(path, vfr)
     local res = exec({ "ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags:stream=index,codec_type,codec_name,codec_tag_string,profile,width,height,pix_fmt,sample_rate,channels,channel_layout,r_frame_rate,avg_frame_rate,time_base,duration:stream_tags:stream_disposition:stream_side_data:chapter=start_time,end_time:chapter_tags", "-show_chapters", "-of", "json", path })
     if res.status ~= 0 then return "failed: " .. res.stderr end
     local info = json.decode(res.stdout)
     local out  = {}
-    for _, s in ipairs(info.streams or {}) do out[#out + 1] = clean_tags(s) end
+    for _, s in ipairs(info.streams or {}) do
+        if vfr then s.r_frame_rate, s.avg_frame_rate = nil, nil end
+        if vfr and s.codec_tag_string == "tmcd" then s.time_base = nil end
+        out[#out + 1] = clean_tags(s)
+    end
     for _, c in ipairs(info.chapters or {}) do out[#out + 1] = clean_tags(c) end
     out[#out + 1] = clean_tags(info.format or {})
     return table.concat(out, "\n")
@@ -399,7 +403,7 @@ local function cut_case(name, src, ext, changes, small)
         t.eq(res.status, 0, res.stderr)
         res = exec(swapped(args, src, cut, from_cut))
         t.eq(res.status, 0, res.stderr)
-        same_text(layout(from_cut), layout(from_src), "same layout, tags, chapters and duration")
+        same_text(layout(from_cut, report.vfr), layout(from_src, report.vfr), "same layout, tags, chapters and duration")
         same_text(frames(from_cut), frames(from_src), "same frames, samples and subtitles")
         if small ~= false then t.ok(size(cut) < size(src), "the extract is smaller") end
         os.remove(from_src)
@@ -454,7 +458,105 @@ local function refused(name, src, made, want)
     end)
 end
 
-refused("a VFR source whose frame rate guess changes in the extract", vfr_src, vfr_made, "extract_frame_rate")
+if vfr_made.status == 0 then
+    local vfr_modes = { accurate = {}, fast = { accurate_cut = false } }
+    for mode, changes in pairs(vfr_modes) do
+        for _, ext in ipairs({ "mkv", "mp4" }) do
+            local opts = { mark_in = 3.3, mark_out = 5.2 }
+            for k, v in pairs(changes) do opts[k] = v end
+            cut_case("vfr_" .. mode .. "_" .. ext, vfr_src, ext, opts)
+        end
+    end
+end
+
+local function times(path, from, to, base)
+    local out = {}
+    for pts in lines({ "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", path }):gmatch("[%d%.%-]+") do
+        local at = tonumber(pts) - (base or 0)
+        if at >= from - 0.0005 and at < to - 0.0005 then out[#out + 1] = at - from end
+    end
+    table.sort(out)
+    return out
+end
+
+local function apart(a, b)
+    local most = #a == #b and 0 or math.huge
+    for i = 1, math.min(#a, #b) do most = math.max(most, math.abs(a[i] - b[i])) end
+    return most
+end
+
+local function encode(src, changes, check)
+    local opts = {}
+    for k, v in pairs(base) do opts[k] = v end
+    opts.video_encoder, opts.quality, opts.preset = "h264", 30, "ultrafast"
+    for k, v in pairs(changes) do opts[k] = v end
+    local output            = dir .. "/check." .. (changes.ext or "mkv")
+    local args, err, report = ffmpeg.build_args(opts, src, output)
+    t.ok(args, "builds: " .. tostring(err))
+    local res = exec(args)
+    t.eq(res.status, 0, res.stderr)
+    check(output, report)
+    os.remove(output)
+end
+
+local vfr_mkv = dir .. "/vfr.mkv"
+exec({ "ffmpeg", "-y", "-v", "error", "-i", vfr_src, "-map", "0:v", "-map", "0:a", "-c", "copy", vfr_mkv })
+for _, src in ipairs({ vfr_src, vfr_mkv }) do
+    for _, ext in ipairs({ "mkv", "mp4" }) do
+        t.test("live: VFR frames keep their times, " .. src:match("%w+$") .. " to " .. ext, function()
+            encode(src, { mark_in = 3, mark_out = 5, ext = ext }, function(output, report)
+                local want = times(src, 3, 5)
+                local off  = apart(times(output, 0, 9), want)
+                t.ok(off < 0.002, "off by " .. off)
+                t.eq(report.frames, #want, "progress counts the real frames")
+            end)
+        end)
+    end
+end
+
+t.test("live: MP4 subtitles go into MKV as SRT", function()
+    encode(lang_src, { mark_in = 4.2, mark_out = 7.5 }, function(output)
+        local info = probe_out(output)
+        t.eq(kinds(info).subtitle, 1)
+        for _, s in ipairs(info.streams) do
+            if s.codec_type == "subtitle" then t.eq(s.codec_name, "subrip") end
+        end
+        t.ok(lines({ "ffmpeg", "-v", "error", "-i", output, "-map", "0:s", "-f", "srt", "-" }):find("inside", 1, true), "text kept")
+    end)
+end)
+
+local function pictures(path)
+    local out = {}
+    for line in lines({ "ffmpeg", "-v", "error", "-i", path, "-map", "0:v", "-fps_mode", "passthrough", "-f", "framemd5", "-" }):gmatch("[^\r\n]+") do
+        if line:sub(1, 1) ~= "#" then out[#out + 1] = line:match("(%x+)$") end
+    end
+    return table.concat(out, "\n")
+end
+
+for _, ext in ipairs({ "ts", "mkv", "mp4" }) do
+    local late = dir .. "/late." .. ext
+    exec({ "ffmpeg", "-y", "-v", "error", "-i", mkv_src, "-map", "0:v", "-map", "0:a:0", "-c", "copy", "-output_ts_offset", "5", late })
+    local info  = probe_out(late)
+    local start = info and tonumber(info.format.start_time) or 0
+    local shown = info and tonumber(info.streams[1].start_time) or 0
+    local shift = shown - (ext == "mp4" and 0 or start)
+    for _, mode in ipairs({ "accurate", "fast", "lossless" }) do
+        local function marked(by)
+            local opts = { mark_in = 5.32 + by, mark_out = 7.32 + by }
+            for k, v in pairs(modes[mode]) do opts[k] = v end
+            return opts
+        end
+        local cuts = {}
+        t.test("live: a source that starts at 5 s is cut where it's marked, " .. mode .. " " .. ext, function()
+            t.ok(start > 4.9, "starts late")
+            for i, cut in ipairs({ { mkv_src, 0 }, { late, shift } }) do
+                encode(cut[1], marked(cut[2]), function(output) cuts[i] = pictures(output) end)
+            end
+            same_text(cuts[2], cuts[1], "same frames")
+        end)
+    end
+end
+
 refused("a timecode track with a language mov can't store", srp_src, srp_made, "extract_tags")
 
 package.loaded["src.ffmpeg"] = builder

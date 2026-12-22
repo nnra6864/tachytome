@@ -190,8 +190,7 @@ function M.build_job(settings)
             temp_id          = temp_id,
             temp_file        = M.temp_path_for(settings.output_file, temp_id),
             duration         = duration,
-            -- exact for encodes, the fps filter forces CFR, approximate for VFR lossless cuts
-            total_frames     = (out_fps and out_fps > 0 and duration > 0) and math.ceil(duration * out_fps) or nil,
+            total_frames     = losses and losses.frames or (out_fps and out_fps > 0 and duration > 0) and math.ceil(duration * out_fps) or nil,
             losses           = losses or { losses = {}, supported = {} }
         }
     }

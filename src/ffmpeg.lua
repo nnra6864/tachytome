@@ -5,6 +5,7 @@ local effects    = require 'src.effects'
 local resolution = require 'src.resolution'
 local tracks     = require 'src.tracks'
 local source     = require 'src.source'
+local paths      = require 'src.paths'
 local lang       = require 'src.lang'
 
 local M = {}
@@ -88,13 +89,14 @@ end
 
 local function get_media_info(input_file)
     local probe_data = probe.ffprobe_get_json(input_file, {
-        "-show_streams", "-show_entries", "format=format_name,start_time", "-print_format", "json"
+        "-show_streams", "-show_entries", "format=format_name,start_time,duration", "-print_format", "json"
     })
 
     local info = { audio = {}, video = {}, subs = {}, data = {}, attachments = 0, timecode = false, streams = {} }
     if not probe_data or not probe_data.streams then return info end
     local format     = probe_data.format or {}
     info.start       = tonumber(format.start_time)
+    info.duration    = tonumber(format.duration)
     info.format_name = format.format_name
 
     for _, s in ipairs(probe_data.streams) do
@@ -108,7 +110,7 @@ local function get_media_info(input_file)
             local fps = nil
             if s.avg_frame_rate and s.avg_frame_rate ~= "0/0" and s.avg_frame_rate ~= "N/A" then fps = s.avg_frame_rate end
             local plus = not cover and s.color_transfer == "smpte2084" and has_hdr10plus(input_file, #info.video)
-            info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
+            info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, rate = s.r_frame_rate, time_base = s.time_base, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
         elseif s.codec_type == "subtitle" then
             info.subs[#info.subs + 1] = s.codec_name or ""
         elseif s.codec_type == "data" then
@@ -138,7 +140,7 @@ local bitmap_subs = codec_set({ "hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtit
 local styled_subs = codec_set({ "ass", "ssa" })
 
 local video_formats = {
-    mkv  = { attachments = true, timecode = true, subs = "copy" },
+    mkv  = { attachments = true, timecode = true, subs = "copy", convert = { mov_text = "subrip" } },
     mp4  = { timecode = true, data = codec_set({ "gpmd" }), subs = "mov_text" },
     webm = { video = codec_set({ "av1", "vp9", "vp8" }), timecode = true, encoder = "opus", codecs = codec_set({ "opus", "vorbis" }), subs = "webvtt" },
     mov  = { video = codec_set({ "h264", "hevc" }), timecode = true, data = codec_set({ "gpmd" }), encoder = "aac", codecs = with_pcm({ "aac", "mp3", "ac3", "eac3", "vorbis" }), subs = "mov_text" },
@@ -153,7 +155,7 @@ local old_flv = { encoder = "aac", codecs = with_pcm({ "aac", "mp3" }) }
 
 local function sub_codec(fmt, codec)
     if not fmt or not fmt.subs then return nil end
-    if fmt.subs == "copy" then return "copy" end
+    if fmt.subs == "copy" then return fmt.convert[codec] or "copy" end
     if bitmap_subs[codec] then return codec == fmt.subs and "copy" or nil end
     if fmt.subs == "dvb_subtitle" then return nil end
     return codec == fmt.subs and "copy" or fmt.subs
@@ -171,6 +173,7 @@ local audio_encoders = {
 local channel_bitrates = { libopus = 256000, aac = 256000 }
 
 local seek_margin = 10
+local scan_max    = 512 * 1024 * 1024
 
 local function seek_point(keyframe, mark)
     if not keyframe then return math.max(0, math.floor(mark - seek_margin)) end
@@ -300,6 +303,28 @@ local function parse_fps(value)
     num = tonumber(value)
     if num and num > 0 then return num end
     return nil
+end
+
+local function count_frames(media_info, opts, input_file)
+    if source.file(input_file) ~= input_file or paths.is_url(input_file) then return nil end
+    local info   = utils.file_info(input_file)
+    local length = media_info.duration
+    if not info or not info.size or not length or length <= 0 then return nil end
+    if info.size * (opts.mark_out - opts.mark_in) / length > scan_max then return nil end
+    return probe.frames(input_file, opts.mark_in, opts.mark_out)
+end
+
+local function frame_timing(media_info, opts, input_file)
+    local first = media_info.video[(media_info.video_pick[1] or -1) + 1]
+    local rate  = first and parse_fps(first.rate)
+    local fps   = first and parse_fps(first.fps)
+    if not rate or not fps then return {} end
+    local vfr      = math.abs(rate - fps) > fps * 0.005
+    local matroska = media_info.format_name == "matroska,webm"
+    if opts.fps_override or not (vfr or matroska) then return { vfr = vfr } end
+    local count, gap = count_frames(media_info, opts, input_file)
+    if gap and gap < 1 / rate - 0.0015 then vfr = true end
+    return { vfr = vfr, frames = count, time_base = vfr and first.time_base or nil }
 end
 
 local function keyframe_frames(value, fps)
@@ -597,7 +622,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
     local args     = { "ffmpeg", "-y", "-hide_banner" }
     local duration = opts.mark_out - opts.mark_in
     local out_fps  = nil
-    local accurate = opts.accurate_cut or opts.lossless_cut
+    local accurate = opts.accurate_cut or opts.lossless_cut or probed.format_name == "mpegts"
     local keyframe = accurate and probe.nearest_keyframe_at_or_before(input_file, opts.mark_in) or nil
     local coarse   = accurate and seek_point(keyframe, opts.mark_in) or 0
 
@@ -640,13 +665,16 @@ function M.build_args(opts, input_file, output_file, creation_time)
     local at = (trimmed and #vf_effects > 0) and 2 or 1
     for i, f in ipairs(vf_resolution) do table.insert(vf_effects, at + i - 1, f) end
 
+    local timing = lossless and {} or frame_timing(media_info, opts, input_file)
+
     table.insert(args, "-fflags") table.insert(args, "+genpts")
 
     local start      = media_info.start
+    local base       = start and probe.base(input_file) or 0
     local reads_from = start
     local function seek_input(at)
         if start then
-            at         = at + start
+            at         = at + base
             reads_from = at
             table.insert(args, "-seek_timestamp") table.insert(args, "1")
         end
@@ -668,6 +696,8 @@ function M.build_args(opts, input_file, output_file, creation_time)
         if coarse > 0 then
             table.insert(args, "-itsoffset") table.insert(args, tostring(coarse))
             seek_input(coarse)
+        elseif start and math.abs(start - base) > 0.0005 then
+            table.insert(args, "-itsoffset") table.insert(args, tostring(start - base))
         end
         source.input(args, input_file, "-i")
         if cut_at then
@@ -716,6 +746,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
         if has_video and opts.fps_override then v_filters[#v_filters + 1] = "fps=" .. opts.fps_override end
         if has_video and not opts.fps_override then
             table.insert(args, "-fps_mode") table.insert(args, "passthrough")
+            if timing.time_base then
+                table.insert(args, "-enc_time_base:v") table.insert(args, timing.time_base)
+            end
         end
         for _, fx in ipairs(vf_effects) do v_filters[#v_filters + 1] = fx end
         if has_video and #v_filters > 0 then
@@ -775,7 +808,9 @@ function M.build_args(opts, input_file, output_file, creation_time)
         start      = start,
         streams    = media_info.streams,
         reads_from = reads_from,
-        reads_to   = start and opts.mark_out + start or nil
+        reads_to   = start and opts.mark_out + base or nil,
+        vfr        = timing.vfr,
+        frames     = timing.frames
     }
 end
 
