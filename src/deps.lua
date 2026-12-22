@@ -58,20 +58,25 @@ function M.find(exe)
     return nil
 end
 
-local function manual(name, text)
-    local p = packages[name]
-    if not text then return notify.show(lang.t("dep_no_manager", { name = p.label }), true, "error") end
-    ui_choice.show(lang.t("dep_manual", { name = p.label }), "", {
+function M.show_command(title, text, on_copy)
+    ui_choice.show(title, "", {
         { label = lang.t("choice_copy") },
         { label = lang.t("choice_close") }
     }, 2, function(idx)
         if idx ~= 1 then return end
+        if on_copy then on_copy() end
         if mp.set_property("clipboard/text", text) then
             notify.show(lang.t("dep_copied"), true)
         else
             notify.show(text, true)
         end
     end, { text })
+end
+
+local function manual(name, text)
+    local p = packages[name]
+    if not text then return notify.show(lang.t("dep_no_manager", { name = p.label }), true, "error") end
+    M.show_command(lang.t("dep_manual", { name = p.label }), text)
 end
 
 function M.offer(name, title, on_installed, on_skip)

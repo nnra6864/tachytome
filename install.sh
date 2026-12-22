@@ -694,6 +694,25 @@ screen() {
     printf "\033[?25h\033[H\033[2J" >/dev/tty
 }
 
+close_firewall() {
+    [ "$platform" = "linux" ] || return 0
+    if [ -e "$ufw_profile" ]; then
+        script="ufw delete allow tachytome && rm -f $ufw_profile"
+    elif [ -e "$state_dir/firewall" ]; then
+        port=$(sed -n 's/^firewalld \([0-9][0-9]*\)$/\1/p' "$state_dir/firewall")
+        if [ -z "$port" ]; then rm -f "$state_dir/firewall"; return 0; fi
+        script="firewall-cmd --permanent --remove-service=tachytome; firewall-cmd --remove-service=tachytome 2>/dev/null; firewall-cmd --remove-port=$port/tcp; firewall-cmd --permanent --delete-service=tachytome"
+    else
+        return 0
+    fi
+    say "Removing Tachytome's firewall rule..."
+    if as_root sh -c "$script"; then
+        rm -f "$state_dir/firewall"
+    else
+        warn "Failed to remove the firewall rule, run: sudo sh -c '$script'"
+    fi
+}
+
 uninstall() {
     pick "Uninstall Tachytome?" "keep    Keep your config
 remove  Remove your config too, ${user_conf%/*} and $state_dir
@@ -703,6 +722,7 @@ cancel  Cancel" keep || return 0
     printf "\033[?25h\033[H\033[2J" >/dev/tty
     if [ "$is_submodule" = true ] && git_ok; then remove_submodule; else rm -rf "$target"; fi
     say "Removed $target"
+    close_firewall
     if [ "$picked" = "remove" ]; then
         rm -rf "${user_conf%/*}" "$state_dir"
         say "Removed ${user_conf%/*} and $state_dir"
@@ -791,6 +811,7 @@ tab=$(printf "\t")
 del=$(printf "\177")
 bs=$(printf "\010")
 ctrl_u=$(printf "\025")
+ufw_profile=/etc/ufw/applications.d/tachytome
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tachytome"
 [ "$platform" = "macos" ] && state_dir="$HOME/Library/Application Support/tachytome"
 

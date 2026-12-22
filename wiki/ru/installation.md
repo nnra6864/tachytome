@@ -32,7 +32,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 | Trash, Clipboard         | Linux: trash-cli и wl-clipboard или xclip, что подходит к вашей сессии.                                                                                                                       |
 | Куда                     | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, папка Flatpak, если у вас только этот mpv.<br>Windows: `portable_config` рядом с `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.               |
 | Переустановка            | Заменяет её, только когда загрузка удалась, при ошибке она остаётся как была.<br>Если git видит локальные изменения, делает копию рядом с папкой скриптов.                                    |
-| Удаление                 | Удаляет Tachytome, спрашивает, оставить ли конфиг и папку состояния.                                                                                                                          |
+| Удаление                 | Удаляет Tachytome и добавленное им [правило файрвола](devices.md#firewall), спрашивает, оставить ли конфиг и папку состояния.                                                                 |
 
 ## Зависимости <a id="dependencies"></a>
 

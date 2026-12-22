@@ -29,6 +29,7 @@ Pri pokretanju Tachytome traži redove mpv-a koji više ne radi i pita:
 | `history.json`                                   | Istoriju putanja.                                                       |
 | `resolution_history.json`, `tracks_history.json` | Lance i imena koje ste upisali.                                         |
 | `device_list.json`                               | Listu [uređaja](devices.md).                                            |
+| `firewall`                                       | Pravilo za fajervol koje je Tachytome dodao.                            |
 | `stats.json`                                     | [Statistike](stats.md).                                                 |
 | `version`                                        | Verziju koja je poslednja radila, za [prenos](upgrading.md#migrations). |
 | `logs/`                                          | Zapise poslednjih 20 neuspelih rendera.                                 |

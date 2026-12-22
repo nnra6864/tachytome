@@ -32,7 +32,7 @@ Bez terminala instalira podrazumevano, bez paketa sistema.
 | Trash, Clipboard         | Linux, trash-cli i wl-clipboard ili xclip, šta god odgovara vašoj sesiji.                                                                                                                                |
 | Gde                      | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov folder kad je to vaš jedini mpv.<br>Windows: `portable_config` pored `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                           |
 | Ponovna instalacija      | Zamenjuje je tek kad preuzimanje uspe, ako ne uspe ostaje kakva je bila.<br>Pravi rezervnu kopiju pored foldera skripti kad git pokaže lokalne izmene.                                                   |
-| Deinstalacija            | Briše Tachytome, pita da li da zadrži vašu konfiguraciju i state folder.                                                                                                                                 |
+| Deinstalacija            | Briše Tachytome i [pravilo za fajervol](devices.md#firewall) koje je dodao, pita da li da zadrži vašu konfiguraciju i state folder.                                                                      |
 
 ## Zavisnosti <a id="dependencies"></a>
 

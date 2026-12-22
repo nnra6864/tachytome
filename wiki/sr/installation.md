@@ -32,7 +32,7 @@ irm https://raw.githubusercontent.com/nnra6864/tachytome/master/install.ps1 | ie
 | Trash, Clipboard         | Linux, trash-cli и wl-clipboard или xclip, шта год одговара вашој сесији.                                                                                                                              |
 | Где                      | `$MPV_HOME`, `$XDG_CONFIG_HOME/mpv`, `~/.config/mpv`, Flatpak-ov фолдер кад је то ваш једини mpv.<br>Windows: `portable_config` поред `mpv.exe`, `$MPV_HOME`, `%APPDATA%/mpv`.                         |
 | Поновна инсталација      | Замењује је тек кад преузимање успе, ако не успе остаје каква је била.<br>Прави резервну копију поред фолдера скрипти кад git покаже локалне измене.                                                   |
-| Деинсталација            | Брише Tachytome, пита да ли да задржи вашу конфигурацију и стате фолдер.                                                                                                                               |
+| Деинсталација            | Брише Tachytome и [правило за фајервол](devices.md#firewall) које је додао, пита да ли да задржи вашу конфигурацију и стате фолдер.                                                                    |
 
 ## Зависности <a id="dependencies"></a>
 

@@ -445,6 +445,12 @@ return {
     devices_unreachable      = "{name} није доступан, користи се следећи уређај",
     devices_unreachable_stop = "{name} није доступан, ред рендеровања је паузиран",
 
+    firewall_title   = "Пропустити порт {port} кроз {name}?",
+    firewall_why     = "Потребно само ако овај рачунар рендерује за друге",
+    firewall_added   = "{name} пропушта порт {port}",
+    firewall_skipped = "Фајервол није промењен",
+    firewall_manual  = "Пропустите га са",
+
     translate_title    = "Превод {code}",
     translate_on       = "Ctrl+T приказује текстове са екрана",
     translate_empty    = "На екрану још нема ничега",

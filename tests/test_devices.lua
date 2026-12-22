@@ -5,6 +5,7 @@ local daemon     = require 'src.daemon'
 local devices    = require 'src.devices'
 local live       = require 'src.daemon_devices'
 local file_lines = require 'src.file_lines'
+local firewall   = require 'src.firewall'
 local state      = require 'src.state'
 
 local sample = "local,desktop@192.168.1.20|100.64.0.5,!laptop@10.0.0.5:23801"
@@ -94,7 +95,7 @@ t.test("a name an unpaired row has isn't taken over, a paired row asks", functio
 end)
 
 local function with_daemon(text, fn)
-    local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, timer = mp.add_periodic_timer }
+    local was   = { read = daemon.read, send = daemon.send, running = daemon.running, sync = daemon.sync, ensure = daemon.ensure, attach = daemon.attach, time = mp.get_time, offer = firewall.offer, timer = mp.add_periodic_timer }
     local d     = { sent = {}, files = { ["devices.json"] = { devices = {} }, ["remote.json"] = { on = true } }, now = 0 }
     local timer = nil
     daemon.read    = function(name) return d.files[name] end
@@ -103,6 +104,7 @@ local function with_daemon(text, fn)
     daemon.sync    = function() d.sent[#d.sent + 1] = { type = "sync", fields = daemon.devices() } end
     daemon.ensure  = function(done) done(not d.down) end
     daemon.attach  = function() end
+    firewall.offer = function() d.offered = (d.offered or 0) + 1 end
     mp.get_time    = function() return d.now end
     mp.add_periodic_timer = function(_, cb)
         timer = cb
@@ -130,6 +132,7 @@ local function with_daemon(text, fn)
     end
     if live.pending() then live.drop() end
     daemon.read, daemon.send, daemon.running, daemon.sync = was.read, was.send, was.running, was.sync
+    firewall.offer = was.offer
     daemon.ensure, daemon.attach, mp.get_time, mp.add_periodic_timer = was.ensure, was.attach, was.time, was.timer
     os.remove(live.path)
     assert(ok, err)
@@ -367,6 +370,7 @@ t.test("with remote off nothing pairs and R turns it on", function()
         t.ok(not stub.text():find("Remote is off", 1, true))
         stub.press("R")
         t.eq(d.sent[2].fields, { on = false })
+        t.eq(d.offered, 1)
         leave(d)
     end)
 end)

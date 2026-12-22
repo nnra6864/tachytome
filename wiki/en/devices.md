@@ -57,7 +57,16 @@ Put commas between several, e.g. LAN and VPN, `192.168.1.20, 100.64.0.5`, the fi
 The machine that renders for others has to let TCP port 23800 in, the one that sends renders needs nothing.<br>
 No port forwarding on the router, use a VPN like NetBird to reach it from outside your network.
 
-`ufw`, with your own network, for a VPN add a second rule with its network, e.g. `100.64.0.0/10`:
+Turning [remote](#remote) on offers to add the rule when `ufw` or `firewalld` is on, uninstalling Tachytome removes it.<br>
+It lets anyone who can reach this machine knock on the port, only paired machines get further.
+
+By hand with `ufw`:
+```sh
+printf '%s\n' '[tachytome]' 'title=Tachytome' 'description=Renders for paired machines' 'ports=23800/tcp' | sudo tee /etc/ufw/applications.d/tachytome
+sudo ufw allow tachytome
+```
+
+For your own network only, say no and add this one, it's yours to remove:
 ```sh
 sudo ufw allow from 192.168.1.0/24 to any port 23800 proto tcp
 ```

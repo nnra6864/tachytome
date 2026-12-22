@@ -445,6 +445,12 @@ return {
     devices_unreachable      = "{name} недоступно, берётся следующее устройство",
     devices_unreachable_stop = "{name} недоступно, очередь рендера на паузе",
 
+    firewall_title   = "Пропускать порт {port} через {name}?",
+    firewall_why     = "Нужно, только если этот компьютер рендерит для других",
+    firewall_added   = "{name} пропускает порт {port}",
+    firewall_skipped = "Файрвол не изменён",
+    firewall_manual  = "Пропустите его командой",
+
     translate_title    = "Перевод {code}",
     translate_on       = "Ctrl+T показывает строки на экране",
     translate_empty    = "На экране пока ничего нет",

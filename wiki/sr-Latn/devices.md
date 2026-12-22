@@ -57,7 +57,16 @@ Stavite zarez između više njih, npr. LAN i VPN, `192.168.1.20, 100.64.0.5`, ko
 Računar koji renderuje za druge mora da pusti TCP port 23800, onom koji šalje rendere ne treba ništa.<br>
 Na ruteru se ne otvara ništa, van svoje mreže koristite VPN, npr. `NetBird`.
 
-`ufw`, sa vašom mrežom, za VPN dodajte još jedno pravilo sa njegovom mrežom, npr. `100.64.0.0/10`:
+Kad uključite [daljinski rad](#remote), nudi da doda pravilo ako je uključen `ufw` ili `firewalld`, deinstalacija ga uklanja.<br>
+Port je otvoren svima koji mogu da dođu do ovog računara, ali dalje prolaze samo upareni.
+
+Ručno, za `ufw`:
+```sh
+printf '%s\n' '[tachytome]' 'title=Tachytome' 'description=Renders for paired machines' 'ports=23800/tcp' | sudo tee /etc/ufw/applications.d/tachytome
+sudo ufw allow tachytome
+```
+
+Samo za vašu mrežu, odbijte i dodajte ovo, sami ga uklanjate:
 ```sh
 sudo ufw allow from 192.168.1.0/24 to any port 23800 proto tcp
 ```

@@ -1,6 +1,7 @@
 local mp          = require 'mp'
 local daemon      = require 'src.daemon'
 local devices     = require 'src.devices'
+local firewall    = require 'src.firewall'
 local live        = require 'src.daemon_devices'
 local list_search = require 'src.list_search'
 local state       = require 'src.state'
@@ -185,6 +186,7 @@ function M.show(on_close)
         local on = not live.remote()
         live.set_remote(on)
         notify.show(lang.t(on and "devices_remote_on" or "devices_remote_off"), true)
+        if on then firewall.offer() end
     end
 
     local function is_here(row)

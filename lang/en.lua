@@ -445,6 +445,12 @@ return {
     devices_unreachable      = "Can't reach {name}, using the next device",
     devices_unreachable_stop = "Can't reach {name}, the render queue is paused",
 
+    firewall_title   = "Let port {port} through {name}?",
+    firewall_why     = "Only needed if this machine renders for others",
+    firewall_added   = "{name} lets port {port} through",
+    firewall_skipped = "The firewall wasn't changed",
+    firewall_manual  = "Let it through with",
+
     translate_title    = "Translate {code}",
     translate_on       = "Ctrl+T lists the strings on screen",
     translate_empty    = "Nothing on screen yet",

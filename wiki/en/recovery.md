@@ -29,6 +29,7 @@ On start Tachytome looks for queues of an mpv that's no longer running and asks:
 | `history.json`                                   | Path history.                                                         |
 | `resolution_history.json`, `tracks_history.json` | Chains and names you typed.                                           |
 | `device_list.json`                               | The [Devices](devices.md) list.                                       |
+| `firewall`                                       | The firewall rule Tachytome added.                                    |
 | `stats.json`                                     | [Stats](stats.md).                                                    |
 | `version`                                        | The version that last ran, for [migrations](upgrading.md#migrations). |
 | `logs/`                                          | The last 20 failed render logs.                                       |

@@ -117,11 +117,6 @@ Not ordered, pick them up between items.
 - Pairing by request instead of a typed code: add an address, the other
   machine asks to accept, with the same number on both screens to compare.
   Needs the daemon first, see `tachytome-cli`'s TODO.
-- Firewall: `ufw` blocks the port on LAN. An app profile in
-  `/etc/ufw/applications.d/tachytome`, so `sudo ufw allow tachytome` works.
-  Offered when remote is turned on and `ufw` is active, added only if the
-  user accepts, uninstalling removes the rule and the profile. The same for
-  `firewalld` with a service file. Never installs a firewall.
 
 ## 8. Rendering on devices
 - Jobs for devices get a cut only input (item 6).
