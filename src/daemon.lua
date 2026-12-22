@@ -104,7 +104,8 @@ function M.send(type, fields)
     last_ms = math.max(last_ms + 1, os.time() * 1000)
     counter = counter + 1
     local name = string.format("%d-%d-%d.json", last_ms, utils.getpid(), counter)
-    return file_lines.write_json(utils.join_path(inbox, name), request)
+    local path = utils.join_path(inbox, name)
+    return file_lines.write_json(path, request) and path or false
 end
 
 function M.read(name)

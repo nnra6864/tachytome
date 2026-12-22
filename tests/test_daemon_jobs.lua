@@ -394,3 +394,38 @@ t.test("a finished job the daemon still lists is acked again after a while, not 
         end)
     end)
 end)
+
+t.test("a job that fails again after it ran again is reported again", function()
+    local log   = {}
+    local entry = { id = "twice", owner = 4242, state = "failed" }
+    with_daemon({ entry }, {}, function()
+        jobs.tick(hooks(log))
+        entry.state = "rendering"
+        jobs.tick(hooks(log))
+        entry.state = "failed"
+        jobs.tick(hooks(log))
+        jobs.tick(hooks(log))
+        t.eq(log, { "failed twice", "failed twice" })
+    end)
+end)
+
+t.test("a retry that fails before it was seen running is reported, the old failure isn't", function()
+    local log     = {}
+    local request = stub.tmp .. "/retry.json"
+    with_daemon({ { id = "fast", owner = 4242, state = "failed" } }, {}, function()
+        jobs.tick(hooks(log))
+        daemon.send = function() return request end
+        local f = assert(io.open(request, "w"))
+        f:close()
+        jobs.retry("fast")
+        t.eq(jobs.tick(hooks(log)), true, "watches until the daemon took it")
+        jobs.tick(hooks(log))
+        t.eq(#log, 1)
+        os.remove(request)
+        jobs.tick(hooks(log))
+        t.eq(#log, 1, "queue.json is read again first")
+        jobs.tick(hooks(log))
+        t.eq(#log, 2)
+        t.eq(jobs.tick(hooks(log)), false)
+    end)
+end)

@@ -615,6 +615,11 @@ function M.cancel_daemon(entry)
     daemon_jobs.watch(daemon_hooks)
 end
 
+function M.retry_daemon(entry)
+    daemon_jobs.retry(entry.id)
+    daemon_jobs.watch(daemon_hooks)
+end
+
 local function follow_daemon()
     if not daemon.running() then return end
     daemon.attach()

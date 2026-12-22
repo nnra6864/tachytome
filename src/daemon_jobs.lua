@@ -21,6 +21,7 @@ local started  = {}
 local ended    = {}
 local leaving  = {}
 local acked    = {}
+local retried  = {}
 
 local function random_id()
     counter = counter + 1
@@ -123,7 +124,7 @@ function M.mine_claimed(entry)
 end
 
 function M.busy(list)
-    if next(leaving) then return true end
+    if next(leaving) or next(retried) then return true end
     for _, entry in ipairs(list or {}) do
         if mine(entry) and entry.state ~= "failed" then return true end
         if mine(entry) and entry.state == "failed" and not notified[entry.id] then return true end
@@ -171,6 +172,16 @@ end
 function M.cancel(id, on_gone)
     leaving[id] = on_gone
     daemon.send("cancel", { id = id })
+end
+
+function M.retry(id)
+    retried[id] = daemon.send("retry", { id = id }) or nil
+end
+
+local function check_retried()
+    for id, request in pairs(retried) do
+        if not utils.file_info(request) then retried[id], notified[id] = nil, nil end
+    end
 end
 
 local function check_leaving(list)
@@ -240,6 +251,7 @@ function M.tick(hooks)
     if known then check_leaving(list) end
     for _, entry in ipairs(list) do
         note_times(entry)
+        if entry.state ~= "failed" then notified[entry.id] = nil end
         if M.claimable(entry) then
             local at = claiming[entry.id]
             if not at or mp.get_time() - at >= claim_wait then
@@ -256,6 +268,7 @@ function M.tick(hooks)
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
+    check_retried()
     cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end
     if hooks.watched then hooks.watched() end

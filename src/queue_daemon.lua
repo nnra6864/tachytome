@@ -127,7 +127,7 @@ function M.retry(row, on_done)
     local entry = row.entry
     if render.overwritten(entry.settings.input_file, M.job_of(row)) then return end
     if entry.error ~= "headers" then
-        daemon.send("retry", { id = entry.id })
+        render.retry_daemon(entry)
         if on_done then on_done() end
         return
     end
