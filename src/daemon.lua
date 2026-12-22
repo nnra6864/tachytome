@@ -27,22 +27,6 @@ local function dir(sub)
     return utils.join_path(base, sub)
 end
 
-local function read_text(path)
-    local f = io.open(path, "rb")
-    if not f then return nil end
-    local text = f:read("*a")
-    f:close()
-    return text
-end
-
-local function parse(path)
-    local text = read_text(path)
-    if not text or text == "" then return nil end
-    local ok, value = pcall(utils.parse_json, text)
-    if ok and type(value) == "table" then return value end
-    return nil
-end
-
 function M.binary()
     local exe       = platform.name == "windows" and "tachytome.exe" or "tachytome"
     local local_bin = utils.join_path(utils.join_path(mp.get_script_directory() or "", "bin"), exe)
@@ -51,7 +35,7 @@ function M.binary()
 end
 
 local function live()
-    local info = parse(utils.join_path(dir(), "daemon.json"))
+    local info = file_lines.load_json(utils.join_path(dir(), "daemon.json"))
     if not info or type(info.beat) ~= "number" or os.time() - info.beat > beat_max then return nil end
     return info
 end
@@ -109,7 +93,22 @@ function M.send(type, fields)
 end
 
 function M.read(name)
-    return parse(utils.join_path(dir(), name))
+    return file_lines.load_json(utils.join_path(dir(), name))
+end
+
+function M.requests()
+    local found, unsure = {}, false
+    for _, name in ipairs(utils.readdir(dir("in"), "files") or {}) do
+        if name:match("%.json$") then
+            local request, problem = M.read(utils.join_path("in", name))
+            if request then
+                found[#found + 1] = request
+            elseif problem ~= "missing" then
+                unsure = true
+            end
+        end
+    end
+    return found, unsure
 end
 
 function M.client_age(pid)

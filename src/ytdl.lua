@@ -1,14 +1,16 @@
-local mp       = require 'mp'
-local utils    = require 'mp.utils'
-local platform = require 'src.platform'
-local paths    = require 'src.paths'
-local process  = require 'src.process'
-local queue    = require 'src.queue'
-local render   = require 'src.render'
-local theme    = require 'src.theme'
-local notify   = require 'src.notify'
-local lang     = require 'src.lang'
-local deps     = require 'src.deps'
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local process    = require 'src.process'
+local queue      = require 'src.queue'
+local render     = require 'src.render'
+local trash      = require 'src.trash'
+local file_lines = require 'src.file_lines'
+local theme      = require 'src.theme'
+local notify     = require 'src.notify'
+local lang       = require 'src.lang'
+local deps       = require 'src.deps'
 
 local M = {}
 
@@ -228,34 +230,41 @@ function M.start(settings, on_done)
     end)
 end
 
-local function referenced()
-    local used = {}
-    for _, path in ipairs(queue.scan_files()) do
-        local parsed = queue.read_file(path)
-        for _, raw in ipairs(type(parsed) == "table" and type(parsed.items) == "table" and parsed.items or {}) do
-            local it = queue.read_item(raw)
-            if it and type(it.settings.input_file) == "string" then used[#used + 1] = it.settings.input_file end
+local function set_aside()
+    local pids, texts = {}, {}
+    local state_dir   = platform.get_state_dir()
+    local function add(path)
+        if utils.file_info(path) then texts[#texts + 1] = file_lines.read_text(path) or false end
+    end
+    add(utils.join_path(utils.join_path(state_dir, "daemon"), "queue.json.bad"))
+    for _, name in ipairs(utils.readdir(state_dir, "files") or {}) do
+        local pid = tonumber(name:match("^queue%-(%d+)%.json%.bad$"))
+        if pid then
+            pids[pid] = true
+            add(utils.join_path(state_dir, name))
         end
     end
-    return used
+    return function(pid, name)
+        if pids[pid] then return true end
+        for _, text in ipairs(texts) do
+            if not text or text:find(name, 1, true) then return true end
+        end
+        return false
+    end
 end
 
 function M.clean()
     local folder = dir()
     local files  = utils.readdir(folder, "files")
     if not files or #files == 0 then return end
-    local used  = referenced()
     local alive = {}
+    local aside = set_aside()
     for _, name in ipairs(files) do
         local pid = tonumber(name:match("^(%d+)%-"))
         if pid and pid ~= queue.own_pid then
             if alive[pid] == nil then alive[pid] = process.mpv_alive(pid) end
             local path = utils.join_path(folder, name)
-            local kept = alive[pid]
-            for _, u in ipairs(used) do
-                if paths.same_path(u, path) then kept = true end
-            end
-            if not kept then os.remove(path) end
+            if not alive[pid] and not aside(pid, name) and not trash.in_use(path) then os.remove(path) end
         end
     end
 end

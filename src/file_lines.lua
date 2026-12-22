@@ -110,6 +110,17 @@ function M.read_json(path)
     return utils.parse_json(text)
 end
 
+function M.load_json(path)
+    local f, _, code = io.open(path, "rb")
+    if not f then return nil, code == 2 and "missing" or "unread" end
+    local text = f:read("*a")
+    f:close()
+    if not text then return nil, "unread" end
+    local ok, value = pcall(utils.parse_json, text)
+    if ok and type(value) == "table" then return value end
+    return nil, "broken"
+end
+
 function M.write_json(path, data)
     local text = utils.format_json(data)
     if not text then

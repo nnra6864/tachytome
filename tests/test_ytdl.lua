@@ -2,6 +2,9 @@ local t          = ...
 local ytdl       = require 'src.ytdl'
 local queue      = require 'src.queue'
 local file_lines = require 'src.file_lines'
+local utils      = require 'mp.utils'
+local daemon     = require 'src.daemon'
+local process    = require 'src.process'
 
 local dir = t.stub.tmp
 
@@ -78,4 +81,97 @@ t.test("a pending download's output counts as taken", function()
     t.ok(queue.is_path_in_use(dir .. "/taken.mkv"))
     queue.downloads = {}
     t.ok(not queue.is_path_in_use(dir .. "/taken.mkv"))
+end)
+
+local state_dir = require('src.platform').get_state_dir()
+local downloads = state_dir .. "/downloads"
+
+local function download(name)
+    os.execute("mkdir -p '" .. downloads .. "'")
+    local path = downloads .. "/" .. name
+    file_lines.write_text(path, "x")
+    return path
+end
+
+local function with_queue(fn)
+    local read, requests, alive = daemon.read, daemon.requests, process.mpv_alive
+    local shared = { jobs = {}, requests = {} }
+    daemon.read       = function()
+        if shared.problem then return nil, shared.problem end
+        return { jobs = shared.jobs }
+    end
+    daemon.requests   = function() return shared.requests, false end
+    process.mpv_alive = function() return false end
+    local ok, err = pcall(fn, shared)
+    daemon.read, daemon.requests, process.mpv_alive = read, requests, alive
+    queue.failed = {}
+    os.execute("rm -rf '" .. downloads .. "'")
+    assert(ok, err)
+end
+
+local function entry(path, st)
+    return { id = "d", owner = 999999, state = st, settings = { input_file = path, output_file = "/out/a.mkv", download = "https://site/1" } }
+end
+
+t.test("cleaning keeps downloads daemon jobs, unread requests and failed renders need", function()
+    with_queue(function(shared)
+        local waiting, failed = download("999999-1.mkv"), download("999999-2.mkv")
+        local request, mine   = download("999999-3.mkv"), download("999999-4.mkv")
+        local unused          = download("999999-5.mkv")
+        shared.jobs           = { entry(waiting, "waiting"), entry(failed, "failed") }
+        shared.requests       = { { type = "submit", id = "r", settings = entry(request).settings } }
+        queue.failed          = { { settings = { input_file = mine } } }
+        ytdl.clean()
+        for _, path in ipairs({ waiting, failed, request, mine }) do t.ok(utils.file_info(path), path) end
+        t.eq(utils.file_info(unused), nil)
+    end)
+end)
+
+t.test("a job cancelled right before mpv closed leaves a download the next start cleans", function()
+    with_queue(function(shared)
+        local path  = download("999999-1.mkv")
+        shared.jobs = { entry(path, "waiting") }
+        ytdl.clean()
+        t.ok(utils.file_info(path), "the daemon hasn't read the cancel yet")
+        shared.jobs = {}
+        ytdl.clean()
+        t.eq(utils.file_info(path), nil)
+    end)
+end)
+
+t.test("nothing is cleaned while a queue can't be read, no daemon is fine", function()
+    with_queue(function(shared)
+        local path   = download("999999-1.mkv")
+        local broken = state_dir .. "/queue-999998.json"
+        for _, problem in ipairs({ "broken", "unread" }) do
+            shared.problem = problem
+            ytdl.clean()
+            t.ok(utils.file_info(path), problem)
+        end
+        shared.problem = "missing"
+        file_lines.write_text(broken, "{not json")
+        ytdl.clean()
+        t.ok(utils.file_info(path), "broken queue file")
+        os.remove(broken)
+        ytdl.clean()
+        t.eq(utils.file_info(path), nil)
+    end)
+end)
+
+t.test("downloads of a queue kept as .bad stay", function()
+    with_queue(function()
+        local own, named, other = download("999998-1.mkv"), download("999997-1.mkv"), download("999997-2.mkv")
+        local shared, shared_bad = download("999997-3.mkv"), state_dir .. "/daemon/queue.json.bad"
+        os.execute("mkdir -p '" .. state_dir .. "/daemon'")
+        file_lines.write_text(shared_bad, '{"jobs":[{"input":{"path":"' .. shared)
+        local bad = state_dir .. "/queue-999998.json.bad"
+        file_lines.write_text(bad, '{"items":[{"settings":{"input_file":"' .. named)
+        ytdl.clean()
+        os.remove(bad)
+        os.remove(shared_bad)
+        t.ok(utils.file_info(shared))
+        t.ok(utils.file_info(own))
+        t.ok(utils.file_info(named))
+        t.eq(utils.file_info(other), nil)
+    end)
 end)

@@ -25,6 +25,7 @@ local acked    = {}
 local retried  = {}
 local starting = {}
 local sent     = {}
+local warned   = false
 
 local function random_id()
     counter = counter + 1
@@ -154,15 +155,29 @@ local function with_sent(list)
 end
 
 function M.pending()
-    local data = daemon.read("queue.json")
-    return with_sent(data and data.jobs or {}), data ~= nil
+    local data, problem = daemon.read("queue.json")
+    local known         = data ~= nil and type(data.jobs) == "table"
+    local unsure        = not known and (data ~= nil or problem ~= nil and problem ~= "missing")
+    if unsure and not warned then mp.msg.warn("Can't read the render daemon's queue, keeping every file it may need") end
+    warned = unsure
+    return with_sent(known and data.jobs or {}), known, unsure
 end
 
 local function all()
-    local out = {}
-    for _, entry in ipairs(M.pending()) do out[#out + 1] = entry end
+    local requests, unread = daemon.requests()
+    local list, _, unsure  = M.pending()
+    local out, listed      = {}, {}
+    for _, entry in ipairs(list) do
+        out[#out + 1] = entry
+        if entry.id then listed[entry.id] = true end
+    end
+    for _, request in ipairs(requests) do
+        if request.type == "submit" and request.id and not listed[request.id] then
+            out[#out + 1] = { id = request.id, owner = request.owner, state = "waiting", settings = request.settings }
+        end
+    end
     for job in pairs(starting) do out[#out + 1] = { state = "starting", settings = job.settings } end
-    return out
+    return out, unsure or unread
 end
 
 function M.unfinished()
@@ -181,16 +196,22 @@ function M.stop(job)
 end
 
 function M.users(path)
-    local count = 0
-    for _, entry in ipairs(all()) do
+    local count        = 0
+    local list, unsure = all()
+    for _, entry in ipairs(list) do
         if entry.state ~= "done" and paths.same_path((entry.settings or {}).input_file, path) then count = count + 1 end
     end
-    return count
+    return count, unsure
+end
+
+function M.in_use(path)
+    local count, unsure = M.users(path)
+    return unsure or count > 0
 end
 
 function M.overwriter(path, own)
     local passed = false
-    for _, entry in ipairs(all()) do
+    for _, entry in ipairs((all())) do
         if own and entry.id == own then
             passed = true
         elseif entry.state ~= "failed" and not acked[entry.id] and not (passed and (entry.state == "waiting" or entry.state == "starting")) then
@@ -200,8 +221,10 @@ function M.overwriter(path, own)
 end
 
 function M.read_later(path, own, running)
-    local later = own == nil or running
-    for _, entry in ipairs(all()) do
+    local later        = own == nil or running
+    local list, unsure = all()
+    if unsure and utils.file_info(path) then return true end
+    for _, entry in ipairs(list) do
         if own and entry.id == own then
             later = true
         elseif later and entry.state ~= "done" and entry.state ~= "failed" then
@@ -226,10 +249,11 @@ local function check_retried()
     end
 end
 
-local function check_sent(hooks)
+local function check_sent(hooks, unsure)
     local left, lost = {}, {}
     for _, sub in ipairs(sent) do
-        if daemon.running() and utils.file_info(sub.request) then
+        local unread = utils.file_info(sub.request) ~= nil
+        if unread and daemon.running() or unsure and not unread then
             sub.since = nil
         else
             sub.since = sub.since or mp.get_time()
@@ -307,7 +331,7 @@ function M.device_of(entry)
 end
 
 function M.tick(hooks)
-    local list, known = M.pending()
+    local list, known, unsure = M.pending()
     if known then check_leaving(list) end
     for _, entry in ipairs(list) do
         note_times(entry)
@@ -328,7 +352,7 @@ function M.tick(hooks)
             hooks.failed(entry, daemon.read("jobs/" .. entry.id .. ".json") or {})
         end
     end
-    check_sent(hooks)
+    check_sent(hooks, unsure)
     check_retried()
     cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end

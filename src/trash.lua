@@ -58,11 +58,13 @@ function M.users(path)
     for _, rec in ipairs(queue.failed) do
         if paths.same_path(rec.settings.input_file, path) then count = count + 1 end
     end
-    return count + daemon_jobs.users(path)
+    local shared, unsure = daemon_jobs.users(path)
+    return count + shared, unsure
 end
 
 function M.in_use(path)
-    return M.users(path) > 0
+    local count, unsure = M.users(path)
+    return count > 0 or unsure or queue.saved_elsewhere(path)
 end
 
 function M.pending(path)

@@ -593,3 +593,56 @@ t.test("a downloaded input stays while a job the daemon just got reads it", func
         t.eq(io.open(input), nil)
     end)
 end)
+
+t.test("a queue that can't be read counts as needing every file, a missing one doesn't", function()
+    local read, answer = daemon.read, { nil, "missing" }
+    local path         = t.stub.tmp .. "/unsure.mkv"
+    local f            = assert(io.open(path, "w"))
+    f:close()
+    daemon.read = function() return answer[1], answer[2] end
+    local ok, err = pcall(function()
+        t.eq(jobs.in_use(path), false)
+        t.eq(jobs.read_later(path), false)
+        for _, bad in ipairs({ { nil, "broken" }, { nil, "unread" }, { {} } }) do
+            answer = bad
+            t.eq(jobs.in_use(path), true)
+            t.eq(jobs.users(path), 0)
+            t.eq(jobs.read_later(path), true)
+            t.eq(jobs.read_later(path .. ".new"), false)
+        end
+    end)
+    daemon.read = read
+    os.remove(path)
+    assert(ok, err)
+end)
+
+t.test("a submit the daemon hasn't read yet protects its source, once", function()
+    local requests  = daemon.requests
+    local settings  = { input_file = "/v/in.mkv", output_file = "/out/in.mkv" }
+    daemon.requests = function() return { { type = "submit", id = "s", settings = settings }, { type = "hold", id = "h" } }, false end
+    local ok, err   = pcall(function()
+        with_daemon({}, {}, function() t.eq(jobs.users("/v/in.mkv"), 1) end)
+        with_daemon({ { id = "s", state = "waiting", settings = settings } }, {}, function() t.eq(jobs.users("/v/in.mkv"), 1) end)
+    end)
+    daemon.requests = requests
+    assert(ok, err)
+end)
+
+t.test("a job isn't called lost while the daemon's queue can't be read", function()
+    with_submits(function(c)
+        render.submit_daemon(c.job("/v/s.mkv", "/v/o.mkv"))
+        os.remove(c.request)
+        local read  = daemon.read
+        daemon.read = function() return nil, "unread" end
+        c.tick()
+        c.clock.time = c.clock.time + 6
+        c.tick()
+        t.eq(#queue.failed, 0)
+        t.eq(jobs.users("/v/s.mkv"), 1)
+        daemon.read = read
+        c.tick()
+        c.clock.time = c.clock.time + 6
+        c.tick()
+        t.eq(#queue.failed, 1)
+    end)
+end)

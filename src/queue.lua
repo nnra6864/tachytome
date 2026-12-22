@@ -117,7 +117,7 @@ function M.scan_files()
 end
 
 function M.read_file(path)
-    return file_lines.read_json(path)
+    return file_lines.load_json(path)
 end
 
 function M.copy_settings(settings)
@@ -140,6 +140,21 @@ function M.read_item(it)
         return { status = it.status, settings = it.settings, runtime = type(it.runtime) == "table" and it.runtime or {} }
     end
     return { status = it.status, settings = M.copy_settings(it), runtime = { temp_file = it.temp_file, pid_file = it.pid_file } }
+end
+
+function M.saved_elsewhere(path)
+    local unsure = false
+    for _, file in ipairs(M.scan_files()) do
+        if file ~= queue_path or not M.has_saved then
+            local parsed, problem = M.read_file(file)
+            if problem and problem ~= "missing" then unsure = true end
+            for _, raw in ipairs(parsed and type(parsed.items) == "table" and parsed.items or {}) do
+                local it = M.read_item(raw)
+                if it and paths.same_path(it.settings.input_file, path) then return true end
+            end
+        end
+    end
+    return unsure
 end
 
 function M.save()
@@ -245,8 +260,9 @@ function M.download_of(path)
 end
 
 function M.release(settings)
-    if not settings.download or M.download_of(settings.input_file) or daemon_jobs.users(settings.input_file) > 0 then return end
-    remove_file(settings.input_file)
+    local input = settings.input_file
+    if not settings.download or M.download_of(input) or M.saved_elsewhere(input) or daemon_jobs.in_use(input) then return end
+    remove_file(input)
 end
 
 function M.read_later(job, path)
