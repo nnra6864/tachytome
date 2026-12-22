@@ -30,6 +30,8 @@
 
 - Latest izdanje se traži od GitHub-a, GitLab-a i Forgejo/Gitea servera, ostali padaju na najveći tag.
 - Nekomitovane izmene ili lokalni komiti koje bi ažuriranje odbacilo se prvo navode.
+- Bez git-a se prvo navode fajlovi koje ste menjali, oni koje ste dodali ostaju, a neuspelo ažuriranje vraća staru verziju.<br>
+  Instalirano pre 3.0.0? Prvo ažuriranje ne zna šta ste menjali i to kaže.
 
 ## Prenos konfiguracije <a id="migrations"></a>
 

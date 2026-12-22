@@ -20,7 +20,7 @@ end
 
 local function tree()
     local out  = {}
-    local pipe = io.popen("cd '" .. install .. "' && find . -type f ! -name .tachytome.json -o -type l | LC_ALL=C sort")
+    local pipe = io.popen("cd '" .. install .. "' && find . -type f ! -name '.tachytome*' -o -type l | LC_ALL=C sort")
     for line in pipe:lines() do out[#out + 1] = line:sub(3) .. "=" .. (files.read_text(install .. "/" .. line) or "") end
     pipe:close()
     return out
@@ -32,7 +32,9 @@ local function ship(list, text)
     sh("tar -czf '" .. dir .. "/release.tar.gz' -C '" .. dir .. "/release' tachytome-3.0.0")
 end
 
-local function update(archive)
+local shown = nil
+
+local function update(archive, key)
     local root, was, version = stub.root, stub.subprocess, state.opts.version
     stub.root          = dir .. "/link"
     state.opts.version = "3.0.0"
@@ -42,15 +44,17 @@ local function update(archive)
             return { status = sh("cp '" .. (archive or dir .. "/release.tar.gz") .. "' '" .. args[4] .. "'") and 0 or 1, stdout = "", stderr = "" }
         end
         if args[1] == "curl" then return { status = 0, stdout = '[{"name":"3.0.0"}]', stderr = "" } end
-        if args[1] == "tar" or args[1] == "rm" then
+        if args[1] == "tar" or args[1] == "rm" or args[1] == "sh" and args[4] == "sh" then
             local quoted = {}
             for i, arg in ipairs(args) do quoted[i] = "'" .. arg .. "'" end
-            return { status = sh(table.concat(quoted, " ") .. " 2>/dev/null") and 0 or 1, stdout = "", stderr = "" }
+            local ok  = sh(table.concat(quoted, " ") .. " > '" .. dir .. "/out' 2>/dev/null")
+            return { status = ok and 0 or 1, stdout = files.read_text(dir .. "/out"), stderr = "" }
         end
     end
     local ok, err = pcall(function()
         updater.run()
-        stub.press("y")
+        shown = stub.text()
+        if key ~= "none" then stub.press(key or "y") end
     end)
     stub.root, stub.subprocess, state.opts.version = root, was, version
     assert(ok, err)
@@ -85,6 +89,29 @@ t.test("an update from an archive drops what the last one shipped and keeps the 
     t.ok(sh("test -L '" .. dir .. "/link'"))
 end)
 
+t.test("changed files and ones in the way are listed before an update without git", function()
+    reset()
+    ship(base, "2")
+    update()
+    t.ok(shown:find("Can't tell which of its files you changed", 1, true), shown)
+    update()
+    t.ok(not shown:find("local changes", 1, true), shown)
+    write(install .. "/main.lua", "edited")
+    write(install .. "/lang/de.lua", "mine")
+    write(install .. "/lang/fr.lua", "mine")
+    ship({ "main.lua", "tachytome.conf", "src/state.lua", "lang/fr.lua" }, "3")
+    local before = tree()
+    update(nil, "n")
+    t.eq(tree(), before, "cancelled")
+    for _, text in ipairs({ "throws away the local changes", "main.lua", "lang/fr.lua" }) do t.ok(shown:find(text, 1, true), text .. " in " .. shown) end
+    t.ok(not shown:find("lang/de.lua", 1, true) and not shown:find("tachytome.conf", 1, true), shown)
+    update()
+    t.eq(files.read_text(install .. "/main.lua"), "3")
+    t.eq(files.read_text(install .. "/lang/de.lua"), "mine")
+    update()
+    t.ok(not shown:find("local changes", 1, true), shown)
+end)
+
 t.test("files are kept when nothing says they came with Tachytome", function()
     reset()
     ship(base, "2")
@@ -97,7 +124,7 @@ t.test("a cut off or incomplete archive changes nothing", function()
     local before = tree()
     ship(base, string.rep("2", 5000))
     sh("head -c 150 '" .. dir .. "/release.tar.gz' > '" .. dir .. "/cut.tar.gz'")
-    update(dir .. "/cut.tar.gz")
+    update(dir .. "/cut.tar.gz", "none")
     t.eq(tree(), before)
     ship({ "main.lua" }, "2")
     update()
@@ -114,7 +141,7 @@ t.test("a swap that fails at any step puts the old install back", function()
         local before = tree()
         local count  = 0
         os.rename = function(from, to)
-            if from:find("tachytome-update", 1, true) or to:find("tachytome-update", 1, true) then
+            if not from:find("%.tmp$") and (from:find("tachytome-update", 1, true) or to:find("tachytome-update", 1, true)) then
                 count = count + 1
                 if count == at then return nil, "Permission denied", 13 end
             end

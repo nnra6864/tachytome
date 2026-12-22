@@ -826,6 +826,7 @@ return {
     update_title_lose        = "Обновить Tachytome? Локальные изменения ниже пропадут",
     update_lose_changes      = "Незакоммиченные изменения:",
     update_lose_commits      = "Коммиты, которые есть только на этом компьютере:",
+    update_lose_unsure       = "Неизвестно, какие его файлы вы меняли, заменяются все",
     update_no_repo           = "не git-репозиторий",
     update_other_repo        = "не git-репозиторий Tachytome",
     update_no_git            = "git не найден",

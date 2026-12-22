@@ -11,6 +11,7 @@ local packs        = require 'src.packs'
 local pack_install = require 'src.pack_install'
 local install      = require 'src.daemon_install'
 local archive_swap = require 'src.archive_swap'
+local shipped      = require 'src.shipped'
 local forge        = require 'src.forge'
 local remote       = require 'src.remote'
 local platform     = require 'src.platform'
@@ -410,7 +411,65 @@ local function update_git(dir, on_complete)
     end)
 end
 
-local function apply_archive(dir, t, on_complete)
+local function apply_archive(dir, archive, on_complete)
+    notify.show(lang.t("update_updating"), true)
+    local stage = archive_swap.prepare(dir)
+    local new   = utils.join_path(stage, "new")
+    run({"tar", "-xzf", archive, "--strip-components=1", "-C", new}, function(ok_tar, _, err_tar)
+        os.remove(archive)
+        if not ok_tar or not archive_swap.complete(stage) then
+            return pack_install.remove_dir(stage, function() fail(failed("tar"), err_tar, on_complete) end)
+        end
+        shipped.save(new, function()
+            local swapped, err_swap, clean = archive_swap.apply(dir, stage)
+            if not clean then return fail(failed("rename"), tostring(err_swap) .. ", old files are in " .. stage, on_complete) end
+            pack_install.remove_dir(stage, function()
+                if not swapped then return fail(failed("rename"), err_swap, on_complete) end
+                notify.show(lang.t("update_done_archive"), true)
+                apply_packs(on_complete)
+            end)
+        end)
+    end)
+end
+
+local function archive_losses(dir, archive, callback)
+    run({"tar", "-tzf", archive}, function(ok, out, err)
+        if not ok then return callback(nil, err) end
+        local incoming = {}
+        for _, path in ipairs(lines_of(out)) do incoming[path:gsub("\r$", ""):gsub("^[^/]*/", "")] = true end
+        shipped.losses(dir, incoming, function(files)
+            local lines = {}
+            if not files then lines[1] = lang.t("update_lose_unsure") end
+            if files and #files > 0 then lines[1] = lang.t("packs_update_changed") end
+            for _, file in ipairs(files or {}) do lines[#lines + 1] = "  " .. file end
+            callback(lines)
+        end)
+    end)
+end
+
+local function confirm_archive(dir, t, archive, reason, on_complete)
+    archive_losses(dir, archive, function(lines, err)
+        if not lines then
+            os.remove(archive)
+            return fail(failed("tar"), err, on_complete)
+        end
+        local body = with_major(lang.t("update_method_archive", { version = t.name, reason = reason }), t)
+        local function pick(yes)
+            if yes then return apply_archive(dir, archive, on_complete) end
+            os.remove(archive)
+            done(on_complete)
+        end
+        if #lines == 0 then
+            return ui_confirm.show(lang.t("update_title"), body, function() pick(true) end, function() pick(false) end, pack_lines())
+        end
+        ui_choice.show(lang.t("update_title_lose"), body, {
+            { label = lang.t("choice_update") },
+            { label = lang.t("choice_cancel") }
+        }, 2, function(idx) pick(idx == 1) end, pack_lines(lines))
+    end)
+end
+
+local function download_archive(dir, t, reason, on_complete)
     notify.show(lang.t("update_downloading"), true)
     local temp_dir = os.getenv("TEMP") or os.getenv("TMP") or "/tmp"
     local archive  = utils.join_path(temp_dir, "tachytome_update_" .. tostring(math.floor(mp.get_time() * 1000)) .. ".tar.gz")
@@ -423,44 +482,21 @@ local function apply_archive(dir, t, on_complete)
         end
         run({"curl", "-fsSL", "-o", archive, urls[i]}, function(ok, _, err)
             if not ok then return get(i + 1, last_err or err) end
-            local stage = archive_swap.prepare(dir)
-            run({"tar", "-xzf", archive, "--strip-components=1", "-C", utils.join_path(stage, "new")}, function(ok_tar, _, err_tar)
-                os.remove(archive)
-                if not ok_tar or not archive_swap.complete(stage) then
-                    return pack_install.remove_dir(stage, function() fail(failed("tar"), err_tar, on_complete) end)
-                end
-                local swapped, err_swap, clean = archive_swap.apply(dir, stage)
-                if not clean then return fail(failed("rename"), tostring(err_swap) .. ", old files are in " .. stage, on_complete) end
-                pack_install.remove_dir(stage, function()
-                    if not swapped then return fail(failed("rename"), err_swap, on_complete) end
-                    notify.show(lang.t("update_done_archive"), true)
-                    apply_packs(on_complete)
-                end)
-            end)
+            check_daemon(t, function() confirm_archive(dir, t, archive, reason, on_complete) end)
         end)
     end
     get(1)
 end
 
-local function confirm_archive(dir, t, reason, on_complete)
-    check_daemon(t, function()
-        ui_confirm.show(lang.t("update_title"), with_major(lang.t("update_method_archive", { version = t.name, reason = reason }), t), function()
-            apply_archive(dir, t, on_complete)
-        end, function()
-            done(on_complete)
-        end, pack_lines())
-    end)
-end
-
 local function update_archive(dir, reason, on_complete)
-    if not is_release(version()) then return confirm_archive(dir, target(version()), reason, on_complete) end
+    if not is_release(version()) then return download_archive(dir, target(version()), reason, on_complete) end
     notify.show(lang.t("update_checking"), true)
     local src = saved_source()
     forge.names(src.repo, "tags", run, function(tags, err)
         if not tags then return fail(failed("curl"), err, on_complete) end
         resolve(version(), tags, src, function(t)
             if not t then return no_release(on_complete) end
-            confirm_archive(dir, t, reason, on_complete)
+            download_archive(dir, t, reason, on_complete)
         end)
     end)
 end

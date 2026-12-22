@@ -826,6 +826,7 @@ return {
     update_title_lose        = "Update Tachytome? It throws away the local changes below",
     update_lose_changes      = "Uncommitted changes:",
     update_lose_commits      = "Commits that are only on this computer:",
+    update_lose_unsure       = "Can't tell which of its files you changed, they're all replaced",
     update_no_repo           = "not a git repo",
     update_other_repo        = "not Tachytome's git repo",
     update_no_git            = "git not found",

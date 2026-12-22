@@ -333,7 +333,14 @@ install_archive() {
         die "Failed to extract $archive"
     fi
     printf '{"url":"%s"}\n' "$(web_url "$url")" > "$1/.tachytome.json"
+    hash_files "$1" > "$tmp/sums"
+    if [ -s "$tmp/sums" ]; then cp "$tmp/sums" "$1/$sums_name"; fi
     rm -rf "$tmp"
+}
+
+hash_files() {
+    if has sha256sum; then set -- "$1" sha256sum; else set -- "$1" shasum -a 256; fi
+    (cd "$1" && shift && find . -name .git -prune -o -name ".tachytome*" -prune -o -type f -exec "$@" {} + 2>/dev/null) | sed 's|^\([0-9a-f]*\) [ *]\./|\1  |'
 }
 
 set_aside() {
@@ -343,12 +350,25 @@ set_aside() {
 
 find_changed() {
     changed=false
-    [ -e "$target/.git" ] || return 0
-    changed=true
-    if git_ok && files=$(git -C "$target" status --porcelain --untracked-files=normal 2>/dev/null); then
-        commits=$(git -C "$target" rev-list --count --all --not --remotes --tags 2>/dev/null || echo 1)
-        if [ -z "$files" ] && [ "$commits" -eq 0 ]; then changed=false; fi
+    unsure=false
+    files=""
+    [ -e "$target" ] || return 0
+    if [ -e "$target/.git" ]; then
+        changed=true
+        if git_ok && files=$(git -C "$target" status --porcelain --untracked-files=normal 2>/dev/null); then
+            commits=$(git -C "$target" rev-list --count --all --not --remotes --tags 2>/dev/null || echo 1)
+            if [ -z "$files" ] && [ "$commits" -eq 0 ]; then changed=false; fi
+            files=$(printf "%s" "$files" | cut -c 4-)
+        fi
+        return 0
     fi
+    hashes=$(hash_files "$target")
+    if [ -z "$hashes" ] || [ ! -s "$target/$sums_name" ]; then
+        unsure=true
+        return 0
+    fi
+    files=$(printf "%s\n" "$hashes" | awk '{ path = substr($0, 67) } NR == FNR { known[path] = $1; next } known[path] != $1 { print path }' "$target/$sums_name" - | sort)
+    if [ -n "$files" ]; then changed=true; fi
 }
 
 backup_path() {
@@ -901,8 +921,17 @@ close_firewall() {
     fi
 }
 
+uninstall_title() {
+    printf "Uninstall Tachytome?"
+    if [ "$unsure" = true ]; then printf "\nCan't tell if you changed or added files in it, they're deleted too"; fi
+    if [ "$changed" = true ]; then printf "\nIt has local changes, backs it up first"; fi
+    [ -n "$files" ] || return 0
+    printf "%s\n" "$files" | awk '{ if (NR <= 10) printf "\n  %s", $0 } END { if (NR > 10) printf "\n  and %d more", NR - 10 }'
+}
+
 uninstall() {
-    pick "Uninstall Tachytome?" "keep    Keep your config
+    find_changed
+    pick "$(uninstall_title)" "keep    Keep your config
 remove  Remove your config too, ${user_conf%/*} and $state_dir
 cancel  Cancel" keep || return 0
     [ "$picked" = "cancel" ] && return 0
@@ -1152,6 +1181,7 @@ del=$(printf "\177")
 bs=$(printf "\010")
 ctrl_u=$(printf "\025")
 ufw_profile=/etc/ufw/applications.d/tachytome
+sums_name=.tachytome.sums
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/tachytome"
 [ "$platform" = "macos" ] && state_dir="$HOME/Library/Application Support/tachytome"
 
@@ -1231,6 +1261,7 @@ use_dir() {
     find_changed
     if [ -e "$target" ]; then
         note="Already installed at $target, installing replaces it"
+        if [ "$unsure" = true ]; then note="$note, with any files you changed or added in it"; fi
         if [ "$changed" = true ]; then note="Already installed at $target, it has local changes, installing backs it up first"; fi
         if [ "$is_submodule" = true ]; then note="Already a submodule of $(pretty "$parent"), installing switches it to the picked version"; fi
     fi

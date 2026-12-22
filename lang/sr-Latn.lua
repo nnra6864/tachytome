@@ -826,6 +826,7 @@ return {
     update_title_lose        = "Ažurirati Tachytome? Odbacuje lokalne izmene ispod",
     update_lose_changes      = "Izmene koje nisu u commit-u:",
     update_lose_commits      = "Commit-ovi koji postoje samo na ovom računaru:",
+    update_lose_unsure       = "Ne zna se koje njegove fajlove ste menjali, svi se zamenjuju",
     update_no_repo           = "nije git repozitorijum",
     update_other_repo        = "nije Tachytome-ov git repozitorijum",
     update_no_git            = "git nije pronađen",

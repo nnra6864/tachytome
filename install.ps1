@@ -3,8 +3,9 @@ function Install-Tachytome {
     $ProgressPreference    = "SilentlyContinue"
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $repo = "nnra6864/tachytome"
-    $ver  = @{ Url = ""; Forge = ""; Tags = @(); Latest = $null; Items = @() }
+    $repo      = "nnra6864/tachytome"
+    $sums_name = ".tachytome.sums"
+    $ver       = @{ Url = ""; Forge = ""; Tags = @(); Latest = $null; Items = @() }
 
     function Has($name) {
         [bool](Get-Command $name -ErrorAction SilentlyContinue)
@@ -77,8 +78,17 @@ function Install-Tachytome {
             New-Item -ItemType Directory -Force -Path $dest | Out-Null
             Copy-Item -Path (Join-Path $inner.FullName "*") -Destination $dest -Recurse -Force
             [IO.File]::WriteAllText((Join-Path $dest ".tachytome.json"), "{`"url`":`"$(Web-Url $ver.Url)`"}`n")
+            [IO.File]::WriteAllText((Join-Path $dest $sums_name), ((@(Hash-Files $dest) -join "`n") + "`n"))
         } finally {
             Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+        }
+    }
+
+    function Hash-Files($dir) {
+        $root = (Resolve-Path -LiteralPath $dir).ProviderPath.TrimEnd("\", "/")
+        Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
+            $path = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
+            if ($path -notmatch "(^|/)(\.git|\.tachytome[^/]*)(/|$)") { (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() + "  " + $path }
         }
     }
 
@@ -86,13 +96,26 @@ function Install-Tachytome {
         if (Test-Path $target) { Move-Item -Path $target -Destination (Join-Path $stage "old") }
     }
 
-    function Find-Changed {
-        if (-not (Test-Path (Join-Path $target ".git"))) { return $false }
-        if (-not (Has "git")) { return $true }
-        $files = @(Git-Quiet -C $target status --porcelain --untracked-files=normal)
-        if ($LASTEXITCODE -ne 0 -or $files.Count -gt 0) { return $true }
-        $commits = Git-Quiet -C $target rev-list --count --all --not --remotes --tags
-        return $LASTEXITCODE -ne 0 -or [int]$commits -ne 0
+    function Find-Edits {
+        $none = @{ Changed = $false; Unsure = $false; Files = @() }
+        if (-not (Test-Path $target)) { return $none }
+        if (Test-Path (Join-Path $target ".git")) {
+            if (-not (Has "git")) { return @{ Changed = $true; Unsure = $false; Files = @() } }
+            $files = @(Git-Quiet -C $target status --porcelain --untracked-files=normal)
+            if ($LASTEXITCODE -ne 0) { return @{ Changed = $true; Unsure = $false; Files = @() } }
+            $commits = Git-Quiet -C $target rev-list --count --all --not --remotes --tags
+            $changed = $files.Count -gt 0 -or $LASTEXITCODE -ne 0 -or [int]$commits -ne 0
+            return @{ Changed = $changed; Unsure = $false; Files = @($files | ForEach-Object { $_.Substring(3) }) }
+        }
+        try {
+            $known = @{}
+            foreach ($l in [IO.File]::ReadAllLines((Join-Path $target $sums_name))) { if ($l.Length -gt 66) { $known[$l.Substring(66)] = $l.Substring(0, 64) } }
+            if ($known.Count -eq 0) { throw "it's empty" }
+            $files = @(Hash-Files $target | Where-Object { $known[$_.Substring(66)] -ne $_.Substring(0, 64) } | ForEach-Object { $_.Substring(66) } | Sort-Object)
+            return @{ Changed = $files.Count -gt 0; Unsure = $false; Files = $files }
+        } catch {
+            return @{ Changed = $false; Unsure = $true; Files = @() }
+        }
     }
 
     function Backup-Path {
@@ -116,11 +139,11 @@ function Install-Tachytome {
     }
 
     function Remove-Install {
-        $changed = Find-Changed
+        $edits = Find-Edits
         if ($sub.Existing -and (Has "git")) {
-            if ($changed) { Backup-Submodule }
+            if ($edits.Changed) { Backup-Submodule }
             Remove-Submodule
-        } elseif ($changed) {
+        } elseif ($edits.Changed) {
             $backup = Backup-Path
             Move-Item -Path $target -Destination $backup
             if ($sub.Existing) { Remove-Item -Force (Join-Path $backup ".git") }
@@ -135,7 +158,7 @@ function Install-Tachytome {
     function Drop-Old($stage) {
         $old = Join-Path $stage "old"
         if (-not (Test-Path $old)) { return }
-        if ($changed) {
+        if ($edits.Changed) {
             $backup = Backup-Path
             Move-Item -Path $old -Destination $backup
             Write-Host "Moved the current install to $backup"
@@ -707,9 +730,19 @@ function Install-Tachytome {
         return Dep-Text $deps[$id].State
     }
 
+    function Uninstall-Title {
+        $edits = Find-Edits
+        $lines = @("Uninstall Tachytome?")
+        if ($edits.Unsure) { $lines += "Can't tell if you changed or added files in it, they're deleted too" }
+        if ($edits.Changed) { $lines += "It has local changes, backs it up first" }
+        $lines += @($edits.Files | Select-Object -First 10 | ForEach-Object { "  $_" })
+        if ($edits.Files.Count -gt 10) { $lines += "  and $($edits.Files.Count - 10) more" }
+        return $lines -join "`n"
+    }
+
     function Uninstall {
         $config = Split-Path $user_conf
-        $picked = Pick "Uninstall Tachytome?" @(@("keep", "Keep your config"), @("remove", "Remove your config too, $config and $state_dir"), @("cancel", "Cancel")) "keep"
+        $picked = Pick (Uninstall-Title) @(@("keep", "Keep your config"), @("remove", "Remove your config too, $config and $state_dir"), @("cancel", "Cancel")) "keep"
         if (-not $picked -or $picked -eq "cancel") { return $false }
         Clear-Host
         Remove-Install
@@ -999,7 +1032,7 @@ function Install-Tachytome {
         }
         if (Test-Path $pack) { $sel.presets = "installed" } elseif ($sel.presets -eq "installed") { $sel.presets = "on" }
 
-        $changed = Find-Changed
+        $edits = Find-Edits
         $scripts_dir = Join-Path $mpv_dir "scripts"
         $was_server = if ($sub -and $sub.Server) { $sub.Server } else { "github.com" }
         $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false; Url = ""; Server = ""; Raw = ""; Relative = "off" }
@@ -1018,7 +1051,9 @@ function Install-Tachytome {
         if ($sel.server -eq $was_server) { $sel.server = if ($sub.Server) { $sub.Server } else { "github.com" } }
         $sel.relative = if ($sub.Raw -and $sub.Relative -eq "off" -and (Host-Of $sub.Url) -eq (Host-Of $sub.Remote)) { "off" } else { "on" }
 
-        $note = if ($changed) { "Already installed at $target, it has local changes, installing backs it up first" } else { "Already installed at $target, installing replaces it" }
+        $note = "Already installed at $target, installing replaces it"
+        if ($edits.Unsure) { $note += ", with any files you changed or added in it" }
+        if ($edits.Changed) { $note = "Already installed at $target, it has local changes, installing backs it up first" }
         if ($sub.Existing) { $note = "Already a submodule of $(Pretty $sub.Parent), installing switches it to the picked version" }
 
         if ((Test-Path $target) -and -not $interactive) {
