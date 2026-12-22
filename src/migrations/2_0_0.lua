@@ -13,14 +13,15 @@ local M = {
     follow_latest = true
 }
 
-local opts_dir  = mp.command_native({"expand-path", "~~/script-opts"})
-local old_conf  = utils.join_path(opts_dir, "tachytome.conf")
-local old_eff   = utils.join_path(opts_dir, "tachytome-effects.conf")
-local stock_dir = utils.join_path(mp.get_script_directory() or "", "src/migrations/1.0.0")
-local actions   = { ignore = "none", first_audio_only = "combined_audio_only" }
-local options   = { first_audio_only = "combined_audio_only" }
-local legacy    = { combine_audio = true, combined_audio_only = true, combined_audio_name = true }
-local bases     = { builtin = "simple", default = "simple", example = "simple", nested = "default" }
+local opts_dir    = mp.command_native({"expand-path", "~~/script-opts"})
+local old_conf    = utils.join_path(opts_dir, "tachytome.conf")
+local old_eff     = utils.join_path(opts_dir, "tachytome-effects.conf")
+local stock_dir   = utils.join_path(mp.get_script_directory() or "", "src/migrations/1.0.0")
+local actions     = { ignore = "none", first_audio_only = "combined_audio_only" }
+local options     = { first_audio_only = "combined_audio_only" }
+local legacy      = { combine_audio = true, combined_audio_only = true, combined_audio_name = true }
+local old_effects = "blur_fade"
+local bases       = { builtin = "simple", default = "simple", example = "simple", nested = "default" }
 
 local function read_lines(path)
     return file_lines.read(path) or {}
@@ -216,6 +217,9 @@ function M.plan()
         local chain = tracks_step.chain(old_tracks)
         if chain ~= "" and not own.opts.tracks then plan.options[#plan.options + 1] = { key = "tracks", val = chain } end
 
+        local effects = user.opts.effects_presets or stock.opts.effects_presets
+        plan.keep_effects = effects == stock.opts.effects_presets and not own.opts.effects_presets
+
         local renamed = {}
         local kept    = {}
         for _, b in ipairs(user.blocks) do
@@ -291,7 +295,8 @@ function M.plan()
     if not own.opts.selected_menu then plan.lines[#plan.lines + 1] = { key = "migrate_menu" } end
     if #plan.effects > 0 then plan.lines[#plan.lines + 1] = { key = "migrate_effects", list = plan.effects } end
     if not packs.has_bundled() then plan.lines[#plan.lines + 1] = { key = "migrate_pack" } end
-    if platform.file_exists(conf.main_path()) and (#plan.options > 0 or #plan.menu_lines > 0) then plan.backups[#plan.backups + 1] = "user.conf" end
+    if plan.keep_effects then plan.lines[#plan.lines + 1] = { key = "migrate_effects_kept" } end
+    if platform.file_exists(conf.main_path()) and (#plan.options > 0 or #plan.menu_lines > 0 or plan.keep_effects) then plan.backups[#plan.backups + 1] = "user.conf" end
     if platform.file_exists(effects_path()) and #plan.effects > 0 then plan.backups[#plan.backups + 1] = "custom.eff" end
     plan.lines[#plan.lines + 1] = { key = "migrate_backup", list = plan.backups }
     return plan
@@ -317,6 +322,7 @@ function M.apply(plan)
 
     local lines = {}
     for _, o in ipairs(plan.options) do lines[#lines + 1] = o.key .. "=" .. o.val end
+    if plan.keep_effects then lines[#lines + 1] = "effects_presets=" .. old_effects end
     for _, line in ipairs(plan.menu_lines) do lines[#lines + 1] = line end
 
     local effects = {}

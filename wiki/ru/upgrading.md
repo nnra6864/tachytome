@@ -83,5 +83,6 @@
   `ignore` становится `none`, `base builtin`/`base default` становятся `base simple`, `base nested` становится `base default`.<br>
   Кеймапы с именем встроенного меню получают `old_`, простые переназначения вроде `keymap r render` становятся `menu r render`.
 - `tachytome-effects.conf` становится файлами `.eff`, добавленные или изменённые вами эффекты попадают в `custom.eff`.
+- `effects_presets=blur_fade`, старое значение по умолчанию, попадает в `user.conf`, если вы его никогда не задавали.
 - История путей, статистика и очереди переезжают из `~/.local/share/tachytome` в `~/.local/state/tachytome` на Linux.
 - Git-установка, которую апдейтер 1.0.0 оставил на `master`, переключается на последний релиз, если это тот же коммит.

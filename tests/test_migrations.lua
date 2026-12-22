@@ -228,13 +228,28 @@ t.test("1.0.0 to 3.0.0 keeps options, keymaps, rebinds and effects in one dialog
 
     local opts, keys = options(h)
     t.eq(opts.warned, {})
-    t.eq({ opts.quality, opts.output_dir, opts.tracks, opts.selected_menu }, { 28, "~/Clips", "mix \"Combined\" at 1 keep @mixes", "user" })
+    t.eq({ opts.quality, opts.output_dir, opts.tracks, opts.selected_menu, opts.effects_presets }, { 28, "~/Clips", "mix \"Combined\" at 1 keep @mixes", "user", "blur_fade" })
     t.eq({ keys.y, keys.d, keys.i }, { "effects", nil, "mark_in" })
 
     write(h.conf .. "/user.conf", "selected_menu=mine\n")
     opts, keys = options(h)
     t.eq({ keys.z, keys.x, keys["a A"] }, { "render", "trash_source_now", "combined_audio_only" })
     t.eq(#window(h).run().dialogs, 0, "asked once")
+end)
+
+t.test("1.0.0 keeps the effects_presets that were set, its old default otherwise", function()
+    local function effects_of(val, user)
+        local files = old_1_0_0()
+        if val then files["tachytome.conf"] = set(files["tachytome.conf"], "effects_presets", val) end
+        files["tachytome/user.conf"] = user
+        local h = home(files)
+        window(h).run().pick(1)
+        return (options(h)).effects_presets
+    end
+    t.eq(effects_of(nil), "blur_fade")
+    t.eq(effects_of("fade"), "fade")
+    t.eq(effects_of(""), "")
+    t.eq(effects_of(nil, "effects_presets=fade\n"), "fade")
 end)
 
 t.test("1.0.0 options merge into the user.conf the installer wrote, its lines win", function()

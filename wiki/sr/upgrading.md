@@ -83,5 +83,6 @@
   `ignore` постаје `none`, `base builtin`/`base default` постају `base simple`, `base nested` постаје `base default`.<br>
   Keymape назване као уграђени мени добијају `old_`, равна превезивања као `keymap r render` постају `menu r render`.
 - `tachytome-effects.conf` постаје `.eff` датотеке, ефекти које сте додали или променили иду у `custom.eff`.
+- `effects_presets=blur_fade`, старо подразумевано, иде у `user.conf` ако га никад нисте поставили.
 - Историја путања, статистике и редови се премештају из `~/.local/share/tachytome` у `~/.local/state/tachytome` на Linuxu.
 - Git инсталација коју је updater из 1.0.0 оставио на `master` прелази на најновије издање кад је то исти комит.

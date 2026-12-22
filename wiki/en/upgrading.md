@@ -87,5 +87,6 @@ Daemon:
   `ignore` becomes `none`, `base builtin`/`base default` become `base simple`, `base nested` becomes `base default`.<br>
   Keymaps named like a builtin menu get `old_`, flat rebinds like `keymap r render` become `menu r render`.
 - `tachytome-effects.conf` becomes `.eff` files, effects you added or changed go to `custom.eff`.
+- `effects_presets=blur_fade`, the old default, goes to `user.conf` if you never set it.
 - Path history, stats and queues move from `~/.local/share/tachytome` to `~/.local/state/tachytome` on Linux.
 - A git install that 1.0.0's updater left on `master` switches to the latest release when that's the same commit.
