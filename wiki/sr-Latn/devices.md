@@ -65,6 +65,7 @@ U oba slučaja:
 ## Šta se šalje <a id="what-gets-sent"></a>
 
 - Svaki slobodan uređaj renderuje po jedan, u redu i gore desno se vidi šta je gde.
+- Renderi koji koriste [isti fajl](render-queue.md#same-file) kao neki pre njih ga čekaju.
 - Šalje se samo isečak, kopira se iz izvora pored izlazne datoteke kad uređaj uzme render, a posle se briše.
 - Cela datoteka se šalje ako ne može tačno da se iseče, npr. neki snimci sa telefona i sve osim mkv, mp4 i mov, ili ako nijedan mpv nije otvoren.
 - URL-ovi se šalju kakvi jesu, uređaj ih sam preuzima.

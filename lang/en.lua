@@ -692,6 +692,7 @@ return {
     queue_resumed          = "Render queue resumed",
     queue_added            = "Queued: {name}",
     queue_added_paused     = "Queued, the queue is paused: {name}",
+    queue_added_waits      = "Queued: {name}, waits for a render with the same file",
     queue_removed          = "Removed from the queue: {name}",
     queue_cancel_confirm   = "Cancel the render?",
     queue_remove_confirm   = "Remove from the queue?",

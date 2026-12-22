@@ -343,13 +343,27 @@ local function add_failed(settings, lines, last)
     mp.msg.error(table.concat(lines, "\n"))
 end
 
+local function waits(index)
+    local settings = queue.jobs[index].settings
+    return queue.shares_file(settings, index) or daemon_jobs.shares_file(settings)
+end
+
+local function next_job()
+    for i, job in ipairs(queue.jobs) do
+        if job == queue.editing then return nil end
+        if not waits(i) then return i end
+    end
+end
+
 function M.process_queue()
-    if queue.is_rendering or queue.queue_paused or #queue.jobs == 0 or queue.jobs[1] == queue.editing then return end
+    if queue.is_rendering or queue.queue_paused then return end
+    local index = next_job()
+    if not index then return end
 
     queue.is_rendering    = true
     queue.render_paused   = false
     queue.current_job_num = queue.current_job_num + 1
-    queue.active          = table.remove(queue.jobs, 1)
+    queue.active          = table.remove(queue.jobs, index)
 
     local active_job = queue.active
     local settings   = active_job.settings
@@ -484,7 +498,9 @@ local function queue_local(job, on_complete)
     table.insert(queue.jobs, job)
     queue.total_jobs = queue.total_jobs + 1
     paths.save_history(state.path_history)
-    if queue.is_rendering then
+    if waits(#queue.jobs) then
+        notify.show(lang.t("queue_added_waits", { name = job.settings.final_name }), true)
+    elseif queue.is_rendering then
         notify.show(lang.t("queue_added", { name = job.settings.final_name }), true)
     elseif queue.queue_paused then
         notify.show(lang.t("queue_added_paused", { name = job.settings.final_name }), true)
@@ -494,17 +510,10 @@ local function queue_local(job, on_complete)
     if on_complete then on_complete() end
 end
 
-local function render_here(job)
-    local output = job.settings.output_file
-    if not daemon_jobs.read_later(output) then return queue_local(job) end
-    local reason = lang.t("queue_source_needed", { name = select(2, utils.split_path(output)) })
-    add_failed(job.settings, { reason }, reason)
-end
-
 local daemon_hooks = {}
 
 function daemon_hooks.lost(job, unread)
-    if unread then return render_here(job) end
+    if unread then return queue_local(job) end
     local reason = lang.t("render_error_lost")
     add_failed(job.settings, { reason }, reason)
 end
@@ -609,17 +618,21 @@ end
 
 local function queue_daemon(job, on_complete)
     paths.save_history(state.path_history)
+    local settings = job.settings
+    daemon_jobs.stop(job)
+    local shares = daemon_jobs.shares_file(settings)
+    daemon_jobs.start(job)
     local busy = false
     for _, other in ipairs(daemon_jobs.pending()) do
         if other.state ~= "done" and other.state ~= "failed" then busy = true end
     end
-    if busy then notify.show(lang.t("queue_added", { name = job.settings.final_name }), true) end
+    if busy or shares then notify.show(lang.t(shares and "queue_added_waits" or "queue_added", { name = settings.final_name }), true) end
     M.submit_daemon(job)
     if on_complete then on_complete() end
 end
 
 function M.submit_daemon(job)
-    return daemon_jobs.submit(job, daemon_hooks) or render_here(job)
+    return daemon_jobs.submit(job, daemon_hooks) or queue_local(job)
 end
 
 function M.cancel_daemon(entry)
@@ -638,6 +651,7 @@ function M.retry_daemon(entry)
 end
 
 local function follow_daemon()
+    if #queue.jobs > 0 then M.process_queue() end
     if not daemon.running() then return end
     daemon.attach()
     daemon_jobs.watch(daemon_hooks)
@@ -659,7 +673,7 @@ end
 local function queue_job(job, on_complete)
     daemon_jobs.start(job)
     daemon.ensure(function(up)
-        if up then return queue_daemon(job, on_complete) end
+        if up and not queue.shares_file(job.settings) then return queue_daemon(job, on_complete) end
         daemon_jobs.stop(job)
         queue_local(job, on_complete)
     end)

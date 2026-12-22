@@ -65,6 +65,7 @@ Either way:
 ## What gets sent
 
 - Every free device renders one at a time, the queue and the top right say which has what.
+- Renders that use the [same file](render-queue.md#same-file) as one before them wait for it.
 - Only the cut is sent, copied from the source next to the output when a device takes the render, and deleted after.
 - The whole file is sent instead if it can't be cut exactly, e.g. some phone videos and anything but mkv, mp4 and mov, or if no mpv is open.
 - URLs are sent as they are, the device downloads them itself.

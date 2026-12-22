@@ -692,6 +692,7 @@ return {
     queue_resumed          = "Очередь рендера продолжена",
     queue_added            = "В очереди: {name}",
     queue_added_paused     = "В очереди, очередь на паузе: {name}",
+    queue_added_waits      = "В очереди: {name}, ждёт рендер с тем же файлом",
     queue_removed          = "Убрано из очереди: {name}",
     queue_cancel_confirm   = "Отменить рендер?",
     queue_remove_confirm   = "Убрать из очереди?",

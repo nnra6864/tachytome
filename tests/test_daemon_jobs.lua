@@ -521,9 +521,74 @@ t.test("a job that can't be sent renders here", function()
         c.jobs  = { { id = "first", owner = 4242, state = "waiting", settings = { input_file = "/v/s.mkv", output_file = "/v/1.mkv" } } }
         render.queue_job(j)
         c.ensured(true)
-        t.eq(#queue.jobs, 0, "it would overwrite what the daemon still cuts")
-        t.eq(queue.failed[1].settings, j.settings)
-        t.eq(queue.failed[1].error, c.lang.t("queue_source_needed", { name = "s.mkv" }))
+        t.eq(queue.jobs, { j })
+        t.eq(c.shown[#c.shown], c.lang.t("queue_added_waits", { name = j.settings.final_name }))
+        t.eq(#queue.failed, 0)
+    end)
+end)
+
+t.test("a job says which files it reads and writes, in one spelling", function()
+    local entry = jobs.daemon_job(job({ "ffmpeg", "-i", "/v/a.mkv", "/v/x.tmp" }, "/v/./a.mkv", { output_file = "/v/sub/../b.mkv" }))
+    t.eq({ entry.reads, entry.writes }, { "/v/a.mkv", "/v/b.mkv" })
+    entry = jobs.daemon_job(job({ "ffmpeg", "-i", "https://x/a", "/v/x.tmp" }, "https://x/a", { output_file = "/v/b.mkv" }))
+    t.eq({ entry.reads, entry.writes }, { nil, "/v/b.mkv" })
+end)
+
+t.test("a render here waits for the daemon's and earlier ones with the same file, the others go first", function()
+    with_submits(function(c)
+        local was, ran = stub.subprocess, {}
+        local save     = queue.save
+        local function local_job(input, output)
+            return { settings = { input_file = input, output_file = output, final_name = output:match("[^/]+$") }, runtime = { args = { "ffmpeg", "-i", input, output }, output_arg_index = 4, temp_file = output .. ".tmp", duration = 1 } }
+        end
+        local function run()
+            ran = {}
+            render.process_queue()
+            return ran
+        end
+        queue.save      = function() end
+        stub.subprocess = function(args)
+            for i, arg in ipairs(args) do
+                if args[i - 1] == "-i" then ran[#ran + 1] = arg end
+            end
+            return { status = 1, stdout = "", stderr = "" }
+        end
+        local ok, err = pcall(function()
+            queue.queue_paused = false
+            c.jobs             = { { id = "a", owner = 4242, state = "waiting", settings = { input_file = "/v/clip.mkv", output_file = "/v/1.mkv" } } }
+            queue.jobs         = { local_job("/v/b.mkv", "/v/clip.mkv"), local_job("/v/clip.mkv", "/v/c.mkv"), local_job("/v/d.mkv", "/v/e.mkv"), local_job("/v/f.mkv", "/v/1.mkv") }
+            t.eq(run(), { "/v/d.mkv" })
+            t.eq(#queue.jobs, 3)
+            for _, st in ipairs({ "rendering", "done" }) do
+                c.jobs[1].state = st
+                t.eq(run(), {}, st)
+            end
+            c.jobs[1].state = "failed"
+            t.eq(run(), { "/v/b.mkv", "/v/clip.mkv", "/v/f.mkv" })
+        end)
+        stub.subprocess = was
+        queue.save      = save
+        assert(ok, err)
+    end)
+end)
+
+t.test("a job that shares a file with one rendering here goes after it here, not to the daemon", function()
+    with_submits(function(c)
+        local first, second = c.job("/v/s.mkv", "/v/o.mkv"), c.job("/v/x.mkv", "/v/s.mkv")
+        queue.jobs = { first }
+        render.queue_job(second)
+        c.ensured(true)
+        t.eq(queue.jobs, { first, second })
+        t.eq(c.last, nil)
+    end)
+    with_submits(function(c)
+        queue.jobs = { c.job("/v/s.mkv", "/v/o.mkv") }
+        render.queue_job(c.job("/v/s.mkv", "/v/p.mkv"))
+        c.ensured(true)
+        t.eq(c.last.type, "submit", "reading the same source is fine")
+        t.eq(#queue.jobs, 1)
+        taken(c)
+        jobs.pending()
     end)
 end)
 

@@ -155,7 +155,7 @@ function M.set_light(old, new_settings, unhold)
     local settings = {}
     for k, v in pairs(old.settings) do settings[k] = v end
     for key in pairs(queue.light_keys) do settings[key] = new_settings[key] end
-    daemon.send("settings", { id = old.daemon.id, settings = settings })
+    daemon.send("settings", { id = old.daemon.id, settings = settings, writes = settings.output_file and paths.key(settings.output_file) })
     if unhold then daemon.send("unhold", { id = old.daemon.id }) end
     notify.show(lang.t("queue_updated", { name = settings.final_name }), true)
 end

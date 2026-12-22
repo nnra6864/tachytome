@@ -692,6 +692,7 @@ return {
     queue_resumed          = "Red renderovanja je nastavljen",
     queue_added            = "Dodato u red: {name}",
     queue_added_paused     = "Dodato u red, red je pauziran: {name}",
+    queue_added_waits      = "Dodato u red: {name}, čeka render sa istim fajlom",
     queue_removed          = "Uklonjeno iz reda: {name}",
     queue_cancel_confirm   = "Otkazati renderovanje?",
     queue_remove_confirm   = "Ukloniti iz reda?",

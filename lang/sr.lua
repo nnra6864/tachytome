@@ -692,6 +692,7 @@ return {
     queue_resumed          = "Ред рендеровања је настављен",
     queue_added            = "Додато у ред: {name}",
     queue_added_paused     = "Додато у ред, ред је паузиран: {name}",
+    queue_added_waits      = "Додато у ред: {name}, чека рендер са истим фајлом",
     queue_removed          = "Уклоњено из реда: {name}",
     queue_cancel_confirm   = "Отказати рендеровање?",
     queue_remove_confirm   = "Уклонити из реда?",

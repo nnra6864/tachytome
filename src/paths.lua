@@ -206,15 +206,18 @@ function M.display_path(path, input_path, full)
     return M.shorten_dirs(best, style == "short" and length or 0, windows)
 end
 
+function M.key(path)
+    local key = M.is_url(path) and path:gsub("[/\\]+", "/") or dir_key(path)
+    return platform.get_platform() == "linux" and key or key:lower()
+end
+
 function M.same_path(a, b)
     if not a or not b then return false end
-    a = M.is_url(a) and a:gsub("[/\\]+", "/") or dir_key(a)
-    b = M.is_url(b) and b:gsub("[/\\]+", "/") or dir_key(b)
-    if platform.get_platform() ~= "linux" then
-        a = a:lower()
-        b = b:lower()
-    end
-    return a == b
+    return M.key(a) == M.key(b)
+end
+
+function M.share_file(a, b)
+    return M.same_path(a.output_file, b.input_file) or M.same_path(a.input_file, b.output_file) or M.same_path(a.output_file, b.output_file)
 end
 
 function M.get_history_path()

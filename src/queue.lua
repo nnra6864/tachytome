@@ -280,6 +280,15 @@ function M.read_later(job, path)
     return after and daemon_jobs.read_later(path, id, id and daemon_jobs.underway(job.daemon))
 end
 
+function M.shares_file(settings, before)
+    if not before and M.active and paths.share_file(M.active.settings, settings) then return true end
+    for i, job in ipairs(M.jobs) do
+        if i == before then return false end
+        if paths.share_file(job.settings, settings) then return true end
+    end
+    return false
+end
+
 function M.is_path_in_use(file_path)
     if utils.file_info(file_path) then return true end
     return M.overwriter(file_path) ~= nil

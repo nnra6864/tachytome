@@ -96,6 +96,8 @@ function M.daemon_job(job)
         temp     = runtime.temp_file,
         needs    = needs,
         device   = settings.device,
+        reads    = input.path and paths.key(input.path),
+        writes   = settings.output_file and paths.key(settings.output_file),
         can_cut  = kept.extract and true or nil,
         settings = kept
     }
@@ -202,6 +204,15 @@ function M.users(path)
         if entry.state ~= "done" and paths.same_path((entry.settings or {}).input_file, path) then count = count + 1 end
     end
     return count, unsure
+end
+
+function M.shares_file(settings)
+    local list, unsure = all()
+    if unsure and utils.file_info(settings.output_file) then return true end
+    for _, entry in ipairs(list) do
+        if entry.state ~= "failed" and paths.share_file(entry.settings or {}, settings) then return true end
+    end
+    return false
 end
 
 function M.in_use(path)

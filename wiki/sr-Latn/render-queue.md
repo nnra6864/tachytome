@@ -25,6 +25,21 @@ Sa drugim [uređajima](devices.md) postoji red Uređaj, `D`, on vezuje render za
 - Trenutni render nastavlja, osim ako promenite nešto osim putanje, Izvora u smeće ili statistika, onda kreće iznova.
 - Render koji se završi ili dođe na red dok ga menjate čeka vas.
 
+## Isti fajl <a id="same-file"></a>
+
+Render čeka one pre sebe u redu koji koriste isti fajl, i na drugim [uređajima](devices.md):
+
+| On                                 | Npr.                                                                                                |
+|------------------------------------|-----------------------------------------------------------------------------------------------------|
+| Prepisuje fajl koji oni još čitaju | Isečete `a.mkv` pa `b` iz `clip.mkv`, `b` sačuvan preko `clip.mkv`. `b` kreće kad je `a.mkv` gotov. |
+| Čita fajl koji oni prepisuju       | Kreće kad novi fajl bude tu.                                                                        |
+| Piše isti fajl                     | Ostaje poslednji dodat.                                                                             |
+
+- Čeka i dok [menjate](#editing) ili pauzirate onaj pre njega, renderi posle njega idu dalje.
+- Neuspeli se ne čekaju.
+- Renderi koji samo čitaju isti fajl ne čekaju.
+- Dok render u redu treba da prepiše fajl, iz njega ne mogu da se dodaju novi, njihove oznake bi bile za stari.
+
 ## Neuspeli renderi <a id="failed-renders"></a>
 
 - Ostaju u redu označeni kao Neuspelo, ffmpeg-ova greška se vidi ispod liste.

@@ -25,6 +25,21 @@ With other [devices](devices.md) there's a Device row, `D`, it pins the render t
 - The running render keeps going, unless you change something other than the path, Trash Source or stats, then it restarts.
 - A render that finishes or comes up while you edit it waits for you.
 
+## Same file
+
+A render waits for the ones before it in the queue that use the same file, also on other [devices](devices.md):
+
+| It                                | E.g.                                                                                                      |
+|-----------------------------------|-----------------------------------------------------------------------------------------------------------|
+| Overwrites a file they still read | You cut `a.mkv` and then `b` from `clip.mkv`, `b` saved over `clip.mkv`. `b` starts once `a.mkv` is done. |
+| Reads a file they overwrite       | It starts once the new file is there.                                                                     |
+| Writes the same file              | The last one queued stays.                                                                                |
+
+- It also waits while you [edit](#editing) or pause the one before it, the renders after it go on.
+- A failed one isn't waited for.
+- Renders that only read the same file don't wait.
+- While a queued render is going to overwrite a file, no new ones can be added from it, their marks would be for the old one.
+
 ## Failed renders
 
 - They stay in the queue marked Failed, ffmpeg's error shows below the list.
