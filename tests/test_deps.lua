@@ -34,6 +34,25 @@ t.test("a missing tool installs through pkexec and the package manager after ask
     end)
 end)
 
+t.test("the daemon dialog asks one question, also when its title is one", function()
+    local lang    = require 'src.lang'
+    local updater = require 'src.updater'
+    local was     = updater.remote
+    updater.remote = function(cb) cb({ web = "https://github.com/nnra6864/tachytome" }) end
+    local function questions(title)
+        deps.offer_daemon(function() end, function() end, title)
+        local _, count = stub.text():gsub("%?", "")
+        while state.ui_owner do stub.press("ESC") end
+        return count
+    end
+    local ok, err = pcall(function()
+        t.eq(questions(lang.t("dep_daemon_new")), 1)
+        t.eq(questions(), 1)
+    end)
+    updater.remote = was
+    assert(ok, err)
+end)
+
 t.test("a failed install shows the command and copies it", function()
     with_system({ ["apt-get"] = true, pkexec = true }, 127, function()
         deps.offer("ffmpeg", "FFmpeg is missing")

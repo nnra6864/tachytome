@@ -80,8 +80,8 @@ local function manual(name, text)
     M.show_command(lang.t("dep_manual", { name = p.label }), text)
 end
 
-local function ask(title, lines, on_yes, on_skip)
-    ui_choice.show(title, lang.t("dep_install_prompt"), {
+local function ask(title, lines, on_yes, on_skip, prompt)
+    ui_choice.show(title, prompt or lang.t("dep_install_prompt"), {
         { label = lang.t("choice_yes") },
         { label = lang.t("choice_no") }
     }, 2, function(idx)
@@ -104,7 +104,7 @@ function M.offer_daemon(on_done, on_skip, title)
                 notify.show(lang.t("dep_installed", { name = "tachytome-cli" }), true)
                 on_done()
             end)
-        end, on_skip)
+        end, on_skip, title and "")
     end)
 end
 
