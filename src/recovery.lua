@@ -4,6 +4,7 @@ local platform    = require 'src.platform'
 local paths       = require 'src.paths'
 local source      = require 'src.source'
 local process     = require 'src.process'
+local file_lines  = require 'src.file_lines'
 local queue       = require 'src.queue'
 local state       = require 'src.state'
 local notify      = require 'src.notify'
@@ -166,18 +167,19 @@ end
 local function collect_orphan_queues()
     local orphans = {}
     for _, path in ipairs(queue.scan_files()) do
-        local parsed = queue.read_file(path)
-        if type(parsed) ~= "table" then
-            mp.msg.warn("Removing unreadable render queue file: " .. path)
-            os.remove(path)
+        local text   = file_lines.read_text(path)
+        local parsed = text and utils.parse_json(text)
+        if not text then
+            mp.msg.warn("Can't read render queue file: " .. path)
+        elseif type(parsed) ~= "table" or type(parsed.items) ~= "table" then
+            local pid = tonumber(path:match("queue%-(%d+)%.json$"))
+            if pid == queue.own_pid or not process.mpv_alive(pid) then file_lines.set_aside(path) end
         else
             local items = {}
-            if type(parsed.items) == "table" then
-                for _, raw in ipairs(parsed.items) do
-                    local it = queue.read_item(raw)
-                    if it and it.status ~= "done" and it.status ~= "failed" and type(it.settings.input_file) == "string" and type(it.settings.output_file) == "string" then
-                        table.insert(items, it)
-                    end
+            for _, raw in ipairs(parsed.items) do
+                local it = queue.read_item(raw)
+                if it and it.status ~= "done" and it.status ~= "failed" and type(it.settings.input_file) == "string" and type(it.settings.output_file) == "string" then
+                    table.insert(items, it)
                 end
             end
 
@@ -227,6 +229,7 @@ local function adopt_orphan_queue(file, on_done)
                 kill_orphan_ffmpeg(it)
             end
             local settings = it.settings
+
             if not paths.is_url(settings.input_file) and not utils.file_info(settings.input_file) then
                 notify.show(lang.t("recovery_skipped", { reason = lang.t("recovery_no_source"), name = settings.final_name }), true, "warn")
             elseif settings.input_headers and not source.has_headers(settings.input_file) then

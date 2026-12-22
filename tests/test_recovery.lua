@@ -156,7 +156,7 @@ t.test("a queue owned by a running mpv is left alone", function()
     restore()
 end)
 
-t.test("unreadable and finished queue files are removed, other state files stay", function()
+t.test("a broken queue file is kept as .bad once, finished ones are removed, other state files stay", function()
     local _, restore = fake_processes()
     local broken     = state_dir .. "/queue-113.json"
     local finished   = write_queue(114, { { status = "done", settings = { input_file = "/a", output_file = "/b" } } })
@@ -169,10 +169,28 @@ t.test("unreadable and finished queue files are removed, other state files stay"
 
     run_startup()
     t.eq(exists(broken), false)
+    t.eq(file_lines.read_text(broken .. ".bad"), "{not json")
+    t.eq(#queue.scan_files(), 0)
+    os.remove(broken .. ".bad")
     t.eq(exists(finished), false)
     t.eq(exists(notes), true)
     os.remove(notes)
     restore()
+end)
+
+t.test("a queue file that can't be opened, or a running mpv's broken one, is left alone", function()
+    local _, restore = fake_processes()
+    local locked     = write(state_dir .. "/queue-117.json", "{}")
+    local writing    = write(state_dir .. "/queue-224.json", "{not json")
+    procs[224]       = { comm = "mpv" }
+    os.execute("chmod 000 '" .. locked .. "'")
+
+    run_startup()
+    os.execute("chmod 600 '" .. locked .. "'")
+    local kept = { exists(locked), exists(writing) }
+    for _, p in ipairs({ locked, writing, locked .. ".bad", writing .. ".bad" }) do os.remove(p) end
+    restore()
+    t.eq(kept, { true, true })
 end)
 
 t.test("recovering a crashed queue kills its ffmpeg and queues what can still render", function()

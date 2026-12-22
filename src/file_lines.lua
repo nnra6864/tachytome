@@ -36,6 +36,11 @@ local function copy_args(src, dst)
     return { "powershell", "-NoProfile", "-Command", command:format(platform.ps_quote(src), platform.ps_quote(dst)) }
 end
 
+function M.set_aside(path)
+    local ok, err = M.replace(path, path .. ".bad")
+    mp.msg.warn(ok and "Can't parse " .. path .. ", kept as .bad" or "Can't parse or move " .. path .. ": " .. tostring(err))
+end
+
 function M.move(src, dst, callback)
     local ok, err, code = M.replace(src, dst)
     if ok or code ~= cross_drive then return callback(ok, err) end

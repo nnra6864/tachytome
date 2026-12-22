@@ -37,11 +37,13 @@ function M.scan()
     local out = {}
     for _, name in ipairs(utils.readdir(state_dir, "files") or {}) do
         local path = utils.join_path(state_dir, name)
-        if name:match("^draft%-%d+%-%d+%.json$") and not live[path] then
-            local rec   = file_lines.read_json(path)
+        local pid  = tonumber(name:match("^draft%-(%d+)%-%d+%.json$"))
+        local text = pid and not live[path] and file_lines.read_text(path)
+        if text then
+            local rec   = utils.parse_json(text)
             local owner = type(rec) == "table" and tonumber(rec.owner_pid)
             if type(rec) ~= "table" or type(rec.kind) ~= "string" or type(rec.data) ~= "table" then
-                os.remove(path)
+                if pid == own_pid or not process.mpv_alive(pid) then file_lines.set_aside(path) end
             elseif owner == own_pid or not (owner and process.mpv_alive(owner)) then
                 rec.path      = path
                 out[#out + 1] = rec
