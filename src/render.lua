@@ -584,9 +584,12 @@ function M.daemon_progress(entry)
     return lang.t("queue_progress", { percent = 0 })
 end
 
-function daemon_hooks.watched()
-    local key = state.opts.device_unreachable == "stop" and "devices_unreachable_stop" or "devices_unreachable"
-    for _, name in ipairs(devices.unreachable()) do notify.show(lang.t(key, { name = name }), true, "warn") end
+function daemon_hooks.watched(list)
+    local stops = state.opts.device_unreachable == "stop"
+    for _, row in ipairs(devices.unreachable(function(name) return daemon_jobs.waits_for(list, name) end)) do
+        local key = stops and "devices_unreachable_stop" or row.has_next and "devices_unreachable" or "devices_pair_unreachable"
+        notify.show(lang.t(key, { name = row.name }), true, "warn")
+    end
 end
 
 local function progress_line(row, total)

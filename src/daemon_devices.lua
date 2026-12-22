@@ -288,14 +288,23 @@ function M.resume()
     return { kind = "taken", name = taken.name }
 end
 
-function M.unreachable()
-    local out = {}
-    for name, entry in pairs(M.entries()) do
-        local bad = entry.warning == "unreachable"
-        if bad and not warned[name] then out[#out + 1] = name end
-        warned[name] = bad or nil
+function M.unreachable(waits_for)
+    local out, ready = {}, false
+    local entries    = M.entries()
+    for name, entry in pairs(entries) do
+        ready = ready or entry.state == "idle" or entry.state == "busy"
+        if entry.warning ~= "unreachable" then warned[name] = nil end
     end
-    table.sort(out)
+    for name, entry in pairs(entries) do
+        if entry.warning == "unreachable" and not warned[name] then
+            local waits, pinned = waits_for(name)
+            if waits then
+                warned[name]  = true
+                out[#out + 1] = { name = name, has_next = ready and not pinned }
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
     return out
 end
 

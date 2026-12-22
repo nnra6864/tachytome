@@ -71,6 +71,20 @@ local function hooks(log)
     }
 end
 
+t.test("only this player's waiting renders that may go there, or one that's there, wait for a device", function()
+    local function waits(entry)
+        entry.owner = entry.owner or daemon.client
+        return { jobs.waits_for({ entry }, "desk") }
+    end
+    t.eq(waits({ state = "waiting" }), { true, false })
+    t.eq(waits({ state = "waiting", device = "desk" }), { true, true })
+    t.eq(waits({ state = "rendering", running_on = "desk" }), { true, false })
+    t.eq(waits({ state = "waiting", device = "local" }), { false })
+    t.eq(waits({ state = "rendering", running_on = "local" }), { false })
+    t.eq(waits({ state = "waiting", owner = daemon.client + 1 }), { false })
+    t.eq({ jobs.waits_for({}, "desk") }, { false })
+end)
+
 t.test("the owner claims its done job, then finishes and acks once claimed", function()
     local log = {}
     with_daemon({ { id = "a", owner = daemon.client, state = "done" } }, {}, function(sent)

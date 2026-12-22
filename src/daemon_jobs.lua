@@ -348,6 +348,14 @@ function M.device_of(entry)
     return name
 end
 
+function M.waits_for(list, name)
+    for _, entry in ipairs(list or {}) do
+        local free = entry.state == "waiting" and (entry.device or name) == name
+        if mine(entry) and (free or entry.running_on == name) then return true, entry.device == name end
+    end
+    return false
+end
+
 function M.tick(hooks)
     local list, known, unsure = M.pending()
     if known then check_leaving(list) end
@@ -374,7 +382,7 @@ function M.tick(hooks)
     check_retried()
     cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end
-    if hooks.watched then hooks.watched() end
+    if hooks.watched then hooks.watched(list) end
     return M.busy(list)
 end
 

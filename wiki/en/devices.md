@@ -118,4 +118,5 @@ macOS asks too if its firewall is on.
 The list, pairings and remote are per machine, kept in the [state dir](recovery.md#state-dir), not in your config.<br>
 The daemon logs to `daemon/daemon.log` in there.
 
-`device_grace` and `device_unreachable` set what happens when one drops, see [Options](options.md#devices).
+`device_grace` and `device_unreachable` set what happens when one drops, see [Options](options.md#devices).<br>
+You're told a device can't be reached only when a render needs it.

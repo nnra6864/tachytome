@@ -118,4 +118,5 @@ New-NetFirewallRule -DisplayName Tachytome -Direction Inbound -Protocol TCP -Loc
 Листа, упаривања и даљински рад важе само за тај рачунар, чувају се у [фолдеру стања](recovery.md#state-dir), не у вашој конфигурацији.<br>
 Даемон ту пише и свој запис, `daemon/daemon.log`.
 
-`device_grace` и `device_unreachable` одређују шта се дешава кад неки нестане, види [Опције](options.md#devices).
+`device_grace` и `device_unreachable` одређују шта се дешава кад неки нестане, види [Опције](options.md#devices).<br>
+Да уређај није доступан јавља само кад је потребан неком рендеру.

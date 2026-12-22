@@ -118,4 +118,5 @@ I macOS pita ako mu je fajervol uključen.
 Lista, uparivanja i daljinski rad važe samo za taj računar, čuvaju se u [folderu stanja](recovery.md#state-dir), ne u vašoj konfiguraciji.<br>
 Daemon tu piše i svoj zapis, `daemon/daemon.log`.
 
-`device_grace` i `device_unreachable` određuju šta se dešava kad neki nestane, vidi [Opcije](options.md#devices).
+`device_grace` i `device_unreachable` određuju šta se dešava kad neki nestane, vidi [Opcije](options.md#devices).<br>
+Da uređaj nije dostupan javlja samo kad je potreban nekom renderu.

@@ -581,17 +581,26 @@ t.test("a device given up on isn't asked about again before the daemon forgets i
     end)
 end)
 
-t.test("an unreachable device is reported once each time it goes away", function()
+t.test("an unreachable device is reported once a render waits for it, once each time it goes away", function()
     with_daemon("local", function(d)
-        local entry = { name = "desk", warning = "unreachable" }
+        local entry = { name = "desk", state = "offline", warning = "unreachable" }
+        local waits, pinned = false, false
+        local function ask() return live.unreachable(function() return waits, pinned end) end
         d.files["devices.json"].devices = { entry }
-        t.eq(live.unreachable(), { "desk" })
-        t.eq(live.unreachable(), {})
+        t.eq(ask(), {})
+        waits = true
+        t.eq(ask(), { { name = "desk", has_next = false } })
+        t.eq(ask(), {})
         entry.warning = nil
-        t.eq(live.unreachable(), {})
+        t.eq(ask(), {})
         entry.warning = "unreachable"
-        t.eq(live.unreachable(), { "desk" })
+        d.files["devices.json"].devices[2] = { name = "local", state = "idle" }
+        t.eq(ask(), { { name = "desk", has_next = true } })
         entry.warning = nil
-        live.unreachable()
+        ask()
+        entry.warning, pinned = "unreachable", true
+        t.eq(ask(), { { name = "desk", has_next = false } })
+        entry.warning = nil
+        ask()
     end)
 end)
