@@ -135,6 +135,7 @@ end)
 
 t.test("resume_daemon does nothing without a daemon, attaches and watches with one, starts it when remote is on or jobs are left", function()
     local read, ensure = daemon.read, daemon.ensure
+    local requests     = daemon.requests
     local running, attach, watch = daemon.running, daemon.attach, jobs.watch
     local calls = {}
     daemon.attach = function() calls[#calls + 1] = "attach" end
@@ -164,8 +165,12 @@ t.test("resume_daemon does nothing without a daemon, attaches and watches with o
         daemon.read = function(name) return name == "queue.json" and { jobs = { { id = "f", state = "failed" } } } or nil end
         render.resume_daemon()
         t.eq(calls, {}, "only failed ones")
+        daemon.requests = function() return { { type = "submit", id = "s", settings = {} } }, false end
+        render.resume_daemon()
+        t.eq(calls, { "start", "attach", "watch" }, "a job the daemon never read")
     end)
     daemon.read, daemon.ensure = read, ensure
+    daemon.requests            = requests
     daemon.running, daemon.attach, jobs.watch = running, attach, watch
     assert(ok, err)
 end)

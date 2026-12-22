@@ -181,7 +181,7 @@ local function all()
 end
 
 function M.unfinished()
-    for _, entry in ipairs(M.pending()) do
+    for _, entry in ipairs((all())) do
         if entry.state ~= "failed" then return true end
     end
     return false
