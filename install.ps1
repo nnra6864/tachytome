@@ -134,10 +134,34 @@ function Install-Tachytome {
     }
 
     function Server-Url {
-        if ($sub.Existing -and (Has "git")) { return ((Git-Quiet -C $target remote get-url origin) -replace "/*$", "" -replace "\.git$", "") }
         if ($sel.method -eq "archive") { return "https://github.com/$repo" }
-        if ($sel.server -match "/") { return ($sel.server -replace "/*$", "" -replace "\.git$", "") }
-        return "https://$($sel.server)/$repo"
+        if ($sub.Url -and $sel.server -eq $sub.Server) { return $sub.Url }
+        $server = $sel.server -replace "/*$", "" -replace "\.git$", ""
+        if ($server -match "://|@.*:|^[/.]|^[a-zA-Z]:[\\/]") { return $server }
+        switch (@($server -split "/").Count) {
+            1       { return "https://$server/$repo" }
+            2       { return "https://$server/$(($repo -split "/")[1])" }
+            default { return "https://$server" }
+        }
+    }
+
+    function No-Login($u) {
+        return ($u -replace "^(https?://)[^/@]*@", '$1')
+    }
+
+    function Find-Submodule-Url {
+        $sub.Url = [string](Git-Quiet -C $target remote get-url origin) -replace "/*$", "" -replace "\.git$", ""
+        if (-not $sub.Url) { return }
+        $sub.Server = No-Login $sub.Url
+        if ($sub.Server -eq "https://$(Host-Of $sub.Url)/$repo") { $sub.Server = Host-Of $sub.Url }
+        $modules = Join-Path $sub.Parent ".gitmodules"
+        foreach ($line in @(Git-Quiet config -f $modules --get-regexp "^submodule\..*\.path$")) {
+            $key, $path = $line -split " ", 2
+            if ($path -ne $sub.Path) { continue }
+            $sub.Raw = [string](Git-Quiet config -f $modules ($key -replace "\.path$", ".url"))
+            if ($sub.Raw -match "^\.\.?/") { $sub.Relative = "on" }
+            return
+        }
     }
 
     function Relative-Ok {
@@ -145,6 +169,7 @@ function Install-Tachytome {
     }
 
     function Relative-Url {
+        if ($sub.Relative -eq "on" -and $ver.Url -eq $sub.Url) { return $sub.Raw }
         $depth = @((Path-Of $sub.Remote) -split "/").Count
         return ("../" * $depth) + (Path-Of $ver.Url) + ".git"
     }
@@ -176,9 +201,19 @@ function Install-Tachytome {
         if ($LASTEXITCODE -eq 0) { Write-Host "Committed `"$message`" in $(Pretty $sub.Parent)" } else { Write-Warning "Failed to commit in $(Pretty $sub.Parent), the change is staged" }
     }
 
+    function Submodule-Url {
+        if ($sel.relative -eq "on" -and (Relative-Ok)) { return Relative-Url }
+        return "$(No-Login $ver.Url).git"
+    }
+
+    function Url-Changed {
+        if (-not $sub.Url) { return $false }
+        if ($ver.Url -ne $sub.Url) { return $true }
+        return (Relative-Ok) -and $sel.relative -ne $sub.Relative
+    }
+
     function Add-Submodule($ref) {
-        $sub_url = "$($ver.Url).git"
-        if ($sel.relative -eq "on" -and (Relative-Ok)) { $sub_url = Relative-Url }
+        $sub_url = Submodule-Url
         $clean = Gitmodules-Clean
         Write-Host "Adding Tachytome $($ref.Name) as a submodule of $(Pretty $sub.Parent)..."
         if ($ref.Tag) {
@@ -196,23 +231,36 @@ function Install-Tachytome {
 
     function Update-Submodule($ref) {
         Write-Host "Switching the submodule to $($ref.Name)..."
+        $new_url = Url-Changed
+        $from    = if ($new_url) { "$($ver.Url).git" } else { "origin" }
         if ($ref.Tag) {
-            git -C $target fetch -q origin "+refs/tags/$($ref.Name):refs/tags/$($ref.Name)"
+            git -C $target fetch -q $from "+refs/tags/$($ref.Name):refs/tags/$($ref.Name)"
             if ($LASTEXITCODE -ne 0) { throw "Failed to fetch $($ref.Name)" }
             git -C $target -c advice.detachedHead=false checkout -q --detach $ref.Name
         } else {
-            git -C $target fetch -q origin $ref.Name
+            git -C $target fetch -q $from $ref.Name
             if ($LASTEXITCODE -ne 0) { throw "Failed to fetch $($ref.Name)" }
             git -C $target checkout -q -B $ref.Name FETCH_HEAD
         }
         if ($LASTEXITCODE -ne 0) { throw "Failed to check out $($ref.Name), commit or stash the changes in $target first" }
         git -C $sub.Parent add $sub.Path
         git -C $sub.Parent diff --cached --quiet -- $sub.Path
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host "Already on $($ref.Name)"
-            return
+        $moved = $LASTEXITCODE -ne 0
+        if (-not $moved) { Write-Host "Already on $($ref.Name)" }
+        if ($new_url) {
+            $sub_url = Submodule-Url
+            $clean   = Gitmodules-Clean
+            git -C $sub.Parent submodule --quiet set-url $sub.Path $sub_url
+            if ($LASTEXITCODE -ne 0) { throw "Failed to change the submodule's URL to $sub_url" }
+            git -C $sub.Parent add .gitmodules
+            git -C $target fetch -q origin
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Failed to fetch from $sub_url" }
+            Write-Host "Changed the submodule's URL to $sub_url"
+            $message = if ($moved) { "Update Tachytome to $($ref.Name)" } else { "Change the Tachytome URL" }
+            Commit-Parent $message $clean @(".gitmodules", $sub.Path)
+        } elseif ($moved) {
+            Commit-Parent "Update Tachytome to $($ref.Name)" $true @($sub.Path)
         }
-        Commit-Parent "Update Tachytome to $($ref.Name)" $true @($sub.Path)
     }
 
     function Remove-Submodule {
@@ -358,11 +406,15 @@ function Install-Tachytome {
     }
 
     function Pick($title, $items, $current) {
-        $at = 0
-        for ($i = 0; $i -lt $items.Count; $i++) { if ($items[$i][0] -eq $current) { $at = $i } }
+        $at    = 0
+        $width = 9
+        for ($i = 0; $i -lt $items.Count; $i++) {
+            if ($items[$i][0] -eq $current) { $at = $i }
+            $width = [Math]::Max($width, $items[$i][0].Length)
+        }
         while ($true) {
             Show-Line "$title`n"
-            for ($i = 0; $i -lt $items.Count; $i++) { Show-Row ("{0,-11}{1}" -f $items[$i][0], $items[$i][1]) ($i -eq $at) }
+            for ($i = 0; $i -lt $items.Count; $i++) { Show-Row ("{0,-$width}  {1}" -f $items[$i][0], $items[$i][1]) ($i -eq $at) }
             Show-Line "`nUp/Down move  Enter pick  Esc back"
             Draw-Frame
             switch (Read-Key) {
@@ -409,7 +461,7 @@ function Install-Tachytome {
             "version"  { if ($sel.version -eq "latest" -and $ver.Latest) { return "latest ($($ver.Latest))" } else { return $sel.version } }
             "dir"      { return Pretty $mpv_dir }
             "method"   { if ($sel.method -eq "submodule") { return "submodule of $(Pretty $sub.Parent)" } else { return $sel.method } }
-            "server"   { return $sel.server }
+            "server"   { return No-Login $sel.server }
             "relative" { if ($sel.relative -eq "on") { return "on, $(Relative-Url)" } else { return "off" } }
             "language" { if ($sel.language -eq "auto") { return "auto" }; return ($language_items | Where-Object { $_[0] -eq $sel.language } | ForEach-Object { $_[1] }) }
             "updates"  { return $sel.updates }
@@ -487,8 +539,10 @@ function Install-Tachytome {
 
     function Rows-Now {
         $list = @("version", "dir", "method")
-        if ($sel.method -ne "archive" -and -not $sub.Existing) { $list += "server" }
-        if ($sel.method -eq "submodule" -and -not $sub.Existing -and (Relative-Ok)) { $list += "relative" }
+        if ($sel.method -ne "archive" -and (-not $sub.Existing -or $sub.Url)) {
+            $list += "server"
+            if ($sel.method -eq "submodule" -and (Relative-Ok)) { $list += "relative" }
+        }
         return $list + $base_rows
     }
 
@@ -566,16 +620,19 @@ function Install-Tachytome {
     }
 
     function Pick-Server {
-        $current = if ($sel.server -eq "github.com") { "github.com" } else { "other" }
-        $v = Pick "Server" @(@("github.com", "default"), @("other", "type a host or repo URL")) $current
+        $items = @(, @("github.com", "default"))
+        if ($sub.Server -and $sub.Server -ne "github.com") { $items += , @($sub.Server, "in use") }
+        $current = if ($sel.server -eq "github.com" -or $sel.server -eq $sub.Server) { $sel.server } else { "other" }
+        $items += , @("other", "type a host, host/user or repo URL")
+        $v = Pick "Server" $items $current
         if (-not $v) { return }
         if ($v -eq "other") {
             [Console]::CursorVisible = $true
-            $line = Read-Host "`nHost or repo URL, empty to cancel"
+            $line = Read-Host "`nHost, host/user or repo URL, empty to cancel"
             if ([string]::IsNullOrWhiteSpace($line)) { return }
             $sel.server = $line.Trim()
         } else {
-            $sel.server = "github.com"
+            $sel.server = $v
         }
         Load-Versions
     }
@@ -706,7 +763,8 @@ function Install-Tachytome {
             }
         }
         $scripts_dir = Join-Path $mpv_dir "scripts"
-        $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false }
+        $was_server = if ($sub -and $sub.Server) { $sub.Server } else { "github.com" }
+        $sub = @{ Parent = $null; Path = ""; Remote = ""; Existing = $false; Tracked = $false; Url = ""; Server = ""; Raw = ""; Relative = "off" }
         $look = if (Test-Path $scripts_dir) { $scripts_dir } elseif (Test-Path $mpv_dir) { $mpv_dir } else { $null }
         $found = if ($look) { Find-Parent $look } else { $null }
         if ($found) {
@@ -716,8 +774,11 @@ function Install-Tachytome {
             if (Has "git") {
                 $sub.Remote = [string](Git-Quiet -C $sub.Parent remote get-url origin)
                 if (-not $sub.Existing -and (Git-Quiet -C $sub.Parent ls-files "--" $sub.Path | Select-Object -First 1)) { $sub.Tracked = $true }
+                if ($sub.Existing) { Find-Submodule-Url }
             }
         }
+        if ($sel.server -eq $was_server) { $sel.server = if ($sub.Server) { $sub.Server } else { "github.com" } }
+        $sel.relative = if ($sub.Raw -and $sub.Relative -eq "off" -and (Host-Of $sub.Url) -eq (Host-Of $sub.Remote)) { "off" } else { "on" }
 
         $note = if ($changed) { "Already installed at $target, it has local changes, installing backs it up first" } else { "Already installed at $target, installing replaces it" }
         if ($sub.Existing) { $note = "Already a submodule of $(Pretty $sub.Parent), installing switches it to the picked version" }

@@ -111,17 +111,37 @@ path_of() {
 }
 
 server_url() {
-    if [ "$is_submodule" = true ] && git_ok; then
-        git -C "$target" remote get-url origin 2>/dev/null | sed -e 's#/*$##' -e 's#\.git$##'
-        return 0
-    fi
     if [ "$sel_method" = "archive" ]; then
         printf "https://github.com/%s" "$repo"
         return 0
     fi
-    case "$sel_server" in
-        */*) printf "%s" "$sel_server" | sed -e 's#/*$##' -e 's#\.git$##' ;;
-        *)   printf "https://%s/%s" "$sel_server" "$repo" ;;
+    if [ -n "$found_url" ] && [ "$sel_server" = "$found_server" ]; then
+        printf "%s" "$found_url"
+        return 0
+    fi
+    server=$(printf "%s" "$sel_server" | sed -e 's#/*$##' -e 's#\.git$##')
+    case "$server" in
+        *://*|*@*:*|/*|.*) printf "%s" "$server" ;;
+        */*/*)             printf "https://%s" "$server" ;;
+        */*)               printf "https://%s/%s" "$server" "${repo#*/}" ;;
+        *)                 printf "https://%s/%s" "$server" "$repo" ;;
+    esac
+}
+
+no_login() {
+    printf "%s" "$1" | sed 's#^\(https\{0,1\}://\)[^/@]*@#\1#'
+}
+
+find_submodule_url() {
+    found_url=$(git -C "$target" remote get-url origin 2>/dev/null | sed -e 's#/*$##' -e 's#\.git$##')
+    [ -n "$found_url" ] || return 0
+    found_server=$(no_login "$found_url")
+    if [ "$found_server" = "https://$(host_of "$found_url")/$repo" ]; then found_server=$(host_of "$found_url"); fi
+    key=$(git config -f "$parent/.gitmodules" --get-regexp '^submodule\..*\.path$' 2>/dev/null | awk -v p="$sub_path" '{ k = $1; sub(/^[^ ]* /, ""); if ($0 == p) { print k; exit } }')
+    [ -n "$key" ] || return 0
+    found_raw=$(git config -f "$parent/.gitmodules" "${key%.path}.url" 2>/dev/null || true)
+    case "$found_raw" in
+        ./*|../*) found_relative=on ;;
     esac
 }
 
@@ -130,6 +150,10 @@ relative_ok() {
 }
 
 relative_url() {
+    if [ "$found_relative" = "on" ] && [ "$url" = "$found_url" ]; then
+        printf "%s" "$found_raw"
+        return 0
+    fi
     up=$(path_of "$parent_remote" | awk -F/ '{ s = ""; for (i = 1; i <= NF; i++) s = s "../"; printf "%s", s }')
     printf "%s%s.git" "$up" "$(path_of "$url")"
 }
@@ -154,9 +178,18 @@ commit_parent() {
     fi
 }
 
+submodule_url() {
+    if [ "$sel_relative" = "on" ] && relative_ok; then relative_url; else printf "%s.git" "$(no_login "$url")"; fi
+}
+
+url_changed() {
+    [ -n "$found_url" ] || return 1
+    [ "$url" = "$found_url" ] || return 0
+    relative_ok && [ "$sel_relative" != "$found_relative" ]
+}
+
 add_submodule() {
-    sub_url="$url.git"
-    if [ "$sel_relative" = "on" ] && relative_ok; then sub_url=$(relative_url); fi
+    sub_url=$(submodule_url)
     clean=true
     gitmodules_clean || clean=false
     say "Adding Tachytome $ref_name as a submodule of $(pretty "$parent")..."
@@ -172,20 +205,39 @@ add_submodule() {
 
 update_submodule() {
     say "Switching the submodule to $ref_name..."
+    from=origin
+    new_url=false
+    if url_changed; then
+        from="$url.git"
+        new_url=true
+    fi
     if [ "$ref_kind" = "tag" ]; then
-        git -C "$target" fetch -q origin "+refs/tags/$ref_name:refs/tags/$ref_name" || die "Failed to fetch $ref_name"
+        git -C "$target" fetch -q "$from" "+refs/tags/$ref_name:refs/tags/$ref_name" || die "Failed to fetch $ref_name"
         git -C "$target" -c advice.detachedHead=false checkout -q --detach "$ref_name" || die "Failed to check out $ref_name, commit or stash the changes in $target first"
     else
-        git -C "$target" fetch -q origin "$ref_name" || die "Failed to fetch $ref_name"
+        git -C "$target" fetch -q "$from" "$ref_name" || die "Failed to fetch $ref_name"
         git -C "$target" checkout -q -B "$ref_name" FETCH_HEAD || die "Failed to check out $ref_name, commit or stash the changes in $target first"
     fi
-    git -C "$parent" add "$sub_path"
-    if git -C "$parent" diff --cached --quiet -- "$sub_path"; then
-        say "Already on $ref_name"
-        return 0
-    fi
     clean=true
-    commit_parent "Update Tachytome to $ref_name" "$sub_path"
+    git -C "$parent" add "$sub_path"
+    moved=true
+    if git -C "$parent" diff --cached --quiet -- "$sub_path"; then
+        moved=false
+        say "Already on $ref_name"
+    fi
+    if [ "$new_url" = true ]; then
+        sub_url=$(submodule_url)
+        gitmodules_clean || clean=false
+        git -C "$parent" submodule --quiet set-url "$sub_path" "$sub_url" || die "Failed to change the submodule's URL to $sub_url"
+        git -C "$parent" add .gitmodules
+        git -C "$target" fetch -q origin || warn "Failed to fetch from $sub_url"
+        say "Changed the submodule's URL to $sub_url"
+        message="Change the Tachytome URL"
+        if [ "$moved" = true ]; then message="Update Tachytome to $ref_name"; fi
+        commit_parent "$message" .gitmodules "$sub_path"
+    elif [ "$moved" = true ]; then
+        commit_parent "Update Tachytome to $ref_name" "$sub_path"
+    fi
 }
 
 remove_submodule() {
@@ -392,7 +444,7 @@ row_value() {
         dir)      pretty "$mpv_dir" ;;
         method)
             if [ "$sel_method" = "submodule" ]; then printf "submodule of %s" "$(pretty "$parent")"; else printf "%s" "$sel_method"; fi ;;
-        server)   printf "%s" "$sel_server" ;;
+        server)   no_login "$sel_server" ;;
         relative) if [ "$sel_relative" = "on" ]; then printf "on, %s" "$(relative_url)"; else printf "off"; fi ;;
         updates)  printf "%s" "$sel_updates" ;;
         language) lang_name "$sel_language" ;;
@@ -535,8 +587,10 @@ ask_line() {
 
 rows_now() {
     rows="version dir method"
-    if [ "$sel_method" != "archive" ] && [ "$is_submodule" = false ]; then rows="$rows server"; fi
-    if [ "$sel_method" = "submodule" ] && [ "$is_submodule" = false ] && relative_ok; then rows="$rows relative"; fi
+    if [ "$sel_method" != "archive" ] && { [ "$is_submodule" = false ] || [ -n "$found_url" ]; }; then
+        rows="$rows server"
+        if [ "$sel_method" = "submodule" ] && relative_ok; then rows="$rows relative"; fi
+    fi
     rows="$rows $base_rows"
 }
 
@@ -564,16 +618,26 @@ archive    no git, updates from GitHub"
 }
 
 pick_server() {
-    current="$sel_server"
-    [ "$current" = "github.com" ] || current="other"
-    pick "Server" "github.com  default
-other       type a host or repo URL" "$current" || return 0
+    current=other
+    width=${#found_server}
+    if [ "$width" -lt 10 ]; then width=10; fi
+    items=$(printf "%-${width}s  default" github.com)
+    if [ -n "$found_server" ] && [ "$found_server" != "github.com" ]; then
+        items="$items
+$found_server  in use"
+    fi
+    items="$items
+$(printf "%-${width}s  type a host, host/user or repo URL" other)"
+    case "$sel_server" in
+        github.com|"$found_server") current=$sel_server ;;
+    esac
+    pick "Server" "$items" "$current" || return 0
     if [ "$picked" = "other" ]; then
-        ask_line "Host or repo URL, empty to cancel: "
+        ask_line "Host, host/user or repo URL, empty to cancel: "
         [ -n "$line" ] || return 0
         sel_server=$line
     else
-        sel_server=github.com
+        sel_server=$picked
     fi
     load_versions
 }
@@ -843,6 +907,11 @@ use_dir() {
         sel_presets="on"
     fi
 
+    was_server=${found_server:-github.com}
+    found_url=""
+    found_server=""
+    found_raw=""
+    found_relative=off
     scripts_dir="$mpv_dir/scripts"
     [ -d "$scripts_dir" ] || scripts_dir="$mpv_dir"
     parent=""
@@ -861,8 +930,12 @@ use_dir() {
         if git_ok; then
             parent_remote=$(git -C "$parent" remote get-url origin 2>/dev/null || true)
             if [ "$is_submodule" = false ] && [ -n "$(git -C "$parent" ls-files -- "$sub_path" 2>/dev/null | head -n 1)" ]; then tracked=true; fi
+            if [ "$is_submodule" = true ]; then find_submodule_url; fi
         fi
     fi
+    if [ "$sel_server" = "$was_server" ]; then sel_server=${found_server:-github.com}; fi
+    sel_relative=on
+    if [ -n "$found_raw" ] && [ "$found_relative" = "off" ] && [ "$(host_of "$found_url")" = "$(host_of "$parent_remote")" ]; then sel_relative=off; fi
 
     note=""
     changed=false
@@ -929,14 +1002,14 @@ fi
 sel_clip="${sel_clip:-found}"
 
 user_conf=""
+found_server=""
+sel_server=github.com
 use_dir "$start_dir"
 if [ -e "$target" ] && [ "$interactive" = false ]; then
     say "Tachytome is already installed at $target, use Update from the Tachytome menu"
     exit 0
 fi
 
-sel_server=github.com
-sel_relative=on
 url=""
 
 say "Fetching versions..."

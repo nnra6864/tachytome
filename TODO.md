@@ -121,7 +121,7 @@ Not ordered, pick them up between items.
 - Tachytome and the daemon both come from the server picked in the
   installer, `github.com` by default, nothing is tied to one server:
   - Server takes a host, `host/user` or a repo URL, the user is `nnra6864`
-    when left out. `host/user` doesn't work yet.
+    when left out.
   - The daemon is `tachytome-cli` of the same server and user.
   - Installing without git uses that server too, now it's always GitHub.
   - Updates and the daemon download in Tachytome use the server it was
