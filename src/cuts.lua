@@ -41,7 +41,7 @@ local function start(entry, cut)
     cut.started = true
     cut.cancel  = extract.run(entry.settings.input_file, entry.settings.extract, cut.base, function(path, reason, stderr)
         if not path then mp.msg.info(string.format("Sending all of %s, can't cut it: %s %s", entry.settings.input_file, reason, stderr or "")) end
-        daemon.send("cut", { id = entry.id, path = cut.path, ok = path ~= nil })
+        daemon.send("cut", { id = entry.id, path = cut.path, ok = path ~= nil, reason = reason })
     end)
 end
 

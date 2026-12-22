@@ -23,7 +23,8 @@ local copy = {
     "-copypriorss",       "1",
     "-avoid_negative_ts", "disabled",
     "-map_metadata",      "0",
-    "-map_chapters",      "0"
+    "-map_chapters",      "0",
+    "-disposition:0",     "+0"
 }
 
 local function append(args, list)

@@ -419,11 +419,15 @@ local modes = {
     lossless = { lossless_cut = true }
 }
 
+local plain_src  = dir .. "/no_default.mkv"
+local plain_made = exec({ "ffmpeg", "-y", "-v", "error", "-i", mkv_src, "-map", "0", "-c", "copy", "-disposition:a", "0", plain_src })
+
 local spans = {
     { name = "mkv",          src = mkv_src,   ext = "mkv", mark_in = 5.3, mark_out = 8.7 },
     { name = "mkv_keyframe", src = mkv_src,   ext = "mkv", mark_in = 4,   mark_out = 6 },
     { name = "mkv_start",    src = mkv_src,   ext = "mkv", mark_in = 0.3, mark_out = 3,    small = false },
     { name = "mkv_end",      src = mkv_src,   ext = "mkv", mark_in = 9,   mark_out = 11.9 },
+    { name = "no_default",   src = plain_src, ext = "mkv", mark_in = 5.3, mark_out = 8.7 },
     { name = "phone",        src = phone_src, ext = "mkv", mark_in = 3.3, mark_out = 5.2 },
     { name = "phone_mp4",    src = phone_src, ext = "mp4", mark_in = 3.3, mark_out = 5.2 },
     { name = "phone_key",    src = phone_src, ext = "mp4", mark_in = 4,   mark_out = 5 },
@@ -433,7 +437,7 @@ local spans = {
     { name = "lang_mov",     src = lang_src,  ext = "mov", mark_in = 2.5, mark_out = 6.2 }
 }
 
-if mkv_made.status == 0 and phone_made.status == 0 and lang_made.status == 0 then
+if mkv_made.status == 0 and plain_made.status == 0 and phone_made.status == 0 and lang_made.status == 0 then
     for _, span in ipairs(spans) do
         for mode, changes in pairs(modes) do
             local opts = { mark_in = span.mark_in, mark_out = span.mark_out }

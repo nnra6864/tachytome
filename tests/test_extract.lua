@@ -35,7 +35,7 @@ local function with(report, changes)
     return out
 end
 
-local copy = { "-c", "copy", "-copyts", "-copypriorss", "1", "-avoid_negative_ts", "disabled", "-map_metadata", "0", "-map_chapters", "0" }
+local copy = { "-c", "copy", "-copyts", "-copypriorss", "1", "-avoid_negative_ts", "disabled", "-map_metadata", "0", "-map_chapters", "0", "-disposition:0", "+0" }
 local mov  = { "-movflags", "use_metadata_tags", "-write_tmcd", "0", "-write_btrt", "0" }
 
 local function join(...)
