@@ -16,7 +16,7 @@ local file_lines   = require 'src.file_lines'
 
 local M = {}
 
-local repo        = "nnra6864/tachytome"
+local default_url = "https://github.com/nnra6864/tachytome"
 local root_commit = "a1974fed6de20eb71163f9a423866a764e135054"
 local busy        = false
 local pending     = {}
@@ -150,7 +150,12 @@ local function latest_apis(url)
     return forge.list(r, function(kind) return forge.latest(kind, r) end)
 end
 
-local github = { apis = { "https://api.github.com/repos/" .. repo .. "/releases/latest" } }
+local function saved_source()
+    local info = file_lines.read_json(utils.join_path(mp.get_script_directory() or "", ".tachytome.json"))
+    local url  = type(info) == "table" and type(info.url) == "string" and info.url or default_url
+    local r    = remote.parse(url) or remote.parse(default_url)
+    return { repo = r, apis = latest_apis(r.web) }
+end
 
 local function git_source(dir, callback)
     local function from(remote)
@@ -182,22 +187,11 @@ local function git_refs(dir, src, callback)
     end)
 end
 
-local function github_names(kind, callback)
-    run({"curl", "-fsSL", "https://api.github.com/repos/" .. repo .. "/" .. kind .. "?per_page=100"}, function(ok, out, err)
-        local data = ok and utils.parse_json(out)
-        if type(data) ~= "table" then return callback(nil, err) end
-        local names = {}
-        for _, item in ipairs(data) do
-            if type(item) == "table" and item.name then names[#names + 1] = item.name end
-        end
-        callback(names)
-    end)
-end
-
-local function github_refs(callback)
-    github_names("branches", function(branches, err)
+local function saved_refs(callback)
+    local r = saved_source().repo
+    forge.names(r, "branches", run, function(branches, err)
         if not branches then return callback(nil, err) end
-        github_names("tags", function(tags, err_tags)
+        forge.names(r, "tags", run, function(tags, err_tags)
             if not tags then return callback(nil, err_tags) end
             callback({ branches = branches, tags = tags })
         end)
@@ -393,19 +387,24 @@ local function apply_archive(dir, t, on_complete)
     notify.show(lang.t("update_downloading"), true)
     local temp_dir = os.getenv("TEMP") or os.getenv("TMP") or "/tmp"
     local archive  = utils.join_path(temp_dir, "tachytome_update_" .. tostring(math.floor(mp.get_time() * 1000)) .. ".tar.gz")
-    local url      = "https://github.com/" .. repo .. "/archive/" .. t.ref .. ".tar.gz"
-    run({"curl", "-fsSL", "-o", archive, url}, function(ok, _, err)
-        if not ok then
+    local r        = saved_source().repo
+    local urls     = forge.list(r, function(kind) return forge.ref_archive(kind, r, t) end)
+    local function get(i, last_err)
+        if not urls[i] then
             os.remove(archive)
-            return fail(failed("curl"), err, on_complete)
+            return fail(failed("curl"), last_err, on_complete)
         end
-        run({"tar", "-xzf", archive, "--strip-components=1", "-C", dir}, function(ok_tar, _, err_tar)
-            os.remove(archive)
-            if not ok_tar then return fail(failed("tar"), err_tar, on_complete) end
-            notify.show(lang.t("update_done_archive"), true)
-            apply_packs(on_complete)
+        run({"curl", "-fsSL", "-o", archive, urls[i]}, function(ok, _, err)
+            if not ok then return get(i + 1, last_err or err) end
+            run({"tar", "-xzf", archive, "--strip-components=1", "-C", dir}, function(ok_tar, _, err_tar)
+                os.remove(archive)
+                if not ok_tar then return fail(failed("tar"), err_tar, on_complete) end
+                notify.show(lang.t("update_done_archive"), true)
+                apply_packs(on_complete)
+            end)
         end)
-    end)
+    end
+    get(1)
 end
 
 local function confirm_archive(dir, t, reason, on_complete)
@@ -419,9 +418,10 @@ end
 local function update_archive(dir, reason, on_complete)
     if not is_release(version()) then return confirm_archive(dir, target(version()), reason, on_complete) end
     notify.show(lang.t("update_checking"), true)
-    github_names("tags", function(tags, err)
+    local src = saved_source()
+    forge.names(src.repo, "tags", run, function(tags, err)
         if not tags then return fail(failed("curl"), err, on_complete) end
-        resolve(version(), tags, github, function(t)
+        resolve(version(), tags, src, function(t)
             if not t then return no_release(on_complete) end
             confirm_archive(dir, t, reason, on_complete)
         end)
@@ -440,6 +440,15 @@ function M.source(callback)
                 end)
             end)
         end)
+    end)
+end
+
+function M.remote(callback)
+    local dir   = mp.get_script_directory()
+    local saved = saved_source().repo
+    in_repo(dir, function(ok)
+        if not ok then return callback(saved) end
+        git_source(dir, function(src) callback(src.url and remote.parse(src.url) or saved) end)
     end)
 end
 
@@ -472,9 +481,9 @@ function M.versions(callback)
     end
 
     local dir = mp.get_script_directory()
-    if not dir then return github_refs(collect) end
+    if not dir then return saved_refs(collect) end
     in_repo(dir, function(is_repo)
-        if not is_repo then return github_refs(collect) end
+        if not is_repo then return saved_refs(collect) end
         git_source(dir, function(src) git_refs(dir, src, collect) end)
     end)
 end
@@ -543,9 +552,10 @@ end
 
 local function check_archive(callback)
     if not is_release(version()) then return callback(nil) end
-    github_names("tags", function(tags)
+    local src = saved_source()
+    forge.names(src.repo, "tags", run, function(tags)
         if not tags then return callback(nil) end
-        resolve(version(), tags, github, function(t) callback(newer_release(t)) end)
+        resolve(version(), tags, src, function(t) callback(newer_release(t)) end)
     end)
 end
 

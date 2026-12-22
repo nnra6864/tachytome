@@ -1,0 +1,105 @@
+local t       = ...
+local stub    = t.stub
+local mp      = require 'mp'
+local utils   = require 'mp.utils'
+local install = require 'src.daemon_install'
+local forge   = require 'src.forge'
+local remote  = require 'src.remote'
+local updater = require 'src.updater'
+local state   = require 'src.state'
+local files   = require 'src.file_lines'
+
+local sum = string.rep("ab", 32)
+
+local function with_web(web, fn)
+    local ran = {}
+    local was = { sub = stub.subprocess, path = install.path }
+    install.path    = function() return stub.tmp .. "/daemon/tachytome" end
+    stub.subprocess = function(args)
+        local line = table.concat(args, " ")
+        ran[#ran + 1] = line
+        if args[1] == "git" then return { status = 1, stdout = "", stderr = "" } end
+        if args[1] == "chmod" then return { status = 0, stdout = "", stderr = "" } end
+        if args[1] == "sha256sum" then return { status = 0, stdout = (web.sum or sum) .. "  file\n", stderr = "" } end
+        if args[1] == "curl" then
+            local body = web[args[#args]]
+            if not body then return { status = 22, stdout = "", stderr = "404" } end
+            if args[3] == "-o" then files.write_text(args[4], body) end
+            return { status = 0, stdout = body, stderr = "" }
+        end
+    end
+    local ok, err = pcall(fn, ran)
+    stub.subprocess, install.path = was.sub, was.path
+    os.execute("rm -rf '" .. stub.tmp .. "/daemon'")
+    assert(ok, err)
+end
+
+t.test("the daemon release has tachytome's major, 0.0.x until there is one", function()
+    t.eq(install.pick({ "0.0.1", "0.0.2", "x" }, 3), "0.0.2")
+    t.eq(install.pick({ "0.0.2", "3.0.0", "3.1.0", "4.0.0" }, 3), "3.1.0")
+    t.eq(install.pick({ "4.0.0" }, 3), nil)
+end)
+
+t.test("the daemon is tachytome-cli of the same server and user", function()
+    t.eq(install.repo_of(remote.parse("https://git.example.com/me/tachytome.git")).web, "https://git.example.com/me/tachytome-cli")
+    t.eq(install.repo_of(remote.parse("git@github.com:nnra6864/tachytome")).web, "https://github.com/nnra6864/tachytome-cli")
+    t.eq(install.asset("windows", "aarch64"), "tachytome-windows-aarch64.exe")
+end)
+
+t.test("release files, names and archives follow each forge's layout", function()
+    local gl = remote.parse("https://gitlab.com/me/fx")
+    local fj = remote.parse("https://git.example.com/me/fx")
+    t.eq(forge.release_file("gitlab", gl, "1.0", "a"), "https://gitlab.com/me/fx/-/releases/1.0/downloads/a")
+    t.eq(forge.release_file("forgejo", fj, "1.0", "a"), "https://git.example.com/me/fx/releases/download/1.0/a")
+    t.eq(forge.names_url("gitlab", gl, "tags"), "https://gitlab.com/api/v4/projects/me%2Ffx/repository/tags?per_page=100")
+    t.eq(forge.names_url("cgit", fj, "tags"), nil)
+    local ref = { name = "1.0", ref = "refs/tags/1.0" }
+    t.eq(forge.ref_archive("gitlab", gl, ref), "https://gitlab.com/me/fx/-/archive/1.0/fx-1.0.tar.gz")
+    t.eq(forge.ref_archive("forgejo", fj, ref), "https://git.example.com/me/fx/archive/refs/tags/1.0.tar.gz")
+end)
+
+t.test("the daemon installs from the picked server once its checksum matches", function()
+    local base = "https://git.example.com/me/tachytome-cli/releases/download/0.0.2/"
+    local name = install.asset("linux", install.arch())
+    local web  = {
+        ["https://git.example.com/api/v1/repos/me/tachytome-cli/tags?limit=100"] = '[{"name":"0.0.1"},{"name":"0.0.2"}]',
+        [base .. "SHA256SUMS"] = sum .. "  " .. name .. "\n",
+        [base .. name]         = "binary"
+    }
+    local from = remote.parse("https://git.example.com/me/tachytome")
+    with_web(web, function()
+        local done
+        install.install(from, function(ok, err) done = { ok, err } end)
+        t.eq(done, { true })
+        t.eq(files.read_text(install.path()), "binary")
+    end)
+    web.sum = string.rep("cd", 32)
+    with_web(web, function()
+        local done
+        install.install(from, function(ok) done = ok end)
+        t.eq(done, false)
+        t.ok(not utils.file_info(install.path()), "not placed")
+        t.ok(not utils.file_info(install.path() .. ".new"), "cleaned up")
+    end)
+end)
+
+t.test("an install without git updates from the server it saved", function()
+    local saved = utils.join_path(mp.get_script_directory(), ".tachytome.json")
+    local was   = state.opts.version
+    state.opts.version = "latest"
+    local ok, err = pcall(function()
+        files.write_text(saved, '{"url":"https://git.example.com/me/tachytome"}')
+        with_web({
+            ["https://git.example.com/api/v1/repos/me/tachytome/tags?limit=100"]     = '[{"name":"9.0.0"}]',
+            ["https://git.example.com/api/v1/repos/me/tachytome/releases/latest"] = '{"tag_name":"9.0.0"}'
+        }, function(ran)
+            local found
+            updater.check(function(name) found = name end)
+            t.eq(found, "9.0.0")
+            for _, line in ipairs(ran) do t.ok(not line:find("github", 1, true), line) end
+        end)
+    end)
+    os.remove(saved)
+    state.opts.version = was
+    assert(ok, err)
+end)

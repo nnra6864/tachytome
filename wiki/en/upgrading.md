@@ -24,8 +24,8 @@
 | Install                            | Updates from                                                                         |
 |------------------------------------|--------------------------------------------------------------------------------------|
 | Git clone                          | Its remote, `origin` when detached at a release, switching to the branch or release. |
-| Inside another repo, e.g. dotfiles | GitHub.                                                                              |
-| No git                             | GitHub.                                                                              |
+| Inside another repo, e.g. dotfiles | The server it was installed from, GitHub if it isn't known.                          |
+| No git                             | The server it was installed from, GitHub if it isn't known.                          |
 
 - The Latest release is asked from GitHub, GitLab and Forgejo/Gitea hosts, others fall back to the highest tag.
 - Uncommitted changes or local commits the update would throw away are listed first.

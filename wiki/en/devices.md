@@ -2,7 +2,7 @@
 
 `s-s` in the menu, then `D`.<br>
 Machines that render for you, in the order they get the next render when several are free.<br>
-Needs the tachytome daemon on both, without it only this machine renders and the list says so.
+Needs the tachytome daemon on both, without it only this machine renders and opening the list offers to install it for your user.
 
 | Key                              | Does                                                             |
 |----------------------------------|------------------------------------------------------------------|

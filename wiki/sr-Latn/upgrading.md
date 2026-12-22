@@ -24,8 +24,8 @@
 | Instalacija                          | Ažurira se iz                                                                      |
 |--------------------------------------|------------------------------------------------------------------------------------|
 | Git klon                             | Svog remote-a, `origin` kad je odvojen na izdanju, prelazeći na granu ili izdanje. |
-| Unutar drugog repoa, npr. dotfajlova | GitHub-a.                                                                          |
-| Bez git-a                            | GitHub-a.                                                                          |
+| Unutar drugog repoa, npr. dotfajlova | Servera sa kog je instaliran, GitHub-a ako nije poznat.                            |
+| Bez git-a                            | Servera sa kog je instaliran, GitHub-a ako nije poznat.                            |
 
 - Latest izdanje se traži od GitHub-a, GitLab-a i Forgejo/Gitea servera, ostali padaju na najveći tag.
 - Nekomitovane izmene ili lokalni komiti koje bi ažuriranje odbacilo se prvo navode.

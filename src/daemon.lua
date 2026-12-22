@@ -2,6 +2,7 @@ local mp       = require 'mp'
 local utils    = require 'mp.utils'
 local platform = require 'src.platform'
 local deps     = require 'src.deps'
+local install  = require 'src.daemon_install'
 
 local M = {}
 
@@ -53,7 +54,7 @@ function M.binary()
     local exe       = platform.name == "windows" and "tachytome.exe" or "tachytome"
     local local_bin = utils.join_path(utils.join_path(mp.get_script_directory() or "", "bin"), exe)
     if platform.file_exists(local_bin) then return local_bin end
-    return deps.find("tachytome")
+    return install.find() or deps.find("tachytome")
 end
 
 local function live()

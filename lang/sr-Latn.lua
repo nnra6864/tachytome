@@ -915,6 +915,8 @@ return {
     dep_restart         = "{name} je instaliran, restartujte mpv da ga koristite",
     dep_manual          = "Instalirajte {name} sa",
     dep_copied          = "Komanda je kopirana",
+    dep_daemon_missing  = "Za renderovanje na drugim uređajima treba tachytome daemon",
+    dep_failed          = "Instaliranje nije uspelo: {name}, pogledajte konzolu",
     dep_no_manager      = "{name} nedostaje, instalirajte ga pomoću upravnika paketa",
 
     config_warnings_title  = "Upozorenja konfiguracije",

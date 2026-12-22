@@ -915,6 +915,8 @@ return {
     dep_restart         = "{name} installed, restart mpv to use it",
     dep_manual          = "Install {name} with",
     dep_copied          = "Command copied",
+    dep_daemon_missing  = "Rendering on other devices needs the tachytome daemon",
+    dep_failed          = "Couldn't install {name}, see the console",
     dep_no_manager      = "{name} is missing, install it with your package manager",
 
     config_warnings_title  = "Config warnings",

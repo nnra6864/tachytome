@@ -915,6 +915,8 @@ return {
     dep_restart         = "{name} установлен, перезапустите mpv",
     dep_manual          = "Установите {name} командой",
     dep_copied          = "Команда скопирована",
+    dep_daemon_missing  = "Для рендера на других устройствах нужен демон tachytome",
+    dep_failed          = "Не удалось установить {name}, смотрите консоль",
     dep_no_manager      = "{name} не найден, установите его менеджером пакетов",
 
     config_warnings_title  = "Предупреждения конфига",

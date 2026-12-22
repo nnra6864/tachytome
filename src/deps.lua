@@ -4,6 +4,7 @@ local platform  = require 'src.platform'
 local notify    = require 'src.notify'
 local lang      = require 'src.lang'
 local ui_choice = require 'src.ui_choice'
+local install   = require 'src.daemon_install'
 
 local M = {}
 
@@ -79,18 +80,38 @@ local function manual(name, text)
     M.show_command(lang.t("dep_manual", { name = p.label }), text)
 end
 
-function M.offer(name, title, on_installed, on_skip)
-    local p          = packages[name]
-    local args, text = M.command(name)
-    if not args then return manual(name, text) end
+local function ask(title, line, on_yes, on_skip)
     ui_choice.show(title, lang.t("dep_install_prompt"), {
         { label = lang.t("choice_yes") },
         { label = lang.t("choice_no") }
     }, 2, function(idx)
-        if idx ~= 1 then
-            if on_skip then on_skip() end
-            return
-        end
+        if idx == 1 then return on_yes() end
+        if on_skip then on_skip() end
+    end, { line })
+end
+
+function M.offer_daemon(on_done)
+    local updater = require 'src.updater'
+    updater.remote(function(from)
+        ask(lang.t("dep_daemon_missing"), install.repo_of(from).web .. " -> " .. install.path(), function()
+            notify.show(lang.t("dep_installing", { name = "tachytome-cli" }), true)
+            install.install(from, function(ok, err)
+                if not ok then
+                    notify.show(lang.t("dep_failed", { name = "tachytome-cli" }), true, "error")
+                    return mp.msg.error(err or "")
+                end
+                notify.show(lang.t("dep_installed", { name = "tachytome-cli" }), true)
+                on_done()
+            end)
+        end)
+    end)
+end
+
+function M.offer(name, title, on_installed, on_skip)
+    local p          = packages[name]
+    local args, text = M.command(name)
+    if not args then return manual(name, text) end
+    ask(title, text, function()
         notify.show(lang.t("dep_installing", { name = p.label }), true)
         mp.command_native_async({ name = "subprocess", args = args, playback_only = false, capture_stdout = true, capture_stderr = true }, function(ok, result)
             if ok and result and result.status == 0 then
@@ -105,7 +126,7 @@ function M.offer(name, title, on_installed, on_skip)
             mp.msg.error((result and result.stderr) or "")
             manual(name, text)
         end)
-    end, { text })
+    end, on_skip)
 end
 
 return M

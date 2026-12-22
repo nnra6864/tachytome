@@ -1,5 +1,6 @@
 local mp          = require 'mp'
 local daemon      = require 'src.daemon'
+local deps        = require 'src.deps'
 local devices     = require 'src.devices'
 local firewall    = require 'src.firewall'
 local live        = require 'src.daemon_devices'
@@ -438,12 +439,17 @@ function M.show(on_close)
 
     starting = true
     view.push(v)
-    daemon.ensure(function(up)
-        starting = false
-        missing  = not up and not daemon.binary()
-        if up then daemon.attach() end
-        draw()
-    end)
+    local function start(offer)
+        daemon.ensure(function(up)
+            starting = false
+            missing  = not up and not daemon.binary()
+            if up then daemon.attach() end
+            if view.top() ~= v then return end
+            if v.active then draw() end
+            if missing and offer then deps.offer_daemon(start) end
+        end)
+    end
+    start(true)
 end
 
 return M

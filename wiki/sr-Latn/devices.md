@@ -2,7 +2,7 @@
 
 `s-s` u meniju, pa `D`.<br>
 Računari koji renderuju za vas, redosledom kojim dobijaju sledeći render kad ih je više slobodno.<br>
-Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar i lista to kaže.
+Potreban je tachytome daemon na oba, bez njega renderuje samo ovaj računar, a otvaranje liste nudi da ga instalira za vašeg korisnika.
 
 | Taster                           | Radi                                                               |
 |----------------------------------|--------------------------------------------------------------------|
