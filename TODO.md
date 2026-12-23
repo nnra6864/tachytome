@@ -11,7 +11,9 @@ option descriptions in every `wiki/<lang>/options.md`.
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
 - On Windows, by hand: `tachytome` in a shell opens its own window, `d` and
-  Ctrl+C work there, the installer and autostart open none.
+  Ctrl+C work there, the installer and autostart open none. `p` pauses there.
+- A [farm](wiki/en/devices.md#render-farm) and `tachytome pause` between real
+  machines, tests only had them on one.
 
 ## 2. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The

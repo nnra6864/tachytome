@@ -84,13 +84,32 @@ U oba slučaja:
 
 ## Šta se šalje <a id="what-gets-sent"></a>
 
-- Svaki slobodan uređaj renderuje po jedan, u redu i gore desno se vidi šta je gde.
+- Svaki slobodan uređaj renderuje po jedan, [farma](#render-farm) više njih, u redu i gore desno se vidi šta je gde.
 - Renderi koji koriste [isti fajl](render-queue.md#same-file) kao neki pre njih ga čekaju.
 - Šalje se samo isečak, kopira se iz izvora pored izlazne datoteke kad uređaj uzme render, a posle se briše.
 - Cela datoteka se šalje ako ne može tačno da se iseče, npr. neki snimci sa telefona i sve osim mkv, mp4 i mov, ili ako nijedan mpv nije otvoren.
 - URL-ovi se šalju kakvi jesu, uređaj ih sam preuzima.
 - [Izmenite](render-queue.md#editing) render u redu da mu izaberete uređaj.
 - Render koji nijedan uređaj sa liste ne može odmah ne uspeva, ostaje u redu sa razlogom.
+
+## Farma za renderovanje <a id="render-farm"></a>
+
+Jedan računar prima vaše rendere i deli ih drugima, samo on ide u vašu listu. U terminalu na njemu:
+
+```sh
+tachytome remote on
+tachytome farm on
+tachytome add 192.168.1.21 123456
+tachytome
+```
+
+- `add` traži adresu računara koji renderuje i kod koji na njemu prikaže `tachytome pair`.
+- `tachytome devices` ih prikazuje, `tachytome remove` sa imenom uklanja jedan.
+- Ako na njemu ima mpv, farma koristi njegovu listu Uređaja.
+- I on renderuje, `tachytome pause` to prepušta ostalima.
+- Dobija onoliko rendera odjednom koliko ima slobodnih računara, njegovi renderi idu prvi.
+- Fajlovi idu preko njega, pa mu treba prostor i dobra veza.
+- Renderi se ne prosleđuju drugoj farmi.
 
 ## Adrese <a id="addresses"></a>
 
