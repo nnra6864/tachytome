@@ -294,14 +294,14 @@ function M.unreachable(waits_for)
     local entries    = M.entries()
     for name, entry in pairs(entries) do
         ready = ready or entry.state == "idle" or entry.state == "busy"
-        if entry.warning ~= "unreachable" then warned[name] = nil end
+        if not entry.warning then warned[name] = nil end
     end
     for name, entry in pairs(entries) do
-        if entry.warning == "unreachable" and not warned[name] then
+        if entry.warning and not warned[name] then
             local waits, pinned = waits_for(name)
             if waits then
                 warned[name]  = true
-                out[#out + 1] = { name = name, has_next = ready and not pinned }
+                out[#out + 1] = { name = name, has_next = ready and not pinned, version = entry.warning ~= "unreachable" and entry.warning or nil }
             end
         end
     end

@@ -1,5 +1,6 @@
 local M = {
-    current = "3.0.0"
+    current = "3.0.0",
+    daemon  = { oldest = "0.0.6", before = "4.0.0" }
 }
 
 function M.parse(name)
@@ -26,6 +27,13 @@ function M.compare(a, b)
         if x ~= y then return x > y and 1 or -1 end
     end
     return 0
+end
+
+function M.misfit(version, range)
+    if not M.parse(version) then return nil end
+    if M.compare(version, range.oldest) < 0 then return "too_old" end
+    if M.compare(version, range.before) >= 0 then return "too_new" end
+    return nil
 end
 
 return M

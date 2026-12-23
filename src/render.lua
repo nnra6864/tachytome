@@ -587,7 +587,7 @@ end
 function daemon_hooks.watched(list)
     local stops = state.opts.device_unreachable == "stop"
     for _, row in ipairs(devices.unreachable(function(name) return daemon_jobs.waits_for(list, name) end)) do
-        local key = stops and "devices_unreachable_stop" or row.has_next and "devices_unreachable" or "devices_pair_unreachable"
+        local key = row.version and "devices_pair_" .. row.version or stops and "devices_unreachable_stop" or row.has_next and "devices_unreachable" or "devices_pair_unreachable"
         notify.show(lang.t(key, { name = row.name }), true, "warn")
     end
     for _, name in ipairs(devices.paused(function(name) return daemon_jobs.waits_for(list, name) end)) do

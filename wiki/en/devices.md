@@ -41,6 +41,7 @@ Keeps a machine from rendering for a while, e.g. for a game, for itself and for 
 | `tachytome pause-when-done` | Finishes the render it has first.                                                                |
 | `tachytome resume`          | Goes on.                                                                                         |
 | `p` in `tachytome`          | Same as `pause` and `resume`, asks first if it renders for another machine.                      |
+| `tachytome pause-queue`     | Starts no new renders on any device until `resume-queue`, running ones finish. Also `P` there.   |
 
 - It stays paused after a restart.
 - `P` in the [render queue](render-queue.md) pauses a render or the whole queue instead.
@@ -80,6 +81,7 @@ Either way:
 - mpv starts the daemon if remote is on, it exits a minute after mpv closes if there's nothing to do.
 - `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `p` [pauses](#pausing), `d` detaches, Ctrl+C stops it. On Windows it has its own window.
 - `tachytome update` updates it, `tachytome version` prints its version, see [Upgrading](upgrading.md#the-daemon).
+- Machines don't need the same version, Devices says so if two are too far apart and which one to update.
 - A paused render keeps its memory, on a device that's low on it cancel it instead.
 
 ## What gets sent
@@ -106,10 +108,12 @@ tachytome
 - `add` takes the address of a machine that renders and the code `tachytome pair` shows there.
 - `tachytome devices` lists them, `tachytome remove` with a name removes one.
 - With mpv on it, its own Devices list is the farm's.
-- It renders too, `tachytome pause` leaves that to the others.
-- It gets as many renders at once as it has free machines, its own renders go first.
+- It only hands renders on, `tachytome set farm-renders on` has it render too.
+- It gets as many renders at once as it has free machines. Renders from mpv on the farm itself go before the ones it was sent.
+- The PC you cut on can be in the farm too. It gets its own render back only if the others are busy.
+- A farm can have other farms as devices.
+- After a restart it goes on with what it has, `tachytome set on-restart give-back` returns it to the PC it came from instead.
 - Files go through it, so it needs the space and a good connection.
-- Renders aren't passed on to a second farm.
 
 ## Addresses
 

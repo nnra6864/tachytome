@@ -31,6 +31,8 @@ local colors = {
 local errors = {
     unreachable = true,
     version     = true,
+    too_old     = true,
+    too_new     = true,
     not_open    = true,
     busy        = true,
     wrong_code  = true,
@@ -114,6 +116,8 @@ function M.show(on_close)
         local out   = {}
         if #row.addresses > 0 then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_address"), value = table.concat(row.addresses, ", ") }) end
         if #row.addresses > 1 and entry.address then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_connected"), value = entry.address }) end
+        if entry.version then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_version"), value = entry.version }) end
+        if entry.warning == "too_old" or entry.warning == "too_new" then out[#out + 1] = lang.t("devices_pair_" .. entry.warning, { name = row.name }) end
         local names = live.encoder_names(entry)
         if #names > 0 then out[#out + 1] = lang.t("value_set", { label = lang.t("devices_encoders"), value = table.concat(names, ", ") }) end
         return out

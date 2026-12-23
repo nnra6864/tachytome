@@ -605,6 +605,15 @@ t.test("an unreachable device is reported once a render waits for it, once each 
     end)
 end)
 
+t.test("a device whose version doesn't match says which side to update", function()
+    with_daemon("local", function(d)
+        d.files["devices.json"].devices = { { name = "desk", state = "offline", warning = "too_old" } }
+        t.eq(live.unreachable(function() return true, false end), { { name = "desk", has_next = false, version = "too_old" } })
+        d.files["devices.json"].devices = {}
+        live.unreachable(function() return false end)
+    end)
+end)
+
 t.test("a paused device is reported once when a render has nowhere else to go", function()
     with_daemon("local", function(d)
         local here, desk    = { name = "local", state = "paused" }, { name = "desk", state = "idle" }

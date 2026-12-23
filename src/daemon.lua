@@ -5,6 +5,9 @@ local file_lines = require 'src.file_lines'
 local deps       = require 'src.deps'
 local install    = require 'src.daemon_install'
 local process    = require 'src.process'
+local ver        = require 'src.version'
+local lang       = require 'src.lang'
+local notify     = require 'src.notify'
 
 local M = {}
 
@@ -130,10 +133,17 @@ local function touch()
     f:close()
 end
 
+local function check_version(info)
+    local release = info and info.release
+    local problem = type(release) == "string" and ver.misfit(release, ver.daemon)
+    if problem then notify.show(lang.t("daemon_" .. problem, { version = release }), true, "warn") end
+end
+
 local function greet(info)
     greeted = info and info.pid
     sent    = nil
     M.send("hello", { ffmpeg = "ffmpeg" })
+    check_version(info)
 end
 
 function M.sync(force)

@@ -35,12 +35,13 @@ Za računar bez mpv-a preuzmite ga sa njegovih [izdanja](https://github.com/nnra
 
 Računar neko vreme ne renderuje, npr. zbog igre, ni za sebe ni za druge. Ostali uređaji rade dalje.
 
-| U terminalu na njemu        | Radi                                                                                       |
-|-----------------------------|--------------------------------------------------------------------------------------------|
-| `tachytome pause`           | Staje odmah. Svoj render nastavlja kasnije, a render drugog računara ide sledećem uređaju. |
-| `tachytome pause-when-done` | Prvo završi render koji radi.                                                              |
-| `tachytome resume`          | Nastavlja.                                                                                 |
-| `p` u `tachytome`           | Isto što i `pause` i `resume`, prvo pita ako renderuje za drugi računar.                   |
+| U terminalu na njemu        | Radi                                                                                        |
+|-----------------------------|---------------------------------------------------------------------------------------------|
+| `tachytome pause`           | Staje odmah. Svoj render nastavlja kasnije, a render drugog računara ide sledećem uređaju.  |
+| `tachytome pause-when-done` | Prvo završi render koji radi.                                                               |
+| `tachytome resume`          | Nastavlja.                                                                                  |
+| `p` u `tachytome`           | Isto što i `pause` i `resume`, prvo pita ako renderuje za drugi računar.                    |
+| `tachytome pause-queue`     | Ne pokreće nove rendere ni na jednom uređaju do `resume-queue`, tekući se završe. I `P` tu. |
 
 - Ostaje pauziran i posle ponovnog pokretanja.
 - `P` u [redu renderovanja](render-queue.md) pauzira jedan render ili ceo red.
@@ -80,6 +81,7 @@ U oba slučaja:
 - Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
 - `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `p` ga [pauzira](#pausing), `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
 - `tachytome update` ga ažurira, `tachytome version` ispisuje verziju, vidi [Ažuriranje](upgrading.md#the-daemon).
+- Računari ne moraju da imaju istu verziju, Uređaji javljaju ako su dve previše različite i koju treba ažurirati.
 - Pauziran render zadržava svoju memoriju, na uređaju koji je nema dovoljno ga radije otkažite.
 
 ## Šta se šalje <a id="what-gets-sent"></a>
@@ -106,10 +108,12 @@ tachytome
 - `add` traži adresu računara koji renderuje i kod koji na njemu prikaže `tachytome pair`.
 - `tachytome devices` ih prikazuje, `tachytome remove` sa imenom uklanja jedan.
 - Ako na njemu ima mpv, farma koristi njegovu listu Uređaja.
-- Renderuje i sam, `tachytome pause` to prepušta ostalima.
-- Dobija onoliko rendera odjednom koliko ima slobodnih računara, njegovi renderi idu prvi.
+- Samo prosleđuje rendere, uz `tachytome set farm-renders on` renderuje i sam.
+- Dobija onoliko rendera odjednom koliko ima slobodnih računara. Renderi iz mpv-a na samoj farmi idu pre onih koje je dobila.
+- I računar na kom sečete može da bude u farmi. Svoj render dobija nazad samo ako su ostali zauzeti.
+- Farma može da ima druge farme kao uređaje.
+- Posle ponovnog pokretanja nastavlja ono što ima, a uz `tachytome set on-restart give-back` to vraća računaru od kog je stiglo.
 - Fajlovi idu preko njega, pa mu treba prostor i dobra veza.
-- Renderi se ne prosleđuju drugoj farmi.
 
 ## Adrese <a id="addresses"></a>
 

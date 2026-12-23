@@ -250,6 +250,35 @@ t.test("attach creates the client file, sends one hello and removes the file on 
     end)
 end)
 
+t.test("a daemon that doesn't go with this version is reported once", function()
+    local notify, shown = require 'src.notify', {}
+    local show          = notify.show
+    notify.show         = function(msg, osd) shown[#shown + 1] = { msg, osd } end
+    local function run(pid, release)
+        write(base .. "/daemon.json", json.encode({ version = 1, pid = pid, port = 1, beat = os.time(), release = release }))
+        daemon.sync()
+        daemon.sync()
+    end
+    local ok, err = pcall(function()
+        reset()
+        with_timers(function()
+            daemon.attach()
+            run(1001, "9.0.0")
+            t.eq(#shown, 1)
+            t.ok(shown[1][1]:find("9.0.0", 1, true), "names the version")
+            t.eq(shown[1][2], true)
+            run(1002, "0.0.1")
+            t.eq(#shown, 2)
+            run(1003, "3.0.0")
+            run(1004, nil)
+            t.eq(#shown, 2)
+        end)
+    end)
+    notify.show = show
+    reset()
+    t.ok(ok, err)
+end)
+
 t.test("a request that can't be written fully is never handed to the daemon", function()
     reset()
     local open = io.open
