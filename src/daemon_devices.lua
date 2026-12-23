@@ -20,6 +20,7 @@ local op      = nil
 local hosting = nil
 local dropped = nil
 local warned  = {}
+local paused  = {}
 
 local function fields(list)
     return { list = list, grace = math.floor(state.opts.device_grace), unreachable = state.opts.device_unreachable }
@@ -305,6 +306,26 @@ function M.unreachable(waits_for)
         end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+
+function M.paused(waits_for)
+    local out, ready = {}, false
+    local entries    = M.entries()
+    for name, entry in pairs(entries) do
+        ready = ready or entry.state == "idle" or entry.state == "busy"
+        if entry.state ~= "paused" then paused[name] = nil end
+    end
+    for name, entry in pairs(entries) do
+        if entry.state == "paused" and not paused[name] then
+            local waits, pinned = waits_for(name)
+            if waits and (pinned or not ready) then
+                paused[name]  = true
+                out[#out + 1] = name
+            end
+        end
+    end
+    table.sort(out)
     return out
 end
 

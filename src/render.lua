@@ -590,6 +590,9 @@ function daemon_hooks.watched(list)
         local key = stops and "devices_unreachable_stop" or row.has_next and "devices_unreachable" or "devices_pair_unreachable"
         notify.show(lang.t(key, { name = row.name }), true, "warn")
     end
+    for _, name in ipairs(devices.paused(function(name) return daemon_jobs.waits_for(list, name) end)) do
+        notify.show(lang.t("devices_paused_waits", { name = name }), true, "warn")
+    end
 end
 
 local function progress_line(row, total)

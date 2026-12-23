@@ -412,6 +412,7 @@ return {
     devices_offline          = "nedostupan",
     devices_idle             = "slobodan",
     devices_busy             = "zauzet",
+    devices_paused           = "pauziran",
     devices_unpaired         = "nije uparen",
     devices_pairing          = "uparivanje...",
     devices_address          = "Adresa",
@@ -461,6 +462,7 @@ return {
     devices_wait_rename      = "Preimenovanje još traje: {name}",
     devices_unreachable      = "{name} nije dostupan, koristi se sledeći uređaj",
     devices_unreachable_stop = "{name} nije dostupan, red renderovanja je pauziran",
+    devices_paused_waits     = "{name} je pauziran, renderovanje čeka na tachytome resume",
 
     firewall_title   = "Propustiti port {port} kroz {name}?",
     firewall_why     = "Potrebno samo ako ovaj računar renderuje za druge",

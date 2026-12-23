@@ -412,6 +412,7 @@ return {
     devices_offline          = "недоступан",
     devices_idle             = "слободан",
     devices_busy             = "заузет",
+    devices_paused           = "паузиран",
     devices_unpaired         = "није упарен",
     devices_pairing          = "упаривање...",
     devices_address          = "Адреса",
@@ -461,6 +462,7 @@ return {
     devices_wait_rename      = "Преименовање још траје: {name}",
     devices_unreachable      = "{name} није доступан, користи се следећи уређај",
     devices_unreachable_stop = "{name} није доступан, ред рендеровања је паузиран",
+    devices_paused_waits     = "{name} је паузиран, рендеровање чека на tachytome resume",
 
     firewall_title   = "Пропустити порт {port} кроз {name}?",
     firewall_why     = "Потребно само ако овај рачунар рендерује за друге",

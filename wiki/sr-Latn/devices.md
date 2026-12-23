@@ -27,8 +27,23 @@ Za računar bez mpv-a preuzmite ga sa njegovih [izdanja](https://github.com/nnra
 |-------------|----------------------------------------------------|
 | slobodan    | Ne radi ništa.                                     |
 | zauzet      | Renderuje.                                         |
+| pauziran    | [Pauziran](#pausing), ostali rade dalje.           |
 | nedostupan  | Ne može da se dosegne ili tachytome nije pokrenut. |
 | nije uparen | Treba ga upariti.                                  |
+
+## Pauziranje <a id="pausing"></a>
+
+Računar neko vreme ne renderuje, npr. zbog igre, ni za sebe ni za druge. Ostali uređaji rade dalje.
+
+| U terminalu na njemu        | Radi                                                                                       |
+|-----------------------------|--------------------------------------------------------------------------------------------|
+| `tachytome pause`           | Staje odmah. Svoj render nastavlja kasnije, a render drugog računara ide sledećem uređaju. |
+| `tachytome pause-when-done` | Prvo završi render koji radi.                                                              |
+| `tachytome resume`          | Nastavlja.                                                                                 |
+| `p` u `tachytome`           | Isto što i `pause` i `resume`, prvo pita ako renderuje za drugi računar.                   |
+
+- Ostaje pauziran i posle ponovnog pokretanja.
+- `P` u [redu renderovanja](render-queue.md) pauzira jedan render ili ceo red.
 
 ## Daljinski rad <a id="remote"></a>
 
@@ -63,7 +78,7 @@ U oba slučaja:
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
 - Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
 - Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
-- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
+- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `p` ga [pauzira](#pausing), `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
 - `tachytome update` ga ažurira, `tachytome version` ispisuje verziju, vidi [Ažuriranje](upgrading.md#the-daemon).
 - Pauziran render zadržava svoju memoriju, na uređaju koji je nema dovoljno ga radije otkažite.
 

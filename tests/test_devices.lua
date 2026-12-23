@@ -604,3 +604,24 @@ t.test("an unreachable device is reported once a render waits for it, once each 
         ask()
     end)
 end)
+
+t.test("a paused device is reported once when a render has nowhere else to go", function()
+    with_daemon("local", function(d)
+        local here, desk    = { name = "local", state = "paused" }, { name = "desk", state = "idle" }
+        local waits, pinned = true, false
+        local function ask() return live.paused(function() return waits, pinned end) end
+        d.files["devices.json"].devices = { here, desk }
+        t.eq(ask(), {})
+        desk.state, waits = "offline", false
+        t.eq(ask(), {})
+        waits = true
+        t.eq(ask(), { "local" })
+        t.eq(ask(), {})
+        here.state = "idle"
+        t.eq(ask(), {})
+        here.state, desk.state, pinned = "paused", "idle", true
+        t.eq(ask(), { "local" })
+        here.state = "idle"
+        ask()
+    end)
+end)

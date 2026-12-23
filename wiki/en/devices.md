@@ -27,8 +27,23 @@ For a machine without mpv get it from its [releases](https://github.com/nnra6864
 |----------|-----------------------------------------------|
 | idle     | Free.                                         |
 | busy     | Rendering.                                    |
+| paused   | [Paused](#pausing), the others go on.         |
 | offline  | Can't be reached, or tachytome isn't running. |
 | unpaired | Needs pairing.                                |
+
+## Pausing
+
+Keeps a machine from rendering for a while, e.g. for a game, for itself and for others. The other devices go on.
+
+| In a terminal on it         | Does                                                                                             |
+|-----------------------------|--------------------------------------------------------------------------------------------------|
+| `tachytome pause`           | Stops right away. Its own render goes on later, one for another machine goes to the next device. |
+| `tachytome pause-when-done` | Finishes the render it has first.                                                                |
+| `tachytome resume`          | Goes on.                                                                                         |
+| `p` in `tachytome`          | Same as `pause` and `resume`, asks first if it renders for another machine.                      |
+
+- It stays paused after a restart.
+- `P` in the [render queue](render-queue.md) pauses a render or the whole queue instead.
 
 ## Remote
 
@@ -63,7 +78,7 @@ Either way:
 - A wrong code closes the pairing, `c` shows a new one.
 - Keep `tachytome` or mpv running on it, it's offline otherwise. Autostart in the [installer](installation.md#installer) starts it at login.
 - mpv starts the daemon if remote is on, it exits a minute after mpv closes if there's nothing to do.
-- `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `d` detaches, Ctrl+C stops it. On Windows it has its own window.
+- `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `p` [pauses](#pausing), `d` detaches, Ctrl+C stops it. On Windows it has its own window.
 - `tachytome update` updates it, `tachytome version` prints its version, see [Upgrading](upgrading.md#the-daemon).
 - A paused render keeps its memory, on a device that's low on it cancel it instead.
 

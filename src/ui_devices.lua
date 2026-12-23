@@ -23,6 +23,7 @@ local tick_every = 0.5
 local colors = {
     idle     = "on_color",
     busy     = "value_color",
+    paused   = "warning_color",
     offline  = "warning_color",
     unpaired = "warning_color"
 }

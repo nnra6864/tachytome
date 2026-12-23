@@ -24,7 +24,7 @@ local scripts = {
             "enter", "esc", "tab", "ctrl", "shift", "alt", "space", "backspace", "del", "home", "end", "pgup", "pgdn", "up", "down", "left", "right",
             "keep", "drop", "mix", "move", "at", "all", "none", "start", "auto", "latest", "master", "yes", "no", "on", "off", "string", "bool", "number", "list",
             "en", "sr", "ru", "de", "latn", "cyrl", "or", "int", "float", "sub", "mixed", "average", "paeth", "area", "bilinear", "bicubic", "spline", "lanczos", "neighbor",
-            "aac", "crf", "bezier", "negate", "hue", "sigma", "monospace", "black", "gio", "arch", "flatpak", "discord", "nvidia", "intel", "mac", "mic", "desktop", "voice", "game", "local", "pair",
+            "aac", "crf", "bezier", "negate", "hue", "sigma", "monospace", "black", "gio", "arch", "flatpak", "discord", "nvidia", "intel", "mac", "mic", "desktop", "voice", "game", "local", "pair", "resume",
             "user", "agent", "referrer", "handler", "issue", "commit", "remote", "origin", "shell", "updater", "portable", "simple", "mark", "in", "out", "tachos", "tome",
             "version", "server", "relative", "menu", "language", "updates", "presets", "packs", "path", "clipboard", "trash", "method", "timecode",
             "fade", "blur", "gblur", "ramp", "default", "encoder", "scaler", "chain", "easing", "linear", "cover", "crop", "combined", "configs", "sources", "mixes", "param", "color", "libjpeg"

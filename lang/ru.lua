@@ -412,6 +412,7 @@ return {
     devices_offline          = "не в сети",
     devices_idle             = "свободно",
     devices_busy             = "занято",
+    devices_paused           = "на паузе",
     devices_unpaired         = "не сопряжено",
     devices_pairing          = "сопряжение...",
     devices_address          = "Адрес",
@@ -461,6 +462,7 @@ return {
     devices_wait_rename      = "Ещё идёт переименование {name}",
     devices_unreachable      = "{name} недоступно, берётся следующее устройство",
     devices_unreachable_stop = "{name} недоступно, очередь рендера на паузе",
+    devices_paused_waits     = "{name} на паузе, рендеры ждут tachytome resume",
 
     firewall_title   = "Пропускать порт {port} через {name}?",
     firewall_why     = "Нужно, только если этот компьютер рендерит для других",

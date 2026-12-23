@@ -412,6 +412,7 @@ return {
     devices_offline          = "offline",
     devices_idle             = "idle",
     devices_busy             = "busy",
+    devices_paused           = "paused",
     devices_unpaired         = "unpaired",
     devices_pairing          = "pairing...",
     devices_address          = "Address",
@@ -461,6 +462,7 @@ return {
     devices_wait_rename      = "Still renaming {name}",
     devices_unreachable      = "Can't reach {name}, using the next device",
     devices_unreachable_stop = "Can't reach {name}, the render queue is paused",
+    devices_paused_waits     = "{name} is paused, its renders wait for tachytome resume",
 
     firewall_title   = "Let port {port} through {name}?",
     firewall_why     = "Only needed if this machine renders for others",
