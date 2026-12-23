@@ -106,6 +106,7 @@ tachytome
 ```
 
 - `add` traži adresu računara koji renderuje i kod koji na njemu prikaže `tachytome pair`.
+- Zauzeto ime dobija broj, `tachytome add 192.168.1.21 123456 nas` ga zove `nas`.
 - `tachytome devices` ih prikazuje, `tachytome remove` sa imenom uklanja jedan.
 - Ako na njemu ima mpv, farma koristi njegovu listu Uređaja.
 - Samo prosleđuje rendere, uz `tachytome set farm-renders on` renderuje i sam.
@@ -114,6 +115,23 @@ tachytome
 - Farma može da ima druge farme kao uređaje.
 - Posle ponovnog pokretanja nastavlja ono što ima, a uz `tachytome set on-restart give-back` to vraća računaru od kog je stiglo.
 - Fajlovi idu preko njega, pa mu treba prostor i dobra veza.
+
+## Kontejneri <a id="containers"></a>
+
+Za računar koji stalno radi, uz `podman` ili `docker`, FFmpeg je uključen. `docker compose` radi isto:
+
+```sh
+git clone https://git.nnstdios.com/nnra6864/tachytome-cli
+cd tachytome-cli/container
+podman compose up -d device
+./attach.sh pair
+```
+
+- `farm` umesto `device` od njega pravi [farmu](#render-farm), a `./attach.sh add 192.168.1.21 123456` joj dodaje uređaje.
+- `./attach.sh` je `tachytome` u kontejneru, sam se kači na njega, a uz komandu je pokreće.
+- `TACHYTOME_NAME=nas` u fajlu `.env` pored `compose.yaml` mu daje ime, `TACHYTOME_PORT` menja port.
+- Za hardverske enkodere uklonite komentar sa `devices` u `compose.yaml`.
+- `git pull` i `podman compose up -d --build device` ga ažuriraju.
 
 ## Adrese <a id="addresses"></a>
 

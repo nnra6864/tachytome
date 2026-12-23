@@ -106,6 +106,7 @@ tachytome
 ```
 
 - `add` принимает адрес компьютера, который рендерит, и код, который там показывает `tachytome pair`.
+- К занятому имени добавляется номер, `tachytome add 192.168.1.21 123456 nas` назовёт его `nas`.
 - `tachytome devices` показывает их, `tachytome remove` с именем удаляет один.
 - Если на нём есть mpv, ферма использует его список Устройств.
 - Он только раздаёт рендеры, с `tachytome set farm-renders on` рендерит и сам.
@@ -114,6 +115,23 @@ tachytome
 - У фермы могут быть устройствами другие фермы.
 - После перезапуска она продолжает то, что у неё есть, с `tachytome set on-restart give-back` возвращает это компьютеру, который прислал.
 - Файлы проходят через него, ему нужны место и хорошая связь.
+
+## Контейнеры <a id="containers"></a>
+
+Для сервера с Podman или Docker, FFmpeg внутри. `docker compose` работает так же:
+
+```sh
+git clone https://git.nnstdios.com/nnra6864/tachytome-cli
+cd tachytome-cli/container
+podman compose up -d device
+./attach.sh pair
+```
+
+- `farm` вместо `device` делает его [фермой](#render-farm), а `./attach.sh add 192.168.1.21 123456` добавляет ей устройства.
+- `./attach.sh` это `tachytome` внутри контейнера, без команды подключается, с командой выполняет её.
+- `TACHYTOME_NAME=nas` в файле `.env` рядом с `compose.yaml` задаёт имя, `TACHYTOME_PORT` меняет порт.
+- Для аппаратных кодировщиков раскомментируйте `devices` в `compose.yaml`.
+- `git pull` и `podman compose up -d --build device` обновляют его.
 
 ## Адреса <a id="addresses"></a>
 
