@@ -840,7 +840,7 @@ return {
     update_checking_packs    = "Проверавам ажурирања пакета...",
     update_packs             = "Пакети, ажурирају се и они:",
     update_pack_changed      = "ваше измене се мењају: {file}",
-    update_daemon            = "tachytome даемон, ажурира се и on",
+    update_daemon            = "tachytome даемон, ажурира се и он",
     update_packs_title       = "Ажурирати пакете?",
     update_done_git          = "Ажурирано {old} -> {new}, рестартујте mpv да примените",
     update_done_archive      = "Ажурирано са GitHub-a, рестартујте mpv да примените",

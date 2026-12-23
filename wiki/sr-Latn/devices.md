@@ -94,7 +94,7 @@ U oba slučaja:
 
 ## Farma za renderovanje <a id="render-farm"></a>
 
-Jedan računar prima vaše rendere i deli ih drugima, samo on ide u vašu listu. U terminalu na njemu:
+Jedan računar prima vaše rendere i deli ih drugima, samo njega dodajete u listu. U terminalu na njemu:
 
 ```sh
 tachytome remote on
@@ -106,7 +106,7 @@ tachytome
 - `add` traži adresu računara koji renderuje i kod koji na njemu prikaže `tachytome pair`.
 - `tachytome devices` ih prikazuje, `tachytome remove` sa imenom uklanja jedan.
 - Ako na njemu ima mpv, farma koristi njegovu listu Uređaja.
-- I on renderuje, `tachytome pause` to prepušta ostalima.
+- Renderuje i sam, `tachytome pause` to prepušta ostalima.
 - Dobija onoliko rendera odjednom koliko ima slobodnih računara, njegovi renderi idu prvi.
 - Fajlovi idu preko njega, pa mu treba prostor i dobra veza.
 - Renderi se ne prosleđuju drugoj farmi.

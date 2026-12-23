@@ -22,7 +22,7 @@ local scripts = {
             "mpv", "ffmpeg", "lua", "luajit", "git", "opus", "vorbis", "flac", "mkv", "mp4", "webm", "avi", "mov", "ogg", "jpeg", "jpg", "png", "gif", "avif", "jxl",
             "linux", "macos", "bsd", "windows", "hyprland", "wayland", "github", "gitlab", "forgejo", "gitea", "codeberg", "cgit", "scoop", "winget", "podman",
             "enter", "esc", "tab", "ctrl", "shift", "alt", "space", "backspace", "del", "home", "end", "pgup", "pgdn", "up", "down", "left", "right",
-            "keep", "drop", "mix", "move", "at", "all", "none", "start", "auto", "latest", "master", "yes", "no", "on", "off", "string", "bool", "number", "list",
+            "keep", "drop", "mix", "move", "at", "all", "none", "start", "auto", "latest", "master", "yes", "no", "off", "string", "bool", "number", "list",
             "en", "sr", "ru", "de", "latn", "cyrl", "or", "int", "float", "sub", "mixed", "average", "paeth", "area", "bilinear", "bicubic", "spline", "lanczos", "neighbor",
             "aac", "crf", "bezier", "negate", "hue", "sigma", "monospace", "black", "gio", "arch", "flatpak", "discord", "nvidia", "intel", "mac", "mic", "desktop", "voice", "game", "local", "pair", "resume",
             "user", "agent", "referrer", "handler", "issue", "commit", "remote", "origin", "shell", "updater", "portable", "simple", "mark", "in", "out", "tachos", "tome",
