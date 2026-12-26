@@ -64,7 +64,7 @@ While it's off nothing listens or connects, e.g. on public wifi, and only this m
 - Say no if the numbers differ, someone is in between.
 - `p` opens it again until both said yes, no takes your yes back.
 - After a no that machine can't be asked for 30 seconds.
-- Without mpv there, `tachytome pair` asks in the terminal.
+- Without mpv there, `tachytome pair` or an attached `tachytome` asks in the terminal.
 
 By code, when nobody sits at the other machine:
 
@@ -79,7 +79,7 @@ Either way:
 - A wrong code closes the pairing, `c` shows a new one.
 - Keep `tachytome` or mpv running on it, it's offline otherwise. Autostart in the [installer](installation.md#installer) starts it at login.
 - mpv starts the daemon if remote is on, it exits a minute after mpv closes if there's nothing to do.
-- `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `p` [pauses](#pausing), `d` detaches, Ctrl+C stops it. On Windows it has its own window.
+- `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `p` [pauses](#pausing), `c` shows a pairing code, `a` adds a device, `d` detaches, Ctrl+C stops it. On Windows it has its own window.
 - `tachytome update` updates it, `tachytome version` prints its version, see [Upgrading](upgrading.md#the-daemon).
 - Machines don't need the same version, Devices says so if two are too far apart and which one to update.
 - A paused render keeps its memory, on a device that's low on it cancel it instead.
@@ -130,6 +130,7 @@ podman compose up -d device
 - `farm` instead of `device` makes it a [farm](#render-farm), then `./attach.sh add 192.168.1.21 123456` adds its devices.
 - `./attach.sh` is `tachytome` in there, alone it attaches, with a command it runs that.
 - `TACHYTOME_NAME=nas` in a `.env` file next to `compose.yaml` names it, `TACHYTOME_PORT` changes the port.
+- It uses the machine's own network, so names like those of a VPN work and the [firewall](#firewall) has to let it in.
 - Hardware encoders need `devices` uncommented in `compose.yaml`.
 - `git pull` and `podman compose up -d --build device` update it.
 

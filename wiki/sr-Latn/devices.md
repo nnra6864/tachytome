@@ -64,7 +64,7 @@ Dok je isključen ništa ne sluša i ne povezuje se, npr. na javnoj mreži, i re
 - Odbijte ako se brojevi razlikuju, neko je između.
 - `p` ga ponovo otvara dok oba ne prihvate, odbijanje tada povlači vaš pristanak.
 - Posle odbijanja tom računaru se ne može poslati zahtev 30 sekundi.
-- Ako tamo nema mpv-a, `tachytome pair` pita u terminalu.
+- Ako tamo nema mpv-a, `tachytome pair` ili otvoren `tachytome` pita u terminalu.
 
 Kodom, kad niko nije za drugim računarom:
 
@@ -79,7 +79,7 @@ U oba slučaja:
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
 - Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
 - Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
-- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `p` ga [pauzira](#pausing), `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
+- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `p` ga [pauzira](#pausing), `c` prikazuje kod za uparivanje, `a` dodaje uređaj, `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
 - `tachytome update` ga ažurira, `tachytome version` ispisuje verziju, vidi [Ažuriranje](upgrading.md#the-daemon).
 - Računari ne moraju da imaju istu verziju, Uređaji javljaju ako su dve previše različite i koju treba ažurirati.
 - Pauziran render zadržava svoju memoriju, na uređaju koji je nema dovoljno ga radije otkažite.
@@ -130,6 +130,7 @@ podman compose up -d device
 - `farm` umesto `device` od njega pravi [farmu](#render-farm), a `./attach.sh add 192.168.1.21 123456` joj dodaje uređaje.
 - `./attach.sh` je `tachytome` u kontejneru, sam se kači na njega, a uz komandu je pokreće.
 - `TACHYTOME_NAME=nas` u fajlu `.env` pored `compose.yaml` mu daje ime, `TACHYTOME_PORT` menja port.
+- Koristi mrežu samog računara, pa rade i imena npr. iz VPN-a, a [fajervol](#firewall) mora da ga propusti.
 - Za hardverske enkodere uklonite komentar sa `devices` u `compose.yaml`.
 - `git pull` i `podman compose up -d --build device` ga ažuriraju.
 
