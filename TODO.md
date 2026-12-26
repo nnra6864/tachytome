@@ -6,12 +6,21 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
+## 0. Only what the devices can do
+- The next one, talk about it with the maintainer before building.
+- With only the PC on it offers its Nvidia encoders, with only the laptop on
+  none of them, a farm has those of all its machines.
+- Says when a render waits for a device that can do it, and for which.
+- The daemon knows all of it already, what is there and the open questions are
+  in the TODO of `tachytome-cli` under "What devices can do".
+
 ## 1. Test for real
 - Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
-- On Windows, by hand: `tachytome` in a shell opens its own window, `d` and
-  Ctrl+C work there, the installer and autostart open none. `p` pauses there.
+- On Windows, by hand: `tachytome` in a shell opens its panel in its own
+  window, the arrows, `q` and Ctrl+C work there, the installer and autostart
+  open none. `p` pauses there.
 - A [farm](wiki/en/devices.md#render-farm) and `tachytome pause` between real
   machines, tests only had them on one, also with its
   [containers](wiki/en/devices.md#containers).
