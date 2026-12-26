@@ -80,10 +80,30 @@ U oba slučaja:
 - Pogrešan kod zatvara uparivanje, `c` prikazuje novi.
 - Neka `tachytome` ili mpv radi na njemu, inače je nedostupan. Autostart u [instaleru](installation.md#installer) ga pokreće pri prijavi.
 - Mpv pokreće daemon ako je daljinski rad uključen, gasi se minut nakon što zatvorite mpv ako nema šta da radi.
-- `tachytome` u terminalu ga pokreće ili se kači na njega, i posle toga ostaje upaljen. `p` ga [pauzira](#pausing), `c` prikazuje kod za uparivanje, `a` dodaje uređaj, `d` ga ostavlja da radi u pozadini, Ctrl+C ga gasi. Na Windowsu ima svoj prozor.
+- `tachytome` u terminalu ga pokreće i otvara njegov [panel](#panel), i posle toga ostaje upaljen. Na Windowsu ima svoj prozor.
 - `tachytome update` ga ažurira, `tachytome version` ispisuje verziju, vidi [Ažuriranje](upgrading.md#the-daemon).
 - Računari ne moraju da imaju istu verziju, Uređaji javljaju ako su dve previše različite i koju treba ažurirati.
 - Pauziran render zadržava svoju memoriju, na uređaju koji je nema dovoljno ga radije otkažite.
+
+## Panel <a id="panel"></a>
+
+`tachytome` u terminalu prikazuje uređaje, rendere, podešavanja i log, za računare bez mpv-a.
+
+| Taster           | Šta radi                                                                              |
+|------------------|---------------------------------------------------------------------------------------|
+| `j`/`k`, Up/Down | Pomeranje.                                                                            |
+| Enter, Tab       | Pali ili gasi uređaj, menja podešavanje, pauzira render ili ponovo pokušava neuspeli. |
+| `d`              | Uklanja uređaj ili otkazuje render, prvo pita.                                        |
+| `a`              | Dodaje uređaj preko adrese i [koda](#pairing).                                        |
+| `c`              | Prikazuje kod za uparivanje.                                                          |
+| `y`/`n`          | Prihvata ili odbija računar koji traži uparivanje.                                    |
+| `p`              | [Pauzira](#pausing) ovaj računar.                                                     |
+| `P`              | Pauzira red.                                                                          |
+| `l`              | Prikazuje samo log.                                                                   |
+| `q`              | Izlazi, on nastavlja da radi.                                                         |
+| Ctrl+C           | Gasi ga, dvaput ako renderuje.                                                        |
+
+Renderi drugih računara se samo prikazuju, pauzirajte ih ili otkažite tamo odakle su došli.
 
 ## Šta se šalje <a id="what-gets-sent"></a>
 
@@ -129,7 +149,7 @@ podman compose up -d device
 ```
 
 - `farm` umesto `device` od njega pravi [farmu](#render-farm), a `./attach.sh add 192.168.1.21 123456` joj dodaje uređaje.
-- `./attach.sh` je `tachytome` u kontejneru, sam se kači na njega, a uz komandu je pokreće.
+- `./attach.sh` je `tachytome` u kontejneru, sam otvara [panel](#panel), a uz komandu je pokreće.
 - `TACHYTOME_NAME=nas` u fajlu `.env` pored `compose.yaml` mu daje ime, `TACHYTOME_PORT` menja port.
 - Koristi mrežu samog računara, pa rade i imena npr. iz VPN-a, a [fajervol](#firewall) mora da ga propusti.
 - Za hardverske enkodere uklonite komentar sa `devices` u `compose.yaml`.

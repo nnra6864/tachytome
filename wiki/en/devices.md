@@ -80,10 +80,30 @@ Either way:
 - A wrong code closes the pairing, `c` shows a new one.
 - Keep `tachytome` or mpv running on it, it's offline otherwise. Autostart in the [installer](installation.md#installer) starts it at login.
 - mpv starts the daemon if remote is on, it exits a minute after mpv closes if there's nothing to do.
-- `tachytome` in a terminal starts it or attaches to it, and it stays on after that. `p` [pauses](#pausing), `c` shows a pairing code, `a` adds a device, `d` detaches, Ctrl+C stops it. On Windows it has its own window.
+- `tachytome` in a terminal starts it and opens its [panel](#panel), and it stays on after that. On Windows it has its own window.
 - `tachytome update` updates it, `tachytome version` prints its version, see [Upgrading](upgrading.md#the-daemon).
 - Machines don't need the same version, Devices says so if two are too far apart and which one to update.
 - A paused render keeps its memory, on a device that's low on it cancel it instead.
+
+## Panel
+
+`tachytome` in a terminal shows the devices, the renders, the settings and the log, for machines without mpv.
+
+| Key              | Does                                                                                      |
+|------------------|-------------------------------------------------------------------------------------------|
+| `j`/`k`, Up/Down | Move.                                                                                     |
+| Enter, Tab       | Turns a device on or off, changes a setting, pauses a render or tries a failed one again. |
+| `d`              | Removes a device or cancels a render, asks first.                                         |
+| `a`              | Adds a device by its address and [code](#pairing).                                        |
+| `c`              | Shows a pairing code.                                                                     |
+| `y`/`n`          | Accepts or refuses a machine that wants to pair.                                          |
+| `p`              | [Pauses](#pausing) this machine.                                                          |
+| `P`              | Pauses the queue.                                                                         |
+| `l`              | Shows only the log.                                                                       |
+| `q`              | Leaves, it keeps running.                                                                 |
+| Ctrl+C           | Stops it, twice if it renders.                                                            |
+
+Renders of other machines are only shown, pause or cancel them where they came from.
 
 ## What gets sent
 
@@ -129,7 +149,7 @@ podman compose up -d device
 ```
 
 - `farm` instead of `device` makes it a [farm](#render-farm), then `./attach.sh add 192.168.1.21 123456` adds its devices.
-- `./attach.sh` is `tachytome` in there, alone it attaches, with a command it runs that.
+- `./attach.sh` is `tachytome` in there, alone it opens the [panel](#panel), with a command it runs that.
 - `TACHYTOME_NAME=nas` in a `.env` file next to `compose.yaml` names it, `TACHYTOME_PORT` changes the port.
 - It uses the machine's own network, so names like those of a VPN work and the [firewall](#firewall) has to let it in.
 - Hardware encoders need `devices` uncommented in `compose.yaml`.
