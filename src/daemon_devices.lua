@@ -16,11 +16,12 @@ local rename_wait = 3
 
 local request_ends = { declined = true, expired = true, lost = true }
 
-local op      = nil
-local hosting = nil
-local dropped = nil
-local warned  = {}
-local paused  = {}
+local op        = nil
+local cancelled = nil
+local hosting   = nil
+local dropped   = nil
+local warned    = {}
+local paused    = {}
 
 local function fields(list)
     return { list = list, grace = math.floor(state.opts.device_grace), unreachable = state.opts.device_unreachable }
@@ -90,6 +91,11 @@ function M.host_result(before)
     if last and last.address == nil and mark(last) ~= before then return last end
 end
 
+local function result_of(pair, data)
+    local last = data.last
+    if last and last.address ~= nil and mark(last) ~= pair.before then return last end
+end
+
 local function restart()
     op.before = mark(pairing().last)
     op.since  = mp.get_time()
@@ -99,6 +105,10 @@ end
 local function next_address()
     restart()
     op.i = op.i + 1
+    if cancelled then
+        op.held = true
+        return
+    end
     daemon.send(op.code and "pair" or "ask", { address = op.addresses[op.i], code = op.code })
 end
 
@@ -126,6 +136,50 @@ end
 function M.answer(request, yes)
     daemon.send("ask_answer", { id = request.id, yes = yes })
     if not request.incoming and M.asking() then op.refused = not yes end
+end
+
+local function tick_cancelled()
+    local data    = pairing()
+    local last    = result_of(cancelled, data)
+    local request = data.request
+    if last then
+        if last.ok and not cancelled.known[last.name] then daemon.send("unpair", { name = last.name }) end
+        if last.error == "name_taken" and data.taken then
+            daemon.send("pair_drop")
+            dropped = mark(last)
+        end
+        cancelled = nil
+    elseif request and not request.incoming and not cancelled.code then
+        if cancelled.answered ~= request.id then daemon.send("ask_answer", { id = request.id, yes = false }) end
+        cancelled.answered = request.id
+        cancelled.since    = mp.get_time()
+    elseif mp.get_time() - cancelled.since > pair_wait then
+        cancelled = nil
+    end
+    if cancelled or not op or not op.held then return end
+    op.held = false
+    op.i    = op.i - 1
+    next_address()
+end
+
+function M.cancel(name)
+    if not op or op.kind ~= "pair" or op.name ~= name then return end
+    local pair = op
+    op         = nil
+    if pair.held then return end
+    if pair.asking then
+        daemon.send(pair.key and "unpair" or "pair_drop", pair.key and { name = pair.key } or nil)
+        dropped = M.last_mark()
+        return
+    end
+    pair.known[name] = nil
+    pair.since       = mp.get_time()
+    cancelled        = pair
+    tick_cancelled()
+end
+
+function M.waits()
+    return op ~= nil or cancelled ~= nil
 end
 
 function M.keep(to, replaced)
@@ -178,10 +232,10 @@ local function fail(error)
 end
 
 local function tick_pair()
-    if op.asking then return nil end
+    if op.asking or op.held then return nil end
     local data = pairing()
-    local last = data.last
-    if not last or last.address == nil or mark(last) == op.before then
+    local last = result_of(op, data)
+    if not last then
         if data.request and not op.code then op.since = mp.get_time() end
         if mp.get_time() - op.since > pair_wait then return fail("unreachable") end
         return nil
@@ -258,6 +312,7 @@ end
 
 function M.tick()
     local event = nil
+    if cancelled then tick_cancelled() end
     if op and op.kind == "pair" then
         event = tick_pair()
     elseif op then
@@ -278,7 +333,7 @@ function M.resume()
         end
         op = nil
     end
-    local taken = not op and daemon.running() and pairing().taken
+    local taken = not M.waits() and daemon.running() and pairing().taken
     if not taken or M.last_mark() == dropped then return nil end
     op = { kind = "pair", addresses = { taken.address }, i = 1, known = known(), asking = true }
     for _, row in ipairs(M.list()) do

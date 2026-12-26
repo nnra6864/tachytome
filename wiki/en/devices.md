@@ -64,7 +64,8 @@ While it's off nothing listens or connects, e.g. on public wifi, and only this m
 - Say no if the numbers differ, someone is in between.
 - `p` opens it again until both said yes, no takes your yes back.
 - After a no that machine can't be asked for 30 seconds.
-- Without mpv there, `tachytome pair` or an attached `tachytome` asks in the terminal.
+- Without mpv there, run `tachytome` on it, `y` accepts. In a [container](#containers) that's `./attach.sh`.
+- Deleting the device stops the pairing.
 
 By code, when nobody sits at the other machine:
 
@@ -132,7 +133,7 @@ podman compose up -d device
 - `TACHYTOME_NAME=nas` in a `.env` file next to `compose.yaml` names it, `TACHYTOME_PORT` changes the port.
 - It uses the machine's own network, so names like those of a VPN work and the [firewall](#firewall) has to let it in.
 - Hardware encoders need `devices` uncommented in `compose.yaml`.
-- `git pull` and `podman compose up -d --build device` update it.
+- `git pull` and `podman compose up -d --build device` update it, without `--build` the old one keeps running.
 
 ## Addresses
 

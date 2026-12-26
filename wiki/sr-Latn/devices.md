@@ -64,7 +64,8 @@ Dok je isključen ništa ne sluša i ne povezuje se, npr. na javnoj mreži, i re
 - Odbijte ako se brojevi razlikuju, neko je između.
 - `p` ga ponovo otvara dok oba ne prihvate, odbijanje tada povlači vaš pristanak.
 - Posle odbijanja tom računaru se ne može poslati zahtev 30 sekundi.
-- Ako tamo nema mpv-a, `tachytome pair` ili otvoren `tachytome` pita u terminalu.
+- Ako tamo nema mpv-a, pokrenite `tachytome` na njemu, `y` prihvata. U [kontejneru](#containers) je to `./attach.sh`.
+- Brisanje uređaja prekida uparivanje.
 
 Kodom, kad niko nije za drugim računarom:
 
@@ -132,7 +133,7 @@ podman compose up -d device
 - `TACHYTOME_NAME=nas` u fajlu `.env` pored `compose.yaml` mu daje ime, `TACHYTOME_PORT` menja port.
 - Koristi mrežu samog računara, pa rade i imena npr. iz VPN-a, a [fajervol](#firewall) mora da ga propusti.
 - Za hardverske enkodere uklonite komentar sa `devices` u `compose.yaml`.
-- `git pull` i `podman compose up -d --build device` ga ažuriraju.
+- `git pull` i `podman compose up -d --build device` ga ažuriraju, bez `--build` i dalje radi stari.
 
 ## Adrese <a id="addresses"></a>
 

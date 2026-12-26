@@ -74,7 +74,7 @@ local function tick()
     if event then report(event) end
     if handle then return handle(event) end
     if event and (event.kind == "taken" or event.kind == "replace") then notify.show(lang.t("devices_taken_open", { name = event.name }), true, "warn") end
-    if live.pending() then return end
+    if live.waits() then return end
     timer:kill()
     timer = nil
 end
@@ -326,12 +326,19 @@ function M.show(on_close)
 
     local function delete()
         local row = hovered()
-        if not row or is_here(row) or busy(true) then return end
-        local paired = (entries[row.name] or {}).paired
-        local lines  = { table.concat(row.addresses, ", ") }
-        if paired then lines[2] = lang.t("devices_unpairs") end
+        if not row or is_here(row) or busy() then return end
+        local paired        = (entries[row.name] or {}).paired
+        local kind, pairing = live.pending()
+        local lines         = { table.concat(row.addresses, ", ") }
+        if paired then
+            lines[2] = lang.t("devices_unpairs")
+        elseif kind and pairing == row.name then
+            lines[2] = lang.t("devices_stops_pairing")
+        end
         ui_confirm.show(lang.t("delete_confirm", { name = row.name }), "", function()
-            if paired then daemon.send("unpair", { name = row.name }) end
+            live.cancel(row.name)
+            if not devices.find(live.list(), row.name) then return end
+            if (live.entries()[row.name] or {}).paired then daemon.send("unpair", { name = row.name }) end
             commit(devices.without(live.list(), row.name))
             cursor = math.max(1, math.min(cursor, #rows - 1))
             notify.show(lang.t("configs_deleted", { name = row.name }))

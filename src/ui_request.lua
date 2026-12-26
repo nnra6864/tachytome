@@ -30,8 +30,10 @@ end
 local function show(back)
     local asked   = current
     local request = asked.request
-    local lines   = { lang.t("devices_request_check", { name = request.name }) }
-    if request.incoming then lines[2] = lang.t("devices_request_renders") end
+    local lines   = {
+        lang.t("devices_request_check", { name = request.name }),
+        lang.t(request.incoming and "devices_request_renders" or "devices_request_there")
+    }
     asked.opened       = true
     asked.was_answered = request.answered
     asked.back         = back
