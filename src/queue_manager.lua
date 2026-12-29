@@ -93,6 +93,7 @@ function M.show(on_close, select)
     local cursor        = 1
     local refresh_timer = nil
     local jobs          = {}
+    local was_paused    = false
     local search
 
     local function labels()
@@ -120,7 +121,8 @@ function M.show(on_close, select)
         local row   = #vis > 0 and jobs[cursor] or nil
         local hints = {}
         if row and movable(row) then hints[#hints + 1] = { "Shift+Up/Down", "move" } end
-        hints[#hints + 1] = { "P", paused(row) and "resume" or "pause" }
+        was_paused = paused(row)
+        hints[#hints + 1] = { "P", was_paused and "resume" or "pause" }
         if row and not row.is_download then
             hints[#hints + 1] = { "Enter/e", "edit" }
             hints[#hints + 1] = { "p", "path" }
@@ -161,7 +163,7 @@ function M.show(on_close, select)
     local function refresh()
         if not v.active then return end
         local new_jobs = rebuild_jobs()
-        local changed = false
+        local changed = paused(jobs[cursor]) ~= was_paused
         local at      = jobs[cursor] and jobs[cursor].id
 
         if #new_jobs ~= #jobs then

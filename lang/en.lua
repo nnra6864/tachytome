@@ -747,7 +747,7 @@ return {
     render_error_lost         = "the daemon lost it, retry it",
     render_error_spawn        = "ffmpeg couldn't start",
     render_move_failed        = "Render finished but could not be moved to: {path}",
-    render_no_active          = "No active render to cancel",
+    render_no_active          = "No active render",
     render_starting           = "Render still starting, try again shortly",
     render_cant_resume        = "Cannot resume the render",
     render_invalid_marks      = "Invalid marks, In {mark_in} must be before Out {mark_out}",

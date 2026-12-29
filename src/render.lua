@@ -128,8 +128,14 @@ function M.cancel_render()
     end
 end
 
+local function in_daemon()
+    return daemon.running() and not queue.active and #queue.jobs == 0
+end
+
 function M.is_paused()
-    return queue.render_paused or queue.queue_paused
+    if not in_daemon() then return queue.render_paused or queue.queue_paused end
+    local now = daemon_jobs.pausing()
+    return #now.rendering == 0 and (#now.paused > 0 or now.queue)
 end
 
 local function read_active_pid()
@@ -141,45 +147,35 @@ local function read_active_pid()
     return pid
 end
 
-local function switch_daemon(entries, state, request, key)
+local function switch_daemon(entries, request, key)
+    if #entries == 0 then return false end
     local names = {}
-    for _, entry in ipairs(entries) do
-        if entry.state == state then
-            daemon.send(request, { id = entry.id })
-            names[#names + 1] = (entry.settings or {}).final_name or entry.id
-        end
+    for i, entry in ipairs(entries) do
+        daemon.send(request, { id = entry.id })
+        names[i] = (entry.settings or {}).final_name or entry.id
     end
-    if #names == 0 then return false end
     notify.show(lang.t(key, { name = table.concat(names, ", ") }), true)
     return true
 end
 
 function M.toggle_daemon_pause(entry)
-    local entries = { entry }
-    if not entry then
-        for _, row in ipairs((daemon_jobs.active(daemon_jobs.pending()))) do entries[#entries + 1] = row.entry end
-    end
-    if switch_daemon(entries, "rendering", "pause", "render_paused") then return end
-    if switch_daemon(entries, "paused", "resume", "render_resumed") then return end
+    local now = daemon_jobs.pausing(entry and entry.id)
+    if switch_daemon(now.rendering, "pause", "render_paused") then return end
+    if switch_daemon(now.paused, "resume", "render_resumed") then return end
     if entry then return notify.show(lang.t("queue_only_running"), true) end
-    local data = daemon.read("queue.json") or {}
-    if data.paused then
+    if now.queue then
         daemon.send("queue_resume")
-        notify.show(lang.t("queue_resumed"), true)
-        return
+        return notify.show(lang.t("queue_resumed"), true)
     end
-    for _, other in ipairs(data.jobs or {}) do
-        if other.state == "waiting" then
-            daemon.send("queue_pause")
-            notify.show(lang.t("queue_paused"), true)
-            return
-        end
+    if now.waiting then
+        daemon.send("queue_pause")
+        return notify.show(lang.t("queue_paused"), true)
     end
     notify.show(lang.t("render_no_active"), true, "warn")
 end
 
 function M.toggle_pause()
-    if daemon.running() and not queue.active and #queue.jobs == 0 then return M.toggle_daemon_pause() end
+    if in_daemon() then return M.toggle_daemon_pause() end
     if not queue.is_rendering or not queue.active then
         queue.queue_paused = not queue.queue_paused
         if queue.queue_paused then
@@ -600,8 +596,10 @@ local function progress_line(row, total)
     local final  = (entry.settings or {}).final_name or entry.id
     local device = daemon_jobs.device_of(entry)
     local prefix = total > 1 and string.format("[%d/%d] ", row.at, total) or ""
+    local name   = final:match("^(.*)%.[^%.]+$") or final
+    if entry.state == "paused" then name = lang.t("queue_paused_job", { name = name }) end
     return prefix .. lang.t(device and "render_progress_on" or "render_progress", {
-        name     = theme.escape(final:match("^(.*)%.[^%.]+$") or final),
+        name     = theme.escape(name),
         device   = device and theme.escape(device),
         progress = theme.escape(M.daemon_progress(entry))
     })

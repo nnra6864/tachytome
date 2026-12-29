@@ -107,7 +107,9 @@ end
 
 function M.requests()
     local found, unsure = {}, false
-    for _, name in ipairs(utils.readdir(dir("in"), "files") or {}) do
+    local names         = utils.readdir(dir("in"), "files") or {}
+    table.sort(names)
+    for _, name in ipairs(names) do
         if name:match("%.json$") then
             local request, problem = M.read(utils.join_path("in", name))
             if request then

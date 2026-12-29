@@ -747,7 +747,7 @@ return {
     render_error_lost         = "даемон га је изгубио, поновите га",
     render_error_spawn        = "ffmpeg није могао да се покрене",
     render_move_failed        = "Рендеровање је завршено, али није могло бити премештено у: {path}",
-    render_no_active          = "Нема активног рендеровања за отказивање",
+    render_no_active          = "Нема активног рендеровања",
     render_starting           = "Рендер се још покреће, покушајте ускоро",
     render_cant_resume        = "Настављање рендеровања није могуће",
     render_invalid_marks      = "Неисправне ознаке, почетак {mark_in} мора бити пре краја {mark_out}",

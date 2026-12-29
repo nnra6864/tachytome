@@ -6,7 +6,7 @@ Sa tachytome daemonom red je zajednički za svaki mpv i nastavlja da renderuje i
 
 | Taster                           | Radi                                                                                                                                |
 |----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| `P`                              | Pauzira ili nastavlja, na Windowsu samo red ako nema daemona.                                                                       |
+| `P`                              | Pauzira ili nastavlja, sa daemonom i rendere iz drugog mpv-a.<br>Na Windowsu bez njega samo red.                                    |
 | `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera render u redu, trenutni ostaje prvi.                                                                                         |
 | `Enter`, `e`                     | [Menja](#editing) ga.                                                                                                               |
 | `p`                              | Menja mu putanju, drugi kontejner [prvo pita](containers.md) ako nešto gubi.                                                        |

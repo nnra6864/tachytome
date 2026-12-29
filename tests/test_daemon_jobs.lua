@@ -254,6 +254,43 @@ t.test("pause, resume and queue_pause are chosen by the daemon job state", funct
     end)
 end)
 
+t.test("renders other players started pause and resume too, and the menu shows it", function()
+    local function theirs(id, state) return { id = id, owner = daemon.client + 1, state = state, settings = { final_name = id .. ".mkv" } } end
+    with_files({ jobs = { theirs("a", "rendering"), theirs("b", "waiting") } }, {}, function(sent)
+        t.eq(render.is_paused(), false)
+        render.toggle_pause()
+        t.eq(sent, { "pause a" })
+    end)
+    with_files({ jobs = { theirs("a", "paused"), theirs("b", "waiting") } }, {}, function(sent)
+        t.eq(render.is_paused(), true)
+        render.toggle_pause()
+        t.eq(sent, { "resume a" })
+    end)
+    with_files({ jobs = { theirs("a", "paused"), theirs("c", "rendering") } }, {}, function(sent)
+        t.eq(render.is_paused(), false)
+        render.toggle_pause()
+        t.eq(sent, { "pause c" })
+    end)
+    with_files({ paused = true, jobs = {} }, {}, function() t.eq(render.is_paused(), true) end)
+end)
+
+t.test("a pause the daemon hasn't read yet already counts", function()
+    local requests = daemon.requests
+    local unread   = { { type = "pause", id = "a" } }
+    daemon.requests = function() return unread, false end
+    local ok, err = pcall(with_files, { jobs = { { id = "a", owner = 1, state = "rendering", settings = { final_name = "a.mkv" } } } }, {}, function(sent)
+        t.eq(render.is_paused(), true)
+        render.toggle_pause()
+        t.eq(sent, { "resume a" })
+        unread[2] = { type = "resume", id = "a" }
+        t.eq(render.is_paused(), false)
+        unread = { { type = "queue_pause" }, { type = "pause", id = "a" } }
+        t.eq(jobs.pausing().queue, true)
+    end)
+    daemon.requests = requests
+    assert(ok, err)
+end)
+
 t.test("a local render in this mpv still pauses through the Lua renderer while a daemon runs", function()
     with_files({ jobs = { { id = "p", owner = daemon.client, state = "rendering", settings = { final_name = "a.mkv" } } } }, {}, function(sent)
         queue.jobs[1] = { settings = { final_name = "local.mkv" }, runtime = {} }
@@ -299,6 +336,9 @@ t.test("several active renders draw a line each, with the device that has them",
         render.toggle_pause()
         t.eq(sent, { "pause a", "pause b" })
         entries[1].state, entries[2].state = "paused", "paused"
+        hooks_real.progress(jobs.active(entries))
+        t.ok(stub.overlays[#stub.overlays].data:find(lang.t("queue_paused_job", { name = "a" }), 1, true), "says it's paused")
+        hooks_real.progress(jobs.active({}))
         render.toggle_pause()
         t.eq({ sent[3], sent[4] }, { "resume a", "resume b" })
     end)

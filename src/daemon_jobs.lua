@@ -342,6 +342,26 @@ function M.active(list)
     return found, total
 end
 
+function M.pausing(id)
+    local data   = daemon.read("queue.json") or {}
+    local now    = { rendering = {}, paused = {}, waiting = false, queue = data.paused == true }
+    local wished = {}
+    for _, request in ipairs((daemon.requests())) do
+        if request.type == "pause" and request.id then wished[request.id] = "paused" end
+        if request.type == "resume" and request.id then wished[request.id] = "rendering" end
+        if request.type == "queue_pause" then now.queue = true end
+        if request.type == "queue_resume" then now.queue = false end
+    end
+    for _, entry in ipairs((M.pending())) do
+        if entry.state == "waiting" then
+            now.waiting = true
+        elseif (entry.state == "rendering" or entry.state == "paused") and (not id or entry.id == id) then
+            table.insert(now[wished[entry.id] or entry.state], entry)
+        end
+    end
+    return now
+end
+
 function M.device_of(entry)
     local name = entry.running_on
     if type(name) ~= "string" or name == devices.here then return nil end

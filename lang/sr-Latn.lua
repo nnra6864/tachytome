@@ -747,7 +747,7 @@ return {
     render_error_lost         = "daemon ga je izgubio, ponovite ga",
     render_error_spawn        = "ffmpeg nije mogao da se pokrene",
     render_move_failed        = "Renderovanje je završeno, ali nije moglo biti premešteno u: {path}",
-    render_no_active          = "Nema aktivnog renderovanja za otkazivanje",
+    render_no_active          = "Nema aktivnog renderovanja",
     render_starting           = "Render se još pokreće, pokušajte uskoro",
     render_cant_resume        = "Nastavljanje renderovanja nije moguće",
     render_invalid_marks      = "Neispravne oznake, početak {mark_in} mora biti pre kraja {mark_out}",

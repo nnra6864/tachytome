@@ -747,7 +747,7 @@ return {
     render_error_lost         = "демон потерял его, повторите его",
     render_error_spawn        = "не удалось запустить ffmpeg",
     render_move_failed        = "Рендер готов, но его не удалось переместить в: {path}",
-    render_no_active          = "Нет идущего рендера для отмены",
+    render_no_active          = "Нет идущего рендера",
     render_starting           = "Рендер ещё запускается, попробуйте чуть позже",
     render_cant_resume        = "Не удалось продолжить рендер",
     render_invalid_marks      = "Неверные отметки, начало {mark_in} должно быть раньше конца {mark_out}",
