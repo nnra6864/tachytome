@@ -11,8 +11,9 @@ option descriptions in every `wiki/<lang>/options.md`.
 Replay buffers save the last 2 minutes, so clips overlap. Join them into one
 video without the repeated part, then cut that like any other.
 
-`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.1
-to 0.5 are one item each, stop and report after every one.
+`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.2
+to 0.5 are one item each, stop and report after every one. Finding what
+overlaps is done, `src/join_match.lua`.
 
 ### Decided
 - The join is a real file, a lossless copy made when you confirm, opened in
@@ -34,27 +35,10 @@ to 0.5 are one item each, stop and report after every one.
 - A track's audio can sit one packet, 20 ms, off from where the video says.
 - Clips without an overlap join losslessly too if their headers match.
 
-### 0.1 Find what overlaps
-- New `src/join_match.lua`, the matching pure and tested, `ffprobe` through
-  `probe.async`.
-- Nearby clips: playlist files whose time range, from modified time minus
-  duration to modified time, is within 60 s of the current clip's or of one
-  already found, so chains work. Check modified times first, they're free,
-  and only ask `ffprobe` for the duration of files that could fit.
-- Overlap of A and B, B started later:
-  1. Hash the first video packet of B, it's a keyframe:
-     `-show_data_hash crc32 -read_intervals %+#1 -show_entries packet=size,data_hash`.
-  2. Look for the same size and hash in A, 3 s around the expected spot, then
-     in all of A. Copied files lose their times, so then try B before A too.
-  3. It only counts if everything in A from there on equals the start of B.
-     Still pictures repeat small packets, one match proves nothing.
-- Per audio track, find where A's packets equal the start of B's, within
-  0.1 s of the video shift. Silent tracks match anywhere, take the closest.
-- B completely inside A adds nothing, say so and leave it out.
-- Clips can be joined if the video codec, size, pixel format and header
-  (`extradata_hash`), and every track's codec, sample rate and channels match.
-
 ### 0.2 Write the join
+- `join_match.overlap(a, b)` gives the video shift, and per track its shift and
+  how many packets repeat, always the last ones of the first clip. `inside`
+  says which clip adds nothing. Call it in `probe.async`.
 - New `src/join.lua`, files go in a `joins` folder next to `downloads` in the
   state dir, with the first clip's extension.
 - One ffmpeg run, `-f concat -safe 0 -i list -map 0 -c copy`. In the list
