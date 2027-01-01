@@ -1,5 +1,6 @@
 local t          = ...
 local ytdl       = require 'src.ytdl'
+local download   = require 'src.download'
 local queue      = require 'src.queue'
 local file_lines = require 'src.file_lines'
 local utils      = require 'mp.utils'
@@ -24,15 +25,15 @@ t.test("pages are URLs mpv opens through another stream, yt-dlp is the one mpv f
 end)
 
 t.test("the section is padded and never starts before 0", function()
-    local from, to = ytdl.section(12, 20)
+    local from, to = download.section(12, 20)
     t.eq(from, 7)
     t.eq(to, 22)
-    from = ytdl.section(3, 8)
+    from = download.section(3, 8)
     t.eq(from, 0)
 end)
 
 t.test("the command keeps mpv's raw options, the timeline and the progress file", function()
-    local cmd = ytdl.command("yt-dlp", "https://site/watch?v=1", 7, 22.5, "/state/dl/1-1", "C:\\Users\\A B\\1-1.progress", { ["cookies-from-browser"] = "firefox", ["no-check-certificates"] = "" })
+    local cmd = download.command({ exe = "yt-dlp", url = "https://site/watch?v=1", from = 7, to = 22.5, base = "/state/dl/1-1", progress_file = "C:\\Users\\A B\\1-1.progress", raw = { ["cookies-from-browser"] = "firefox", ["no-check-certificates"] = "" } })
     t.eq(cmd, {
         "yt-dlp", "--no-warnings",
         "--cookies-from-browser", "firefox",
@@ -41,20 +42,22 @@ t.test("the command keeps mpv's raw options, the timeline and the progress file"
         "--download-sections", "*7.000-22.500",
         "--downloader-args", 'ffmpeg_o:-output_ts_offset 7.000 -progress "C:/Users/A B/1-1.progress"',
         "-o", "/state/dl/1-1.dl.%(ext)s",
+        "--print", "after_move:title",
         "--print", "after_move:filepath",
         "--", "https://site/watch?v=1"
     })
-    t.eq(ytdl.command("yt-dlp", "u", 0, 1, "/a%b/1-1", "p", nil)[11], "/a%%b/1-1.dl.%(ext)s")
+    t.eq(download.command({ exe = "yt-dlp", url = "u", from = 0, to = 1, base = "/a%b/1-1", progress_file = "p" })[11], "/a%%b/1-1.dl.%(ext)s")
+    t.eq(download.command({ exe = "yt-dlp", url = "u", from = 3, base = "b", progress_file = "p" })[7], "*3.000-inf")
 end)
 
 t.test("yt-dlp gets the URL without mpv's ytdl:// prefix", function()
-    local cmd = ytdl.command("yt-dlp", "ytdl://ytsearch:big buck bunny", 0, 1, "b", "p", nil)
+    local cmd = download.command({ exe = "yt-dlp", url = "ytdl://ytsearch:big buck bunny", from = 0, to = 1, base = "b", progress_file = "p" })
     t.eq(cmd[#cmd], "ytsearch:big buck bunny")
 end)
 
 t.test("errors show yt-dlp's ERROR line, or the last one", function()
-    t.eq(ytdl.error_line("[youtube] x: Downloading\nERROR: [youtube] x: Video unavailable\n"), "[youtube] x: Video unavailable")
-    t.eq(ytdl.error_line("one\nlast line\n\n"), "last line")
+    t.eq(download.error_line("[youtube] x: Downloading\nERROR: [youtube] x: Video unavailable\n"), "[youtube] x: Video unavailable")
+    t.eq(download.error_line("one\nlast line\n\n"), "last line")
 end)
 
 t.test("a download is deleted once no job uses it", function()

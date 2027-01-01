@@ -377,9 +377,11 @@ t.test("a job says it can be cut only when the cut is exact and smaller, and kee
     end
     local d = made("/v/a.mkv", span, 60)
     t.eq(d.can_cut, true)
+    t.eq(d.cut_ext, ".mkv")
     t.eq(d.settings.extract, span)
     t.eq(made("/v/a.mkv", span, nil).can_cut, true)
     t.eq(made("https://x/a.mkv", span, 60).can_cut, nil)
+    t.eq(made("https://x/a.mkv", span, 60).cut_ext, nil)
     t.eq(made("/v/a.avi", { format = "avi", start = 0, reads_from = 10, reads_to = 21, streams = span.streams }, 60).can_cut, nil)
     local whole = { format = span.format, start = 0, reads_from = 0, reads_to = 60, streams = span.streams }
     t.eq(made("/v/a.mkv", whole, 60).can_cut, nil)

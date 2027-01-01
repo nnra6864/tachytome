@@ -110,7 +110,7 @@ Renders of other machines are only shown, pause or cancel them where they came f
 - Every free device renders one at a time, a [farm](#render-farm) several, the queue and the top right say which has what.
 - Renders that use the [same file](render-queue.md#same-file) as one before them wait for it.
 - Only the cut is sent, copied from the source next to the output when a device takes the render, and deleted after.
-- The whole file is sent instead if it can't be cut exactly, e.g. some phone videos and anything but mkv, mp4 and mov, or if no mpv is open.
+- The whole file is sent instead if it can't be cut exactly, e.g. some phone videos and anything but mkv, mp4 and mov.
 - URLs are sent as they are, the device downloads them itself.
 - [Edit](render-queue.md#editing) a queued render to pick its device.
 - A cut no device in the list can do isn't queued, it says what's missing.

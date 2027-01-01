@@ -19,10 +19,19 @@ local cut_out      = require 'src.cut_out'
 local build        = require 'src.build'
 local losses       = require 'src.losses'
 local capable      = require 'src.capable'
+local file_lines   = require 'src.file_lines'
+local download     = require 'src.download'
+local join         = require 'src.join'
+local join_match   = require 'src.join_match'
+local extract      = require 'src.extract'
 local daemon_entry = require 'src.daemon_entry'
 local daemon_jobs  = require 'src.daemon_jobs'
 
 local M = {}
+
+function join.dir()
+    return utils.join_path(platform.get_state_dir(), "daemon/joins")
+end
 
 local kinds = { video = "video", audio = "audio", subtitle = "sub" }
 
@@ -84,16 +93,10 @@ local function first_video(streams)
     end
 end
 
-local function open(request)
-    local path = paths.absolute(request.file)
-    mp.set_property_native("path", path)
-    mp.set_property_native("http-header-fields", request.headers or {})
-    mp.set_property_native(paths.is_url(path) and "media-title" or "force-media-title", request.title or "")
-    source.remember(path)
-
-    local data    = probe.ffprobe_get_json(path, file_query)
+local function read(file)
+    local data    = probe.ffprobe_get_json(file, file_query)
     local streams = data and data.streams or {}
-    if #streams == 0 then return refuse("file", lang.t("edit_open_failed", { name = path })) end
+    if #streams == 0 then return false end
 
     local format = data.format or {}
     local video  = first_video(streams)
@@ -105,6 +108,60 @@ local function open(request)
         mp.set_property_native("container-fps", ratio(video.avg_frame_rate, "/") or ratio(video.r_frame_rate, "/"))
         mp.set_property_native("video-params", { w = video.width, h = video.height, par = ratio(video.sample_aspect_ratio, ":") or 1, rotate = rotation(video) })
     end
+    return true
+end
+
+local function adopt_join(path)
+    local folder = utils.split_path(path)
+    if folder ~= utils.split_path(utils.join_path(join.dir(), "x")) then return end
+    join.adopt({ input_file = path, joined = file_lines.read_json(path .. ".json") })
+end
+
+local function open(request)
+    local path = paths.absolute(request.file)
+    mp.set_property_native("path", path)
+    mp.set_property_native("http-header-fields", request.headers or {})
+    mp.set_property_native(paths.is_url(path) and "media-title" or "force-media-title", request.title or "")
+    source.remember(path)
+    adopt_join(path)
+    if read(path) then return {} end
+    if paths.is_url(path) then return { page = path } end
+    return nil, refuse("file", lang.t("edit_open_failed", { name = path }))
+end
+
+local function downloads_dir()
+    return utils.join_path(platform.get_state_dir(), "daemon/downloads")
+end
+
+local function had(d)
+    for _, name in ipairs(utils.readdir(downloads_dir(), "files") or {}) do
+        local got = name:match("%.json$") and file_lines.read_json(utils.join_path(downloads_dir(), name))
+        if got and got.url == d.url and got.from == d.from and got.to == d.to and utils.file_info(got.file) then return got end
+    end
+end
+
+local function fetch(request, url, done)
+    local from, to = download.section(tonumber(request.mark_in) or 0, tonumber(request.mark_out))
+    local base     = utils.join_path(downloads_dir(), request.id)
+    local d        = { exe = download.exe(), url = url, from = from, to = to, base = base, progress_file = base .. ".progress" }
+    local old      = had(d)
+    if old then return done(old) end
+    if not d.exe then return done(nil, refuse("ytdlp", lang.t("dep_no_manager", { name = "yt-dlp" }))) end
+
+    platform.ensure_dir(downloads_dir())
+    mp.set_property_native("user-data/tachytome/download", { file = d.progress_file, duration = to and to - from })
+    download.start(d, function(got, err)
+        if not got then return done(nil, refuse("download", lang.t("download_failed", { name = request.title or url, error = err }))) end
+        got.url, got.from, got.to = url, from, to
+        file_lines.write_json(got.file .. ".json", got)
+        done(got)
+    end)
+end
+
+local function open_download(request, got)
+    mp.set_property_native("media-title", request.title or got.title or "")
+    if read(got.file) then return {} end
+    return nil, refuse("file", lang.t("edit_open_failed", { name = got.file }))
 end
 
 local function check_option(key, val)
@@ -166,28 +223,26 @@ local function number(val, default)
     return tonumber(val) or default
 end
 
-local function settings_of(request)
-    local err, off = apply(request)
-    err            = err or open(request)
-    if err then return nil, err end
-
+local function settings_of(request, got)
     local _, trash_path = platform.check_trash(platform.name)
     local path          = mp.get_property("path")
     local duration      = mp.get_property_number("duration", 0)
     local fps           = mp.get_property_number("container-fps")
+    local last          = duration > 0 and duration + (got and got.start or 0) or 0
     state.trash_path    = trash_path
     state.mark_in       = math.max(0, number(request.mark_in, 0))
-    state.mark_out      = duration > 0 and math.min(duration, number(request.mark_out, duration)) or number(request.mark_out, 0)
+    state.mark_out      = number(request.mark_out, last)
     state.cut_outs      = request.cut_outs or {}
+    if last > 0 then state.mark_out = math.min(last, state.mark_out) end
 
     local res, res_err     = resolution.snapshot()
     local kept, tracks_err = tracks.current()
     if res_err or not kept then return nil, refuse("option", res_err or tracks_err) end
 
-    return build.settings({
+    local settings = build.settings({
         input_file     = path,
         input_title    = paths.title(path),
-        input_headers  = source.has_headers(path) or nil,
+        input_headers  = not got and source.has_headers(path) or nil,
         input_size     = mp.get_property_number("file-size"),
         input_duration = duration,
         output_file    = paths.resolve_absolute_path(request.output or "", state.opts, tracks.container()),
@@ -196,8 +251,10 @@ local function settings_of(request)
         cut_outs       = #state.cut_outs > 0 and cut_out.copy(state.cut_outs) or nil,
         resolution     = res,
         trash_path     = trash_path,
+        joined         = join.of(path) and join.of(path).joined,
         device         = request.device
-    }, path, fps), nil, off
+    }, path, fps)
+    return got and download.settings(settings, got) or settings
 end
 
 local function exists(settings)
@@ -205,7 +262,7 @@ local function exists(settings)
     return refuse("exists", lang.t(own and "render_exists_source" or "render_exists"), state.trash_path and { lang.t("render_overwrite_trash") } or {})
 end
 
-local function result_of(request, settings, off)
+local function result_of(request, settings, off, start)
     if daemon_jobs.overwriter(settings.input_file) then
         return refuse("overwritten", lang.t("render_source_overwritten", { name = select(2, utils.split_path(settings.input_file)) }))
     end
@@ -217,7 +274,7 @@ local function result_of(request, settings, off)
     local missing = capable.missing(entry.needs, job.settings.device)
     if missing then return refuse("device", missing) end
 
-    local about  = { output = job.settings.output_file, name = job.settings.final_name, mark_in = job.settings.mark_in, mark_out = job.settings.mark_out, length = job.runtime.duration, turned_off = off }
+    local about  = { output = job.settings.output_file, name = job.settings.final_name, mark_in = job.settings.mark_in + start, mark_out = job.settings.mark_out + start, length = job.runtime.duration, turned_off = off }
     local report = job.runtime.losses
     local taken  = exists(job.settings)
     local out    = nil
@@ -238,24 +295,109 @@ local function crashed(err)
     return refuse("error", tostring(err))
 end
 
-local function make(request, done)
+local function or_refuse(done, err)
+    done(type(err) == "table" and err or crashed(err))
+end
+
+local function build_job(request, off, got, done)
     probe.async(function()
-        local settings, err, off = settings_of(request)
-        return settings and { settings = settings, off = off }, err
-    end, function(made, err)
-        if not made then return done(type(err) == "table" and err or crashed(err)) end
-        local settings = made.settings
+        if got then
+            local opened, err = open_download(request, got)
+            if not opened then return nil, err end
+        end
+        return settings_of(request, got)
+    end, function(settings, err)
+        if not settings then return or_refuse(done, err) end
+        local file = got and { path = settings.input_file, a = settings.mark_in, b = settings.mark_out }
         resolution.prepare(settings.resolution, function(res)
             settings.resolution = res
-            probe.async(function() return result_of(request, settings, made.off) end, function(out, why)
+            probe.async(function() return result_of(request, settings, off, got and got.start or 0) end, function(out, why)
                 done(out or crashed(why))
             end)
+        end, file)
+    end)
+end
+
+local function make(request, done)
+    build.temp_seed = build.temp_seed .. "-" .. request.id
+    probe.async(function()
+        local err, off = apply(request)
+        if err then return nil, err end
+        local opened, why = open(request)
+        if not opened then return nil, why end
+        opened.off = off
+        return opened
+    end, function(opened, err)
+        if not opened then return or_refuse(done, err) end
+        if not opened.page then return build_job(request, opened.off, nil, done) end
+        fetch(request, opened.page, function(got, why)
+            if not got then return done(why) end
+            build_job(request, opened.off, got, done)
         end)
     end)
 end
 
+local function name_of(file)
+    return select(2, utils.split_path(file))
+end
+
+local function clip_of(file)
+    local clip = join_match.info(file)
+    if not clip then return nil, refuse("file", lang.t("join_unreadable", { name = name_of(file) })) end
+    return clip
+end
+
+local function picked(files)
+    local clips = {}
+    for i, file in ipairs(files) do
+        local clip, err = clip_of(file)
+        if not clip then return nil, err end
+        if not join_match.same_format(clip, clips[1] or clip) then return nil, refuse("join", lang.t("join_format", { name = name_of(file) })) end
+        clips[i] = clip
+    end
+    if #clips < 2 then return nil, refuse("join", lang.t("join_need_more")) end
+    return clips
+end
+
+local function found_around(files)
+    local clip, err = clip_of(files[1])
+    if not clip then return nil, err end
+    local chain = join_match.chain(clip, join_match.nearby(files[1], files))
+    if #chain < 2 then return nil, refuse("join", lang.t("join_nothing")) end
+    return chain
+end
+
+local function join_files(request, done)
+    local files = {}
+    for i, file in ipairs(request.files) do files[i] = paths.absolute(file) end
+    probe.async(function()
+        local clips, err = (request.auto and found_around or picked)(files)
+        if not clips then return nil, err end
+        local kept, links = join_match.connect(clips)
+        if #kept < 2 then return nil, refuse("join", lang.t("join_all_inside", { name = name_of(kept[1].file) })) end
+        return { clips = kept, links = links }
+    end, function(found, err)
+        if not found then return or_refuse(done, err) end
+        join.start(found.clips, found.links, function(output, result)
+            if not output then return done(refuse("join", result)) end
+            local joined = join.of(output).joined
+            file_lines.write_json(output .. ".json", joined)
+            done({ ok = true, file = output, seams = result, files = paths.sources({ joined = joined }) })
+        end, request.id)
+    end)
+end
+
+local function cut(request, done)
+    local settings = request.settings
+    extract.run(settings.input_file, settings.extract, request.base, function(path, reason, stderr)
+        done(path and { ok = true, path = path } or refuse(reason, stderr))
+    end)
+end
+
 local requests = {
-    make = make
+    make = make,
+    join = join_files,
+    cut  = cut
 }
 
 function M.run(request, done)

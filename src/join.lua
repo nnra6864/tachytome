@@ -155,7 +155,12 @@ local function overlaps(clips, links)
     return false
 end
 
-function M.start(clips, links, done)
+local function own_base()
+    seq = seq + 1
+    return string.format("%d-%d-%d", utils.getpid(), process.instance, seq)
+end
+
+function M.start(clips, links, done, name)
     local function nothing() end
     local repeats = overlaps(clips, links)
     if repeats and not drops() then
@@ -164,8 +169,7 @@ function M.start(clips, links, done)
     end
 
     platform.ensure_dir(M.dir())
-    seq = seq + 1
-    local base      = utils.join_path(M.dir(), string.format("%d-%d-%d", utils.getpid(), process.instance, seq))
+    local base      = utils.join_path(M.dir(), name or own_base())
     local list      = base .. ".txt"
     local chapters  = base .. ".chapters"
     local seams     = M.seams(clips, links)

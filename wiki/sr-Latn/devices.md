@@ -110,7 +110,7 @@ Renderi drugih računara se samo prikazuju, pauzirajte ih ili otkažite tamo oda
 - Svaki slobodan uređaj renderuje po jedan, [farma](#render-farm) više njih, u redu i gore desno se vidi šta je gde.
 - Renderi koji koriste [isti fajl](render-queue.md#same-file) kao neki pre njih ga čekaju.
 - Šalje se samo isečak, kopira se iz izvora pored izlazne datoteke kad uređaj uzme render, a posle se briše.
-- Cela datoteka se šalje ako ne može tačno da se iseče, npr. neki snimci sa telefona i sve osim mkv, mp4 i mov, ili ako nijedan mpv nije otvoren.
+- Cela datoteka se šalje ako ne može tačno da se iseče, npr. neki snimci sa telefona i sve osim mkv, mp4 i mov.
 - URL-ovi se šalju kakvi jesu, uređaj ih sam preuzima.
 - [Izmenite](render-queue.md#editing) render u redu da mu izaberete uređaj.
 - Isečak koji nijedan uređaj sa liste ne može ne ide u red, piše šta nedostaje.

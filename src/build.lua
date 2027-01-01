@@ -13,9 +13,9 @@ local lang     = require 'src.lang'
 
 local M = {}
 
-local temp_seq  = 0
-local temp_seed = string.format("%d-%d-%d-%d", os.time(), math.floor(mp.get_time() * 1000), utils.getpid(), process.instance)
+local temp_seq = 0
 
+M.temp_seed = string.format("%d-%d-%d-%d", os.time(), math.floor(mp.get_time() * 1000), utils.getpid(), process.instance)
 M.temp_prefix = ".tachytome_tmp_"
 
 M.setting_keys = {
@@ -78,7 +78,7 @@ end
 
 local function next_temp_id()
     temp_seq = temp_seq + 1
-    return temp_seed .. "-" .. tostring(temp_seq)
+    return M.temp_seed .. "-" .. tostring(temp_seq)
 end
 
 function M.temp_path_for(output_file, temp_id)

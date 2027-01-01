@@ -145,6 +145,11 @@ local function compare(input_file, output, vfr)
     return nil
 end
 
+function M.ext(report)
+    local fmt = pick(report, report.streams or {})
+    return fmt and "." .. fmt.ext
+end
+
 function M.smaller(input_file, report, duration)
     if not M.args(input_file, report, "") then return false end
     if not duration or duration <= 0 then return true end

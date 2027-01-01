@@ -20,6 +20,7 @@ local probed = {
 }
 
 local function ffprobe(args)
+    if args[#args]:find("_cut1", 1, true) then return { status = 0, stdout = json.encode(probed) } end
     if args[1] ~= "ffprobe" then return nil end
     local all = table.concat(args, " ")
     if all:find("missing.mkv", 1, true) then return { status = 1, stdout = "" } end
@@ -46,7 +47,7 @@ local function ask(request)
     for key, val in pairs(request) do full[key] = val end
     full.options            = full.options or {}
     full.options.output_dir = full.options.output_dir or ""
-    no_player.run(ffprobe, function()
+    no_player.run(function(args) return ffprobe(args) end, function()
         require('src.engine').run(full, function(answer) out = answer end)
     end, no_player.daemon())
     return out
@@ -160,6 +161,80 @@ t.test("lossy changes and an existing output are asked about first", function()
     t.eq({ out.ok, out.code, out.text }, { false, "exists", "That's the source file" })
     t.eq(ask({ output = "Some Clip.mkv", options = { space_replacement = " " }, overwrite = true }).ok, true)
     t.eq(ask({ output = "other" }).taken.code, "exists", "for an output another request takes meanwhile")
+end)
+
+t.test("the engine makes the cut of a job, or says why there is none", function()
+    local span     = { format = "matroska,webm", start = 0, reads_from = 10, reads_to = 21, streams = { { type = "video", time_base = "1/1000" } } }
+    local settings = { input_file = input, extract = span }
+    t.eq(ask({ type = "cut", settings = settings, base = "/out/a_cut1" }), { ok = true, path = "/out/a_cut1.mkv" })
+    span.format = "avi"
+    t.eq(ask({ type = "cut", settings = settings, base = "/out/a_cut1" }), { ok = false, code = "extract_container" })
+end)
+
+local function touch(name)
+    local path = stub.tmp .. "/" .. name
+    local file = assert(io.open(path, "w"))
+    file:write("x")
+    file:close()
+    return path
+end
+
+t.test("the engine joins clips, and a render of them knows what it was made from", function()
+    local joining    = true
+    local real       = ffprobe
+    local one, two   = touch("one.mkv"), touch("two.mkv")
+    ffprobe          = function(args)
+        if args[1] ~= "ffmpeg" or not joining then return real(args) end
+        local out = assert(io.open(args[#args], "w"))
+        out:close()
+        return { status = 0, stdout = "", stderr = "" }
+    end
+    local got        = ask({ type = "join", id = "j1", files = { one, two } })
+    joining, ffprobe = false, real
+    t.eq({ got.ok, got.seams, got.files }, { true, { 120 }, { one, two } })
+    t.ok(got.file:match("/daemon/joins/j1%.mkv$"), got.file)
+    local made = ask({ file = got.file })
+    t.eq(made.output, stub.tmp .. "/one_Remuxed.mkv")
+    t.eq({ made.job.finish.sources[1].path, made.job.finish.sources[2].path }, { one, two })
+    t.eq(ask({ type = "join", id = "j2", files = { one } }).code, "join")
+    t.eq(ask({ type = "join", id = "j2", files = { one, stub.tmp .. "/missing.mkv" } }).code, "file")
+end)
+
+t.test("a page is downloaded around the marks, rendered from there, and not downloaded twice", function()
+    local page, real  = "https://site/watch?v=1", ffprobe
+    local commands    = {}
+    ffprobe           = function(args)
+        local all = table.concat(args, " ")
+        if args[1] == "which" or args[1] == "sh" and all:find("yt-dlp", 1, true) then return { status = 0, stdout = "/usr/bin/yt-dlp\n" } end
+        if args[1]:find("yt%-dlp$") then
+            commands[#commands + 1] = args
+            return { status = 0, stdout = "A Page\n" .. touch("d1.dl.mkv") .. "\n" }
+        end
+        if all:find("csv=p=0", 1, true) and all:find("format=start_time", 1, true) then return { status = 0, stdout = "6.000\n" } end
+        if args[1] == "ffmpeg" then
+            local out = io.open(args[#args], "w")
+            if out then out:close() end
+            return { status = 0, stdout = "", stderr = "" }
+        end
+        if args[#args] == page or all:find(page, 1, true) then return { status = 1, stdout = "" } end
+        return real(args)
+    end
+    local options     = { output_dir = stub.tmp }
+    local first       = ask({ id = "d1", file = page, options = options })
+    local again       = ask({ id = "d2", file = page, options = options })
+    ffprobe           = real
+    t.eq(first.code, nil, first.text)
+    t.eq(#commands, 1)
+    t.eq({ first.mark_in, first.mark_out }, { 11, 41 }, "the marks are those of the page")
+    t.ok(first.name:find("^A_Page"), first.name)
+    t.ok(first.job.input.path:find("/daemon/downloads/d1%.mkv$"), first.job.input.path)
+    t.eq(first.job.settings.download, page)
+    t.eq({ first.job.settings.mark_in, first.job.settings.mark_out }, { 5, 35 })
+    t.eq(again.job.input.path, first.job.input.path)
+end)
+
+t.test("two requests at once never share a temp file", function()
+    t.ok(ask({ id = "r1" }).job.temp:find("-r1-1", 1, true), "named by the request")
 end)
 
 t.test("the answers come in the language of the request", function()
