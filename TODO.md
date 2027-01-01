@@ -122,13 +122,37 @@ to 0.5 are one item each, stop and report after every one.
 - Real clips to try it on are in `~/Videos/GSR`, read only. The 5 in `VAC`
   from 05-05-04 to 05-07-36 (skip the mp4) join at 24, 86, 126 and 152 s.
 
-## 1. Cut out a part
-- `[?]` The maintainer hasn't agreed to this one yet, ask first.
-- Mark in and out around something you don't want, `x` removes it, playback
-  skips it and the render leaves it out. Works on any video, and tidies the
-  seam between clips that don't overlap.
-- `[?]` What Lossless Cut does with it, the part after can only start on a
-  keyframe.
+## 1. Cut out parts
+
+Leave parts out of a render, as many as you want, on any video. Also tidies
+the seam between joined clips that don't overlap. Nothing here is tried yet,
+test the render part with real ffmpeg before building the keys.
+
+### Keys
+- `x` in the main menu cuts out what's between mark in and out, like vim's
+  delete. The marks go back to the whole video, so cut out first, then mark
+  what to render.
+- With nothing marked `x` says so on the OSD, it can't cut out everything.
+- Cut-outs that touch or overlap become one.
+- `X` opens the list of cut-outs, with the cursor on the one nearest to the
+  playhead, so `X`, Enter brings that one back. Without any it says so.
+- In the list, a row is start, end and length. Enter and `Tab` toggle it, off
+  means the part is back in the video, `d` deletes it, Esc goes back.
+
+### Playback and render
+- Playback skips cut-outs that are on. Seeking into one still works, to see
+  what's in there, playing on from inside doesn't skip the rest of it.
+- Each one is a chapter, so mpv's chapter keys jump to them.
+- Only the parts of cut-outs between mark in and out matter for a render.
+- Every kept track is cut at the same times, audio must stay in sync after
+  many cut-outs.
+- Effect times, the render's progress, stats and the output length go by the
+  video without the cut-outs.
+- Lossless Cut: the part after a cut-out can only start on a keyframe, so it
+  starts on the one before, like mark in does now. Some of the cut-out stays,
+  the list shows the real end.
+- Jobs keep them in `setting_keys`, so queue editing, retries, recovery and
+  devices have them. They reset with the marks when another file loads.
 
 ## 2. Only what the devices can do
 - Talk about it with the maintainer before building.
