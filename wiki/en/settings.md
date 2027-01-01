@@ -1,34 +1,36 @@
 # Settings
 
 `s-s` in the menu.<br>
-Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Devices, Version, Update, Stats and Translation Mode, each opens with Enter or its key.
+Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Devices, Version, Update, Stats, Translation Mode and Dev Mode, each opens with Enter or its key.
 
-| Key                              | Does                                                                  |
-|----------------------------------|-----------------------------------------------------------------------|
-| `Tab`                            | Turns the config on or off.                                           |
-| `Enter`                          | Opens it in the [Config Editor](#config-editor).                      |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it.                                                             |
-| `n`                              | New config, on, right after the selected one.                         |
-| `r`                              | Renames it.                                                           |
-| `d`                              | Deletes it, asks first.                                               |
-| `e`                              | [Exports](#sharing) it as a code.                                     |
-| `i`                              | [Imports](#sharing) a code.                                           |
-| `R`                              | Resets to the defaults, asks first.                                   |
-| `l`                              | [Language](translations.md), saved to `user.conf`.                    |
-| `v`                              | [Version](upgrading.md#update), picking another asks to update.       |
-| `u`                              | [Updates](upgrading.md#update) Tachytome.                             |
-| `m`                              | [Menu Manager](menus.md#menu-manager).                                |
-| `p`                              | [Pack Manager](packs.md#pack-manager).                                |
-| `D`                              | [Devices](devices.md) that render for you.                            |
-| `s`                              | Shows or hides the [Stats](stats.md) overlay.                         |
-| `t`                              | Turns [Translation Mode](translations.md#translation-mode) on or off. |
-| `Esc`                            | Saves the order and reloads if it changed.                            |
+| Key                              | Does                                                                       |
+|----------------------------------|----------------------------------------------------------------------------|
+| `Tab`                            | Turns the config on or off.                                                |
+| `Enter`                          | Opens it in the [Config Editor](#config-editor).                           |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Moves it.                                                                  |
+| `n`                              | New config, on, right after the selected one.                              |
+| `r`                              | Renames it.                                                                |
+| `d`                              | Deletes it, asks first.                                                    |
+| `e`                              | [Exports](#sharing) it as a code.                                          |
+| `i`                              | [Imports](#sharing) a code.                                                |
+| `R`                              | Resets to the defaults, asks first.                                        |
+| `l`                              | [Language](translations.md), saved to `user.conf`.                         |
+| `v`                              | [Version](upgrading.md#update), picking another asks to update.            |
+| `u`                              | [Updates](upgrading.md#update) Tachytome.                                  |
+| `m`                              | [Menu Manager](menus.md#menu-manager).                                     |
+| `p`                              | [Pack Manager](packs.md#pack-manager).                                     |
+| `D`                              | [Devices](devices.md) that render for you.                                 |
+| `s`                              | Shows or hides the [Stats](stats.md) overlay.                              |
+| `t`                              | Turns [Translation Mode](translations.md#translation-mode) on or off.      |
+| `Ctrl+h`                         | Turns [Dev Mode](contributing.md#dev-mode) on or off, works on any screen. |
+| `Esc`                            | Saves the order and reloads if it changed.                                 |
 
 - The selected config's first 10 options show below.
 - New, rename and delete change the files right away, the order is saved on close.
 - `user` moves like any other, but it's always loaded, so it can't be turned off, renamed or deleted.
 - Reset empties `user.conf`, or deletes every config and empties `user.conf`, listing what goes.
 - Translation Mode turns on [Translation Mode](translations.md#translation-mode) for the session.
+- Dev Mode shows [everything that's hidden](contributing.md#dev-mode) for the session.
 
 ## Sharing
 

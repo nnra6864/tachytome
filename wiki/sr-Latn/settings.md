@@ -1,34 +1,36 @@
 # Podešavanja
 
 `s-s` u meniju.<br>
-Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Uređaje, Verziju, Ažuriranje, Statistike i Režim prevođenja, svako se otvara Enterom ili svojim tasterom.
+Prikazuje vaše [konfiguracije](config.md#configs) redosledom učitavanja, pa Jezik, Menije, Pakete, Uređaje, Verziju, Ažuriranje, Statistike, Režim prevođenja i Dev režim, svako se otvara Enterom ili svojim tasterom.
 
-| Taster                           | Radi                                                                           |
-|----------------------------------|--------------------------------------------------------------------------------|
-| `Tab`                            | Uključuje ili isključuje konfiguraciju.                                        |
-| `Enter`                          | Otvara je u [Uređivaču konfiguracije](#config-editor).                         |
-| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera je.                                                                     |
-| `n`                              | Nova konfiguracija, uključena, odmah posle izabrane.                           |
-| `r`                              | Preimenuje je.                                                                 |
-| `d`                              | Briše je, prvo pita.                                                           |
-| `e`                              | [Izvozi](#sharing) je kao kod.                                                 |
-| `i`                              | [Uvozi](#sharing) kod.                                                         |
-| `R`                              | Resetuje na podrazumevano, prvo pita.                                          |
-| `l`                              | [Jezik](translations.md), čuva se u `user.conf`.                               |
-| `v`                              | [Verzija](upgrading.md#update), druga pita da ažurira odmah.                   |
-| `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                      |
-| `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                 |
-| `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                 |
-| `D`                              | [Uređaji](devices.md) koji renderuju za vas.                                   |
-| `s`                              | Prikazuje ili sakriva [Statistike](stats.md).                                  |
-| `t`                              | Uključuje ili isključuje [Režim prevođenja](translations.md#translation-mode). |
-| `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.                                |
+| Taster                           | Radi                                                                                   |
+|----------------------------------|----------------------------------------------------------------------------------------|
+| `Tab`                            | Uključuje ili isključuje konfiguraciju.                                                |
+| `Enter`                          | Otvara je u [Uređivaču konfiguracije](#config-editor).                                 |
+| `Shift+Up`/`K`, `Shift+Down`/`J` | Pomera je.                                                                             |
+| `n`                              | Nova konfiguracija, uključena, odmah posle izabrane.                                   |
+| `r`                              | Preimenuje je.                                                                         |
+| `d`                              | Briše je, prvo pita.                                                                   |
+| `e`                              | [Izvozi](#sharing) je kao kod.                                                         |
+| `i`                              | [Uvozi](#sharing) kod.                                                                 |
+| `R`                              | Resetuje na podrazumevano, prvo pita.                                                  |
+| `l`                              | [Jezik](translations.md), čuva se u `user.conf`.                                       |
+| `v`                              | [Verzija](upgrading.md#update), druga pita da ažurira odmah.                           |
+| `u`                              | [Ažurira](upgrading.md#update) Tachytome.                                              |
+| `m`                              | [Upravljanje menijima](menus.md#menu-manager).                                         |
+| `p`                              | [Upravljanje paketima](packs.md#pack-manager).                                         |
+| `D`                              | [Uređaji](devices.md) koji renderuju za vas.                                           |
+| `s`                              | Prikazuje ili sakriva [Statistike](stats.md).                                          |
+| `t`                              | Uključuje ili isključuje [Režim prevođenja](translations.md#translation-mode).         |
+| `Ctrl+h`                         | Uključuje ili isključuje [Dev režim](contributing.md#dev-mode), radi na svakom ekranu. |
+| `Esc`                            | Čuva redosled i ponovo učitava ako se promenio.                                        |
 
 - Prvih 10 opcija izabrane konfiguracije se vidi ispod.
 - Nova, preimenovanje i brisanje odmah menjaju datoteke, redosled se čuva pri zatvaranju.
 - `user` se pomera kao svaka druga, ali se uvek učitava, pa ne može da se isključi, preimenuje ili obriše.
 - Resetovanje prazni `user.conf`, ili briše sve konfiguracije i prazni `user.conf`, navodeći šta odlazi.
 - Režim prevođenja uključuje [Režim prevođenja](translations.md#translation-mode) za sesiju.
+- Dev režim prikazuje [sve što je skriveno](contributing.md#dev-mode) za sesiju.
 
 ## Deljenje <a id="sharing"></a>
 

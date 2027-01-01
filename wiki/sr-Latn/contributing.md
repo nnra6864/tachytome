@@ -26,7 +26,7 @@ Srpski se piše latinicom, `lang/sr-Latn.lua` i `wiki/sr-Latn/`, pa `tools/trans
 
 ## Dev režim <a id="dev-mode"></a>
 
-`Ctrl+h` na bilo kom ekranu prikazuje sve što je skriveno, dok ga ne pritisnete opet ili zatvorite mpv:
+`Ctrl+h` na bilo kom ekranu, ili Dev režim u [Podešavanjima](settings.md), prikazuje sve što je skriveno, dok ga ne pritisnete opet ili zatvorite mpv:
 
 - Enkodere koje nijedan uređaj nema.
 - Redove menija skrivene sa [`hide`](menus.md).

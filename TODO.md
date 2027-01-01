@@ -43,7 +43,8 @@ option descriptions in every `wiki/<lang>/options.md`.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
   edge cases and specific bug workarounds.
 - Testing: `FFMPEG=1` also renders generated clips with real ffmpeg,
-  `SHARD=1/4` runs a quarter of the tests.
+  `SHARD=1/8` runs an eighth of one slow file's tests, e.g. `migrations`, other
+  files need all of theirs.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
 ## 5. Animations in the wiki

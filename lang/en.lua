@@ -73,8 +73,9 @@ return {
     encoder_gpu         = "{family} on the GPU, much faster, larger files",
     encoder_aom_av1     = "AV1 that keeps HDR10+, much slower",
 
-    dev_on  = "Dev mode on, everything is shown",
-    dev_off = "Dev mode off",
+    dev_mode = "Dev Mode",
+    dev_on   = "Dev mode on, everything is shown",
+    dev_off  = "Dev mode off",
 
     no_video    = "No video loaded",
     search_none = "No matches",

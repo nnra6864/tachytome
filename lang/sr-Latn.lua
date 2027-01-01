@@ -73,8 +73,9 @@ return {
     encoder_gpu         = "{family} na grafičkoj, mnogo brži, veće datoteke",
     encoder_aom_av1     = "AV1 koji čuva HDR10+, mnogo sporiji",
 
-    dev_on  = "Dev režim uključen, sve se vidi",
-    dev_off = "Dev režim isključen",
+    dev_mode = "Dev režim",
+    dev_on   = "Dev režim uključen, sve se vidi",
+    dev_off  = "Dev režim isključen",
 
     no_video    = "Nijedan video nije učitan",
     search_none = "Nema poklapanja",

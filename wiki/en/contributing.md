@@ -26,7 +26,7 @@ Serbian is written in Latin, `lang/sr-Latn.lua` and `wiki/sr-Latn/`, then `tools
 
 ## Dev Mode
 
-`Ctrl+h` on any screen shows everything that's hidden, until you press it again or close mpv:
+`Ctrl+h` on any screen, or Dev Mode in [Settings](settings.md), shows everything that's hidden, until you press it again or close mpv:
 
 - Encoders no device has.
 - Menu rows hidden with [`hide`](menus.md).

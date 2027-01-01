@@ -9,6 +9,7 @@ local list_search  = require 'src.list_search'
 local state        = require 'src.state'
 local theme        = require 'src.theme'
 local lang         = require 'src.lang'
+local dev          = require 'src.dev'
 local notify       = require 'src.notify'
 local ui           = require 'src.ui'
 local ui_input     = require 'src.ui_input'
@@ -86,6 +87,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     if on_update then links[#links + 1] = { label = "configs_update", open = on_update, value = function() return updater.available or "" end } end
     if stats then links[#links + 1] = { label = "menu_stats", open = stats.toggle, on = stats.visible } end
     links[#links + 1] = { label = "configs_translate", open = ui_translate.toggle, on = function() return ui_translate.enabled end }
+    links[#links + 1] = { label = "dev_mode", open = dev.toggle, on = function() return dev.enabled end }
 
     local function taken(name, except)
         local low = name:lower()
