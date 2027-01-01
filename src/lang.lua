@@ -175,14 +175,12 @@ function M.screen()
     return out
 end
 
-local function detect()
+local function detect(done)
     local token = generation
     local env   = platform.name ~= "windows" and env_locale()
-    if env then return apply(match(env) or "en") end
-
-    apply("en")
-    local args = detect_args()
-    if not args then return end
+    apply(env and match(env) or "en")
+    local args = not env and detect_args()
+    if not args then return done() end
 
     mp.command_native_async({
         name           = "subprocess",
@@ -193,9 +191,10 @@ local function detect()
     }, function(success, result)
         if token ~= generation then return end
         local code = success and result and result.status == 0 and match(result.stdout)
-        if not code or code == M.code then return end
+        if not code or code == M.code then return done() end
         apply(code)
         if listener then listener() end
+        done()
     end)
 end
 
@@ -203,11 +202,13 @@ function M.on_change(fn)
     listener = fn
 end
 
-function M.load()
+function M.load(on_done)
+    local done = on_done or function() end
     generation = generation + 1
     local val  = state.opts.language
-    if not val or val == "" or val == "auto" then return detect() end
+    if not val or val == "" or val == "auto" then return detect(done) end
     apply(val)
+    done()
 end
 
 function M.name(code)

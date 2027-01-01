@@ -2,6 +2,7 @@ local t          = ...
 local stub       = t.stub
 local render     = require 'src.render'
 local encoders   = require 'src.encoders'
+local losses     = require 'src.losses'
 local queue      = require 'src.queue'
 local stats      = require 'src.stats'
 local file_lines = require 'src.file_lines'
@@ -52,23 +53,23 @@ t.test("the lossy changes dialog lists container losses, then what the encoder d
         dropped   = { { key = "loss_hdr10plus", details = {} } },
         encoder   = "av1"
     }
-    t.eq(render.loss_lines(report), { "Unsupported in mp4:", "Subtitles (ass)", "", "Supported in:", "mkv", "", "Not kept by av1:", "HDR10+" })
-    t.eq(render.has_losses(report), true)
+    t.eq(losses.lines(report), { "Unsupported in mp4:", "Subtitles (ass)", "", "Supported in:", "mkv", "", "Not kept by av1:", "HDR10+" })
+    t.eq(losses.any(report), true)
 end)
 
 t.test("an encoder loss alone gets its own dialog", function()
     local report = { losses = {}, supported = {}, container = "mkv", dropped = { { key = "loss_hdr10plus", details = {} } }, encoder = "nv_av1" }
-    t.eq(render.loss_lines(report), { "Not kept by nv_av1:", "HDR10+" })
-    t.eq(render.has_losses({ losses = {}, supported = {} }), false, "older reports without dropped")
+    t.eq(losses.lines(report), { "Not kept by nv_av1:", "HDR10+" })
+    t.eq(losses.any({ losses = {}, supported = {} }), false, "older reports without dropped")
 end)
 
 local av1_report = { losses = { { key = "loss_subs", details = {} } }, supported = {}, container = "mp4", dropped = { { key = "loss_hdr10plus", details = {} } }, encoder = "av1" }
 local aom_report = { losses = { { key = "loss_subs", details = {} } }, supported = {}, container = "mp4", dropped = {}, encoder = "aom_av1" }
 
 t.test("an HDR10+ loss is told apart from other encoder losses", function()
-    t.eq(render.drops_hdr10plus(av1_report), true)
-    t.eq(render.drops_hdr10plus(aom_report), false)
-    t.eq(render.drops_hdr10plus({ losses = {}, supported = {} }), false)
+    t.eq(losses.drops_hdr10plus(av1_report), true)
+    t.eq(losses.drops_hdr10plus(aom_report), false)
+    t.eq(losses.drops_hdr10plus({ losses = {}, supported = {} }), false)
 end)
 
 t.test("libaom is offered when it loses nothing more", function()
@@ -87,7 +88,7 @@ t.test("libaom is not offered when it is missing or loses something else", funct
 end)
 
 t.test("the libaom values come from its defaults and flag names", function()
-    t.eq(render.encoder_line(encoders.get("aom_av1")), "aom_av1: CRF 32, cpu-used 5")
+    t.eq(losses.encoder_line(encoders.get("aom_av1")), "aom_av1: CRF 32, cpu-used 5")
 end)
 
 t.test("the HDR10+ dialog lists the libaom values and picks per choice", function()

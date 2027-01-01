@@ -143,6 +143,26 @@ function M.move(i, delta)
     return true
 end
 
+function M.use(names)
+    M.sync()
+    local rows, first = {}, {}
+    for _, row in ipairs(M.rows) do
+        row.enabled    = false
+        rows[row.name] = row
+    end
+    for _, name in ipairs(names) do
+        local row = rows[name]
+        if not row then return name end
+        if not row.enabled then first[#first + 1] = row end
+        row.enabled = true
+    end
+    for _, row in ipairs(M.rows) do
+        if not row.enabled then first[#first + 1] = row end
+    end
+    M.rows = first
+    if #names > 0 then restack(names) end
+end
+
 function M.reapply()
     M.sync()
     local names = {}

@@ -778,6 +778,9 @@ return {
     render_overwrite_trash    = "Старый файл уйдёт в корзину после рендера",
     render_source_overwritten = "Рендер в очереди перезапишет {name}, из него больше нельзя добавлять рендеры",
 
+    engine_unknown_option = "Неизвестная опция '{key}'",
+    engine_unknown_preset = "Неизвестный пресет '{name}'",
+
     download_progress  = "Загрузка {name}: {progress}",
     download_started   = "Загрузка начата: {name}",
     download_failed    = "Загрузка не удалась: {name}, {error}",

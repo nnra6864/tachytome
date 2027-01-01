@@ -1,5 +1,4 @@
 local mp        = require 'mp'
-local utils     = require 'mp.utils'
 local platform  = require 'src.platform'
 local notify    = require 'src.notify'
 local lang      = require 'src.lang'
@@ -47,16 +46,6 @@ function M.command(name)
         end
     end
     return nil, nil
-end
-
-function M.find(exe)
-    local ok, found = platform.which(exe)
-    if ok then return (found:match("[^\r\n]+")) end
-    if platform.name == "windows" then
-        local link = utils.join_path(os.getenv("LOCALAPPDATA") or "", "Microsoft\\WinGet\\Links\\" .. exe .. ".exe")
-        if platform.file_exists(link) then return link end
-    end
-    return nil
 end
 
 function M.show_command(title, text, on_copy)

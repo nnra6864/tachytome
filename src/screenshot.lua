@@ -7,6 +7,7 @@ local conf     = require 'src.conf'
 local state    = require 'src.state'
 local notify   = require 'src.notify'
 local lang     = require 'src.lang'
+local options  = require 'src.options'
 
 local M = {}
 
@@ -14,8 +15,6 @@ local os_name    = platform.name
 local temp_count = 0
 local active     = 0
 local originals  = {}
-
-M.formats = { "png", "jpg", "webp", "jxl", "avif" }
 
 local mimes = {
     png  = "image/png",
@@ -129,7 +128,7 @@ end
 local function get_format()
     local format = state.opts.screenshot_format:lower()
     if format == "jpeg" then return "jpg" end
-    for _, f in ipairs(M.formats) do
+    for _, f in ipairs(options.screenshot_formats) do
         if f == format then return f end
     end
     notify.show(lang.t("value_invalid", { label = "screenshot_format", value = state.opts.screenshot_format }), true, "warn")

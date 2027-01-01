@@ -113,6 +113,16 @@ function M.file_exists(path)
     return true
 end
 
+function M.find(exe)
+    local ok, found = M.which(exe)
+    if ok then return (found:match("[^\r\n]+")) end
+    if M.get_platform() == "windows" then
+        local link = utils.join_path(os.getenv("LOCALAPPDATA") or "", "Microsoft\\WinGet\\Links\\" .. exe .. ".exe")
+        if M.file_exists(link) then return link end
+    end
+    return nil
+end
+
 function M.ps_quote(text)
     return "'" .. text:gsub("'", "''"):gsub("\226\128[\152-\155]", "%0%0") .. "'"
 end

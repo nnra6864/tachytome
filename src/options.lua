@@ -5,13 +5,11 @@ local encoders   = require 'src.encoders'
 local capable    = require 'src.capable'
 local ffmpeg     = require 'src.ffmpeg'
 local resolution = require 'src.resolution'
-local text_edit  = require 'src.text_edit'
 local menus      = require 'src.menus'
 local lang       = require 'src.lang'
 local docs       = require 'src.docs'
-local screenshot = require 'src.screenshot'
 local state      = require 'src.state'
-local notify     = require 'src.notify'
+local log        = require 'src.log'
 local theme      = require 'src.theme'
 
 local M = {}
@@ -27,10 +25,11 @@ function M.use_encoder(name)
     state.set("video_encoder", name)
     state.set("quality", enc.quality)
     state.set("preset", enc.preset)
-    notify.show(lang.t("encoder_recommended", { encoder = name, quality = enc.quality, preset = enc.preset }))
+    log.info("encoder_recommended", { encoder = name, quality = enc.quality, preset = enc.preset })
 end
 
-M.audio_encoders = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
+M.audio_encoders     = { "copy", "opus", "aac", "mp3", "flac", "vorbis", "pcm" }
+M.screenshot_formats = { "png", "jpg", "webp", "jxl", "avif" }
 
 function M.encoder_names()
     return encoders.names()
@@ -54,8 +53,8 @@ local inherit = {
 
 local choices = {
     container          = paths.containers,
-    screenshot_format  = screenshot.formats,
-    cursor_style       = text_edit.cursor_styles,
+    screenshot_format  = M.screenshot_formats,
+    cursor_style       = { "bar", "underline", "block" },
     tracks_type        = { "audio", "video" },
     help_viewer        = { "browser", "mpv" },
     help_hint          = { "auto", "show", "hide" },

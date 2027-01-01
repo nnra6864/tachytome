@@ -18,6 +18,7 @@ local tracks       = require 'src.tracks'
 local trash        = require 'src.trash'
 local daemon_trash = require 'src.daemon_trash'
 local lang         = require 'src.lang'
+local losses       = require 'src.losses'
 local source       = require 'src.source'
 local options      = require 'src.options'
 local encoders     = require 'src.encoders'
@@ -789,50 +790,10 @@ function M.dismiss(rec)
     queue.release(rec.settings)
 end
 
-function M.has_losses(report)
-    return #report.losses > 0 or #(report.dropped or {}) > 0
-end
-
-local function loss_name(loss)
-    local name = lang.t(loss.key)
-    if #loss.details > 0 then name = name .. " (" .. table.concat(loss.details, ", ") .. ")" end
-    return name
-end
-
-function M.loss_lines(report)
-    local lines = {}
-    if #report.losses > 0 then
-        lines[1] = lang.t("loss_unsupported", { container = report.container })
-        for _, loss in ipairs(report.losses) do lines[#lines + 1] = loss_name(loss) end
-        if #report.supported > 0 then
-            lines[#lines + 1] = ""
-            lines[#lines + 1] = lang.t("loss_supported")
-            for _, ext in ipairs(report.supported) do lines[#lines + 1] = ext end
-        end
-    end
-    if #(report.dropped or {}) > 0 then
-        if #lines > 0 then lines[#lines + 1] = "" end
-        lines[#lines + 1] = lang.t("loss_encoder", { encoder = report.encoder })
-        for _, loss in ipairs(report.dropped) do lines[#lines + 1] = loss_name(loss) end
-    end
-    return lines
-end
-
 function M.confirm_losses(job, on_yes, on_no)
     local report = job.runtime.losses
-    if not M.has_losses(report) then return on_yes() end
-    ui_confirm.show(lang.t("render_losses_title"), job.settings.final_name, on_yes, on_no, M.loss_lines(report))
-end
-
-local function flag_before(args, value)
-    for i = 2, #args do
-        if args[i] == value then return (args[i - 1]:gsub("^%-", "")) end
-    end
-end
-
-function M.encoder_line(enc)
-    local args = enc.args("q", "p")
-    return string.format("%s: %s %s, %s %s", enc.name, flag_before(args, "q"):upper(), enc.quality, flag_before(args, "p"), enc.preset)
+    if not losses.any(report) then return on_yes() end
+    ui_confirm.show(lang.t("render_losses_title"), job.settings.final_name, on_yes, on_no, losses.lines(report))
 end
 
 local function loss_keys(report)
@@ -840,13 +801,6 @@ local function loss_keys(report)
     for i, loss in ipairs(report.losses) do keys[i] = loss.key end
     table.sort(keys)
     return table.concat(keys, ",")
-end
-
-function M.drops_hdr10plus(report)
-    for _, loss in ipairs(report.dropped or {}) do
-        if loss.key == "loss_hdr10plus" then return true end
-    end
-    return false
 end
 
 function M.hdr10plus_choices(report, aom_report, later)
@@ -872,13 +826,13 @@ function M.confirm_hdr10plus(job, later, on_job, on_no)
     build.job_async(aom_settings(job.settings), function(aom_job)
         local report  = job.runtime.losses
         local ids     = M.hdr10plus_choices(report, aom_job and aom_job.runtime.losses, later)
-        local lines   = M.loss_lines(report)
+        local lines   = losses.lines(report)
         local enc     = encoders.get("aom_av1")
         local choices = {}
         for i, id in ipairs(ids) do choices[i] = { label = lang.t("choice_" .. id, { encoder = enc.name }) } end
         if ids[1] ~= "without" then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = M.encoder_line(enc)
+            lines[#lines + 1] = losses.encoder_line(enc)
         end
         ui_choice.show(lang.t("render_losses_title"), job.settings.final_name, choices, #ids, function(idx)
             local id = ids[idx]
@@ -955,10 +909,10 @@ function M.start(settings, opts)
             verify_and_queue(queued, opts)
         end
         local function confirm()
-            if M.drops_hdr10plus(job.runtime.losses) then return M.confirm_hdr10plus(job, opts.later, queue_it, done) end
+            if losses.drops_hdr10plus(job.runtime.losses) then return M.confirm_hdr10plus(job, opts.later, queue_it, done) end
             M.confirm_losses(job, function() queue_it(job) end, done)
         end
-        if opts.later and M.has_losses(job.runtime.losses) then return when_free(confirm) end
+        if opts.later and losses.any(job.runtime.losses) then return when_free(confirm) end
         confirm()
     end)
 end

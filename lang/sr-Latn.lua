@@ -778,6 +778,9 @@ return {
     render_overwrite_trash    = "Stara datoteka ide u smeće kad se renderuje",
     render_source_overwritten = "Renderovanje u redu prepisuje {name}, iz nje se ne mogu dodati nova renderovanja",
 
+    engine_unknown_option = "Nepoznata opcija '{key}'",
+    engine_unknown_preset = "Nepoznat preset '{name}'",
+
     download_progress  = "Preuzimanje {name}: {progress}",
     download_started   = "Preuzimanje počelo: {name}",
     download_failed    = "Preuzimanje nije uspelo: {name}, {error}",

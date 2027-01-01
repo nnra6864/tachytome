@@ -43,7 +43,7 @@ local function load()
     local function check_dependencies()
         if state.ffmpeg_ok then return end
         deps.offer("ffmpeg", function()
-            state.ffmpeg_ok = deps.find("ffmpeg") ~= nil
+            state.ffmpeg_ok = platform.find("ffmpeg") ~= nil
             if not state.ffmpeg_ok then notify.show(lang.t("dep_restart", { name = "FFmpeg" }), true) end
         end, function()
             notify.show(lang.t("ffmpeg_install_skip"), true, "warn")

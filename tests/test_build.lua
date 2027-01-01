@@ -2,6 +2,8 @@ local t    = ...
 local stub = t.stub
 local json = require 'tests.json'
 
+local no_player = require 'tests.no_player'
+
 local input = stub.tmp .. "/engine.mkv"
 local f     = assert(io.open(input, "w"))
 f:write("x")
@@ -29,30 +31,6 @@ local function ffprobe(args)
     if all:find("packet=pts_time,flags", 1, true) then return { status = 0, stdout = packets() } end
     if all:find("packet=", 1, true) then return nil end
     return { status = 0, stdout = probed }
-end
-
-local function no_player()
-    local mp = { msg = stub.mp.msg }
-    for _, name in ipairs({ "get_script_directory", "get_time", "command_native", "command_native_async" }) do mp[name] = stub.mp[name] end
-    for _, name in ipairs({ "get_property", "get_property_number", "get_property_native" }) do mp[name] = function(_, def) return def end end
-    return setmetatable(mp, { __index = function(_, name) error("mp." .. name .. " needs a player", 2) end })
-end
-
-local function without_player(fn)
-    local kept, process = {}, stub.subprocess
-    for name, mod in pairs(package.loaded) do
-        if name == "mp" or name:match("^src%.") then kept[name] = mod end
-    end
-    for name in pairs(kept) do package.loaded[name] = nil end
-    package.loaded["mp"] = no_player()
-    stub.subprocess      = ffprobe
-    local ok, err        = xpcall(fn, debug.traceback)
-    for name in pairs(package.loaded) do
-        if name:match("^src%.") then package.loaded[name] = nil end
-    end
-    for name, mod in pairs(kept) do package.loaded[name] = mod end
-    stub.subprocess = process
-    if not ok then error(err, 0) end
 end
 
 local function with_player(fn)
@@ -105,14 +83,14 @@ for _, r in ipairs(renders) do
     t.test("a render is the same without a player: " .. r.name, function()
         local want, got = nil, nil
         with_player(function() want = entry_of(r.opts, r.file) end)
-        without_player(function() got = entry_of(r.opts, r.file) end)
+        no_player.run(ffprobe, function() got = entry_of(r.opts, r.file) end)
         t.eq(type(want), r.name:match("^bad") and "string" or "table")
         t.eq(got, want)
     end)
 end
 
 t.test("building a render loads nothing of the UI or the daemon's client", function()
-    without_player(function()
+    no_player.run(ffprobe, function()
         require 'src.build'
         require 'src.daemon_entry'
         local found = {}

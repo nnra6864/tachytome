@@ -778,6 +778,9 @@ return {
     render_overwrite_trash    = "The old file goes to the trash once it renders",
     render_source_overwritten = "A queued render overwrites {name}, no more renders can be added from it",
 
+    engine_unknown_option = "Unknown option '{key}'",
+    engine_unknown_preset = "Unknown preset '{name}'",
+
     download_progress  = "Downloading {name}: {progress}",
     download_started   = "Download started: {name}",
     download_failed    = "Download failed: {name}, {error}",

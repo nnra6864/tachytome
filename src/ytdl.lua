@@ -10,7 +10,6 @@ local file_lines = require 'src.file_lines'
 local theme      = require 'src.theme'
 local notify     = require 'src.notify'
 local lang       = require 'src.lang'
-local deps       = require 'src.deps'
 local join       = require 'src.join'
 local cut_out    = require 'src.cut_out'
 
@@ -34,7 +33,7 @@ end
 function M.exe()
     local exe = mp.get_property_native("user-data/mpv/ytdl/path") or ""
     if exe ~= "" then return exe end
-    return deps.find("yt-dlp")
+    return platform.find("yt-dlp")
 end
 
 function M.section(mark_in, mark_out)
