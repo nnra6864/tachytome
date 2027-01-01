@@ -22,6 +22,8 @@ local ui_resolution = require 'src.ui_resolution'
 local ui_tracks     = require 'src.ui_tracks'
 local ui_join       = require 'src.ui_join'
 local join          = require 'src.join'
+local cut_out       = require 'src.cut_out'
+local ui_cut_outs   = require 'src.ui_cut_outs'
 local tracks        = require 'src.tracks'
 local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
@@ -74,6 +76,32 @@ function M.mark(place)
         notify_set("mark_out", fmt.format_time(time))
     end
     ui_goto.check_marks()
+end
+
+function M.cut_out()
+    local duration = mp.get_property_number("duration", 0)
+    local from, to = state.mark_in, state.mark_out
+    if not mp.get_property("path") then return notify.show(lang.t("no_video"), true, "error") end
+    if from >= to then return ui_goto.check_marks() end
+    if from < 0.001 and to > duration - 0.001 then return notify.show(lang.t("cut_out_no_marks"), true) end
+    state.cut_outs = cut_out.add(state.cut_outs, from, to)
+    state.mark_in  = 0
+    state.mark_out = duration
+    notify.show(lang.t("cut_out_added", { from = fmt.format_time(from), to = fmt.format_time(to) }), true)
+end
+
+function M.show_cut_outs(on_complete)
+    if #state.cut_outs > 0 then return ui_cut_outs.show(mp.get_property("path"), on_complete) end
+    notify.show(lang.t("cut_out_none"), true)
+    if on_complete then on_complete() end
+end
+
+function M.get_cut_outs_display()
+    local on = 0
+    for _, c in ipairs(state.cut_outs) do
+        if not c.off then on = on + 1 end
+    end
+    return on
 end
 
 function M.goto_mark(place)
@@ -586,6 +614,7 @@ function M.start_render(on_complete)
         output_file         = M.get_final_path(),
         mark_in             = state.mark_in,
         mark_out            = state.mark_out,
+        cut_outs            = #state.cut_outs > 0 and cut_out.copy(state.cut_outs) or nil,
         input_duration      = mp.get_property_number("duration", 0),
         video_encoder       = state.opts.video_encoder,
         accurate_cut        = state.opts.accurate_cut,

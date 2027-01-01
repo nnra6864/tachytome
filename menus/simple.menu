@@ -6,6 +6,8 @@ base default
 tachytome {
     s-i hide
     s-o hide
+    x   hide
+    X   hide
 
     T   hide
     P   hide

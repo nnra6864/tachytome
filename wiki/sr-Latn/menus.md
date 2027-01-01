@@ -123,6 +123,8 @@ Sve što linija menija može da veže:
 | `goto`                                             | [Idi na](go-to.md).                        |
 | `mark_in`, `mark_out`                              | Označava početak ili kraj.                 |
 | `set_mark_in`, `set_mark_out`                      | Upisuje oznaku.                            |
+| `cut_out`                                          | Iseca ono između oznaka.                   |
+| `cut_outs`                                         | Lista [isečenih delova](cut-out.md).       |
 | `encoder`, `quality`, `fps`, `keyframes`, `preset` | Podešavanja [videa](video-audio.md).       |
 | `resolution`                                       | Lista [Rezolucija](resolution.md).         |
 | `lossless_cut`, `accurate_cut`                     | Prekidači [reza](video-audio.md#cuts).     |

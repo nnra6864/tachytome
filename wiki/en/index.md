@@ -27,6 +27,7 @@ Looking for something specific? Search. Every option, key and syntax is in here 
 | [Video and Audio](video-audio.md) | Encoders, quality, presets, lossless and accurate cuts. |
 | [Path](path.md)                   | Where renders go and what they're called, URLs.         |
 | [Join](join.md)                   | Making one video out of overlapping replays.            |
+| [Cut Out](cut-out.md)             | Leaving parts out of a render.                          |
 | [Containers](containers.md)       | What each container keeps, audio only exports.          |
 | [Resolution](resolution.md)       | Scaling, cropping, black bars, resolution presets.      |
 | [Tracks](tracks.md)               | Keeping, dropping, mixing and renaming tracks.          |

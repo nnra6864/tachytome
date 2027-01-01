@@ -35,6 +35,8 @@ return {
     menu_menu_preset         = "Мени",
     menu_presets             = "Пресети",
     menu_join                = "Споји",
+    menu_cut_out             = "Исеци део",
+    menu_cut_outs            = "Исечени делови",
     menu_config_manager      = "Подешавања",
     menu_language            = "Језик",
     menu_version             = "Верзија",
@@ -108,6 +110,7 @@ return {
     key_set          = "постави",
     key_apply        = "примени",
     key_cancel       = "откажи",
+    key_back         = "назад",
     key_audio        = "аудио",
     key_video        = "видео",
     key_add          = "додај",
@@ -791,6 +794,11 @@ return {
 
     cut_out_all        = "Све између ознака је исечено",
     cut_out_old_ffmpeg = "За исецање делова треба FFmpeg 5.0 или новији",
+    cut_out_short      = "прекратко за Рез без губитака",
+    cut_out_ends       = "завршава се на {time}",
+    cut_out_no_marks   = "Прво означите шта да се исече",
+    cut_out_added      = "Исечено {from} - {to}",
+    cut_out_none       = "Ништа није исечено",
 
     loss_unsupported  = "Није подржано у {container}:",
     loss_encoder      = "Не задржава {encoder}:",

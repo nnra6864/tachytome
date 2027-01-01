@@ -35,6 +35,8 @@ return {
     menu_menu_preset         = "Meni",
     menu_presets             = "Preseti",
     menu_join                = "Spoji",
+    menu_cut_out             = "Iseci deo",
+    menu_cut_outs            = "Isečeni delovi",
     menu_config_manager      = "Podešavanja",
     menu_language            = "Jezik",
     menu_version             = "Verzija",
@@ -108,6 +110,7 @@ return {
     key_set          = "postavi",
     key_apply        = "primeni",
     key_cancel       = "otkaži",
+    key_back         = "nazad",
     key_audio        = "audio",
     key_video        = "video",
     key_add          = "dodaj",
@@ -791,6 +794,11 @@ return {
 
     cut_out_all        = "Sve između oznaka je isečeno",
     cut_out_old_ffmpeg = "Za isecanje delova treba FFmpeg 5.0 ili noviji",
+    cut_out_short      = "prekratko za Rez bez gubitaka",
+    cut_out_ends       = "završava se na {time}",
+    cut_out_no_marks   = "Prvo označite šta da se iseče",
+    cut_out_added      = "Isečeno {from} - {to}",
+    cut_out_none       = "Ništa nije isečeno",
 
     loss_unsupported  = "Nije podržano u {container}:",
     loss_encoder      = "Ne zadržava {encoder}:",

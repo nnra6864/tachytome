@@ -8,42 +8,12 @@ option descriptions in every `wiki/<lang>/options.md`.
 
 ## 1. Cut out parts
 
-Leave parts out of a render, as many as you want, on any video. Also tidies
-the seam between joined clips that don't overlap. The render part is done, in
-`src/cut_out.lua`: a job's `cut_outs` are `{ from, to, off }` in seconds, the
-report of `build_args` has the real ones and the `skipped` too short ones.
-Left are the keys, the list, playback, and putting them in the settings of
-`start_render` and `queue_edit`.
+Renders, `x` and the `X` list are done. Left is playback, in the cut-outs of
+`state.cut_outs`, `{ from, to, off }` in seconds.
 
-### Keys
-- `x` in the main menu cuts out what's between mark in and out, like vim's
-  delete. The marks go back to the whole video, so cut out first, then mark
-  what to render.
-- With nothing marked `x` says so on the OSD, it can't cut out everything.
-- Cut-outs that touch or overlap become one.
-- `X` opens the list of cut-outs, with the cursor on the one nearest to the
-  playhead, so `X`, Enter brings that one back. Without any it says so.
-- In the list, a row is start, end and length. Enter and `Tab` toggle it, off
-  means the part is back in the video, `d` deletes it, Esc goes back.
-
-### Playback and render
 - Playback skips cut-outs that are on. Seeking into one still works, to see
   what's in there, playing on from inside doesn't skip the rest of it.
 - Each one is a chapter, so mpv's chapter keys jump to them.
-- Only the parts of cut-outs between mark in and out matter for a render.
-- Every kept track is cut at the same times, audio must stay in sync after
-  many cut-outs.
-- Effect times, the render's progress, stats and the output length go by the
-  video without the cut-outs.
-- Lossless Cut: the part after a cut-out can only start on a keyframe, so it
-  starts on the one before, like mark in does now. Some of the cut-out stays,
-  the list shows the real end.
-- If that keyframe is at or before the start of the cut-out, there's nothing
-  to leave out: copy straight through as if it wasn't there, no seam and no
-  repeated frames. The list says it's too short for Lossless Cut, it stays
-  there and works again with Lossless Cut off. Test this one.
-- Jobs keep them in `setting_keys`, so queue editing, retries, recovery and
-  devices have them. They reset with the marks when another file loads.
 
 ## 2. Only what the devices can do
 - Talk about it with the maintainer before building.

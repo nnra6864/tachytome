@@ -123,6 +123,8 @@ Everything a menu line can bind:
 | `goto`                                             | [Go To](go-to.md).                           |
 | `mark_in`, `mark_out`                              | Marks in or out.                             |
 | `set_mark_in`, `set_mark_out`                      | Types in a mark.                             |
+| `cut_out`                                          | Cuts out what's between the marks.           |
+| `cut_outs`                                         | [Cut-outs](cut-out.md) list.                 |
 | `encoder`, `quality`, `fps`, `keyframes`, `preset` | [Video](video-audio.md) settings.            |
 | `resolution`                                       | [Resolution](resolution.md) list.            |
 | `lossless_cut`, `accurate_cut`                     | [Cut](video-audio.md#cuts) toggles.          |

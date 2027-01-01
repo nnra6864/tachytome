@@ -35,6 +35,8 @@ return {
     menu_menu_preset         = "Menu",
     menu_presets             = "Presets",
     menu_join                = "Join",
+    menu_cut_out             = "Cut Out",
+    menu_cut_outs            = "Cut-outs",
     menu_config_manager      = "Settings",
     menu_language            = "Language",
     menu_version             = "Version",
@@ -108,6 +110,7 @@ return {
     key_set          = "set",
     key_apply        = "apply",
     key_cancel       = "cancel",
+    key_back         = "back",
     key_audio        = "audio",
     key_video        = "video",
     key_add          = "add",
@@ -791,6 +794,11 @@ return {
 
     cut_out_all        = "Everything between the marks is cut out",
     cut_out_old_ffmpeg = "Cutting out parts needs FFmpeg 5.0 or newer",
+    cut_out_short      = "too short for Lossless Cut",
+    cut_out_ends       = "ends at {time}",
+    cut_out_no_marks   = "Mark what to cut out first",
+    cut_out_added      = "Cut out {from} - {to}",
+    cut_out_none       = "Nothing is cut out",
 
     loss_unsupported  = "Unsupported in {container}:",
     loss_encoder      = "Not kept by {encoder}:",

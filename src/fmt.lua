@@ -39,6 +39,13 @@ function M.format_short(seconds)
     return string.format("%d:%02d", math.floor(s / 60), s % 60)
 end
 
+function M.format_length(seconds)
+    local cs = math.floor((seconds or 0) * 100 + 0.5)
+    if cs < 6000 then return string.format("%.2fs", cs / 100) end
+    if cs < 360000 then return string.format("%d:%05.2f", math.floor(cs / 6000), cs % 6000 / 100) end
+    return string.format("%d:%02d:%05.2f", math.floor(cs / 360000), math.floor(cs % 360000 / 6000), cs % 6000 / 100)
+end
+
 function M.format_duration(seconds)
     seconds = seconds or 0
     local h = math.floor(seconds / 3600)

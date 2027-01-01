@@ -35,6 +35,8 @@ return {
     menu_menu_preset         = "Меню",
     menu_presets             = "Пресеты",
     menu_join                = "Объединить",
+    menu_cut_out             = "Вырезать часть",
+    menu_cut_outs            = "Вырезанные части",
     menu_config_manager      = "Настройки",
     menu_language            = "Язык",
     menu_version             = "Версия",
@@ -108,6 +110,7 @@ return {
     key_set          = "задать",
     key_apply        = "применить",
     key_cancel       = "отмена",
+    key_back         = "назад",
     key_audio        = "аудио",
     key_video        = "видео",
     key_add          = "добавить",
@@ -791,6 +794,11 @@ return {
 
     cut_out_all        = "Всё между отметками вырезано",
     cut_out_old_ffmpeg = "Для вырезания частей нужен FFmpeg 5.0 или новее",
+    cut_out_short      = "слишком коротко, чтобы вырезать без потерь",
+    cut_out_ends       = "заканчивается на {time}",
+    cut_out_no_marks   = "Сначала отметьте, что вырезать",
+    cut_out_added      = "Вырезано {from} - {to}",
+    cut_out_none       = "Ничего не вырезано",
 
     loss_unsupported  = "Не поддерживается в {container}:",
     loss_encoder      = "Не сохраняет {encoder}:",

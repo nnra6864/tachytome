@@ -27,6 +27,7 @@ Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde
 | [Video i audio](video-audio.md)     | Enkoderi, kvalitet, preseti, rez bez gubitaka i precizan rez. |
 | [Putanja](path.md)                  | Gde renderi idu i kako se zovu, linkovi.                      |
 | [Spoji](join.md)                    | Jedan video od klipova koji se preklapaju.                    |
+| [Iseci deo](cut-out.md)             | Izostavljanje delova iz rendera.                              |
 | [Kontejneri](containers.md)         | Šta koji kontejner zadržava, izvoz samo zvuka.                |
 | [Rezolucija](resolution.md)         | Skaliranje, isecanje, crne trake, preseti rezolucije.         |
 | [Trake](tracks.md)                  | Zadržavanje, izbacivanje, miksovanje i preimenovanje traka.   |

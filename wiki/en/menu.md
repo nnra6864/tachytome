@@ -19,6 +19,8 @@ Want your own? See [Menus](menus.md).
 | `o`     | Mark Out          | Marks the end.                                                                               |
 | `s-i`   | Set In            | Types in Mark In, same input as Go To.                                                       |
 | `s-o`   | Set Out           | Types in Mark Out.                                                                           |
+| `x`     | Cut Out           | Cuts out what's between the marks, see [Cut Out](cut-out.md).                                |
+| `X`     | Cut-outs          | List of cut-outs, to bring them back.                                                        |
 | `v`     | Video             | [Video](#video) submenu.                                                                     |
 | `a`     | Audio             | [Audio](#audio) submenu.                                                                     |
 | `T`     | Tracks            | Tracks kept in the output, see [Tracks](tracks.md).                                          |

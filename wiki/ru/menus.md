@@ -118,31 +118,33 @@ video {
 
 Всё, что может назначить строка меню:
 
-| Действие                                           | Делает                                         |
-|----------------------------------------------------|------------------------------------------------|
-| `goto`                                             | [Перейти](go-to.md).                           |
-| `mark_in`, `mark_out`                              | Отмечает начало или конец.                     |
-| `set_mark_in`, `set_mark_out`                      | Вводит отметку.                                |
-| `encoder`, `quality`, `fps`, `keyframes`, `preset` | Настройки [видео](video-audio.md).             |
-| `resolution`                                       | Список [Разрешение](resolution.md).            |
-| `lossless_cut`, `accurate_cut`                     | Переключатели [нарезки](video-audio.md#cuts).  |
-| `audio_encoder`, `audio_bitrate`                   | Настройки [аудио](video-audio.md#audio).       |
-| `combine_audio`, `combined_audio_only`             | [Объединить аудио](tracks.md#combine-audio).   |
-| `tracks`                                           | Список [Дорожки](tracks.md).                   |
-| `effects`                                          | Список [Эффекты](effects.md).                  |
-| `presets`                                          | [Пресеты](presets.md).                         |
-| `path`, `space_replacement`                        | [Путь](path.md).                               |
-| `trash_source`, `trash_source_now`                 | Исходник в корзину.                            |
-| `join`                                             | Список [Объединить](join.md).                  |
-| `screenshot`                                       | [Скриншот](screenshot.md).                     |
-| `render`, `render_queue`, `render_pause`           | [Рендер](render-queue.md).                     |
-| `stats`                                            | Оверлей [статистики](stats.md).                |
-| `config_manager`                                   | [Настройки](settings.md).                      |
-| `menu_preset`                                      | Переключает меню, сохраняется в `user.conf`.   |
-| `language`                                         | Переключает язык, сохраняется в `user.conf`.   |
-| `version`                                          | Переключает версию и обновляет.                |
-| `update`                                           | [Обновляет](upgrading.md#update) Tachytome.    |
-| `help`                                             | Режим [справки](interface.md#help).            |
-| `close`                                            | Закрывает меню.                                |
-| `video`                                            | Подменю [Видео](video-audio.md).               |
-| `audio`                                            | Подменю [Аудио](video-audio.md#audio).         |
+| Действие                                           | Делает                                        |
+|----------------------------------------------------|-----------------------------------------------|
+| `goto`                                             | [Перейти](go-to.md).                          |
+| `mark_in`, `mark_out`                              | Отмечает начало или конец.                    |
+| `set_mark_in`, `set_mark_out`                      | Вводит отметку.                               |
+| `cut_out`                                          | Вырезает то, что между отметками.             |
+| `cut_outs`                                         | Список [вырезанных частей](cut-out.md).       |
+| `encoder`, `quality`, `fps`, `keyframes`, `preset` | Настройки [видео](video-audio.md).            |
+| `resolution`                                       | Список [Разрешение](resolution.md).           |
+| `lossless_cut`, `accurate_cut`                     | Переключатели [нарезки](video-audio.md#cuts). |
+| `audio_encoder`, `audio_bitrate`                   | Настройки [аудио](video-audio.md#audio).      |
+| `combine_audio`, `combined_audio_only`             | [Объединить аудио](tracks.md#combine-audio).  |
+| `tracks`                                           | Список [Дорожки](tracks.md).                  |
+| `effects`                                          | Список [Эффекты](effects.md).                 |
+| `presets`                                          | [Пресеты](presets.md).                        |
+| `path`, `space_replacement`                        | [Путь](path.md).                              |
+| `trash_source`, `trash_source_now`                 | Исходник в корзину.                           |
+| `join`                                             | Список [Объединить](join.md).                 |
+| `screenshot`                                       | [Скриншот](screenshot.md).                    |
+| `render`, `render_queue`, `render_pause`           | [Рендер](render-queue.md).                    |
+| `stats`                                            | Оверлей [статистики](stats.md).               |
+| `config_manager`                                   | [Настройки](settings.md).                     |
+| `menu_preset`                                      | Переключает меню, сохраняется в `user.conf`.  |
+| `language`                                         | Переключает язык, сохраняется в `user.conf`.  |
+| `version`                                          | Переключает версию и обновляет.               |
+| `update`                                           | [Обновляет](upgrading.md#update) Tachytome.   |
+| `help`                                             | Режим [справки](interface.md#help).           |
+| `close`                                            | Закрывает меню.                               |
+| `video`                                            | Подменю [Видео](video-audio.md).              |
+| `audio`                                            | Подменю [Аудио](video-audio.md#audio).        |

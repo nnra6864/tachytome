@@ -7,6 +7,7 @@ local state        = require 'src.state'
 local effects      = require 'src.effects'
 local resolution   = require 'src.resolution'
 local tracks       = require 'src.tracks'
+local cut_out      = require 'src.cut_out'
 local notify       = require 'src.notify'
 local lang         = require 'src.lang'
 local queue_daemon = require 'src.queue_daemon'
@@ -54,6 +55,7 @@ function M.load(settings)
     end
     state.mark_in            = settings.mark_in
     state.mark_out           = settings.mark_out
+    state.cut_outs           = cut_out.copy(settings.cut_outs) or {}
     local default            = paths.resolve_absolute_path("", state.opts, tracks.container())
     state.custom_output_name = paths.same_path(default, settings.output_file) and "" or settings.output_file
 end
@@ -64,6 +66,7 @@ local function save_user()
         effects            = effects.track(effects.snapshot()),
         mark_in            = state.mark_in,
         mark_out           = state.mark_out,
+        cut_outs           = state.cut_outs,
         custom_output_name = state.custom_output_name
     }
 end
@@ -78,6 +81,7 @@ local function restore_user(saved, moved)
     if moved then return tracks.reset() end
     state.mark_in            = saved.mark_in
     state.mark_out           = saved.mark_out
+    state.cut_outs           = saved.cut_outs
     state.custom_output_name = saved.custom_output_name
 end
 

@@ -8,6 +8,8 @@ tachytome {
     o     mark_out
     s-i   set_mark_in
     s-o   set_mark_out
+    x     cut_out
+    X     cut_outs
 
     v     video
     a     audio

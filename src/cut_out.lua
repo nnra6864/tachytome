@@ -32,6 +32,39 @@ function M.normalize(list, mark_in, mark_out)
     return out, mark_in, mark_out
 end
 
+function M.add(list, from, to)
+    local kept = {}
+    for _, c in ipairs(list) do
+        if c.off then
+            if c.from < from - edge or c.to > to + edge then kept[#kept + 1] = c end
+        elseif c.from <= to + edge and c.to >= from - edge then
+            from = math.min(from, c.from)
+            to   = math.max(to, c.to)
+        else
+            kept[#kept + 1] = c
+        end
+    end
+    kept[#kept + 1] = { from = from, to = to }
+    table.sort(kept, function(a, b)
+        if a.from ~= b.from then return a.from < b.from end
+        return a.to < b.to
+    end)
+    return kept
+end
+
+function M.nearest(list, t)
+    local best, distance = nil, nil
+    for i, c in ipairs(list) do
+        local away = math.max(c.from - t, t - c.to, 0)
+        if not best or away < distance then best, distance = i, away end
+    end
+    return best
+end
+
+function M.copy(list)
+    return M.moved_by(list, 0)
+end
+
 function M.moved_by(list, offset)
     if not list then return nil end
     local out = {}
@@ -176,6 +209,11 @@ function M.plan(file, cuts, video, audio, lossless)
     end
     plan.other = early(plan.ranges)
     return plan
+end
+
+function M.real(file, cut, index)
+    if not probe.nearest_keyframe_at_or_before(file, cut.to) then return nil end
+    return M.plan(file, { cut }, { index }, {}, true).ranges[1] or {}
 end
 
 local function num(n)

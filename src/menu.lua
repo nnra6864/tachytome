@@ -129,6 +129,19 @@ local items = {
         keep_open = false
     },
     {
+        name      = "cut_out",
+        label_key = "menu_cut_out",
+        action    = function() actions.cut_out() end,
+        keep_open = true
+    },
+    {
+        name      = "cut_outs",
+        label_key = "menu_cut_outs",
+        get_val   = function() return v(actions.get_cut_outs_display()) end,
+        action    = function() actions.show_cut_outs(M.open) end,
+        keep_open = false
+    },
+    {
         name      = "encoder",
         label_key = "menu_encoder",
         value     = "video_encoder",

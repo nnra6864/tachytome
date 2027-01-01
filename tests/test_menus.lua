@@ -50,9 +50,9 @@ t.test("the builtin menus come first and default opens video and audio", functio
     t.eq(menus.names()[1], "default")
     t.ok(menus.is_builtin("simple"), "simple is builtin")
     local rows = tree("default")
-    t.eq(rows[7], "v video [quality fps resolution]")
-    t.eq(rows[8][1], "e encoder")
-    t.eq(rows[9], "a audio [audio_encoder audio_bitrate]")
+    t.eq(rows[9], "v video [quality fps resolution]")
+    t.eq(rows[10][1], "e encoder")
+    t.eq(rows[11], "a audio [audio_encoder audio_bitrate]")
     t.eq(warning_keys(), {})
 end)
 
@@ -105,8 +105,8 @@ t.test("a menu file patches its base block by block", function()
     menus.load()
     t.eq(menus.own(), { "mine" })
     local rows  = tree("mine")
-    local video = rows[8]
-    t.eq(rows[7], "v video [fps]")
+    local video = rows[9]
+    t.eq(rows[8], "v video [fps]")
     t.eq(video[2], "Q quality")
     for _, row in ipairs(video) do t.ok(row ~= "a accurate_cut", "a unbound") end
     t.eq(rows[#rows - 1], "x extras")
@@ -232,8 +232,8 @@ t.test("the 3.0.0 migration moves menus out of the configs", function()
     t.eq(read("off.conf"), "")
     t.eq(step.detect(), false)
     local rows = tree("user")
-    t.eq(rows[7], "v-v video [quality fps resolution]")
-    t.eq(rows[8][2], "Q quality")
+    t.eq(rows[9], "v-v video [quality fps resolution]")
+    t.eq(rows[10][2], "Q quality")
     local rebound = false
     for _, row in ipairs(rows) do
         if row == "R render" then rebound = true end
