@@ -1,0 +1,192 @@
+local mp         = require 'mp'
+local utils      = require 'mp.utils'
+local platform   = require 'src.platform'
+local paths      = require 'src.paths'
+local process    = require 'src.process'
+local probe      = require 'src.probe'
+local file_lines = require 'src.file_lines'
+local lang       = require 'src.lang'
+
+local M = {}
+
+local same_time   = 0.0005
+local seq         = 0
+local can_drop    = nil
+local count_query = {"-count_packets", "-show_entries", "stream=index,nb_read_packets", "-of", "csv=p=0"}
+
+function M.dir()
+    return utils.join_path(platform.get_state_dir(), "joins")
+end
+
+local function drops()
+    if can_drop == nil then
+        local res = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-h", "bsf=noise" }, cancellable = false })
+        can_drop  = (res.stdout or ""):match("%-drop%s") ~= nil
+    end
+    return can_drop
+end
+
+local function follows(link, a, b)
+    return link and link.first.file == a.file and link.second.file == b.file
+end
+
+function M.seams(clips, links)
+    local seams = {}
+    local at    = 0
+    for i = 1, #clips - 1 do
+        at       = at + (follows(links[i], clips[i], clips[i + 1]) and links[i].shift or clips[i].duration)
+        seams[i] = at
+    end
+    return seams
+end
+
+function M.list(clips, links)
+    local lines = { "ffconcat version 1.0" }
+    for i, clip in ipairs(clips) do
+        lines[#lines + 1] = "file '" .. paths.absolute(clip.file):gsub("'", "'\\''") .. "'"
+        if follows(links[i], clip, clips[i + 1]) then lines[#lines + 1] = string.format("duration %.6f", links[i].shift) end
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+local function track_filter(index, clips, links, counts)
+    local drop, move = {}, {}
+    local read, kept = 0, 0
+    local off        = 0
+    for i, clip in ipairs(clips) do
+        local total = counts[i][index] or 0
+        local link  = follows(links[i], clip, clips[i + 1]) and links[i] or nil
+        local track = link and link.tracks[index]
+        local again = track and track.count or 0
+        if again > 0 then drop[#drop + 1] = string.format("between(n\\,%d\\,%d)", read + total - again, read + total - 1) end
+        if math.abs(off) > same_time and total > again then
+            move[#move + 1] = string.format("between(N\\,%d\\,%d)*round(%.6f/TB)", kept, kept + total - again - 1, off)
+        end
+        read = read + total
+        kept = kept + total - again
+        off  = link and off + (track and track.shift - link.shift or 0) or 0
+    end
+    local filters = {}
+    if #drop > 0 then filters[1] = "noise=amount=0:drop=" .. table.concat(drop, "+") end
+    if #move > 0 then
+        local by              = table.concat(move, "+")
+        filters[#filters + 1] = string.format("setts=pts=PTS+%s:dts=DTS+%s", by, by)
+    end
+    return #filters > 0 and table.concat(filters, ",") or nil
+end
+
+local function flags(stream)
+    local out = {}
+    for name, on in pairs(stream.disposition or {}) do
+        if on == 1 then out[#out + 1] = name end
+    end
+    table.sort(out)
+    return #out > 0 and table.concat(out, "+") or "0"
+end
+
+function M.args(clips, links, counts, list, output)
+    local args = {
+        "ffmpeg", "-nostdin", "-y", "-hide_banner", "-v", "error",
+        "-f", "concat", "-safe", "0", "-i", list,
+        "-i", clips[1].file,
+        "-map", "0", "-c", "copy", "-map_metadata", "1", "-map_chapters", "-1"
+    }
+    for i, stream in ipairs(clips[1].streams) do
+        args[#args + 1] = "-disposition:" .. (i - 1)
+        args[#args + 1] = flags(stream)
+        local filter    = counts and track_filter(stream.index, clips, links, counts)
+        if filter then
+            args[#args + 1] = "-bsf:" .. (i - 1)
+            args[#args + 1] = filter
+        end
+    end
+    args[#args + 1] = output
+    return args
+end
+
+function M.error_text(stderr)
+    if (stderr or ""):find("No space left", 1, true) then return lang.t("join_no_space") end
+    local last = nil
+    for line in (stderr or ""):gmatch("[^\r\n]+") do
+        if line:match("%S") and not line:find("DTS", 1, true) and not line:find("Last message repeated", 1, true) then last = line end
+    end
+    return lang.t("join_failed", { error = last or lang.t("render_no_error") })
+end
+
+local function count(clip)
+    local raw = probe.ffprobe_get(clip.file, count_query)
+    if not raw then return nil end
+    local out = {}
+    for index, packets in raw:gmatch("(%d+),(%d+)") do out[tonumber(index)] = tonumber(packets) end
+    return out
+end
+
+local function count_all(clips)
+    local out = {}
+    for i, clip in ipairs(clips) do
+        out[i] = count(clip)
+        if not out[i] then return nil, clip.file end
+    end
+    return out
+end
+
+local function overlaps(clips, links)
+    for i = 1, #clips - 1 do
+        if follows(links[i], clips[i], clips[i + 1]) then return true end
+    end
+    return false
+end
+
+function M.start(clips, links, done)
+    local function nothing() end
+    local repeats = overlaps(clips, links)
+    if repeats and not drops() then
+        done(nil, lang.t("join_old_ffmpeg"))
+        return nothing
+    end
+
+    platform.ensure_dir(M.dir())
+    seq = seq + 1
+    local base      = utils.join_path(M.dir(), string.format("%d-%d-%d", utils.getpid(), process.instance, seq))
+    local list      = base .. ".txt"
+    local output    = base .. (clips[1].file:match("(%.[^%./\\]+)$") or ".mkv")
+    local cancelled = false
+    local request   = nil
+
+    local function write(counts)
+        if not file_lines.write_text(list, M.list(clips, links)) then
+            os.remove(list)
+            return done(nil, lang.t("write_failed", { file = list }))
+        end
+        request = mp.command_native_async({
+            name           = "subprocess",
+            args           = M.args(clips, links, counts, list, output),
+            playback_only  = false,
+            capture_stderr = true
+        }, function(_, res)
+            os.remove(list)
+            if cancelled then return os.remove(output) end
+            if res and res.status == 0 then return done(output, M.seams(clips, links)) end
+            os.remove(output)
+            local stderr = res and res.stderr or ""
+            if stderr ~= "" then mp.msg.error(stderr) end
+            done(nil, M.error_text(stderr))
+        end)
+    end
+
+    if repeats then
+        probe.async(function() return count_all(clips) end, function(counts, err)
+            if cancelled then return end
+            if not counts then return done(nil, lang.t("join_failed", { error = err or lang.t("render_no_error") })) end
+            write(counts)
+        end)
+    else
+        write(nil)
+    end
+    return function()
+        cancelled = true
+        if request then mp.abort_async_command(request) end
+    end
+end
+
+return M

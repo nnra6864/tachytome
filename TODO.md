@@ -11,9 +11,9 @@ option descriptions in every `wiki/<lang>/options.md`.
 Replay buffers save the last 2 minutes, so clips overlap. Join them into one
 video without the repeated part, then cut that like any other.
 
-`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.2
+`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.3
 to 0.5 are one item each, stop and report after every one. Finding what
-overlaps is done, `src/join_match.lua`.
+overlaps, `src/join_match.lua`, and writing the file, `src/join.lua`, are done.
 
 ### Decided
 - The join is a real file, a lossless copy made when you confirm, opened in
@@ -34,44 +34,30 @@ overlaps is done, `src/join_match.lua`.
 - Joining 5 clips, 600 MB, takes about 1 s.
 - A track's audio can sit one packet, 20 ms, off from where the video says.
 - Clips without an overlap join losslessly too if their headers match.
-
-### 0.2 Write the join
-- `join_match.overlap(a, b)` gives the video shift, and per track its shift and
-  how many packets repeat, always the last ones of the first clip. `inside`
-  says which clip adds nothing. Call it in `probe.async`.
-- New `src/join.lua`, files go in a `joins` folder next to `downloads` in the
-  state dir, with the first clip's extension.
-- One ffmpeg run, `-f concat -safe 0 -i list -map 0 -c copy`. In the list
-  every clip with an overlap after it gets `duration <video shift>`.
-- **Don't use `outpoint`**, it ends a clip when any track gets there and lost
-  up to 4 video frames at 2 of 4 seams.
-- Drop the repeated packets by number instead, per track:
-  `-bsf:<stream> noise=amount=0:drop='between(n\,2880\,14609)+...'`.
-  `n` counts the packets of that track over all clips.
-- Where a track's audio shift differs from the video's, move that clip's
-  packets with `setts` after `noise`, so there's no gap or repeat:
-  `setts=pts='PTS+between(N\,6299\,7599)*-20':dts='DTS+...'`. `N` counts after
-  the drop. Shifts are in the track's time base, 1 ms in mkv, not in mp4.
-  They add up over clips, but always to one packet at most.
-- "DTS out of order" warnings come from the dropped packets, they're fine.
-- Check what happens when an older ffmpeg has no `drop` in `noise`.
-- Fail with a clear message when the disk is full, and delete the partial file.
-- Test with real ffmpeg (`FFMPEG=1`): cut two overlapping clips out of one
-  generated video with `-c copy`, join them, and compare every frame and the
-  decoded audio with the original. Also mp4, 3 clips, and no overlap.
+- ffmpeg reads every clip with the first one's time base, so mkv and mp4 mixed
+  got broken times without an error. They count as different formats.
 
 ### 0.3 The `J` list
-- Playlist clips by start time. Ones that overlap with the current clip's
-  chain are ticked, nearby ones without an overlap are listed but not ticked,
-  then the rest of the playlist.
+- `J` opens the list with only the current clip ticked. Playlist clips by
+  start time, nearby ones first, then the rest of the playlist.
+- One key finds the clips on its own: it ticks the ones that overlap with the
+  current clip's chain. Untick what you don't want, tick what it missed,
+  reorder as in other lists. `a` for auto, name it when reporting.
+- `o` checks the ticked clips that weren't checked yet for overlaps, joins and
+  opens the result, ready to cut.
 - Every row says how it connects to the ticked one above: "1:38 overlap",
   "14 s apart", "inside the one above" or "different format". It opens right
   away, rows fill in as matches come in.
-- Enter and `Tab` toggle, `J`/`K` move, `o` joins and opens, Esc goes back.
+- Enter and `Tab` toggle, `J`/`K` move, Esc goes back.
 - Ticked clips that don't overlap are connected end to start. Different
   formats can't be ticked, pressing it says why.
 - Nothing ticked besides the current clip, `o` says so on the OSD.
+- `join_match.nearby` and `overlap` go in `probe.async`. `join.start(clips,
+  links, done)` writes the file, `links[i]` is the overlap of clip `i` and the
+  next, and gives back its path and seams, or a message. Leave clips that are
+  `inside` another one out first, then match their neighbors.
 - Seams are chapters in the joined file, so mpv's chapter keys jump to them.
+  Nothing writes them yet, `join.args` has `-map_chapters -1`.
 - Name, output folder and `creation_time` come from the first clip, not from
   the file in `joins`. See `paths.title`, `paths.source_dir` and
   `probe.get_creation_time` in `src/queue.lua`.

@@ -11,10 +11,10 @@ local margin       = 5
 local track_slack  = 0.1
 local same_time    = 0.0005
 local info_cache   = {}
-local info_query   = {"-show_data_hash", "crc32", "-show_entries", "format=duration,start_time:stream=index,codec_type,codec_name,width,height,pix_fmt,sample_rate,channels,extradata_hash:stream_disposition=attached_pic", "-of", "json"}
+local info_query   = {"-show_data_hash", "crc32", "-show_entries", "format=duration,start_time:stream=index,codec_type,codec_name,time_base,width,height,pix_fmt,sample_rate,channels,extradata_hash:stream_disposition", "-of", "json"}
 local packet_query = {"-show_data_hash", "crc32", "-show_entries", "packet=stream_index,pts_time,dts_time,size,data_hash", "-of", "csv=p=0"}
-local video_fields = { "codec_name", "width", "height", "pix_fmt", "extradata_hash" }
-local other_fields = { "codec_name", "sample_rate", "channels" }
+local video_fields = { "codec_name", "time_base", "width", "height", "pix_fmt", "extradata_hash" }
+local other_fields = { "codec_name", "time_base", "sample_rate", "channels" }
 
 local function main_video(streams)
     for _, s in ipairs(streams) do

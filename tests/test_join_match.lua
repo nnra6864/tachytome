@@ -125,6 +125,7 @@ t.test("clips join when every track has the same format", function()
     t.ok(not join_match.same_format(clip(), clip({ height = 1080 })), "size")
     t.ok(not join_match.same_format(clip(), clip({ extradata_hash = "CRC32:3" })), "header")
     t.ok(not join_match.same_format(clip(), clip(nil, { channels = 1 })), "channels")
+    t.ok(not join_match.same_format(clip({ time_base = "1/1000" }), clip({ time_base = "1/16000" })), "time base")
     local less      = clip()
     less.streams[2] = nil
     t.ok(not join_match.same_format(clip(), less), "track count")

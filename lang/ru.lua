@@ -764,6 +764,10 @@ return {
     download_failed    = "Загрузка не удалась: {name}, {error}",
     download_cancelled = "Загрузка отменена: {name}",
 
+    join_failed     = "Не удалось объединить клипы: {error}",
+    join_no_space   = "Не хватает места на диске, чтобы объединить клипы",
+    join_old_ffmpeg = "Для объединения перекрывающихся клипов нужен FFmpeg 5.0 или новее",
+
     loss_unsupported  = "Не поддерживается в {container}:",
     loss_encoder      = "Не сохраняет {encoder}:",
     loss_supported    = "Поддерживается в:",

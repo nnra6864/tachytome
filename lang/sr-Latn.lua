@@ -764,6 +764,10 @@ return {
     download_failed    = "Preuzimanje nije uspelo: {name}, {error}",
     download_cancelled = "Preuzimanje otkazano: {name}",
 
+    join_failed     = "Spajanje klipova nije uspelo: {error}",
+    join_no_space   = "Nema dovoljno mesta na disku za spajanje klipova",
+    join_old_ffmpeg = "Za spajanje klipova koji se preklapaju treba FFmpeg 5.0 ili noviji",
+
     loss_unsupported  = "Nije podržano u {container}:",
     loss_encoder      = "Ne zadržava {encoder}:",
     loss_supported    = "Podržano u:",

@@ -3,6 +3,9 @@ local stub       = t.stub
 local utils      = require 'mp.utils'
 local join_match = require 'src.join_match'
 
+package.loaded["src.join"] = nil
+local join                 = require 'src.join'
+
 if os.getenv("FFMPEG") ~= "1" then return end
 local has = os.execute("command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1")
 if has ~= 0 and has ~= true then return end
@@ -55,6 +58,43 @@ local function live(name, fn)
     end)
 end
 
+local function joined(files)
+    local clips, links = {}, {}
+    for i, file in ipairs(files) do clips[i] = join_match.info(file) end
+    for i = 1, #clips - 1 do links[i] = join_match.overlap(clips[i], clips[i + 1]) end
+    for _, name in ipairs(utils.readdir(join.dir(), "files") or {}) do os.remove(utils.join_path(join.dir(), name)) end
+    local got = nil
+    join.start(clips, links, function(...) got = { ... } end)
+    t.ok(got[1], tostring(got[2]))
+    t.eq(#(utils.readdir(join.dir(), "files") or {}), 1, "only the joined file is left")
+    return got[1], got[2], links
+end
+
+local function frames(path, stream)
+    local res = exec({ "ffmpeg", "-v", "error", "-i", path, "-map", "0:" .. stream, "-f", "framemd5", "-" })
+    t.eq(res.status, 0, res.stderr)
+    t.eq(res.stderr, "", "decodes without errors")
+    local out = {}
+    for line in res.stdout:gmatch("[^\r\n]+") do
+        if not line:match("^#") then out[#out + 1] = line:match("([^,%s]+)$") end
+    end
+    return out
+end
+
+local function times(path, stream)
+    local res = exec({ "ffprobe", "-v", "error", "-select_streams", tostring(stream), "-show_entries", "packet=pts_time", "-of", "csv=p=0", path })
+    local out = {}
+    for pts in res.stdout:gmatch("[%d%.%-]+") do out[#out + 1] = tonumber(pts) end
+    return out
+end
+
+local function same_times(got, want, label)
+    t.eq(#got, #want, label .. " packets")
+    for i = 1, #got do
+        if math.abs((got[i] - got[1]) - (want[i] - want[1])) > 0.0021 then error(string.format("%s packet %d at %.3f, want %.3f", label, i, got[i], want[i])) end
+    end
+end
+
 for _, ext in ipairs({ "mkv", "mp4" }) do
     local source = dir .. "/source." .. ext
     local made   = exec({
@@ -103,4 +143,39 @@ for _, ext in ipairs({ "mkv", "mp4" }) do
     live(ext .. " clips that don't overlap don't match", function()
         t.eq(pair(cut(source, "early." .. ext, 0, 3, 1003), cut(source, "late." .. ext, 6, 9, 1009)), nil)
     end)
+
+    live("joined " .. ext .. " clips are the video they were cut from", function()
+        local a               = cut(source, "j1." .. ext, 0, 6, 1006)
+        local b               = cut(source, "j2." .. ext, 3, 9, 1009)
+        local c               = cut(source, "j3." .. ext, 7, 12, 1012)
+        local whole           = cut(source, "j." .. ext, 0, 12, 1012)
+        local out, seams, all = joined({ a, b, c })
+        t.ok(all[1] and all[2], "both overlap")
+        t.ok(math.abs(seams[1] - 3) < 0.03 and math.abs(seams[2] - 7) < 0.03, "seams")
+        for stream = 0, 2 do
+            t.eq(frames(out, stream), frames(whole, stream), "track " .. stream)
+            same_times(times(out, stream), times(whole, stream), "track " .. stream)
+        end
+        os.remove(out)
+    end)
+
+    live(ext .. " clips without an overlap are put end to start", function()
+        local a               = cut(source, "e1." .. ext, 0, 3, 1003)
+        local b               = cut(source, "e2." .. ext, 6, 9, 1009)
+        local out, seams, all = joined({ a, b })
+        t.eq(all[1], nil)
+        t.ok(math.abs(seams[1] - 3) < 0.05, "seam")
+        local want = frames(a, 0)
+        for _, hash in ipairs(frames(b, 0)) do want[#want + 1] = hash end
+        t.eq(frames(out, 0), want)
+        os.remove(out)
+    end)
 end
+
+live("mkv and mp4 clips don't mix, ffmpeg would break their times", function()
+    local a = join_match.info(cut(dir .. "/source.mkv", "mix_a.mkv", 0, 7, 1007))
+    local b = join_match.info(cut(dir .. "/source.mkv", "mix_b.mp4", 4, 12, 1012))
+    t.ok(a and b, "both are read")
+    t.eq(join_match.same_format(a, b), false)
+    t.eq(join_match.overlap(a, b), nil)
+end)

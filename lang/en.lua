@@ -764,6 +764,10 @@ return {
     download_failed    = "Download failed: {name}, {error}",
     download_cancelled = "Download cancelled: {name}",
 
+    join_failed     = "Couldn't join the clips: {error}",
+    join_no_space   = "Not enough disk space to join the clips",
+    join_old_ffmpeg = "Joining overlapping clips needs FFmpeg 5.0 or newer",
+
     loss_unsupported  = "Unsupported in {container}:",
     loss_encoder      = "Not kept by {encoder}:",
     loss_supported    = "Supported in:",
