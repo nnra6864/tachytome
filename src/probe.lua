@@ -253,6 +253,48 @@ function M.frames(file, from, to)
     return #times, gap
 end
 
+function M.packets(file, windows)
+    local marks = keyframe_marks(file)
+    if not marks then return {} end
+    local base  = M.base(file)
+    local parts = {}
+    for i, w in ipairs(windows) do parts[i] = string.format("%.3f%%%.3f", math.max(0, w[1]) + base, w[2] + base) end
+    local ranges = table.concat(parts, ",")
+    local key    = "packets" .. ranges
+    if marks[key] then return marks[key] end
+
+    local raw  = M.ffprobe_get(file, { "-read_intervals", ranges, "-show_entries", "packet=stream_index,pts_time,duration_time,flags", "-of", "csv=p=0" })
+    local out  = {}
+    local seen = {}
+    for line in (raw or ""):gmatch("[^\r\n]+") do
+        local index, pts, duration, flags = line:match("^(%d+),([^,]*),([^,]*),([^,]*)")
+        local id                          = index and index .. ":" .. pts
+        if index and tonumber(pts) and not seen[id] then
+            seen[id]       = true
+            index          = tonumber(index)
+            out[index]     = out[index] or {}
+            local list     = out[index]
+            list[#list + 1] = { pts = tonumber(pts) - base, duration = tonumber(duration), key = flags:find("K", 1, true) ~= nil }
+        end
+    end
+    if raw then marks[key] = out end
+    return out
+end
+
+function M.chapters(file)
+    local marks = keyframe_marks(file)
+    if marks and marks.chapters then return marks.chapters end
+    local data = M.ffprobe_get_json(file, { "-show_chapters", "-print_format", "json" })
+    local base = M.base(file)
+    local out  = {}
+    for _, c in ipairs(data and data.chapters or {}) do
+        local from, to = tonumber(c.start_time), tonumber(c.end_time)
+        if from and to then out[#out + 1] = { from = from - base, to = to - base, tags = c.tags } end
+    end
+    if marks and data then marks.chapters = out end
+    return out
+end
+
 function M.listen_keyframes(name, fn)
     keyframe_listeners[name] = fn
 end

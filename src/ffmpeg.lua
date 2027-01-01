@@ -7,11 +7,13 @@ local tracks     = require 'src.tracks'
 local source     = require 'src.source'
 local paths      = require 'src.paths'
 local lang       = require 'src.lang'
+local cut_out    = require 'src.cut_out'
 
 local M = {}
 
 local color_names = nil
 local sub_clamp   = nil
+local drops       = nil
 local encoder_set = nil
 local major       = nil
 
@@ -29,6 +31,14 @@ local function can_clamp_subs()
         sub_clamp = (res.stdout or ""):match("%-duration%s") ~= nil
     end
     return sub_clamp
+end
+
+local function can_drop_packets()
+    if drops == nil then
+        local res = utils.subprocess({ args = { "ffmpeg", "-hide_banner", "-h", "bsf=noise" }, cancellable = false })
+        drops     = (res.stdout or ""):match("%-drop%s") ~= nil
+    end
+    return drops and can_clamp_subs()
 end
 
 local function has_encoder(name)
@@ -99,18 +109,19 @@ local function get_media_info(input_file)
     info.duration    = tonumber(format.duration)
     info.format_name = format.format_name
 
-    for _, s in ipairs(probe_data.streams) do
+    for i, s in ipairs(probe_data.streams) do
+        local index = tonumber(s.index) or i - 1
         local cover = s.disposition and s.disposition.attached_pic == 1
         info.streams[#info.streams + 1] = { type = cover and "cover" or s.codec_type, time_base = s.time_base }
         if s.tags and (s.tags.timecode or s.tags.TIMECODE) then info.timecode = true end
         if s.codec_type == "audio" then
             local title = s.tags and (s.tags.title or s.tags.TITLE)
-            info.audio[#info.audio + 1] = { codec = s.codec_name, sample_rate = s.sample_rate, bit_rate = s.bit_rate, channels = tonumber(s.channels), title = title }
+            info.audio[#info.audio + 1] = { index = index, codec = s.codec_name, sample_rate = s.sample_rate, bit_rate = s.bit_rate, channels = tonumber(s.channels), title = title }
         elseif s.codec_type == "video" then
             local fps = nil
             if s.avg_frame_rate and s.avg_frame_rate ~= "0/0" and s.avg_frame_rate ~= "N/A" then fps = s.avg_frame_rate end
             local plus = not cover and s.color_transfer == "smpte2084" and has_hdr10plus(input_file, #info.video)
-            info.video[#info.video + 1] = { codec = s.codec_name, cover = cover, fps = fps, rate = s.r_frame_rate, time_base = s.time_base, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
+            info.video[#info.video + 1] = { index = index, codec = s.codec_name, cover = cover, fps = fps, rate = s.r_frame_rate, time_base = s.time_base, full_range = s.color_range == "pc", size = display_size(s), hdr10plus = plus }
         elseif s.codec_type == "subtitle" then
             info.subs[#info.subs + 1] = s.codec_name or ""
         elseif s.codec_type == "data" then
@@ -311,7 +322,18 @@ local function count_frames(media_info, opts, input_file)
     local length = media_info.duration
     if not info or not info.size or not length or length <= 0 then return nil end
     if info.size * (opts.mark_out - opts.mark_in) / length > scan_max then return nil end
-    return probe.frames(input_file, opts.mark_in, opts.mark_out)
+    local total, gap = 0, nil
+    local from       = opts.mark_in
+    local ranges     = media_info.plan and media_info.plan.ranges or {}
+    for i = 1, #ranges + 1 do
+        local to                = ranges[i] and ranges[i].from or opts.mark_out
+        local count, shortest = probe.frames(input_file, from, to)
+        if not count then return nil end
+        total = total + count
+        if shortest then gap = math.min(gap or shortest, shortest) end
+        from = ranges[i] and ranges[i].to
+    end
+    return total, gap
 end
 
 local function frame_timing(media_info, opts, input_file)
@@ -374,6 +396,8 @@ local function map_data(args, media_info)
         if not (fmt.data and fmt.data[tag]) then
             table.insert(args, "-map") table.insert(args, string.format("-0:d:%d", i - 1))
             if tag ~= "tmcd" then add_loss(media_info, "loss_data", tag) end
+        else
+            media_info.data_kept = true
         end
     end
     if media_info.timecode and not fmt.timecode then add_loss(media_info, "loss_timecode") end
@@ -445,7 +469,7 @@ local function audio_codec_args(args, media_info, index, meta, force)
         add_loss(media_info, "loss_audio", meta.codec)
     end
     local lossless = meta.codec == "flac" or meta.codec == "alac" or meta.codec:match("^pcm_")
-    if not encoder and not force and (not media_info.a_bitrate or lossless) then return end
+    if not encoder and not force and (not media_info.a_bitrate or lossless) then return false end
 
     local suffix  = string.format(":%d", index)
     local same    = not encoder or encoder == audio_encoder(meta)
@@ -455,17 +479,28 @@ local function audio_codec_args(args, media_info, index, meta, force)
     if same and meta.sample_rate and meta.sample_rate ~= "N/A" then
         table.insert(args, "-ar" .. suffix) table.insert(args, meta.sample_rate)
     end
-    if encoder == "flac" or encoder:match("^pcm_") then return end
+    if encoder == "flac" or encoder:match("^pcm_") then return true end
 
     if not bitrate and same and meta.bit_rate and meta.bit_rate ~= "N/A" then bitrate = meta.bit_rate end
     if not bitrate and encoder == "libvorbis" then
         table.insert(args, "-q:a" .. suffix) table.insert(args, "10")
-        return
+        return true
     end
     if not bitrate and encoder == "libmp3lame" then bitrate = "320k" end
     if not bitrate and channel_bitrates[encoder] then bitrate = tostring(channel_bitrates[encoder] * (meta.channels or 2)) end
     if bitrate then
         table.insert(args, "-b:a" .. suffix) table.insert(args, bitrate)
+    end
+    return true
+end
+
+local function cut_audio(args, media_info, index, meta, encoded)
+    local plan = media_info.plan
+    if not plan then return end
+    if encoded then
+        table.insert(args, "-filter:a:" .. index) table.insert(args, plan.audio_chain)
+    else
+        table.insert(args, "-bsf:a:" .. index) table.insert(args, cut_out.packet_filter(plan.audio[meta.index], plan.clock))
     end
 end
 
@@ -489,6 +524,7 @@ end
 local function track_chains(media_info, af_effects, af_tracks, trim)
     local chains = {}
     local same   = true
+    local cut    = media_info.plan and media_info.plan.audio_chain
     for k = 1, #media_info.audio_out do
         local list = {}
         for i, f in ipairs(af_effects) do
@@ -499,6 +535,7 @@ local function track_chains(media_info, af_effects, af_tracks, trim)
             end
         end
         if #list > 0 and trim then table.insert(list, 1, trim) end
+        if cut and (#list > 0 or media_info.audio_out[k].kind == "mix") then table.insert(list, 1, cut) end
         chains[k] = #list > 0 and table.concat(list, ",") or nil
     end
     return chains, same
@@ -586,10 +623,12 @@ local function append_mixes(args, media_info, chains)
     end
 
     local default = nil
+    local cut     = media_info.plan and media_info.plan.audio_chain
     for k, e in ipairs(out) do
-        local meta = media_info.audio[tracks.leaf(e)]
-        local title = media_info.a_titles[k] or (e.kind == "mix" and e.name) or (chains[k] and meta.title)
-        audio_codec_args(args, media_info, k - 1, meta, e.kind == "mix" or chains[k] ~= nil)
+        local meta    = media_info.audio[tracks.leaf(e)]
+        local title   = media_info.a_titles[k] or (e.kind == "mix" and e.name) or (chains[k] and chains[k] ~= cut and meta.title)
+        local encoded = audio_codec_args(args, media_info, k - 1, meta, e.kind == "mix" or chains[k] ~= nil)
+        if not chains[k] then cut_audio(args, media_info, k - 1, meta, encoded) end
         if e.kind == "mix" then default = default or k end
         if title then
             table.insert(args, "-metadata:s:a:" .. (k - 1)) table.insert(args, string.format("TITLE=%s", title))
@@ -607,7 +646,9 @@ local function append_audio_effects(args, media_info, af_effects)
         table.insert(args, "-af") table.insert(args, table.concat(af_effects, ","))
     end
     for k, i in ipairs(kept_audio(media_info)) do
-        audio_codec_args(args, media_info, k - 1, media_info.audio[i + 1], #af_effects > 0)
+        local meta    = media_info.audio[i + 1]
+        local encoded = audio_codec_args(args, media_info, k - 1, meta, #af_effects > 0)
+        if #af_effects == 0 then cut_audio(args, media_info, k - 1, meta, encoded) end
         local title = media_info.a_titles[k]
         if title then
             table.insert(args, "-metadata:s:a:" .. (k - 1)) table.insert(args, string.format("TITLE=%s", title))
@@ -615,7 +656,33 @@ local function append_audio_effects(args, media_info, af_effects)
     end
 end
 
+local function without_cuts(opts)
+    local cuts, mark_in, mark_out = cut_out.normalize(opts.cut_outs, opts.mark_in, opts.mark_out)
+    if mark_out <= mark_in then return nil end
+    local out = {}
+    for k, v in pairs(opts) do out[k] = v end
+    out.mark_in  = mark_in
+    out.mark_out = mark_out
+    return out, cuts
+end
+
+local function plan_cuts(input_file, media_info, cuts, lossless)
+    local video = {}
+    local audio = {}
+    for _, i in ipairs(media_info.video_pick) do
+        local v = media_info.video[i + 1]
+        if not v.cover then video[#video + 1] = v.index end
+    end
+    for _, a in ipairs(media_info.audio) do audio[#audio + 1] = a.index end
+    return cut_out.plan(input_file, cuts, video, audio, lossless)
+end
+
 function M.build_args(opts, input_file, output_file, creation_time)
+    local cuts = {}
+    if opts.cut_outs and #opts.cut_outs > 0 then
+        opts, cuts = without_cuts(opts)
+        if not opts then return nil, lang.t("cut_out_all") end
+    end
     local probed                 = opts.probed or get_media_info(input_file)
     local media_info, tracks_err = select_streams(deep_copy(probed), opts, output_file)
     if not media_info then return nil, tracks_err end
@@ -629,13 +696,15 @@ function M.build_args(opts, input_file, output_file, creation_time)
     local vf_effects = {}
     local af_effects = {}
     local af_tracks  = {}
-    if opts.effects then
+    local function build_effects()
+        if not opts.effects then return end
         local offset = accurate and opts.mark_in or 0
         vf_effects, af_effects, af_tracks = effects.build_filters(opts.effects, duration, offset, {
             full_range = media_info.full_range,
             fps        = parse_fps(opts.fps_override or media_info.v_fps)
         })
     end
+    build_effects()
     local vf_resolution = {}
     if opts.resolution and media_info.v_size then
         local size         = media_info.v_size
@@ -656,12 +725,28 @@ function M.build_args(opts, input_file, output_file, creation_time)
     end)
     if not fits_video then return nil, video_err end
 
+    local filter_clock = accurate and 0 or opts.mark_in
+    local skipped      = nil
+    if #cuts > 0 then
+        if not can_drop_packets() then return nil, lang.t("cut_out_old_ffmpeg") end
+        local plan = plan_cuts(input_file, media_info, cuts, lossless)
+        skipped    = plan.skipped
+        duration   = duration - plan.total
+        if #plan.ranges > 0 then
+            media_info.plan  = plan
+            plan.audio_chain = cut_out.audio_filter(plan.ranges, filter_clock, opts.mark_out)
+            build_effects()
+        end
+    end
+    local plan = media_info.plan
+
     local trimmed      = accurate and opts.mark_in > 0
     local chains, same = track_chains(media_info, af_effects, af_tracks, trimmed and "atrim=start=" .. tostring(opts.mark_in) or nil)
     if trimmed then
         if #vf_effects > 0 then table.insert(vf_effects, 1, "trim=start=" .. tostring(opts.mark_in)) end
         if #af_effects > 0 then table.insert(af_effects, 1, "atrim=start=" .. tostring(opts.mark_in)) end
     end
+    if plan and #af_effects > 0 then table.insert(af_effects, 1, plan.audio_chain) end
     local at = (trimmed and #vf_effects > 0) and 2 or 1
     for i, f in ipairs(vf_resolution) do table.insert(vf_effects, at + i - 1, f) end
 
@@ -692,6 +777,16 @@ function M.build_args(opts, input_file, output_file, creation_time)
         if not keyframe then cut_at = seek_in end
     end
 
+    local function read_input()
+        source.input(args, input_file, "-i")
+        local chapters = plan and probe.chapters(input_file) or {}
+        if #chapters == 0 then return end
+        table.insert(args, "-f") table.insert(args, "ffmetadata")
+        table.insert(args, "-i") table.insert(args, cut_out.chapters(chapters, plan.ranges, filter_clock))
+        table.insert(args, "-map_chapters") table.insert(args, "1")
+    end
+
+    if plan then plan.clock = accurate and (cut_at or 0) or opts.mark_in end
     if accurate then
         if coarse > 0 then
             table.insert(args, "-itsoffset") table.insert(args, tostring(coarse))
@@ -699,16 +794,16 @@ function M.build_args(opts, input_file, output_file, creation_time)
         elseif start and math.abs(start - base) > 0.0005 then
             table.insert(args, "-itsoffset") table.insert(args, tostring(start - base))
         end
-        source.input(args, input_file, "-i")
+        read_input()
         if cut_at then
             table.insert(args, "-ss") table.insert(args, tostring(cut_at))
         end
         table.insert(args, "-to") table.insert(args, tostring(opts.mark_out))
     else
         seek_input(opts.mark_in)
-        source.input(args, input_file, "-i")
+        read_input()
         table.insert(args, "-ss") table.insert(args, "0")
-        table.insert(args, "-t")  table.insert(args, tostring(duration))
+        table.insert(args, "-t")  table.insert(args, tostring(opts.mark_out - opts.mark_in))
     end
 
     table.insert(args, "-avoid_negative_ts") table.insert(args, "make_zero")
@@ -731,6 +826,13 @@ function M.build_args(opts, input_file, output_file, creation_time)
         if media_info.ext == "avi" and first and first.codec == "h264" then
             table.insert(args, "-bsf:v") table.insert(args, "h264_mp4toannexb")
         end
+        for k, i in ipairs(plan and media_info.video_pick or {}) do
+            local v = media_info.video[i + 1]
+            if not v.cover then
+                local annexb = media_info.ext == "avi" and v.codec == "h264" and ",h264_mp4toannexb" or ""
+                table.insert(args, "-bsf:v:" .. (k - 1)) table.insert(args, cut_out.packet_filter(plan.video[v.index], plan.clock) .. annexb)
+            end
+        end
         if media_info.has_mix or not same then
             append_mixes(args, media_info, chains)
         else
@@ -742,6 +844,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         local fps_value               = has_video and (opts.fps_override or media_info.v_fps) or nil
 
         local v_filters = {}
+        if plan and has_video then v_filters[1] = cut_out.video_filter(plan.other, filter_clock, opts.mark_out) end
         if fps_value then out_fps = parse_fps(fps_value) end
         if has_video and opts.fps_override then v_filters[#v_filters + 1] = "fps=" .. opts.fps_override end
         if has_video and not opts.fps_override then
@@ -792,7 +895,12 @@ function M.build_args(opts, input_file, output_file, creation_time)
         end
     end
 
-    if (media_info.subs_kept or 0) > 0 and can_clamp_subs() then
+    if plan and media_info.data_kept then
+        table.insert(args, "-bsf:d") table.insert(args, cut_out.packet_filter(plan.other, plan.clock))
+    end
+    if plan and (media_info.subs_kept or 0) > 0 then
+        table.insert(args, "-bsf:s") table.insert(args, cut_out.subtitle_filter(plan.ranges, plan.clock, opts.mark_out))
+    elseif (media_info.subs_kept or 0) > 0 and can_clamp_subs() then
         local stop = opts.mark_out - (cut_at or 0)
         table.insert(args, "-bsf:s") table.insert(args, string.format("setts=duration=min(DURATION\\,%s/TB-PTS)", tostring(stop)))
     end
@@ -810,7 +918,10 @@ function M.build_args(opts, input_file, output_file, creation_time)
         reads_from = reads_from,
         reads_to   = start and opts.mark_out + base or nil,
         vfr        = timing.vfr,
-        frames     = timing.frames
+        frames     = timing.frames,
+        duration   = duration,
+        cut_outs   = plan and plan.ranges or nil,
+        skipped    = skipped
     }
 end
 

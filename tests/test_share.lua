@@ -1,5 +1,6 @@
 local t          = ...
 local stub       = t.stub
+local base64     = require 'src.base64'
 local share      = require 'src.share'
 local conf       = require 'src.conf'
 local tracks     = require 'src.tracks'
@@ -27,11 +28,11 @@ end
 
 t.test("base64 round trips every length", function()
     for _, text in ipairs({ "", "a", "ab", "abc", "abcd", "{\"x\":\"é\"}" }) do
-        t.eq(share.unbase64(share.base64(text)), text)
+        t.eq(base64.decode(base64.encode(text)), text)
     end
-    t.eq(share.base64("abcd"), "YWJjZA==")
-    t.eq(share.unbase64("Y W\nJj ZA=="), "abcd")
-    t.eq(share.unbase64("YW=j"), nil)
+    t.eq(base64.encode("abcd"), "YWJjZA==")
+    t.eq(base64.decode("Y W\nJj ZA=="), "abcd")
+    t.eq(base64.decode("YW=j"), nil)
 end)
 
 t.test("a code bundles own presets with their refs qualified, builtins stay by id", function()

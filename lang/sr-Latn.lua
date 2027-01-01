@@ -789,6 +789,9 @@ return {
     join_unreadable = "{name} ne može da se pročita",
     join_url        = "Samo lokalne datoteke mogu da se spoje",
 
+    cut_out_all        = "Sve između oznaka je isečeno",
+    cut_out_old_ffmpeg = "Za isecanje delova treba FFmpeg 5.0 ili noviji",
+
     loss_unsupported  = "Nije podržano u {container}:",
     loss_encoder      = "Ne zadržava {encoder}:",
     loss_supported    = "Podržano u:",

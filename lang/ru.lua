@@ -789,6 +789,9 @@ return {
     join_unreadable = "Не удалось прочитать {name}",
     join_url        = "Объединять можно только локальные файлы",
 
+    cut_out_all        = "Всё между отметками вырезано",
+    cut_out_old_ffmpeg = "Для вырезания частей нужен FFmpeg 5.0 или новее",
+
     loss_unsupported  = "Не поддерживается в {container}:",
     loss_encoder      = "Не сохраняет {encoder}:",
     loss_supported    = "Поддерживается в:",

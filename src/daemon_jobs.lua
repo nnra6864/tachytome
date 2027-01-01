@@ -72,7 +72,7 @@ function M.daemon_job(job)
     end
     local input_file = paths.absolute(source.file(settings.input_file))
     for i = 2, #args do
-        if args[i - 1] == "-i" then args[i] = "{input}" end
+        if args[i - 1] == "-i" and args[i]:sub(1, 5) ~= "data:" then args[i] = "{input}" end
     end
     args[runtime.output_arg_index] = "{output}"
 
@@ -82,6 +82,7 @@ function M.daemon_job(job)
     local kept = {}
     for k, v in pairs(settings) do kept[k] = v end
     kept.total_frames = runtime.total_frames
+    kept.length       = settings.cut_outs and runtime.duration or nil
     kept.extract      = input.path and cuts.report(settings.input_file, runtime.losses, tonumber(settings.input_duration)) or nil
 
     local needs = { features = {} }
@@ -299,7 +300,7 @@ end
 
 function M.runtime_of(entry)
     local s = entry.settings or {}
-    return { temp_file = entry.temp, shared = true, total_frames = tonumber(s.total_frames), duration = (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
+    return { temp_file = entry.temp, shared = true, total_frames = tonumber(s.total_frames), duration = tonumber(s.length) or (tonumber(s.mark_out) or 0) - (tonumber(s.mark_in) or 0) }
 end
 
 function M.wall_time(id)

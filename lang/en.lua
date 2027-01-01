@@ -789,6 +789,9 @@ return {
     join_unreadable = "Couldn't read {name}",
     join_url        = "Only local files can be joined",
 
+    cut_out_all        = "Everything between the marks is cut out",
+    cut_out_old_ffmpeg = "Cutting out parts needs FFmpeg 5.0 or newer",
+
     loss_unsupported  = "Unsupported in {container}:",
     loss_encoder      = "Not kept by {encoder}:",
     loss_supported    = "Supported in:",

@@ -789,6 +789,9 @@ return {
     join_unreadable = "{name} не може да се прочита",
     join_url        = "Само локалне датотеке могу да се споје",
 
+    cut_out_all        = "Све између ознака је исечено",
+    cut_out_old_ffmpeg = "За исецање делова треба FFmpeg 5.0 или новији",
+
     loss_unsupported  = "Није подржано у {container}:",
     loss_encoder      = "Не задржава {encoder}:",
     loss_supported    = "Подржано у:",

@@ -381,7 +381,7 @@ function M.process_queue()
 
     runtime.args[runtime.output_arg_index] = runtime.temp_file
     for i = 2, #runtime.args do
-        if runtime.args[i - 1] == "-i" then runtime.args[i] = source.file(settings.input_file) end
+        if runtime.args[i - 1] == "-i" and runtime.args[i]:sub(1, 5) ~= "data:" then runtime.args[i] = source.file(settings.input_file) end
     end
 
     table.insert(runtime.args, "-progress")

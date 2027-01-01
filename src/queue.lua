@@ -38,7 +38,7 @@ M.setting_keys = {
     "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
     "video_encoder", "quality", "preset", "fps_override", "keyframe_interval", "effects", "resolution",
     "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
-    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download", "device", "joined"
+    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download", "device", "joined", "cut_outs"
 }
 
 M.light_keys = {
@@ -219,7 +219,7 @@ function M.build_job(settings)
 
     local in_info       = utils.file_info(settings.input_file)
     local temp_id       = next_temp_id()
-    local duration      = (tonumber(settings.mark_out) or 0) - (tonumber(settings.mark_in) or 0)
+    local duration      = losses and losses.duration or (tonumber(settings.mark_out) or 0) - (tonumber(settings.mark_in) or 0)
     settings.input_size = (in_info and in_info.size) or settings.input_size or 0
     settings.final_name = settings.final_name or select(2, utils.split_path(settings.output_file))
 

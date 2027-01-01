@@ -12,6 +12,7 @@ local notify     = require 'src.notify'
 local lang       = require 'src.lang'
 local deps       = require 'src.deps'
 local join       = require 'src.join'
+local cut_out    = require 'src.cut_out'
 
 local M = {}
 
@@ -226,6 +227,7 @@ function M.start(settings, on_done)
             s.input_file = out
             s.mark_in    = settings.mark_in - start
             s.mark_out   = settings.mark_out - start
+            s.cut_outs   = cut_out.moved_by(settings.cut_outs, -start)
             on_done(s)
         end)
     end)

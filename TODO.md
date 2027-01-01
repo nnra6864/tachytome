@@ -9,8 +9,11 @@ option descriptions in every `wiki/<lang>/options.md`.
 ## 1. Cut out parts
 
 Leave parts out of a render, as many as you want, on any video. Also tidies
-the seam between joined clips that don't overlap. Nothing here is tried yet,
-test the render part with real ffmpeg before building the keys.
+the seam between joined clips that don't overlap. The render part is done, in
+`src/cut_out.lua`: a job's `cut_outs` are `{ from, to, off }` in seconds, the
+report of `build_args` has the real ones and the `skipped` too short ones.
+Left are the keys, the list, playback, and putting them in the settings of
+`start_render` and `queue_edit`.
 
 ### Keys
 - `x` in the main menu cuts out what's between mark in and out, like vim's
