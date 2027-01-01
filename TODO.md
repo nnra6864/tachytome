@@ -6,15 +6,139 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 0. Only what the devices can do
-- The next one, talk about it with the maintainer before building.
+## 0. Join clips
+
+Replay buffers save the last 2 minutes, so clips overlap. Join them into one
+video without the repeated part, then cut that like any other.
+
+`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.1
+to 0.5 are one item each, stop and report after every one.
+
+### Decided
+- The join is a real file, a lossless copy made when you confirm, opened in
+  mpv like any video. Marks, effects, tracks, keyframes, autocrop, the queue
+  and devices then work on it without knowing about joins.
+- It's only the input. Renders use your encoder and settings as always, or
+  Lossless Cut if that's on, so the video is encoded once at most.
+- All joined clips go to the trash after the render, if `trash_source` is on.
+- Not an mpv `edl://` timeline: it plays fine, but ffmpeg and ffprobe can't
+  read it, and most of `src/` passes the playing path to them.
+
+### Measured on the maintainer's GSR clips, ffmpeg 9.1
+- The overlap is the same packets in both files, video and audio. In all 6
+  overlapping pairs the next clip started on a keyframe of the one before,
+  and everything from there to its end was identical.
+- Modified time minus duration is when a clip started, within 0.2 s.
+- Hashing 6 s around the expected spot takes 0.1 s, a whole clip up to 1.2 s.
+- Joining 5 clips, 600 MB, takes about 1 s.
+- A track's audio can sit one packet, 20 ms, off from where the video says.
+- Clips without an overlap join losslessly too if their headers match.
+
+### 0.1 Find what overlaps
+- New `src/join_match.lua`, the matching pure and tested, `ffprobe` through
+  `probe.async`.
+- Nearby clips: playlist files whose time range, from modified time minus
+  duration to modified time, is within 60 s of the current clip's or of one
+  already found, so chains work. Check modified times first, they're free,
+  and only ask `ffprobe` for the duration of files that could fit.
+- Overlap of A and B, B started later:
+  1. Hash the first video packet of B, it's a keyframe:
+     `-show_data_hash crc32 -read_intervals %+#1 -show_entries packet=size,data_hash`.
+  2. Look for the same size and hash in A, 3 s around the expected spot, then
+     in all of A. Copied files lose their times, so then try B before A too.
+  3. It only counts if everything in A from there on equals the start of B.
+     Still pictures repeat small packets, one match proves nothing.
+- Per audio track, find where A's packets equal the start of B's, within
+  0.1 s of the video shift. Silent tracks match anywhere, take the closest.
+- B completely inside A adds nothing, say so and leave it out.
+- Clips can be joined if the video codec, size, pixel format and header
+  (`extradata_hash`), and every track's codec, sample rate and channels match.
+
+### 0.2 Write the join
+- New `src/join.lua`, files go in a `joins` folder next to `downloads` in the
+  state dir, with the first clip's extension.
+- One ffmpeg run, `-f concat -safe 0 -i list -map 0 -c copy`. In the list
+  every clip with an overlap after it gets `duration <video shift>`.
+- **Don't use `outpoint`**, it ends a clip when any track gets there and lost
+  up to 4 video frames at 2 of 4 seams.
+- Drop the repeated packets by number instead, per track:
+  `-bsf:<stream> noise=amount=0:drop='between(n\,2880\,14609)+...'`.
+  `n` counts the packets of that track over all clips.
+- Where a track's audio shift differs from the video's, move that clip's
+  packets with `setts` after `noise`, so there's no gap or repeat:
+  `setts=pts='PTS+between(N\,6299\,7599)*-20':dts='DTS+...'`. `N` counts after
+  the drop. Shifts are in the track's time base, 1 ms in mkv, not in mp4.
+  They add up over clips, but always to one packet at most.
+- "DTS out of order" warnings come from the dropped packets, they're fine.
+- Check what happens when an older ffmpeg has no `drop` in `noise`.
+- Fail with a clear message when the disk is full, and delete the partial file.
+- Test with real ffmpeg (`FFMPEG=1`): cut two overlapping clips out of one
+  generated video with `-c copy`, join them, and compare every frame and the
+  decoded audio with the original. Also mp4, 3 clips, and no overlap.
+
+### 0.3 The `J` list
+- Playlist clips by start time. Ones that overlap with the current clip's
+  chain are ticked, nearby ones without an overlap are listed but not ticked,
+  then the rest of the playlist.
+- Every row says how it connects to the ticked one above: "1:38 overlap",
+  "14 s apart", "inside the one above" or "different format". It opens right
+  away, rows fill in as matches come in.
+- Enter and `Tab` toggle, `J`/`K` move, `o` joins and opens, Esc goes back.
+- Ticked clips that don't overlap are connected end to start. Different
+  formats can't be ticked, pressing it says why.
+- Nothing ticked besides the current clip, `o` says so on the OSD.
+- Seams are chapters in the joined file, so mpv's chapter keys jump to them.
+- Name, output folder and `creation_time` come from the first clip, not from
+  the file in `joins`. See `paths.title`, `paths.source_dir` and
+  `probe.get_creation_time` in `src/queue.lua`.
+
+### 0.4 The next file
+- Option `join_next`, where next goes from a join: `after` (default), the file
+  after the last joined clip, or `clip`, the next joined clip. With `after`
+  and nothing there it's the next joined clip too.
+- No key overrides, only put the join in the right place in the playlist:
+  right after the last joined clip, or right after the current one. Append and
+  `playlist-move`, like `queue_edit.start`.
+
+### 0.5 Trash, stats and cleanup
+- Jobs keep `joined`, the list of clips with their sizes and durations, in
+  `setting_keys`, so queue editing, retries, recovery and the daemon have it.
+- Trash, `src/trash.lua`: a render asks for every clip in `joined`.
+  `M.users` and the daemon's count must see clips inside other jobs' `joined`,
+  so none goes while a queued render still uses it, by itself or in a join.
+  While the join is playing, its clips count as playing.
+- `d` in the menu on a join trashes all its clips.
+- Stats: input size and time are the sums of the clips, overlap included,
+  that's what was on the disk. `kept` in `src/stats.lua` is per file, so split
+  the output between the clips by size, the parts must add up to the total.
+- A joined file is deleted when it's not playing and no render needs it, also
+  from a crashed mpv, like `M.clean` in `src/ytdl.lua`. Leaving it also takes
+  it out of the playlist, `J` makes it again.
+- Test: two cuts queued from one join, one clip also queued alone, the clips
+  go only after the last one.
+
+### Every step
+- The [checklist](AGENTS.md), `wiki/en/join.md` from step 0.3 on.
+- Real clips to try it on are in `~/Videos/GSR`, read only. The 5 in `VAC`
+  from 05-05-04 to 05-07-36 (skip the mp4) join at 24, 86, 126 and 152 s.
+
+## 1. Cut out a part
+- `[?]` The maintainer hasn't agreed to this one yet, ask first.
+- Mark in and out around something you don't want, `x` removes it, playback
+  skips it and the render leaves it out. Works on any video, and tidies the
+  seam between clips that don't overlap.
+- `[?]` What Lossless Cut does with it, the part after can only start on a
+  keyframe.
+
+## 2. Only what the devices can do
+- Talk about it with the maintainer before building.
 - With only the PC on it offers its Nvidia encoders, with only the laptop on
   none of them, a farm has those of all its machines.
 - Says when a render waits for a device that can do it, and for which.
 - The daemon knows all of it already, what is there and the open questions are
   in the TODO of `tachytome-cli` under "What devices can do".
 
-## 1. Test for real
+## 3. Test for real
 - Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
@@ -26,7 +150,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   [containers](wiki/en/devices.md#containers).
 - An Nvidia card in a container.
 
-## 2. Rewrite AGENTS.md
+## 4. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The
   maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
@@ -35,7 +159,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   `SHARD=1/4` runs a quarter of the tests.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
-## 3. Release 3.0.0
+## 5. Release 3.0.0
 - Release notes are written last, things may still change until then, the
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have
@@ -59,3 +183,14 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Only if someone asks, e.g. for layout-specific keys or packs restyling
   the whole UI, their keys are modal and follow conventions, and styling
   is already global.
+
+### Joining other clips
+- Clips from two recorders, or encoded again, have no packets in common. Match
+  the audio first, then the frames around it.
+- Different formats, they need encoding to join.
+
+### Lossless and accurate cuts together
+- Encode only from the mark to the next keyframe, copy the rest.
+- The encoded part must match the codec and headers of the rest, for every
+  encoder, or players break at the seam. Joins don't need it, replays start
+  on a keyframe.
