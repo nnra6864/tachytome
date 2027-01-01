@@ -1,12 +1,13 @@
-local mp      = require 'mp'
-local probe   = require 'src.probe'
-local cut_out = require 'src.cut_out'
-local fmt     = require 'src.fmt'
-local state   = require 'src.state'
-local theme   = require 'src.theme'
-local lang    = require 'src.lang'
-local ui      = require 'src.ui'
-local view    = require 'src.view'
+local mp       = require 'mp'
+local probe    = require 'src.probe'
+local cut_out  = require 'src.cut_out'
+local cut_skip = require 'src.cut_skip'
+local fmt      = require 'src.fmt'
+local state    = require 'src.state'
+local theme    = require 'src.theme'
+local lang     = require 'src.lang'
+local ui       = require 'src.ui'
+local view     = require 'src.view'
 
 local M = {}
 
@@ -95,12 +96,14 @@ function M.show(path, on_close)
         if not row then return end
         cursor  = i
         row.off = not row.off or nil
+        cut_skip.sync()
         draw()
         check()
     end
 
     local function delete()
         table.remove(rows, cursor)
+        cut_skip.sync()
         if #rows == 0 then return back() end
         cursor = math.min(cursor, #rows)
         draw()

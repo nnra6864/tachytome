@@ -23,6 +23,7 @@ local ui_tracks     = require 'src.ui_tracks'
 local ui_join       = require 'src.ui_join'
 local join          = require 'src.join'
 local cut_out       = require 'src.cut_out'
+local cut_skip      = require 'src.cut_skip'
 local ui_cut_outs   = require 'src.ui_cut_outs'
 local tracks        = require 'src.tracks'
 local ui_configs    = require 'src.ui_configs'
@@ -87,6 +88,7 @@ function M.cut_out()
     state.cut_outs = cut_out.add(state.cut_outs, from, to)
     state.mark_in  = 0
     state.mark_out = duration
+    cut_skip.sync()
     notify.show(lang.t("cut_out_added", { from = fmt.format_time(from), to = fmt.format_time(to) }), true)
 end
 

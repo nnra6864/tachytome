@@ -30,6 +30,7 @@ local function load()
     local screenshot   = require 'src.screenshot'
     local config_apply = require 'src.config_apply'
     local queue_edit   = require 'src.queue_edit'
+    local cut_skip     = require 'src.cut_skip'
     local packs        = require 'src.packs'
     local welcome      = require 'src.welcome'
     local deps         = require 'src.deps'
@@ -80,6 +81,7 @@ local function load()
         state.cut_outs           = {}
         state.custom_output_name = ""
         tracks.reset()
+        cut_skip.file_loaded()
 
         local loaded_path = mp.get_property("path")
         if loaded_path then

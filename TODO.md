@@ -6,15 +6,6 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 1. Cut out parts
-
-Renders, `x` and the `X` list are done. Left is playback, in the cut-outs of
-`state.cut_outs`, `{ from, to, off }` in seconds.
-
-- Playback skips cut-outs that are on. Seeking into one still works, to see
-  what's in there, playing on from inside doesn't skip the rest of it.
-- Each one is a chapter, so mpv's chapter keys jump to them.
-
 ## 2. Only what the devices can do
 - Talk about it with the maintainer before building.
 - With only the PC on it offers its Nvidia encoders, with only the laptop on
