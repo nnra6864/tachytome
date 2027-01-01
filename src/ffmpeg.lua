@@ -782,7 +782,7 @@ function M.build_args(opts, input_file, output_file, creation_time)
         local chapters = plan and probe.chapters(input_file) or {}
         if #chapters == 0 then return end
         table.insert(args, "-f") table.insert(args, "ffmetadata")
-        table.insert(args, "-i") table.insert(args, cut_out.chapters(chapters, plan.ranges, filter_clock))
+        table.insert(args, "-i") table.insert(args, cut_out.chapters(chapters, plan.ranges, filter_clock, opts.mark_out))
         table.insert(args, "-map_chapters") table.insert(args, "1")
     end
 

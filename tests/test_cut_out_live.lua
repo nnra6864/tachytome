@@ -40,7 +40,7 @@ local length = 40
 local events = {}
 for s = 1, length - 1 do events[#events + 1] = string.format("%d\n00:00:%02d,200 --> 00:00:%02d,400\nline %d\n", s, s, s, s) end
 local srt      = write(dir .. "/in.srt", table.concat(events, "\n"))
-local chapters = write(dir .. "/chapters.txt", ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=10000\ntitle=One = 1; #a\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=10000\nEND=10200\ntitle=Gone\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=10200\nEND=40000\ntitle=Други/Два\n")
+local chapters = write(dir .. "/chapters.txt", ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=10000\ntitle=One = 1; #a\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=10000\nEND=10200\ntitle=Gone\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=10200\nEND=40000\ntitle=Други/Два 👍🏿👍🏿👍🏿\n")
 
 local function make(path, fps, extra)
     local args = {
@@ -183,7 +183,7 @@ check("accurate, audio copied", "mkv", nil, 0.045, function(info, report, output
 
     t.eq(#info.chapters, 2, "the chapter inside a cut-out is gone")
     t.eq(info.chapters[1].tags.title, "One = 1; #a")
-    t.eq(info.chapters[2].tags.title, "Други/Два")
+    t.eq(info.chapters[2].tags.title, "Други/Два 👍🏿👍🏿👍🏿")
     near(tonumber(info.chapters[2].start_time), 8.4 - 1.46 - 0.538 - 1.4, 0.05, "chapter start")
 
     local subs = {}

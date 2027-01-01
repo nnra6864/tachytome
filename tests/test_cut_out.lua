@@ -1,4 +1,5 @@
 local t           = ...
+local base64      = require 'src.base64'
 local cut_out     = require 'src.cut_out'
 local daemon_jobs = require 'src.daemon_jobs'
 
@@ -40,4 +41,17 @@ t.test("a daemon job keeps the chapter list next to its input", function()
     })
     t.eq(job.args, { "ffmpeg", "-i", "{input}", "-i", "data:text/plain;base64,AA==", "{output}" })
     t.eq(daemon_jobs.runtime_of(job).duration, 7)
+end)
+
+t.test("no chapter title looks like a path to the daemon", function()
+    for _, title in ipairs({ "👍🏿", "👍🏿👍🏿👍🏿", "a👍🏿", "ab👍🏿", "Први/Део", "\239\191\191\239\191\191\239\191\191" }) do
+        local data = cut_out.chapters({ { from = 0, to = 10, tags = { title = title } } }, {}, 0, 10):match("base64,(.*)$")
+        t.ok(not data:find("[+/]/"), title)
+    end
+end)
+
+t.test("chapters end with the video and ones after it are gone", function()
+    local list = { { from = 0, to = 20, tags = { title = "A" } }, { from = 20, to = 60, tags = { title = "B" } }, { from = 60, to = 90, tags = { title = "C" } } }
+    local text = base64.decode(cut_out.chapters(list, { { from = 30, to = 40, shift = 10 } }, 10, 50):match("base64,(.*)$"))
+    t.eq(text, ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000000\nSTART=0\nEND=10000000\ntitle=A\n[CHAPTER]\nTIMEBASE=1/1000000\nSTART=10000000\nEND=30000000\ntitle=B\n")
 end)

@@ -278,14 +278,14 @@ function M.moved(ranges, t)
 end
 
 local function escape_meta(text)
-    return (tostring(text):gsub("[=;#\\\n]", "\\%0"))
+    return (tostring(text):gsub("[=;#\\\n\191]", "\\%0"))
 end
 
-function M.chapters(list, ranges, clock)
+function M.chapters(list, ranges, clock, stop)
     local lines = { ";FFMETADATA1" }
     for _, c in ipairs(list) do
         local from = math.max(0, M.moved(ranges, c.from) - clock)
-        local to   = M.moved(ranges, c.to) - clock
+        local to   = M.moved(ranges, math.min(c.to, stop)) - clock
         if to - from > edge then
             lines[#lines + 1] = string.format("[CHAPTER]\nTIMEBASE=1/1000000\nSTART=%.0f\nEND=%.0f", from * 1e6, to * 1e6)
             local keys        = {}
