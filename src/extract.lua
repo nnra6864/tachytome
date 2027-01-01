@@ -27,6 +27,8 @@ local copy = {
     "-disposition:0",     "+0"
 }
 
+local fields = { "format", "start", "reads_from", "reads_to", "streams", "vfr" }
+
 local function append(args, list)
     for _, v in ipairs(list) do args[#args + 1] = v end
     return args
@@ -147,6 +149,13 @@ function M.smaller(input_file, report, duration)
     if not M.args(input_file, report, "") then return false end
     if not duration or duration <= 0 then return true end
     return report.reads_from > report.start or report.reads_to < report.start + duration
+end
+
+function M.report(input_file, report, duration)
+    if not report or not M.smaller(input_file, report, duration) then return nil end
+    local out = {}
+    for _, key in ipairs(fields) do out[key] = report[key] end
+    return out
 end
 
 function M.run(input_file, report, base, done)

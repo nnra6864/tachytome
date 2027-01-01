@@ -1,7 +1,7 @@
 local utils      = require 'mp.utils'
 local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
-local notify     = require 'src.notify'
+local log        = require 'src.log'
 local lang       = require 'src.lang'
 local warnings   = require 'src.warnings'
 local packs      = require 'src.packs'
@@ -116,7 +116,7 @@ local function parse_lines(spec)
                 local name, chain = (rest or content):match("^([^%s=/]+)%s*=%s*(.+)$")
                 local word        = name and name:lower()
                 if not word or not spec.valid_name(word) then
-                    notify.config(spec.ext, "warn_invalid_line", { where = where, line = content })
+                    log.config(spec.ext, "warn_invalid_line", { where = where, line = content })
                 else
                     upsert({ name = word, file = file, chain = chain, where = where, line = n, disabled = rest ~= nil })
                 end
@@ -134,7 +134,7 @@ function M.store(spec)
         preset.id = preset.file .. "/" .. preset.name
         for i, p in ipairs(presets) do
             if p.id == preset.id then
-                notify.config(spec.ext, "warn_redefined", { name = preset.name, where = preset.where })
+                log.config(spec.ext, "warn_redefined", { name = preset.name, where = preset.where })
                 presets[i] = preset
                 return
             end

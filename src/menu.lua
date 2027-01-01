@@ -4,6 +4,7 @@ local state      = require 'src.state'
 local actions    = require 'src.actions'
 local menus      = require 'src.menus'
 local notify     = require 'src.notify'
+local log        = require 'src.log'
 local render     = require 'src.render'
 local resolution = require 'src.resolution'
 local conf       = require 'src.conf'
@@ -47,7 +48,7 @@ local function resolve_easing(val, name)
     local fn = easing.parse(val)
     if not fn then
         fn = easing.parse("linear")
-        notify.config("specs", "warn_unknown_easing", { where = name, value = tostring(val) })
+        log.config("specs", "warn_unknown_easing", { where = name, value = tostring(val) })
     end
     return fn
 end
@@ -430,7 +431,7 @@ local function prune_shadowed(map)
         end
     end
     for _, seq in ipairs(shadowed) do
-        notify.config("menu", "warn_unreachable_seq", { seq = seq, prefix = seq:match("^(.*)-[^-]*$") })
+        log.config("menu", "warn_unreachable_seq", { seq = seq, prefix = seq:match("^(.*)-[^-]*$") })
         local row = map[seq]
         for i = #row.keys, 1, -1 do
             if row.keys[i] == seq then table.remove(row.keys, i) end
@@ -453,7 +454,7 @@ local function check_show(row)
         if (item and item.get_val) or state.opts[name] ~= nil then
             names[#names + 1] = name
         else
-            notify.config("menu", "warn_unknown_show", { name = name, submenu = row.action })
+            log.config("menu", "warn_unknown_show", { name = name, submenu = row.action })
         end
     end
     row.show = names
@@ -488,7 +489,7 @@ local function build_level(tree)
                 row.item = items_by_name[row.action]
             else
                 known = false
-                notify.config("menu", "warn_unknown_action", { action = row.action, keys = table.concat(row.keys, ",") })
+                log.config("menu", "warn_unknown_action", { action = row.action, keys = table.concat(row.keys, ",") })
             end
             if known then
                 rows[#rows + 1] = row

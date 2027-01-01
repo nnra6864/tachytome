@@ -11,6 +11,7 @@ local file_lines = require 'src.file_lines'
 local join       = require 'src.join'
 local join_sweep = require 'src.join_sweep'
 local ytdl       = require 'src.ytdl'
+local build      = require 'src.build'
 
 local dir = stub.tmp .. "/joined"
 os.execute("mkdir -p '" .. dir .. "' '" .. join.dir() .. "'")
@@ -187,7 +188,7 @@ end)
 t.test("a saved job brings its join's clips back, for its name and folder", function()
     run(function()
         local one  = make("saved", { "o.mkv", "p.mkv" })
-        local item = queue.read_item(utils.parse_json(utils.format_json({ status = "queued", settings = queue.copy_settings(one) })))
+        local item = queue.read_item(utils.parse_json(utils.format_json({ status = "queued", settings = build.copy_settings(one) })))
         t.eq(item.settings.joined, one.joined)
         t.eq(join.of(one.input_file).clips, { dir .. "/o.mkv", dir .. "/p.mkv" })
         t.eq(paths.source_dir(one.input_file), dir .. "/")

@@ -2,6 +2,7 @@ local mp           = require 'mp'
 local utils        = require 'mp.utils'
 local platform     = require 'src.platform'
 local paths        = require 'src.paths'
+local build        = require 'src.build'
 local queue        = require 'src.queue'
 local render       = require 'src.render'
 local state        = require 'src.state'
@@ -221,14 +222,14 @@ function M.show(on_close, select)
         local function change_shared(input, new_output)
             local target_dir, fname = utils.split_path(new_output)
             platform.ensure_dir(target_dir)
-            local settings       = queue.copy_settings(q_job.settings)
+            local settings       = build.copy_settings(q_job.settings)
             settings.output_file = new_output
             settings.final_name  = fname
             if sel.is_active then
                 queue_daemon.set_light(q_job, settings)
                 return remember(input)
             end
-            queue.build_job_async(settings, function(job, err)
+            build.job_async(settings, function(job, err)
                 if not job then return notify.show(err, true, "error") end
                 render.confirm_losses(job, function()
                     queue_daemon.replace(q_job, job)
@@ -256,10 +257,10 @@ function M.show(on_close, select)
             if q_job.daemon then return change_shared(input, new_output) end
             if same_ext then return apply_change_path(input, new_output) end
             local _, fname       = utils.split_path(new_output)
-            local settings       = queue.copy_settings(q_job.settings)
+            local settings       = build.copy_settings(q_job.settings)
             settings.output_file = new_output
             settings.final_name  = fname
-            queue.build_job_async(settings, function(job, err)
+            build.job_async(settings, function(job, err)
                 if not job then return notify.show(err, true, "error") end
                 render.confirm_losses(job, function()
                     for i, j in ipairs(queue.jobs) do

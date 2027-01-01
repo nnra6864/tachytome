@@ -16,16 +16,14 @@ option descriptions in every `wiki/<lang>/options.md`.
   from `src/` that don't need mpv.
 - Each is its own step, "The engine" in `TODO.md` of `tachytome-cli` has the
   daemon's side:
-  1. Splitting what builds a render from what asks mpv, in `src/queue.lua`,
-     `src/ffmpeg.lua` and what they use, so the daemon can run it.
-  2. A render from a file, marks and options, with the presets, effects and
+  1. A render from a file, marks and options, with the presets, effects and
      configs of Tachytome.
-  3. Cutting what's sent to devices.
-  4. Cut-outs and joining.
-  5. Downloads.
-  6. The text a UI needs: names, descriptions and values of options, estimates,
+  2. Cutting what's sent to devices.
+  3. Cut-outs and joining.
+  4. Downloads.
+  5. The text a UI needs: names, descriptions and values of options, estimates,
      why something can't be rendered.
-  7. `tachytome render` and a wiki page on making your own UI.
+  6. `tachytome render` and a wiki page on making your own UI.
 
 ## 3. Test for real
 - Never tried: `ufw` and `firewalld` through the question in

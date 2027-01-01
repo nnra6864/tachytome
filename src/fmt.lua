@@ -25,6 +25,12 @@ function M.format_bytes(bytes)
     return string.format("%.2fGB", bytes / 1073741824)
 end
 
+function M.format_fps(val)
+    local s = string.format("%.3f", val)
+    if s:find(".", 1, true) then s = s:gsub("0+$", ""):gsub("%.$", "") end
+    return s
+end
+
 function M.format_time(seconds)
     local ms = math.floor(seconds * 1000 + 0.5)
     local h  = math.floor(ms / 3600000)

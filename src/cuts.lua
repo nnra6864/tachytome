@@ -1,5 +1,4 @@
 local mp      = require 'mp'
-local utils   = require 'mp.utils'
 local daemon  = require 'src.daemon'
 local extract = require 'src.extract'
 
@@ -7,17 +6,8 @@ local M = {}
 
 local ask_wait = 5
 
-local fields = { "format", "start", "reads_from", "reads_to", "streams", "vfr" }
-
 local seq   = 0
 local asked = {}
-
-function M.report(input_file, report, duration)
-    if not report or not extract.smaller(input_file, report, duration) then return nil end
-    local out = {}
-    for _, key in ipairs(fields) do out[key] = report[key] end
-    return out
-end
 
 local function wanted(entry)
     return entry.state == "cutting" and entry.can_cut and not (entry.cut and entry.cut.ready) and type((entry.settings or {}).extract) == "table"

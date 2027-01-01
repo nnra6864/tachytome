@@ -5,6 +5,7 @@ local daemon = require 'src.daemon'
 local queue  = require 'src.queue'
 local render = require 'src.render'
 local notify = require 'src.notify'
+local build  = require 'src.build'
 require 'src.menu'
 
 local function entry(id, name, st, extra)
@@ -164,13 +165,13 @@ end)
 
 t.test("retrying a failure from lost headers submits it again from here and cancels the old one", function()
     with_shared(list(), function(sent)
-        local build, queue_job = queue.build_job_async, render.queue_job
-        queue.build_job_async  = function(settings, done) done({ settings = settings, runtime = {} }) end
-        render.queue_job       = function(job) sent[#sent + 1] = { type = "submit", name = job.settings.final_name } end
+        local job_async, queue_job = build.job_async, render.queue_job
+        build.job_async            = function(settings, done) done({ settings = settings, runtime = {} }) end
+        render.queue_job           = function(job) sent[#sent + 1] = { type = "submit", name = job.settings.final_name } end
         open_screen()
         for _ = 1, 4 do stub.press("DOWN") end
         stub.press("r")
-        queue.build_job_async, render.queue_job = build, queue_job
+        build.job_async, render.queue_job = job_async, queue_job
         t.eq(sent, { { type = "submit", name = "hdr.mkv" }, { type = "cancel", id = "f" } })
         close_screen()
     end)
@@ -215,7 +216,7 @@ t.test("saving an edit replaces the job keeping its id and owner, then releases 
         open_screen()
         stub.press("DOWN")
         stub.press("e")
-        local copy   = queue.copy_settings(require('src.daemon_jobs').pending()[2].settings)
+        local copy   = build.copy_settings(require('src.daemon_jobs').pending()[2].settings)
         copy.quality = 25
         local args   = { "ffmpeg", "-i", copy.input_file, copy.output_file }
         queue_edit.place({ settings = copy, runtime = { args = args, output_arg_index = 4, temp_file = copy.output_file .. ".tmp" } })
@@ -231,10 +232,10 @@ t.test("saving an edit replaces the job keeping its id and owner, then releases 
 end)
 
 t.test("a path change replaces the job after the same checks", function()
-    local build = queue.build_job_async
+    local job_async = build.job_async
     editable(function(sent)
         local target = stub.root .. "/moved.mkv"
-        queue.build_job_async = function(settings, done)
+        build.job_async = function(settings, done)
             done({ settings = settings, runtime = { args = { "ffmpeg", "-i", settings.input_file, settings.output_file }, output_arg_index = 4, temp_file = settings.output_file .. ".tmp", losses = { losses = {}, supported = {} } } })
         end
         open_screen()
@@ -243,7 +244,7 @@ t.test("a path change replaces the job after the same checks", function()
         stub.press("ctrl+u")
         for ch in target:gmatch(".") do stub.press(ch) end
         stub.press("ENTER")
-        queue.build_job_async = build
+        build.job_async = job_async
         t.eq(#sent, 1)
         t.eq(sent[1].type, "replace")
         t.eq(sent[1].id, "b")
@@ -251,7 +252,7 @@ t.test("a path change replaces the job after the same checks", function()
         t.eq(sent[1].settings.final_name, "moved.mkv")
         close_screen()
     end)
-    queue.build_job_async = build
+    build.job_async = job_async
 end)
 
 local function change_running_path(target, fn)
@@ -294,7 +295,7 @@ t.test("saving a light edit of a running job keeps it rendering", function()
     with_shared(list(), function(sent)
         local qd  = require 'src.queue_daemon'
         local old = qd.job_of(qd.rows()[1])
-        local new = { settings = queue.copy_settings(old.settings), runtime = {} }
+        local new = { settings = build.copy_settings(old.settings), runtime = {} }
         new.settings.trash_source = true
         qd.replace(old, new, true)
         t.eq({ sent[1].type, sent[2].type }, { "settings", "unhold" })
@@ -355,7 +356,7 @@ t.test("the queue editor has a Device row that pins the job, only with other dev
         stub.press("ENTER")
         t.eq(state.ui_owner, "menu")
         t.eq(actions.get_device_display(), "nas")
-        local copy  = queue.copy_settings(require('src.daemon_jobs').pending()[2].settings)
+        local copy  = build.copy_settings(require('src.daemon_jobs').pending()[2].settings)
         copy.device = queue_edit.device
         local args  = { "ffmpeg", "-i", copy.input_file, copy.output_file }
         queue_edit.place({ settings = copy, runtime = { args = args, output_arg_index = 4, temp_file = copy.output_file .. ".tmp" } })
@@ -497,7 +498,7 @@ t.test("a render that couldn't be moved says where to, a new path only moves it,
         local _, failed = qd.rows()
         t.ok(failed[1].rec.error:find("/out/m.mkv", 1, true))
         local old = qd.job_of(failed[1])
-        local new = { settings = queue.copy_settings(old.settings), runtime = {} }
+        local new = { settings = build.copy_settings(old.settings), runtime = {} }
         new.settings.output_file = "/elsewhere/m.mkv"
         qd.replace(old, new)
         t.eq({ sent[1].type, sent[1].writes, sent[1].finish.output }, { "settings", paths.key("/elsewhere/m.mkv"), "/elsewhere/m.mkv" })

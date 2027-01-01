@@ -1,13 +1,15 @@
-local utils       = require 'mp.utils'
-local capable     = require 'src.capable'
-local daemon      = require 'src.daemon'
-local daemon_jobs = require 'src.daemon_jobs'
-local paths       = require 'src.paths'
-local queue       = require 'src.queue'
-local join        = require 'src.join'
-local render      = require 'src.render'
-local notify      = require 'src.notify'
-local lang        = require 'src.lang'
+local utils        = require 'mp.utils'
+local capable      = require 'src.capable'
+local daemon       = require 'src.daemon'
+local daemon_entry = require 'src.daemon_entry'
+local daemon_jobs  = require 'src.daemon_jobs'
+local paths        = require 'src.paths'
+local build        = require 'src.build'
+local queue        = require 'src.queue'
+local join         = require 'src.join'
+local render       = require 'src.render'
+local notify       = require 'src.notify'
+local lang         = require 'src.lang'
 
 local M = {}
 
@@ -138,7 +140,7 @@ function M.retry(row, on_done)
     end
     if retrying[entry.id] then return end
     retrying[entry.id] = true
-    queue.build_job_async(M.job_of(row).settings, function(job, err)
+    build.job_async(M.job_of(row).settings, function(job, err)
         retrying[entry.id] = nil
         if not job then
             notify.show(err, true, "error")
@@ -160,7 +162,7 @@ function M.set_light(old, new_settings, unhold)
     local settings = {}
     for k, v in pairs(old.settings) do settings[k] = v end
     for key in pairs(queue.light_keys) do settings[key] = new_settings[key] end
-    local finish = daemon_jobs.finish(settings, daemon_jobs.runtime_of({ settings = settings }).duration)
+    local finish = daemon_entry.finish(settings, daemon_jobs.runtime_of({ settings = settings }).duration)
     daemon.send("settings", { id = old.daemon.id, settings = settings, writes = settings.output_file and paths.key(settings.output_file), finish = finish })
     if unhold then daemon.send("unhold", { id = old.daemon.id }) end
     notify.show(lang.t("queue_updated", { name = settings.final_name }), true)

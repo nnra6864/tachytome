@@ -2,11 +2,9 @@ local mp          = require 'mp'
 local utils       = require 'mp.utils'
 local platform    = require 'src.platform'
 local paths       = require 'src.paths'
-local probe       = require 'src.probe'
+local build       = require 'src.build'
 local file_lines  = require 'src.file_lines'
 local process     = require 'src.process'
-local builder     = require 'src.ffmpeg'
-local state       = require 'src.state'
 local daemon_jobs = require 'src.daemon_jobs'
 local join        = require 'src.join'
 
@@ -16,10 +14,6 @@ local own_pid    = utils.getpid()
 local state_dir  = platform.get_state_dir()
 local queue_path = utils.join_path(state_dir, "queue-" .. tostring(own_pid) .. ".json")
 
-local temp_seq  = 0
-local temp_seed = string.format("%d-%d-%d-%d", os.time(), math.floor(mp.get_time() * 1000), own_pid, process.instance)
-
-M.temp_prefix     = ".tachytome_tmp_"
 M.jobs            = {}
 M.downloads       = {}
 M.active          = nil
@@ -33,13 +27,6 @@ M.current_job_num = 0
 M.has_saved       = false
 M.own_pid         = own_pid
 M.path            = queue_path
-
-M.setting_keys = {
-    "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
-    "video_encoder", "quality", "preset", "fps_override", "keyframe_interval", "effects", "resolution",
-    "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
-    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download", "device", "joined", "cut_outs"
-}
 
 M.light_keys = {
     output_file         = true,
@@ -72,21 +59,10 @@ end
 
 function M.destructive(old, new)
     if ext_of(old.output_file) ~= ext_of(new.output_file) then return true end
-    for _, key in ipairs(M.setting_keys) do
+    for _, key in ipairs(build.setting_keys) do
         if not M.light_keys[key] and not same(old[key], new[key]) then return true end
     end
     return false
-end
-
-local function next_temp_id()
-    temp_seq = temp_seq + 1
-    return temp_seed .. "-" .. tostring(temp_seq)
-end
-
-function M.temp_path_for(output_file, temp_id)
-    local dir, _ = utils.split_path(output_file)
-    local ext    = output_file:match("(%.[a-zA-Z0-9]+)$") or ".mkv"
-    return utils.join_path(dir, M.temp_prefix .. temp_id .. ext)
 end
 
 function M.temp_base_name(path)
@@ -102,7 +78,7 @@ end
 
 function M.delete_temp_file(path)
     local _, name = utils.split_path(path or "")
-    if name:sub(1, #M.temp_prefix) == M.temp_prefix then remove_file(path) end
+    if name:sub(1, #build.temp_prefix) == build.temp_prefix then remove_file(path) end
 end
 
 function M.scan_files()
@@ -123,12 +99,6 @@ function M.read_file(path)
     return file_lines.load_json(path)
 end
 
-function M.copy_settings(settings)
-    local out = {}
-    for _, key in ipairs(M.setting_keys) do out[key] = settings[key] end
-    return out
-end
-
 function M.item_from_job(job, status)
     return {
         status   = status,
@@ -143,7 +113,7 @@ function M.read_item(it)
         join.adopt(it.settings)
         return { status = it.status, settings = it.settings, runtime = type(it.runtime) == "table" and it.runtime or {} }
     end
-    return { status = it.status, settings = M.copy_settings(it), runtime = { temp_file = it.temp_file, pid_file = it.pid_file } }
+    return { status = it.status, settings = build.copy_settings(it), runtime = { temp_file = it.temp_file, pid_file = it.pid_file } }
 end
 
 function M.saved_elsewhere(path)
@@ -208,39 +178,6 @@ function M.move(index, delta)
     return true
 end
 
-function M.build_job(settings)
-    settings               = M.copy_settings(settings)
-    join.adopt(settings)
-    settings.video_encoder = settings.video_encoder or state.opts.video_encoder
-
-    local creation_time         = probe.get_creation_time(paths.origin(settings.input_file))
-    local args, out_fps, losses = builder.build_args(settings, settings.input_file, settings.output_file, creation_time)
-    if not args then return nil, out_fps end
-
-    local in_info       = utils.file_info(settings.input_file)
-    local temp_id       = next_temp_id()
-    local duration      = losses and losses.duration or (tonumber(settings.mark_out) or 0) - (tonumber(settings.mark_in) or 0)
-    settings.input_size = (in_info and in_info.size) or settings.input_size or 0
-    settings.final_name = settings.final_name or select(2, utils.split_path(settings.output_file))
-
-    return {
-        settings = settings,
-        runtime  = {
-            args             = args,
-            output_arg_index = #args,
-            temp_id          = temp_id,
-            temp_file        = M.temp_path_for(settings.output_file, temp_id),
-            duration         = duration,
-            total_frames     = losses and losses.frames or (out_fps and out_fps > 0 and duration > 0) and math.ceil(duration * out_fps) or nil,
-            losses           = losses or { losses = {}, supported = {} }
-        }
-    }
-end
-
-function M.build_job_async(settings, on_done)
-    probe.async(function() return M.build_job(settings) end, on_done)
-end
-
 function M.set_output(job, output_file)
     local _, name            = utils.split_path(output_file)
     job.settings.output_file = output_file
@@ -248,7 +185,7 @@ function M.set_output(job, output_file)
     local rt                 = job.runtime
     if rt and rt.args and job ~= M.active then
         rt.args[rt.output_arg_index] = output_file
-        rt.temp_file                 = M.temp_path_for(output_file, rt.temp_id)
+        rt.temp_file                 = build.temp_path_for(output_file, rt.temp_id)
     end
 end
 

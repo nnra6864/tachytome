@@ -4,8 +4,8 @@ local state      = require 'src.state'
 local lang       = require 'src.lang'
 local cut_out    = require 'src.cut_out'
 local actions    = require 'src.actions'
-local queue      = require 'src.queue'
 local queue_edit = require 'src.queue_edit'
+local build      = require 'src.build'
 
 local function said(key, vars)
     local want = lang.t(key, vars)
@@ -203,7 +203,7 @@ end)
 
 t.test("jobs keep cut-outs, editing one loads its own", function()
     run({ { from = 1, to = 5 } }, function()
-        local job = queue.copy_settings({ input_file = "/v/a.mkv", output_file = "/v/b.mkv", mark_in = 0, mark_out = 90, cut_outs = { { from = 7, to = 8, off = true } } })
+        local job = build.copy_settings({ input_file = "/v/a.mkv", output_file = "/v/b.mkv", mark_in = 0, mark_out = 90, cut_outs = { { from = 7, to = 8, off = true } } })
         queue_edit.load(job)
         t.eq(state.cut_outs, { { from = 7, to = 8, off = true } })
         state.cut_outs[1].off = nil

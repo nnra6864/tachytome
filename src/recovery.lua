@@ -2,6 +2,7 @@ local mp          = require 'mp'
 local utils       = require 'mp.utils'
 local platform    = require 'src.platform'
 local paths       = require 'src.paths'
+local build       = require 'src.build'
 local source      = require 'src.source'
 local process     = require 'src.process'
 local file_lines  = require 'src.file_lines'
@@ -126,7 +127,7 @@ function M.check_orphan_temp_files(dir)
 
     local orphans = {}
     for _, name in ipairs(entries) do
-        if name:sub(1, #queue.temp_prefix) == queue.temp_prefix
+        if name:sub(1, #build.temp_prefix) == build.temp_prefix
             and not is_live_temp_name(name)
             and not referenced[name]
             and not dismissed_temps[name] then
@@ -243,7 +244,7 @@ local function adopt_orphan_queue(file, on_done)
             elseif (tonumber(settings.mark_out) or 0) <= (tonumber(settings.mark_in) or 0) then
                 skip(it, lang.t("recovery_bad_marks"))
             else
-                local job, err = queue.build_job(settings)
+                local job, err = build.job(settings)
                 if job then
                     queue.delete_temp_file(it.runtime.temp_file)
                     adopted[#adopted + 1] = job

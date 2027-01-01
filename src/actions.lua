@@ -2,6 +2,7 @@ local mp            = require 'mp'
 local utils         = require 'mp.utils'
 local paths         = require 'src.paths'
 local probe         = require 'src.probe'
+local build         = require 'src.build'
 local fmt           = require 'src.fmt'
 local effects       = require 'src.effects'
 local resolution    = require 'src.resolution'
@@ -164,24 +165,11 @@ local function get_source_fps()
     return mp.get_property_number("container-fps")
 end
 
-local function format_fps(val)
-    local s = string.format("%.3f", val)
-    if s:find(".", 1, true) then s = s:gsub("0+$", ""):gsub("%.$", "") end
-    return s
-end
-
-function M.get_fps()
-    local num = tonumber(state.opts.fps)
-    local src = get_source_fps()
-    if not num or (src and math.abs(num - src) < 0.01) then return nil end
-    return num
-end
-
 function M.get_fps_display()
     local num = tonumber(state.opts.fps)
-    if num then return format_fps(num) end
+    if num then return fmt.format_fps(num) end
     local src = get_source_fps()
-    if src and src > 0 then return format_fps(src) end
+    if src and src > 0 then return fmt.format_fps(src) end
     return lang.t("value_source")
 end
 
@@ -198,7 +186,7 @@ function M.set_fps(on_complete)
                 state.set("fps", "")
                 notify_set("fps", M.get_fps_display())
             elseif options.valid("fps", input) then
-                state.set("fps", format_fps(num))
+                state.set("fps", fmt.format_fps(num))
                 notify_set("fps", M.get_fps_display())
             else
                 warn_invalid("fps", input)
@@ -214,22 +202,7 @@ local function valid_keyframe_interval(val)
 end
 
 local function source_keyframes(peek)
-    local path = mp.get_property("path")
-    local fps  = get_source_fps()
-    if not path or not fps or fps <= 0 then return nil end
-
-    local interval, ready = nil, true
-    if peek then
-        interval, ready = probe.peek_keyframe_interval(path)
-    else
-        interval = probe.get_keyframe_interval(path)
-    end
-    if not ready then return nil, nil, true end
-    if not interval then return nil end
-
-    local frames = math.floor(interval * fps + 0.5)
-    if frames < 2 or frames < fps then return nil end
-    return frames / fps, fps
+    return build.source_keyframes(mp.get_property("path"), get_source_fps(), peek)
 end
 
 local function keyframe_seconds(val, fps)
@@ -241,17 +214,14 @@ local function keyframe_seconds(val, fps)
 end
 
 function M.get_keyframe_interval()
-    if state.opts.keyframe_interval ~= "" then return state.opts.keyframe_interval end
-    local secs = source_keyframes()
-    if secs then return format_fps(secs) .. "s" end
-    return ""
+    return build.keyframe_interval(mp.get_property("path"), get_source_fps())
 end
 
 function M.get_keyframes_display()
     if state.opts.keyframe_interval ~= "" then return state.opts.keyframe_interval end
     local secs, _, pending = source_keyframes(true)
     if pending then return lang.t("value_detecting") end
-    if secs then return format_fps(secs) .. "s" end
+    if secs then return fmt.format_fps(secs) .. "s" end
     return lang.t("value_default")
 end
 
@@ -635,38 +605,22 @@ function M.start_render(on_complete)
         if on_complete then on_complete() end
         return
     end
-    local settings = {
-        input_file          = paths.absolute(path),
-        input_title         = download and download.input_title or (path and paths.title(path)),
-        input_headers       = not page and source.has_headers(path) or nil,
-        input_size          = mp.get_property_number("file-size"),
-        output_file         = M.get_final_path(),
-        mark_in             = state.mark_in,
-        mark_out            = state.mark_out,
-        cut_outs            = #state.cut_outs > 0 and cut_out.copy(state.cut_outs) or nil,
-        input_duration      = mp.get_property_number("duration", 0),
-        video_encoder       = state.opts.video_encoder,
-        accurate_cut        = state.opts.accurate_cut,
-        lossless_cut        = state.opts.lossless_cut,
-        quality             = state.opts.quality,
-        preset              = state.opts.preset,
-        fps_override        = M.get_fps(),
-        keyframe_interval   = M.get_keyframe_interval(),
-        effects             = state.opts.effects_enabled and effects.snapshot() or nil,
-        resolution          = res,
-        audio_encoder       = state.opts.audio_encoder,
-        audio_bitrate       = state.opts.audio_bitrate,
-        tracks              = state.opts.tracks,
-        trash_source        = state.opts.trash_source and not is_url and not download,
-        trash_path          = state.trash_path,
-        space_replacement   = state.opts.space_replacement,
-        show_stats_screen   = state.opts.show_stats_screen,
-        show_stats_terminal = state.opts.show_stats_terminal,
-        stats_osd_time      = state.opts.stats_osd_time,
-        download            = download and download.download or nil,
-        joined              = path and join.of(path) and join.of(path).joined or nil,
-        device              = queue_edit.device
-    }
+    local settings = build.settings({
+        input_file     = paths.absolute(path),
+        input_title    = download and download.input_title or (path and paths.title(path)),
+        input_headers  = not page and source.has_headers(path) or nil,
+        input_size     = mp.get_property_number("file-size"),
+        input_duration = mp.get_property_number("duration", 0),
+        output_file    = M.get_final_path(),
+        mark_in        = state.mark_in,
+        mark_out       = state.mark_out,
+        cut_outs       = #state.cut_outs > 0 and cut_out.copy(state.cut_outs) or nil,
+        resolution     = res,
+        trash_path     = state.trash_path,
+        download       = download and download.download or nil,
+        joined         = path and join.of(path) and join.of(path).joined or nil,
+        device         = queue_edit.device
+    }, path, get_source_fps())
     if page then return download_page(settings, res, on_complete) end
     local waiting = resolution.prepare(res, function(ready)
         if mp.get_property("path") ~= path then

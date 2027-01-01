@@ -6,6 +6,7 @@ local process    = require 'src.process'
 local queue      = require 'src.queue'
 local state      = require 'src.state'
 local file_lines = require 'src.file_lines'
+local build      = require 'src.build'
 
 local state_dir = platform.get_state_dir()
 local dir       = stub.tmp .. "/recovery"
@@ -74,7 +75,7 @@ local function fake_processes()
 end
 
 local function item(name, status, pid, args_have_temp)
-    local temp     = touch(queue.temp_prefix .. name .. ".mkv")
+    local temp     = touch(build.temp_prefix .. name .. ".mkv")
     local pid_file = touch(name .. ".pid", tostring(pid))
     local input    = touch(name .. ".mp4")
     procs[pid]     = { comm = "ffmpeg", args = "ffmpeg\0-i\0" .. input .. "\0" .. (args_have_temp and temp or dir .. "/elsewhere.mkv") .. "\0" }
@@ -228,17 +229,17 @@ t.test("leftover temp renders are deleted only when nobody owns them", function(
     local _, restore = fake_processes()
     local sub        = dir .. "/leftovers"
     os.execute("mkdir -p '" .. sub .. "'")
-    local orphan     = write(sub .. "/" .. queue.temp_prefix .. "orphan.mkv")
-    local live       = write(sub .. "/" .. queue.temp_prefix .. "live.mkv")
-    local saved      = write(sub .. "/" .. queue.temp_prefix .. "saved.mkv")
+    local orphan     = write(sub .. "/" .. build.temp_prefix .. "orphan.mkv")
+    local live       = write(sub .. "/" .. build.temp_prefix .. "live.mkv")
+    local saved      = write(sub .. "/" .. build.temp_prefix .. "saved.mkv")
     local movie      = write(sub .. "/movie.mkv")
     local lookalike  = write(sub .. "/tachytome_tmp_x.mkv")
     local jobs       = queue.jobs
     queue.jobs       = { { settings = {}, runtime = { temp_file = live } } }
     procs[223]       = { comm = "mpv" }
     local path       = write_queue(223, { { status = "queued", settings = { input_file = movie, output_file = sub .. "/s.mkv" }, runtime = { temp_file = saved } } })
-    local shared     = write(sub .. "/" .. queue.temp_prefix .. "daemon.mkv")
-    local cut        = write(sub .. "/" .. queue.temp_prefix .. "daemon_cut.mkv")
+    local shared     = write(sub .. "/" .. build.temp_prefix .. "daemon.mkv")
+    local cut        = write(sub .. "/" .. build.temp_prefix .. "daemon_cut.mkv")
     local daemon     = require 'src.daemon'
     local read       = daemon.read
     daemon.read      = function() return { jobs = { { id = "x", temp = shared, cut = { path = cut, ready = true } } } } end
@@ -265,7 +266,7 @@ t.test("Enter keeps leftovers and a folder is checked once", function()
     local _, restore = fake_processes()
     local sub        = dir .. "/keep"
     os.execute("mkdir -p '" .. sub .. "'")
-    local orphan     = write(sub .. "/" .. queue.temp_prefix .. "kept.mkv")
+    local orphan     = write(sub .. "/" .. build.temp_prefix .. "kept.mkv")
 
     catch()
     recovery.check_orphan_temp_files(sub)
@@ -281,7 +282,7 @@ end)
 
 t.test("deleting a temp render only removes tachytome temp files", function()
     local user = dir .. "/clip.mkv"
-    local temp = dir .. "/" .. queue.temp_prefix .. "x.mkv"
+    local temp = dir .. "/" .. build.temp_prefix .. "x.mkv"
     for _, p in ipairs({ user, temp }) do local f = io.open(p, "w") f:write("x") f:close() end
     queue.delete_temp_file(user)
     queue.delete_temp_file(temp)

@@ -1185,7 +1185,7 @@ t.test("editing a queued render loads its settings and gives yours back", functi
 
     stub.press("e")
     state.set("quality", 25)
-    local copy   = queue.copy_settings(settings)
+    local copy   = require('src.build').copy_settings(settings)
     copy.quality = 25
     local edited = { settings = copy, runtime = {} }
     queue_edit.place(edited)

@@ -1,8 +1,8 @@
-local notify       = require 'src.notify'
 local state        = require 'src.state'
 local easing       = require 'src.easing'
 local preset_files = require 'src.preset_files'
 local lang         = require 'src.lang'
+local log          = require 'src.log'
 local file_lines   = require 'src.file_lines'
 local effect_lines = require 'src.effect_lines'
 local keyframes    = require 'src.keyframes'
@@ -41,7 +41,7 @@ local function track(ctx, text, lo, hi)
     local points    = nil
     if keys then points, bad = keyframes.resolve(keys, ctx.duration) end
     if not points then
-        notify.show(lang.t("effects_keyframe", { name = ctx.effect, value = bad }), false, "warn")
+        log.warn("effects_keyframe", { name = ctx.effect, value = bad })
         return nil
     end
     local segs = {}
@@ -416,7 +416,7 @@ end
 
 local function finish_effect(current, upsert)
     if #current.atoms == 0 then
-        notify.config("eff", "warn_empty", { name = current.name, where = current.where })
+        log.config("eff", "warn_empty", { name = current.name, where = current.where })
         return
     end
     local by_key = {}
@@ -430,7 +430,7 @@ local function finish_effect(current, upsert)
             if pl.tag == "" then prm.label_key = pl.ref end
             if pl.text ~= "" then prm.labels[pl.tag] = pl.text end
         else
-            notify.config("eff", "warn_unknown_param", { name = current.name, key = pl.key, where = pl.where })
+            log.config("eff", "warn_unknown_param", { name = current.name, key = pl.key, where = pl.where })
         end
     end
     for _, atom in ipairs(current.atoms) do
@@ -471,7 +471,7 @@ local function parse_lines(lines, file, place, upsert)
                         if not tag then ref, text = lang.label_text(text) end
                         current.param_labels[#current.param_labels + 1] = { key = key, tag = tag or "", text = text, ref = ref, where = where }
                     else
-                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                        log.config("eff", "warn_invalid_line", { where = where, line = content })
                     end
                 elseif head == "anchor" and (words[2] == "start" or words[2] == "end") then
                     current.anchor = words[2]
@@ -483,7 +483,7 @@ local function parse_lines(lines, file, place, upsert)
                 elseif effect_lines.keyed(content) then
                     local kind, args = effect_lines.split(content)
                     if not keyframes.parse(args[kind.keyframes]) then
-                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                        log.config("eff", "warn_invalid_line", { where = where, line = content })
                     elseif head == "fade" then
                         add_atom(current, "vfade", args)
                         add_atom(current, "afade", args)
@@ -511,17 +511,17 @@ local function parse_lines(lines, file, place, upsert)
                     if targets then
                         current.tracks = targets
                     else
-                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                        log.config("eff", "warn_invalid_line", { where = where, line = content })
                     end
                 elseif (head == "video" or head == "audio") and #words > 1 then
                     local raw = content:match("^%s*" .. head .. "%s+(.+)$")
                     if effect_lines.check_raw(raw) then
                         add_atom(current, head, { raw })
                     else
-                        notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                        log.config("eff", "warn_invalid_line", { where = where, line = content })
                     end
                 else
-                    notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                    log.config("eff", "warn_invalid_line", { where = where, line = content })
                 end
             elseif (head == "effect" and #words == 2) or (head == "disabled" and words[2] == "effect" and #words == 3) then
                 local name = words[#words]
@@ -538,12 +538,12 @@ local function parse_lines(lines, file, place, upsert)
                     disabled     = head == "disabled"
                 }
             else
-                notify.config("eff", "warn_invalid_line", { where = where, line = content })
+                log.config("eff", "warn_invalid_line", { where = where, line = content })
             end
         end
     end
 
-    if current then notify.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
+    if current then log.config("eff", "warn_unclosed", { name = current.name, where = current.where }) end
 end
 
 local function parse_effects_file(path, file, upsert)
@@ -608,7 +608,7 @@ local function seed_from_opts()
             end
         else
             local key = store.find(name:lower(), true) and "effects_disabled" or "effects_unknown"
-            notify.show(lang.t(key, { name = name }), false, "warn")
+            log.warn(key, { name = name })
         end
     end
 end

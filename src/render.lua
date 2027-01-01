@@ -2,6 +2,7 @@ local mp           = require 'mp'
 local utils        = require 'mp.utils'
 local platform     = require 'src.platform'
 local paths        = require 'src.paths'
+local build        = require 'src.build'
 local probe        = require 'src.probe'
 local fmt          = require 'src.fmt'
 local file_lines   = require 'src.file_lines'
@@ -738,7 +739,7 @@ end
 function M.retry(rec, on_done)
     if rec.retrying or M.overwritten(rec.settings.input_file) then return end
     rec.retrying = true
-    queue.build_job_async(rec.settings, function(job, err)
+    build.job_async(rec.settings, function(job, err)
         rec.retrying = false
         if not job then
             notify.show(err, true, "error")
@@ -860,7 +861,7 @@ end
 
 local function aom_settings(settings)
     local enc         = encoders.get("aom_av1")
-    local out         = queue.copy_settings(settings)
+    local out         = build.copy_settings(settings)
     out.video_encoder = enc.name
     out.quality       = enc.quality
     out.preset        = enc.preset
@@ -868,7 +869,7 @@ local function aom_settings(settings)
 end
 
 function M.confirm_hdr10plus(job, later, on_job, on_no)
-    queue.build_job_async(aom_settings(job.settings), function(aom_job)
+    build.job_async(aom_settings(job.settings), function(aom_job)
         local report  = job.runtime.losses
         local ids     = M.hdr10plus_choices(report, aom_job and aom_job.runtime.losses, later)
         local lines   = M.loss_lines(report)
@@ -939,14 +940,7 @@ function M.start(settings, opts)
     end
     if M.overwritten(input_file, opts.own) then return done() end
 
-    probe.async(function()
-        local seek_in = settings.lossless_cut and probe.resolve_mark_in(settings.mark_in, true, input_file) or settings.mark_in
-        if settings.mark_out <= seek_in then
-            return nil, lang.t("render_invalid_marks", { mark_in = fmt.format_time(seek_in), mark_out = fmt.format_time(settings.mark_out) }), "warn"
-        end
-        platform.ensure_dir((utils.split_path(settings.output_file)))
-        return queue.build_job(settings)
-    end, function(job, err, level)
+    probe.async(function() return build.checked_job(settings) end, function(job, err, level)
         if not job then
             notify.show(err, true, level or "error")
             return done()

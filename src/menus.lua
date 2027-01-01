@@ -3,7 +3,7 @@ local utils      = require 'mp.utils'
 local state      = require 'src.state'
 local platform   = require 'src.platform'
 local file_lines = require 'src.file_lines'
-local notify     = require 'src.notify'
+local log        = require 'src.log'
 local warnings   = require 'src.warnings'
 local lang       = require 'src.lang'
 local packs      = require 'src.packs'
@@ -21,7 +21,7 @@ local builtins = {}
 local order    = {}
 
 local function warn(key, vars, source)
-    notify.config(source or "menus", key, vars)
+    log.config(source or "menus", key, vars)
 end
 
 local function valid_seq(seq)

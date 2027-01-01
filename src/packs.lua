@@ -49,11 +49,11 @@ function M.list()
 end
 
 function M.check()
-    local notify = require 'src.notify'
+    local log = require 'src.log'
     warnings.clear("packs")
     for _, name in ipairs(utils.readdir(M.dir(), "dirs") or {}) do
         if name:sub(1, 1) ~= "." and too_new(name) then
-            notify.config("packs", "warn_pack_version", { name = name, version = M.min_version(name) })
+            log.config("packs", "warn_pack_version", { name = name, version = M.min_version(name) })
         end
     end
 end

@@ -5,6 +5,7 @@ local encoders   = require 'src.encoders'
 local queue      = require 'src.queue'
 local stats      = require 'src.stats'
 local file_lines = require 'src.file_lines'
+local build      = require 'src.build'
 
 local function block(frame, fps, time_us, speed)
     return table.concat({
@@ -94,14 +95,14 @@ t.test("the HDR10+ dialog lists the libaom values and picks per choice", functio
     local queue      = require 'src.queue'
     local options    = require 'src.options'
     local shown, used
-    local show, build, use = ui_choice.show, queue.build_job_async, options.use_encoder
-    ui_choice.show         = function(_, body, choices, esc, pick, lines) shown = { body = body, choices = choices, esc = esc, pick = pick, lines = lines } end
-    queue.build_job_async  = function(settings, done) done({ settings = settings, runtime = { losses = aom_report } }) end
-    options.use_encoder    = function(name) used = name end
-    local job              = { settings = { final_name = "out.mp4", video_encoder = "av1", quality = 35, preset = "4" }, runtime = { losses = av1_report } }
+    local show, job_async, use = ui_choice.show, build.job_async, options.use_encoder
+    ui_choice.show      = function(_, body, choices, esc, pick, lines) shown = { body = body, choices = choices, esc = esc, pick = pick, lines = lines } end
+    build.job_async     = function(settings, done) done({ settings = settings, runtime = { losses = aom_report } }) end
+    options.use_encoder = function(name) used = name end
+    local job           = { settings = { final_name = "out.mp4", video_encoder = "av1", quality = 35, preset = "4" }, runtime = { losses = av1_report } }
     local queued, declined = nil, false
     render.confirm_hdr10plus(job, false, function(j) queued = j end, function() declined = true end)
-    ui_choice.show, queue.build_job_async = show, build
+    ui_choice.show, build.job_async = show, job_async
 
     t.eq(shown.body, "out.mp4")
     t.eq(shown.esc, 4)

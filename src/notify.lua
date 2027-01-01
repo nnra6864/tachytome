@@ -1,7 +1,5 @@
-local mp       = require 'mp'
-local theme    = require 'src.theme'
-local lang     = require 'src.lang'
-local warnings = require 'src.warnings'
+local mp    = require 'mp'
+local theme = require 'src.theme'
 
 local M = {}
 local notify_ov    = mp.create_osd_overlay("ass-events")
@@ -32,11 +30,6 @@ function M.show(msg, show_osd, type)
             notify_ov:remove()
         end)
     end
-end
-
-function M.config(source, key, vars)
-    warnings.add(source, key, vars)
-    if not warnings.muted then mp.msg.warn(lang.t(key, vars)) end
 end
 
 return M

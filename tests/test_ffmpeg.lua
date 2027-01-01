@@ -132,15 +132,15 @@ t.test("no subtitle filter when no subtitles are kept", function()
 end)
 
 t.test("build_job in the background matches the blocking one", function()
-    local queue    = require 'src.queue'
+    local build    = require 'src.build'
     local settings = {}
     for k, v in pairs(base) do settings[k] = v end
     settings.input_file  = input
     settings.output_file = stub.tmp .. "/bg.mkv"
-    local sync           = queue.build_job(settings)
+    local sync           = build.job(settings)
     local got            = nil
     stub.defer           = true
-    queue.build_job_async(settings, function(job) got = job end)
+    build.job_async(settings, function(job) got = job end)
     t.eq(got, nil)
     t.ok(stub.flush() > 0, "ffprobe ran in the background")
     stub.defer = false

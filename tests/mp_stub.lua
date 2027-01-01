@@ -250,6 +250,7 @@ function utils.parse_json(s) return json.decode(s) end
 function utils.format_json(v) return json.encode(v) end
 
 mp.utils = utils
+M.mp     = mp
 
 function M.install(root)
     M.root = root

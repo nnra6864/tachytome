@@ -14,6 +14,7 @@ local queue      = require 'src.queue'
 local queue_edit = require 'src.queue_edit'
 local render     = require 'src.render'
 local state      = require 'src.state'
+local build      = require 'src.build'
 
 local function device(name, now, encoders, features)
     return { name = name, state = now, paired = name ~= "local", ffmpeg = encoders and "8.0" or nil, encoders = encoders or {}, features = features or { "setts", "drop" } }
@@ -185,12 +186,12 @@ t.test("option tips say where an encoder is when it isn't here", function()
 end)
 
 t.test("a cut no device can render isn't queued, one that can wait is", function()
-    local build   = queue.build_job
+    local job     = build.job
     local entries = sample()
     entries[2]    = device("laptop", "idle", { "av1_qsv" }, { "setts" })
     with(entries, rows(), function(d)
         local codec, filter = nil, nil
-        queue.build_job = function(settings)
+        build.job = function(settings)
             return { settings = settings, runtime = { args = { "ffmpeg", "-i", "/v/a.mkv", "-c:v", codec, "-bsf:v", filter or "null", "/out/a.mkv" }, output_arg_index = 8, losses = { losses = {} } } }
         end
         local function start(name, bsf, pinned)
@@ -212,7 +213,7 @@ t.test("a cut no device can render isn't queued, one that can wait is", function
         refused("phone doesn't have av1", "libsvtav1", nil, "phone")
         refused(lang.t("cut_out_old_ffmpeg"), "av1_qsv", "noise=amount=0:drop=1,setts=ts=1")
     end)
-    queue.build_job = build
+    build.job = job
 end)
 
 t.test("cut-outs need a device that can drop packets, unless the daemon is too old to know", function()
