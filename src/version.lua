@@ -1,6 +1,6 @@
 local M = {
     current = "3.0.0",
-    daemon  = { oldest = "0.0.6", before = "4.0.0" }
+    daemon  = { oldest = "0.0.9", before = "4.0.0" }
 }
 
 function M.parse(name)

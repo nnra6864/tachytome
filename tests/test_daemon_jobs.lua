@@ -376,94 +376,14 @@ t.test("a job says it can be cut only when the cut is exact and smaller, and kee
         return jobs.daemon_job(j)
     end
     local d = made("/v/a.mkv", span, 60)
-    t.eq(d.can_cut, true)
     t.eq(d.cut_ext, ".mkv")
     t.eq(d.settings.extract, span)
-    t.eq(made("/v/a.mkv", span, nil).can_cut, true)
-    t.eq(made("https://x/a.mkv", span, 60).can_cut, nil)
+    t.eq(made("/v/a.mkv", span, nil).cut_ext, ".mkv")
     t.eq(made("https://x/a.mkv", span, 60).cut_ext, nil)
-    t.eq(made("/v/a.avi", { format = "avi", start = 0, reads_from = 10, reads_to = 21, streams = span.streams }, 60).can_cut, nil)
+    t.eq(made("/v/a.avi", { format = "avi", start = 0, reads_from = 10, reads_to = 21, streams = span.streams }, 60).cut_ext, nil)
     local whole = { format = span.format, start = 0, reads_from = 0, reads_to = 60, streams = span.streams }
-    t.eq(made("/v/a.mkv", whole, 60).can_cut, nil)
-    t.eq(made("/v/a.mkv", whole, 90).can_cut, true)
-end)
-
-local function with_cuts(fn)
-    local extract = require 'src.extract'
-    local run, read, send, age, now = extract.run, daemon.read, daemon.send, daemon.client_age, mp.get_time
-    local c = { sent = {}, runs = {}, cancelled = 0, time = 100 }
-    c.entry = { id = "k" .. tostring(fn), owner = daemon.client, state = "cutting", can_cut = true, running_on = "nas", temp = "/out/.tachytome_tmp_1.mkv", settings = { input_file = "/v/a.mkv", extract = span } }
-    extract.run       = function(input, _, base, done)
-        c.runs[#c.runs + 1] = { input = input, base = base, done = done }
-        return function() c.cancelled = c.cancelled + 1 end
-    end
-    daemon.read       = function() return { jobs = { c.entry } } end
-    daemon.send       = function(type, f) c.sent[#c.sent + 1] = { type = type, path = f.path, ok = f.ok } end
-    daemon.client_age = function() return c.age end
-    mp.get_time       = function() return c.time end
-    c.tick = function() return jobs.tick({}) end
-    local ok, err = pcall(fn, c)
-    c.entry.state = "failed"
-    c.entry.owner = 1
-    c.tick()
-    extract.run, daemon.read, daemon.send, daemon.client_age, mp.get_time = run, read, send, age, now
-    assert(ok, err)
-end
-
-t.test("the owner claims a cut once, makes it when the daemon agrees and says it's there", function()
-    with_cuts(function(c)
-        t.eq(c.tick(), true)
-        c.tick()
-        t.eq(#c.sent, 1)
-        local path = c.sent[1].path
-        t.eq(c.sent[1].type, "cut_claim")
-        t.ok(path:find("^/out/%.tachytome_tmp_1_cut%d+%-%d+%.mkv$"), path)
-        t.eq(#c.runs, 0)
-        c.entry.claimed, c.entry.cut = daemon.client, { path = path, ready = false }
-        c.tick()
-        c.tick()
-        t.eq(#c.runs, 1)
-        t.eq(c.runs[1].base .. ".mkv", path)
-        c.runs[1].done(path)
-        t.eq(c.sent[2], { type = "cut", path = path, ok = true })
-    end)
-end)
-
-t.test("a cut that can't be made says so, one that's not wanted any more is stopped", function()
-    with_cuts(function(c)
-        c.tick()
-        c.entry.claimed, c.entry.cut = daemon.client, { path = c.sent[1].path, ready = false }
-        c.tick()
-        c.runs[1].done(nil, "extract_tags")
-        t.eq(c.sent[2].ok, false)
-    end)
-    with_cuts(function(c)
-        c.tick()
-        c.entry.claimed, c.entry.cut = daemon.client, { path = c.sent[1].path, ready = false }
-        c.tick()
-        c.entry.state, c.entry.claimed, c.entry.cut = "waiting", nil, nil
-        c.tick()
-        t.eq(c.cancelled, 1)
-        c.entry.state = "cutting"
-        c.tick()
-        t.eq(#c.sent, 2)
-        t.ok(c.sent[2].path ~= c.sent[1].path, "another path")
-    end)
-end)
-
-t.test("another mpv cuts only when the owner is gone, and leaves a claimed one alone", function()
-    with_cuts(function(c)
-        c.entry.owner, c.age = 7, 3
-        t.eq(c.tick(), false)
-        t.eq(#c.sent, 0)
-        c.entry.claimed = 9
-        c.age = 30
-        c.tick()
-        t.eq(#c.sent, 0)
-        c.entry.claimed = nil
-        t.eq(c.tick(), true)
-        t.eq(c.sent[1].type, "cut_claim")
-    end)
+    t.eq(made("/v/a.mkv", whole, 60).cut_ext, nil)
+    t.eq(made("/v/a.mkv", whole, 90).cut_ext, ".mkv")
 end)
 
 local function at_time(fn)

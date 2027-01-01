@@ -6,26 +6,7 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 2. The daemon as an engine
-- The daemon can do all a render needs, so any player can use it, e.g. a VLC
-  port, or your own UI. The player sends the file, the marks and the options
-  when you press Enter, marks stay in the player, it knows the time.
-- Tachytome in mpv keeps working fully without the daemon, with its own
-  renderer, and always comes with everything it needs.
-- The logic isn't written twice, a small Lua inside the daemon runs the files
-  from `src/` that don't need mpv.
-- Each is its own step, "The engine" in `TODO.md` of `tachytome-cli` has the
-  daemon's side:
-  1. A render from a file, marks and options, with the presets, effects and
-     configs of Tachytome.
-  2. Cutting what's sent to devices.
-  3. Cut-outs and joining.
-  4. Downloads.
-  5. The text a UI needs: names, descriptions and values of options, estimates,
-     why something can't be rendered.
-  6. `tachytome render` and a wiki page on making your own UI.
-
-## 3. Test for real
+## 2. Test for real
 - Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
@@ -37,7 +18,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   [containers](wiki/en/devices.md#containers).
 - An Nvidia card in a container.
 
-## 4. Rewrite AGENTS.md
+## 3. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The
   maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
@@ -47,10 +28,10 @@ option descriptions in every `wiki/<lang>/options.md`.
   files need all of theirs.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
-## 5. Animations in the wiki
+## 4. Animations in the wiki
 - Right before 3.0.0, one for each confusing feature, like joining.
 
-## 6. Release 3.0.0
+## 5. Release 3.0.0
 - Release notes are written last, things may still change until then, the
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have

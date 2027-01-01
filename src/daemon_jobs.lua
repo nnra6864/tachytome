@@ -1,6 +1,5 @@
 local mp           = require 'mp'
 local utils        = require 'mp.utils'
-local cuts         = require 'src.cuts'
 local daemon       = require 'src.daemon'
 local daemon_entry = require 'src.daemon_entry'
 local devices      = require 'src.devices'
@@ -97,7 +96,7 @@ function M.busy(list)
     for _, entry in ipairs(list or {}) do
         if mine(entry) and entry.state ~= "failed" then return true end
         if mine(entry) and entry.state == "failed" and not notified[entry.id] then return true end
-        if M.claimable(entry) or cuts.needed(entry, takes) then return true end
+        if M.claimable(entry) then return true end
         if M.underway(entry) and daemon.running() then return true end
     end
     return false
@@ -372,7 +371,6 @@ function M.tick(hooks)
     end
     check_sent(hooks, unsure)
     check_retried()
-    cuts.tick(list, takes)
     if hooks.progress then hooks.progress(M.active(list)) end
     if hooks.watched then hooks.watched(list) end
     return M.busy(list)

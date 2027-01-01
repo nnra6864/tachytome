@@ -87,7 +87,6 @@ function M.of(job)
         device   = settings.device,
         reads    = input.path and paths.key(input.path),
         writes   = settings.output_file and paths.key(settings.output_file),
-        can_cut  = kept.extract and true or nil,
         cut_ext  = kept.extract and extract.ext(kept.extract),
         finish   = settings.output_file and M.finish(settings, runtime.duration),
         settings = kept

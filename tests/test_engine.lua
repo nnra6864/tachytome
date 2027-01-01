@@ -102,7 +102,7 @@ end
 t.test("a made job has what the daemon needs to queue it", function()
     local out = ask({ device = "phone" })
     t.eq({ out.job.id, out.job.owner, out.job.device }, { "abc", 7, "phone" })
-    t.eq(out.job.can_cut, true)
+    t.eq(out.job.cut_ext, ".mkv")
     t.eq(out.job.finish.output, stub.tmp .. "/Some_Clip_Remuxed.mkv")
     t.eq(out.job.finish.trash_sources, true)
     t.eq({ out.name, out.mark_in, out.mark_out, out.length }, { "Some_Clip_Remuxed.mkv", 11, 41, 30 })
