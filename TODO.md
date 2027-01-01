@@ -58,7 +58,10 @@ option descriptions in every `wiki/<lang>/options.md`.
   `SHARD=1/4` runs a quarter of the tests.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
-## 6. Release 3.0.0
+## 6. Animations in the wiki
+- Right before 3.0.0, one for each confusing feature, like joining.
+
+## 7. Release 3.0.0
 - Release notes are written last, things may still change until then, the
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have
