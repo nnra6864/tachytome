@@ -7,8 +7,11 @@ local has_drop = "noise AVOptions:\n  -amount            <string>     ...VA...B.
 local old_help = "noise AVOptions:\n  -amount            <int>        ...VA...B..\n  -dropamount        <int>        ...VA...B..\n"
 
 local function fresh()
+    local loaded               = package.loaded["src.join"]
     package.loaded["src.join"] = nil
-    return require 'src.join'
+    local join                 = require 'src.join'
+    package.loaded["src.join"] = loaded
+    return join
 end
 
 local join = fresh()

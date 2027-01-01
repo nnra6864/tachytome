@@ -3,8 +3,10 @@ local stub       = t.stub
 local utils      = require 'mp.utils'
 local join_match = require 'src.join_match'
 
+local loaded               = package.loaded["src.join"]
 package.loaded["src.join"] = nil
 local join                 = require 'src.join'
+package.loaded["src.join"] = loaded
 
 if os.getenv("FFMPEG") ~= "1" then return end
 local has = os.execute("command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1")
