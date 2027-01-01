@@ -37,13 +37,14 @@ See [Menu](menu.md), [Interface](interface.md) and [Path](path.md#display).
 
 See [Path](path.md) and [Containers](containers.md).
 
-| Option              | Description                                                                                                                                                        | Type   | Default              |
-|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|----------------------|
-| `output_dir`        | Dir renders go to, empty uses the source's                                                                                                                         | path   | `~/Videos/tachytome` |
-| `container`         | Output format, empty uses the source's<br>Tracks it can't hold are converted or dropped after asking<br>mka, opus, ogg, m4a, mp3, aac, flac and wav are audio only | string | `mkv`                |
-| `suffix`            | Added to the default name so it doesn't overwrite the source                                                                                                       | string | ` Remuxed`           |
-| `trash_source`      | Trashes the source once its renders finish                                                                                                                         | bool   | `yes`                |
-| `space_replacement` | Replaces spaces in output names, empty removes them                                                                                                                | string | `_`                  |
+| Option              | Description                                                                                                                                                        | Type            | Default              |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|----------------------|
+| `output_dir`        | Dir renders go to, empty uses the source's                                                                                                                         | path            | `~/Videos/tachytome` |
+| `container`         | Output format, empty uses the source's<br>Tracks it can't hold are converted or dropped after asking<br>mka, opus, ogg, m4a, mp3, aac, flac and wav are audio only | string          | `mkv`                |
+| `suffix`            | Added to the default name so it doesn't overwrite the source                                                                                                       | string          | ` Remuxed`           |
+| `trash_source`      | Trashes the source once its renders finish                                                                                                                         | bool            | `yes`                |
+| `join_next`         | Where next goes from a [joined](join.md) video<br>`after` the file after its clips, its next clip if there's none<br>`clip` its next clip                          | `after`, `clip` | `after`              |
+| `space_replacement` | Replaces spaces in output names, empty removes them                                                                                                                | string          | `_`                  |
 
 ## Video
 

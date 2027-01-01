@@ -27,6 +27,7 @@ local M = {
         suffix                        = " Remuxed",
         container                     = "mkv",
         trash_source                  = true,
+        join_next                     = "after",
         screenshot_save               = false,
         screenshot_dir                = "",
         screenshot_format             = "png",

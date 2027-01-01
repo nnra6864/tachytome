@@ -24,6 +24,7 @@ Then cut it like any other video.
 
 ## After joining
 
+- Next goes to the file after its clips, `join_next=clip` goes to its next clip instead.
 - The joined video is temporary, it's deleted once you leave it and no render needs it, `J` makes it again.
 - Trash Source trashes all its clips, once the last render using them finishes and you leave it.
 - `d` in the menu trashes them right away.

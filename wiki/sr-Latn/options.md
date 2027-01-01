@@ -37,13 +37,14 @@ Vidi [Meni](menu.md), [Interfejs](interface.md) i [Putanja](path.md#display).
 
 Vidi [Putanja](path.md) i [Kontejneri](containers.md).
 
-| Opcija              | Opis                                                                                                                                                                       | Tip    | Podrazumevano        |
-|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------|----------------------|
-| `output_dir`        | Gde idu renderi, prazno koristi direktorijum izvora                                                                                                                        | path   | `~/Videos/tachytome` |
-| `container`         | Format izlaza, prazno koristi format izvora<br>Trake koje ne može da drži se pretvaraju ili izbacuju uz pitanje<br>mka, opus, ogg, m4a, mp3, aac, flac i wav su samo audio | string | `mkv`                |
-| `suffix`            | Dodaje se na podrazumevano ime da ne prepiše izvor                                                                                                                         | string | ` Remuxed`           |
-| `trash_source`      | Baca izvor u smeće kad se njegovi renderi završe                                                                                                                           | bool   | `yes`                |
-| `space_replacement` | Zamenjuje razmake u imenima izlaza, prazno ih uklanja                                                                                                                      | string | `_`                  |
+| Opcija              | Opis                                                                                                                                                                       | Tip             | Podrazumevano        |
+|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------|----------------------|
+| `output_dir`        | Gde idu renderi, prazno koristi direktorijum izvora                                                                                                                        | path            | `~/Videos/tachytome` |
+| `container`         | Format izlaza, prazno koristi format izvora<br>Trake koje ne može da drži se pretvaraju ili izbacuju uz pitanje<br>mka, opus, ogg, m4a, mp3, aac, flac i wav su samo audio | string          | `mkv`                |
+| `suffix`            | Dodaje se na podrazumevano ime da ne prepiše izvor                                                                                                                         | string          | ` Remuxed`           |
+| `trash_source`      | Baca izvor u smeće kad se njegovi renderi završe                                                                                                                           | bool            | `yes`                |
+| `join_next`         | Gde sledeće vodi sa [spojenog](join.md) videa<br>`posle` datoteka posle njegovih klipova, sledeći klip ako je nema<br>`klip` njegov sledeći klip                           | `after`, `clip` | `after`              |
+| `space_replacement` | Zamenjuje razmake u imenima izlaza, prazno ih uklanja                                                                                                                      | string          | `_`                  |
 
 ## Video <a id="video"></a>
 

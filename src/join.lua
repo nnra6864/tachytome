@@ -5,6 +5,7 @@ local paths      = require 'src.paths'
 local process    = require 'src.process'
 local probe      = require 'src.probe'
 local file_lines = require 'src.file_lines'
+local state      = require 'src.state'
 local lang       = require 'src.lang'
 
 local M = {}
@@ -240,14 +241,29 @@ function M.forget(path)
     paths.set_origin(path, nil)
 end
 
+function M.spot(path)
+    local pos  = mp.get_property_number("playlist-pos", -1)
+    local last = nil
+    local more = false
+    for i = 0, state.opts.join_next == "after" and mp.get_property_number("playlist-count", 0) - 1 or -1 do
+        local file = paths.absolute(mp.get_property("playlist/" .. i .. "/filename"))
+        if paths.reads({ joined = M.of(path).joined }, file) then
+            last, more = i, false
+        elseif last and file and not M.of(file) then
+            more = true
+        end
+    end
+    return (more and last or pos) + 1
+end
+
 function M.open(path)
     local _, name = utils.split_path(paths.origin(path))
-    local pos     = mp.get_property_number("playlist-pos", -1)
+    local spot    = M.spot(path)
     mp.command_native({ name = "loadfile", url = path, flags = "append", options = { ["force-media-title"] = name } })
     local at = mp.get_property_number("playlist-count", 1) - 1
-    if pos >= 0 and at ~= pos + 1 then
-        mp.commandv("playlist-move", tostring(at), tostring(pos + 1))
-        at = pos + 1
+    if spot > 0 and at ~= spot then
+        mp.commandv("playlist-move", tostring(at), tostring(spot))
+        at = spot
     end
     mp.set_property("playlist-pos", tostring(at))
 end

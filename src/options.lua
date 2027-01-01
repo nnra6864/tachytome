@@ -61,6 +61,7 @@ local choices = {
     menu_path_display  = { "full", "short", "last" },
     file_path_display  = { "absolute", "full", "short", "last" },
     stats_scope        = { "trashed", "all" },
+    join_next          = { "after", "clip" },
     device_unreachable = { "next", "stop" },
     resolution_mode    = resolution.modes,
     scaler_down        = resolution.scalers,

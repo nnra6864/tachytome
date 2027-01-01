@@ -555,6 +555,10 @@ return {
     opt_space_replacement = { name = "Space Replacement" },
     opt_container         = { name = "Container" },
     opt_trash_source      = { name = "Trash Source" },
+    opt_join_next         = {
+        name   = "Join Next",
+        values = { after = "after", clip = "clip" }
+    },
 
     opt_video_encoder     = { name = "Video Encoder" },
     opt_quality           = { name = "Quality" },

@@ -24,6 +24,7 @@ Posle ga secite kao svaki drugi video.
 
 ## Posle spajanja <a id="after-joining"></a>
 
+- Sledeće vodi na datoteku posle njegovih klipova, `join_next=clip` umesto toga na njegov sledeći klip.
 - Spojeni video je privremen, briše se kad ga napustite i kad ga nijedan render više ne koristi, `J` ga pravi ponovo.
 - Izvor u smeće premešta sve njegove klipove, kad se završi poslednji render koji ih koristi i kad ga napustite.
 - `d` u meniju ih premešta odmah.

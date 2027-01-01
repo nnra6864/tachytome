@@ -215,3 +215,25 @@ t.test("stats of a join are split between its clips and add up", function()
         os.remove(path)
     end)
 end)
+
+t.test("a join goes after its clips in the playlist, or after the current one", function()
+    run(function()
+        local state = require 'src.state'
+        local one   = make("spot", { "t.mkv", "u.mkv" })
+        join.adopt(one)
+        local function spot(pos, files)
+            stub.props = { ["playlist-pos"] = pos, ["playlist-count"] = #files }
+            for i, file in ipairs(files) do stub.props["playlist/" .. (i - 1) .. "/filename"] = file end
+            return join.spot(one.input_file)
+        end
+        local a, b = dir .. "/t.mkv", dir .. "/u.mkv"
+        t.eq(spot(1, { "/v/1.mkv", a, b, "/v/2.mkv" }), 3)
+        t.eq(spot(1, { "/v/1.mkv", b, a, "/v/2.mkv" }), 3, "newest first")
+        t.eq(spot(0, { a, b }), 1, "nothing after them")
+        t.eq(spot(2, { a, b, one.input_file }), 3, "only an older join after them")
+        t.eq(spot(0, { "/v/1.mkv", "/v/2.mkv" }), 1, "clips aren't in the playlist")
+        state.opts.join_next = "clip"
+        t.eq(spot(1, { "/v/1.mkv", a, b, "/v/2.mkv" }), 2)
+        state.opts.join_next = "after"
+    end)
+end)

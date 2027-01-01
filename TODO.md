@@ -6,51 +6,6 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 0. Join clips
-
-Replay buffers save the last 2 minutes, so clips overlap. Join them into one
-video without the repeated part, then cut that like any other.
-
-`J` in the main menu opens the list, it joins and opens the result, its clips
-are trashed and the file cleaned up after the renders. Only step 0.4 is left,
-in `src/join.lua`.
-
-### Decided
-- The join is a real file, a lossless copy made when you confirm, opened in
-  mpv like any video. Marks, effects, tracks, keyframes, autocrop, the queue
-  and devices then work on it without knowing about joins.
-- It's only the input. Renders use your encoder and settings as always, or
-  Lossless Cut if that's on, so the video is encoded once at most.
-- All joined clips go to the trash after the render, if `trash_source` is on.
-- Not an mpv `edl://` timeline: it plays fine, but ffmpeg and ffprobe can't
-  read it, and most of `src/` passes the playing path to them.
-
-### Measured on the maintainer's GSR clips, ffmpeg 9.1
-- The overlap is the same packets in both files, video and audio. In all 6
-  overlapping pairs the next clip started on a keyframe of the one before,
-  and everything from there to its end was identical.
-- Modified time minus duration is when a clip started, within 0.2 s.
-- Hashing 6 s around the expected spot takes 0.1 s, a whole clip up to 1.2 s.
-- Joining 5 clips, 600 MB, takes about 1 s.
-- A track's audio can sit one packet, 20 ms, off from where the video says.
-- Clips without an overlap join losslessly too if their headers match.
-- ffmpeg reads every clip with the first one's time base, so mkv and mp4 mixed
-  got broken times without an error. They count as different formats.
-
-### 0.4 The next file
-- Option `join_next`, where next goes from a join: `after` (default), the file
-  after the last joined clip, or `clip`, the next joined clip. With `after`
-  and nothing there it's the next joined clip too.
-- `join.open` puts it right after the current one for now.
-- No key overrides, only put the join in the right place in the playlist:
-  right after the last joined clip, or right after the current one. Append and
-  `playlist-move`, like `queue_edit.start`.
-
-### Every step
-- The [checklist](AGENTS.md), `wiki/en/join.md` from step 0.3 on.
-- Real clips to try it on are in `~/Videos/GSR`, read only. The 5 in `VAC`
-  from 05-05-04 to 05-07-36 (skip the mp4) join at 24, 86, 126 and 152 s.
-
 ## 1. Cut out parts
 
 Leave parts out of a render, as many as you want, on any video. Also tidies

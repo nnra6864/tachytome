@@ -555,6 +555,10 @@ return {
     opt_space_replacement = { name = "Замена пробелов" },
     opt_container         = { name = "Контейнер" },
     opt_trash_source      = { name = "Исходник в корзину" },
+    opt_join_next         = {
+        name   = "Следующее после объединения",
+        values = { after = "после", clip = "клип" }
+    },
 
     opt_video_encoder     = { name = "Видеоэнкодер" },
     opt_quality           = { name = "Качество" },

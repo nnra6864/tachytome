@@ -555,6 +555,10 @@ return {
     opt_space_replacement = { name = "Zamena razmaka" },
     opt_container         = { name = "Kontejner" },
     opt_trash_source      = { name = "Izvor u smeće" },
+    opt_join_next         = {
+        name   = "Sledeće posle spajanja",
+        values = { after = "posle", clip = "klip" }
+    },
 
     opt_video_encoder     = { name = "Video enkoder" },
     opt_quality           = { name = "Kvalitet" },
