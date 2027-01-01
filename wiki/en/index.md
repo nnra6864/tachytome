@@ -51,11 +51,12 @@ Looking for something specific? Search. Every option, key and syntax is in here 
 
 ## Other
 
-| Page                            | What's in it                       |
-|---------------------------------|------------------------------------|
-| [Stats](stats.md)               | How much space and time you saved. |
-| [Recovery](recovery.md)         | Crashes, the state dir.            |
-| [Contributing](contributing.md) | PRs, releases, migrations.         |
+| Page                            | What's in it                              |
+|---------------------------------|-------------------------------------------|
+| [Stats](stats.md)               | How much space and time you saved.        |
+| [Recovery](recovery.md)         | Crashes, the state dir.                   |
+| [Your Own UI](own-ui.md)        | Rendering from other players and scripts. |
+| [Contributing](contributing.md) | PRs, releases, migrations.                |
 
 # ☦
 

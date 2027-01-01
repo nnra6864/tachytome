@@ -11,6 +11,7 @@ local state        = require 'src.state'
 local lang         = require 'src.lang'
 local encoders     = require 'src.encoders'
 local options      = require 'src.options'
+local docs         = require 'src.docs'
 local config_apply = require 'src.config_apply'
 local effects      = require 'src.effects'
 local resolution   = require 'src.resolution'
@@ -288,6 +289,7 @@ local function result_of(request, settings, off, start)
         out         = { ok = true, job = entry, taken = not request.overwrite and taken or nil }
     end
     for key, val in pairs(about) do out[key] = val end
+    if request.check then out.job, out.taken = nil, nil end
     return out
 end
 
@@ -330,6 +332,7 @@ local function make(request, done)
     end, function(opened, err)
         if not opened then return or_refuse(done, err) end
         if not opened.page then return build_job(request, opened.off, nil, done) end
+        if request.check then return done({ ok = true, page = true }) end
         fetch(request, opened.page, function(got, why)
             if not got then return done(why) end
             build_job(request, opened.off, got, done)
@@ -394,10 +397,74 @@ local function cut(request, done)
     end)
 end
 
+local sections = { output = true, video = true, audio = true, resolution = true, tracks = true, effects = true }
+
+local function values_of(key, enc)
+    if key == "video_encoder" then return options.encoder_names() end
+    if key == "audio_encoder" then return options.audio_encoders end
+    if key == "preset" then return enc.presets end
+    return options.choices(key)
+end
+
+local function choices_of(key, enc)
+    local out = {}
+    if type(conf.default(key)) == "boolean" then
+        return { { value = true, name = options.value_name(key, "yes") }, { value = false, name = options.value_name(key, "no") } }
+    end
+    if key == "effects_presets" then
+        for i, preset in ipairs(effects.all()) do out[i] = { value = preset.name, name = effects.title(preset) } end
+        return out
+    end
+    local values = values_of(key, enc)
+    if not values then return nil end
+    for i, value in ipairs(values) do
+        out[i] = { value = value, name = options.value_name(key, value) }
+        if key == "video_encoder" then
+            out[i].about = options.encoder_detail(options.encoder(value))
+            out[i].note  = capable.note(value)
+        end
+    end
+    return out
+end
+
+local function option_of(key)
+    local enc   = options.encoder(state.opts.video_encoder)
+    local range = key == "quality" and enc or options.ranges[key] or {}
+    return {
+        key          = key,
+        name         = options.name(key),
+        about        = docs.option(key),
+        section      = conf.section(key),
+        section_name = options.section(key),
+        type         = type(conf.default(key)),
+        value        = state.opts[key],
+        default      = conf.default(key),
+        choices      = choices_of(key, enc),
+        min          = range.min,
+        max          = range.max
+    }
+end
+
+local function describe(request, done)
+    local err = apply(request)
+    if err then return done(err) end
+    local list, presets = {}, {}
+    for _, key in ipairs(conf.keys()) do
+        if sections[conf.section(key)] then list[#list + 1] = option_of(key) end
+    end
+    for i, name in ipairs(config_apply.names()) do
+        local set = {}
+        for k, item in ipairs(config_apply.values(name)) do set[k] = { key = item.key, name = options.name(item.key), value = item.val, shown = options.shown(item.key, item.val) } end
+        presets[i] = { name = name, options = set }
+    end
+    done({ ok = true, options = list, presets = presets })
+end
+
 local requests = {
-    make = make,
-    join = join_files,
-    cut  = cut
+    make     = make,
+    join     = join_files,
+    cut      = cut,
+    describe = describe
 }
 
 function M.run(request, done)

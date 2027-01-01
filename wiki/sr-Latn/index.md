@@ -51,11 +51,12 @@ Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde
 
 ## Ostalo <a id="other"></a>
 
-| Strana                      | Šta je u njoj                           |
-|-----------------------------|-----------------------------------------|
-| [Statistike](stats.md)      | Koliko ste prostora i vremena uštedeli. |
-| [Oporavak](recovery.md)     | Padovi, folder stanja.                  |
-| [Doprinos](contributing.md) | PR-ovi, izdanja, prenos konfiguracije.  |
+| Strana                           | Šta je u njoj                             |
+|----------------------------------|-------------------------------------------|
+| [Statistike](stats.md)           | Koliko ste prostora i vremena uštedeli.   |
+| [Oporavak](recovery.md)          | Padovi, folder stanja.                    |
+| [Sopstveni interfejs](own-ui.md) | Renderovanje iz drugih plejera i skripti. |
+| [Doprinos](contributing.md)      | PR-ovi, izdanja, prenos konfiguracije.    |
 
 # ☦
 

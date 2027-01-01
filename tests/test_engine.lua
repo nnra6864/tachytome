@@ -237,6 +237,30 @@ t.test("two requests at once never share a temp file", function()
     t.ok(ask({ id = "r1" }).job.temp:find("-r1-1", 1, true), "named by the request")
 end)
 
+t.test("a check says what a render would be and queues nothing", function()
+    local out = ask({ check = true })
+    t.eq({ out.ok, out.length, out.job, out.taken }, { true, 30 })
+    t.eq(ask({ check = true, options = { lossless_cut = "maybe" } }).code, "option")
+end)
+
+t.test("a UI gets every option of a render with its text, values and range", function()
+    local out   = ask({ type = "describe", options = { language = "sr-Latn", video_encoder = "h264", on_text = nil } })
+    local found = {}
+    for _, option in ipairs(out.options) do found[option.key] = option end
+    t.eq(found.glow_size, nil, "nothing about mpv's screens")
+    t.eq(found.screenshot_format, nil)
+    t.eq({ found.quality.type, found.quality.value, found.quality.min, found.quality.max }, { "number", 20, 0, 51 })
+    t.eq(found.preset.value, "slower")
+    t.eq({ found.lossless_cut.choices[1].value, found.lossless_cut.choices[2].value }, { true, false })
+    t.eq(found.video_encoder.choices[1].value, "av1")
+    t.ok(#found.video_encoder.choices[1].about > 0, "what the encoder is good for")
+    t.eq(found.video_encoder.section_name, "Video")
+    for key, option in pairs(found) do t.ok(option.name ~= key and #option.about > 0 and option.default ~= nil, key .. " has its text") end
+    local names = {}
+    for _, preset in ipairs(out.presets) do names[preset.name] = preset.options end
+    t.ok(names.sharing and #names.sharing > 0 and names.sharing[1].shown, "the presets that ship")
+end)
+
 t.test("the answers come in the language of the request", function()
     t.eq(ask({ options = { language = "sr-Latn", nope = 1 } }).text, "Nepoznata opcija 'nope'")
     t.eq(ask({ options = { language = "../x" } }).code, "option")
