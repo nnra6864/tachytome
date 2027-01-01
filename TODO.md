@@ -13,8 +13,31 @@ option descriptions in every `wiki/<lang>/options.md`.
 - Says when a render waits for a device that can do it, and for which.
 - The daemon knows all of it already, what is there and the open questions are
   in the TODO of `tachytome-cli` under "What devices can do".
+- Cut-outs need FFmpeg 5.0 for the `drop` of `noise` wherever packets are
+  copied. The daemon only asks for `setts`, so a device with FFmpeg 4.4,
+  e.g. Ubuntu 22.04, gets such renders and would fail, never tried. It needs a
+  feature of its own in the daemon and in `needs` in `src/daemon_jobs.lua`.
 
-## 3. Test for real
+## 3. The daemon does everything
+- The daemon can do all that Tachytome in mpv can, mpv is only the nice UI for
+  it.
+- First, finishing a render. Now one that's done with no mpv open stays a hidden
+  `.tachytome_tmp_` file until the next mpv renames it, trashes the source
+  or its clips, and counts the stats, so it looks like it crashed. The daemon
+  does all that as soon as it's done, as `src/render.lua` does now.
+- Then the rest: starting renders from files, marks, options, presets and
+  effects, cut-outs, joining, downloads, cutting what's sent to devices, also
+  from the command line.
+- "Finishing" in `doc/DESIGN.md` of `tachytome-cli` says the daemon never
+  trashes, renames or counts stats, that changes first.
+- `[?]` A source that's still playing is trashed when it's left. Does the
+  daemon ask the open mpvs, or do they tell it?
+- `[?]` Without the daemon installed: mpv keeps its own renderer, or the daemon
+  becomes required.
+- `[?]` Where the logic lives: written again in Zig, or the Lua one run
+  without a window.
+
+## 4. Test for real
 - Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
@@ -26,7 +49,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   [containers](wiki/en/devices.md#containers).
 - An Nvidia card in a container.
 
-## 4. Rewrite AGENTS.md
+## 5. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The
   maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
@@ -35,7 +58,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   `SHARD=1/4` runs a quarter of the tests.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
-## 5. Release 3.0.0
+## 6. Release 3.0.0
 - Release notes are written last, things may still change until then, the
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have
