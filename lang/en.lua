@@ -797,7 +797,8 @@ return {
     cut_out_old_ffmpeg = "Cutting out parts needs FFmpeg 5.0 or newer",
     cut_out_short      = "too short for Lossless Cut",
     cut_out_ends       = "ends at {time}",
-    cut_out_no_marks   = "Mark what to cut out first",
+    cut_out_started    = "Cutting out from {from}",
+    cut_out_open       = "The cut-out from {from} has no end yet",
     cut_out_added      = "Cut out {from} - {to}",
     cut_out_none       = "Nothing is cut out",
 

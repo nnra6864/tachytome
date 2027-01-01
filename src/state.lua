@@ -109,6 +109,7 @@ local M = {
     mark_in            = 0,
     mark_out           = 0,
     cut_outs           = {},
+    cut_from           = nil,
     trash_path         = nil,
     ffmpeg_ok          = false,
     path_history       = {},

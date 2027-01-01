@@ -79,6 +79,7 @@ local function load()
         state.mark_in            = 0
         state.mark_out           = mp.get_property_number("duration", 0)
         state.cut_outs           = {}
+        state.cut_from           = nil
         state.custom_output_name = ""
         tracks.reset()
         cut_skip.file_loaded()

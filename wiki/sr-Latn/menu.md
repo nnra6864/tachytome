@@ -19,8 +19,8 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `o`     | Označi kraj           | Označava kraj.                                                                        |
 | `s-i`   | Postavi početak       | Upisuje početak, isti unos kao Idi na.                                                |
 | `s-o`   | Postavi kraj          | Upisuje kraj.                                                                         |
-| `x`     | Iseci deo             | Iseca ono između oznaka, vidi [Iseci deo](cut-out.md).                                |
-| `X`     | Isečeni delovi        | Lista isečenih delova, za vraćanje.                                                   |
+| `x`     | Iseci deo             | Počinje isecanje dela, ponovo ga završava, vidi [Iseci deo](cut-out.md).              |
+| `X`     | Isečeni delovi        | Lista isečenih delova, za brisanje ili vraćanje.                                      |
 | `v`     | Video                 | Podmeni [Video](#video).                                                              |
 | `a`     | Audio                 | Podmeni [Audio](#audio).                                                              |
 | `T`     | Trake                 | Trake koje ostaju u izlazu, vidi [Trake](tracks.md).                                  |

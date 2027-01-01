@@ -123,7 +123,7 @@ video {
 | `goto`                                             | [Перейти](go-to.md).                          |
 | `mark_in`, `mark_out`                              | Отмечает начало или конец.                    |
 | `set_mark_in`, `set_mark_out`                      | Вводит отметку.                               |
-| `cut_out`                                          | Вырезает то, что между отметками.             |
+| `cut_out`                                          | Начинает или заканчивает вырезанную часть.    |
 | `cut_outs`                                         | Список [вырезанных частей](cut-out.md).       |
 | `encoder`, `quality`, `fps`, `keyframes`, `preset` | Настройки [видео](video-audio.md).            |
 | `resolution`                                       | Список [Разрешение](resolution.md).           |

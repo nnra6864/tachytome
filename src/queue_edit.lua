@@ -57,6 +57,7 @@ function M.load(settings)
     state.mark_in            = settings.mark_in
     state.mark_out           = settings.mark_out
     state.cut_outs           = cut_out.copy(settings.cut_outs) or {}
+    state.cut_from           = nil
     local default            = paths.resolve_absolute_path("", state.opts, tracks.container())
     state.custom_output_name = paths.same_path(default, settings.output_file) and "" or settings.output_file
     cut_skip.sync()
@@ -69,6 +70,7 @@ local function save_user()
         mark_in            = state.mark_in,
         mark_out           = state.mark_out,
         cut_outs           = state.cut_outs,
+        cut_from           = state.cut_from,
         custom_output_name = state.custom_output_name
     }
 end
@@ -84,6 +86,7 @@ local function restore_user(saved, moved)
     state.mark_in            = saved.mark_in
     state.mark_out           = saved.mark_out
     state.cut_outs           = saved.cut_outs
+    state.cut_from           = saved.cut_from
     state.custom_output_name = saved.custom_output_name
     cut_skip.sync()
 end

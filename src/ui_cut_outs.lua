@@ -5,6 +5,7 @@ local cut_skip = require 'src.cut_skip'
 local fmt      = require 'src.fmt'
 local state    = require 'src.state'
 local theme    = require 'src.theme'
+local notify   = require 'src.notify'
 local lang     = require 'src.lang'
 local ui       = require 'src.ui'
 local view     = require 'src.view'
@@ -21,24 +22,37 @@ end
 function M.show(path, on_close)
     local v       = view.new("cut_outs", on_close)
     local rows    = state.cut_outs
-    local cursor  = cut_out.nearest(rows, mp.get_property_number("time-pos", 0)) or 1
+    local cursor  = 1
     local closed  = false
     local checks  = false
     local found   = {}
     local index   = video_index()
     local last    = mp.get_property_number("duration", 0)
 
+    local function count()
+        return #rows + (state.cut_from and 1 or 0)
+    end
+
+    local function row_at(i)
+        return rows[state.cut_from and i - 1 or i]
+    end
+
     local function id(row)
         return string.format("%.4f-%.4f", row.from, row.to)
     end
 
     local function wanted(row)
-        return state.opts.lossless_cut and index and not row.off and row.to < last - 0.001
+        if not state.opts.lossless_cut or not index or row.off or row.to > last - 0.001 then return nil end
+        for _, range in ipairs(cut_out.normalize(rows, -math.huge, math.huge)) do
+            if range.to == row.to then return range end
+        end
+        return nil
     end
 
     local function note(row)
-        if not wanted(row) then return nil end
-        local real = found[id(row)]
+        local range = wanted(row)
+        if not range then return nil end
+        local real = found[id(range)]
         if real == nil then return lang.t("value_detecting") end
         if real == false then return nil end
         if not real.to then return lang.t("cut_out_short") end
@@ -50,8 +64,9 @@ function M.show(path, on_close)
         if closed then return end
         local width = 0
         for _, row in ipairs(rows) do width = math.max(width, #fmt.format_length(row.to - row.from)) end
-        local body = ui.list(#rows, cursor, function(i)
-            local row    = rows[i]
+        local body = ui.list(count(), cursor, function(i)
+            local row    = row_at(i)
+            if not row then return string.format("%s%s -", ui.number_prefix(i), fmt.format_time(state.cut_from)) end
             local length = fmt.format_length(row.to - row.from)
             local pad    = string.rep("\\h", width - #length + 2)
             local mark   = row.off and theme.c("off_color") .. state.opts.off_text or theme.c("on_color") .. state.opts.on_text
@@ -67,10 +82,11 @@ function M.show(path, on_close)
     local function check()
         if checks or closed then return end
         for _, row in ipairs(rows) do
-            if wanted(row) and found[id(row)] == nil then
-                local key = id(row)
+            local range = wanted(row)
+            if range and found[id(range)] == nil then
+                local key = id(range)
                 checks    = true
-                probe.async(function() return cut_out.real(path, row, index) end, function(real)
+                probe.async(function() return cut_out.real(path, range, index) end, function(real)
                     checks     = false
                     found[key] = real or false
                     draw()
@@ -87,14 +103,18 @@ function M.show(path, on_close)
     end
 
     local function move(delta)
-        cursor = (cursor - 1 + delta) % #rows + 1
+        cursor = (cursor - 1 + delta) % count() + 1
         draw()
     end
 
     local function toggle(i)
-        local row = rows[i]
-        if not row then return end
-        cursor  = i
+        if i > count() then return end
+        cursor    = i
+        local row = row_at(i)
+        if not row then
+            draw()
+            return notify.show(cut_out.open_text(state.cut_from), true, "warn")
+        end
         row.off = not row.off or nil
         cut_skip.sync()
         draw()
@@ -102,11 +122,16 @@ function M.show(path, on_close)
     end
 
     local function delete()
-        table.remove(rows, cursor)
-        cut_skip.sync()
-        if #rows == 0 then return back() end
-        cursor = math.min(cursor, #rows)
+        if row_at(cursor) then
+            table.remove(rows, state.cut_from and cursor - 1 or cursor)
+            cut_skip.sync()
+        else
+            state.cut_from = nil
+        end
+        if count() == 0 then return back() end
+        cursor = math.min(cursor, count())
         draw()
+        check()
     end
 
     v:on_open(function()

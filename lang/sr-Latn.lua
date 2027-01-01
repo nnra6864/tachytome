@@ -797,7 +797,8 @@ return {
     cut_out_old_ffmpeg = "Za isecanje delova treba FFmpeg 5.0 ili noviji",
     cut_out_short      = "prekratko za Rez bez gubitaka",
     cut_out_ends       = "završava se na {time}",
-    cut_out_no_marks   = "Prvo označite šta da se iseče",
+    cut_out_started    = "Iseca se od {from}",
+    cut_out_open       = "Isečeni deo od {from} još nema kraj",
     cut_out_added      = "Isečeno {from} - {to}",
     cut_out_none       = "Ništa nije isečeno",
 

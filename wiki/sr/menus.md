@@ -123,7 +123,7 @@ video {
 | `goto`                                             | [Иди на](go-to.md).                       |
 | `mark_in`, `mark_out`                              | Означава почетак или крај.                |
 | `set_mark_in`, `set_mark_out`                      | Уписује ознаку.                           |
-| `cut_out`                                          | Исеца оно између ознака.                  |
+| `cut_out`                                          | Почиње или завршава исечени део.          |
 | `cut_outs`                                         | Листа [исечених делова](cut-out.md).      |
 | `encoder`, `quality`, `fps`, `keyframes`, `preset` | Подешавања [видеа](video-audio.md).       |
 | `resolution`                                       | Листа [Резолуција](resolution.md).        |

@@ -80,20 +80,23 @@ function M.mark(place)
 end
 
 function M.cut_out()
-    local duration = mp.get_property_number("duration", 0)
-    local from, to = state.mark_in, state.mark_out
     if not mp.get_property("path") then return notify.show(lang.t("no_video"), true, "error") end
-    if from >= to then return ui_goto.check_marks() end
-    if from < 0.001 and to > duration - 0.001 then return notify.show(lang.t("cut_out_no_marks"), true) end
-    state.cut_outs = cut_out.add(state.cut_outs, from, to)
-    state.mark_in  = 0
-    state.mark_out = duration
+    local time = mp.get_property_number("time-pos", 0)
+    if mp.get_property_bool("eof-reached") then time = mp.get_property_number("duration", time) end
+    if not state.cut_from then
+        state.cut_from = time
+        return notify.show(lang.t("cut_out_started", { from = fmt.format_time(time) }), true)
+    end
+    local from, to = math.min(state.cut_from, time), math.max(state.cut_from, time)
+    if to - from < 0.001 then return notify.show(cut_out.open_text(from), true, "warn") end
+    table.insert(state.cut_outs, 1, { from = from, to = to })
+    state.cut_from = nil
     cut_skip.sync()
     notify.show(lang.t("cut_out_added", { from = fmt.format_time(from), to = fmt.format_time(to) }), true)
 end
 
 function M.show_cut_outs(on_complete)
-    if #state.cut_outs > 0 then return ui_cut_outs.show(mp.get_property("path"), on_complete) end
+    if state.cut_from or #state.cut_outs > 0 then return ui_cut_outs.show(mp.get_property("path"), on_complete) end
     notify.show(lang.t("cut_out_none"), true)
     if on_complete then on_complete() end
 end
@@ -104,6 +107,10 @@ function M.get_cut_outs_display()
         if not c.off then on = on + 1 end
     end
     return on
+end
+
+function M.get_cut_out_display()
+    return fmt.format_time(state.cut_from) .. " -"
 end
 
 function M.goto_mark(place)
@@ -592,6 +599,7 @@ function M.start_render(on_complete)
         local ok, tracks_err = tracks.current()
         if not ok then err = tracks_err end
     end
+    if not err and state.cut_from then err = cut_out.open_text(state.cut_from) end
     local path     = mp.get_property("path")
     local is_url   = paths.is_url(path)
     local page     = is_url and ytdl.page(path)

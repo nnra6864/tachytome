@@ -1,9 +1,9 @@
 # Iseci deo
 
 Izostavlja delove iz rendera, koliko god hoćete.<br>
-Označite deo sa `i` i `o`, pa pritisnite `x` u meniju. Oznake se vraćaju na ceo video, zato prvo isecite, pa onda označite šta se renderuje.
+Pritisnite `x` u meniju tamo gde deo počinje i opet `x` gde se završava, sledeći `x` počinje novi. Oznake početka i kraja ostaju kakve jesu.
 
-`X` otvara listu, sa kursorom na isečenom delu najbližem mestu na kom ste, pa ga `X`, `Enter` vraća.
+`X` otvara listu, najnoviji su prvi, pa `X`, `d` briše poslednji. Onaj koji ste počeli a niste završili je na vrhu.
 
 | Taster                | Radi                                                       |
 |-----------------------|------------------------------------------------------------|
@@ -13,7 +13,8 @@ Označite deo sa `i` i `o`, pa pritisnite `x` u meniju. Oznake se vraćaju na ce
 
 - Pri puštanju se preskaču, premotajte u neki da vidite šta je u njemu.
 - Svaki je poglavlje, pa mpv tasteri za poglavlja skaču na njih.
-- Delovi koji se dodiruju ili preklapaju postaju jedan.
+- Render ne počinje dok neki nema kraj, završite ga ili obrišite.
+- Delovi koji se dodiruju ili preklapaju renderuju se kao jedan.
 - Sve trake se seku na istim mestima, poglavlja i titlovi se pomeraju s njima.
 - Vremena efekata se računaju bez isečenih delova.
 - Resetuju se s oznakama kad se učita druga datoteka, renderi u redu zadržavaju svoje.

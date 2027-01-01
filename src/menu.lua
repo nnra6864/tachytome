@@ -131,6 +131,7 @@ local items = {
     {
         name      = "cut_out",
         label_key = "menu_cut_out",
+        get_val   = function() return state.cut_from and v(actions.get_cut_out_display()) or "" end,
         action    = function() actions.cut_out() end,
         keep_open = true
     },
@@ -662,7 +663,7 @@ local function draw(cached)
             if has_value(row) then
                 local val_pad = string.rep("\\h", max_label_len - fmt.text_len(label) + 1)
                 if values[row] == nil then values[row] = row_value(row) end
-                line = line .. val_pad .. "> " .. values[row]
+                if values[row] ~= "" then line = line .. val_pad .. "> " .. values[row] end
             end
 
             if dim then line = line .. theme.a("00") end

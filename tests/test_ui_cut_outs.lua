@@ -20,13 +20,13 @@ local function run(cuts, fn)
     local lossless = state.opts.lossless_cut
     stub.logs      = {}
     stub.props     = { path = "/v/a.mkv", duration = 100, ["time-pos"] = 50, ["track-list"] = { { type = "video", ["ff-index"] = 0 } } }
-    state.cut_outs, state.mark_in, state.mark_out = cuts, 0, 100
+    state.cut_outs, state.cut_from, state.mark_in, state.mark_out = cuts, nil, 0, 100
     local ok, err  = pcall(fn)
     while state.ui_owner do stub.press("ESC") end
     cut_out.real            = real
     state.opts.lossless_cut = lossless
     stub.props              = {}
-    state.cut_outs, state.mark_in, state.mark_out = {}, 0, 0
+    state.cut_outs, state.cut_from, state.mark_in, state.mark_out = {}, nil, 0, 0
     if not ok then error(err, 0) end
 end
 
@@ -39,51 +39,115 @@ local function rows()
     return out
 end
 
-t.test("x cuts out what's marked and puts the marks back", function()
+local function x_at(time)
+    stub.props["time-pos"] = time
+    actions.cut_out()
+end
+
+t.test("x starts a cut-out, x again ends it, the marks stay", function()
     run({}, function()
-        state.mark_in, state.mark_out = 10, 20
-        actions.cut_out()
+        state.mark_in, state.mark_out = 5, 60
+        x_at(10)
+        t.eq(state.cut_outs, {})
+        t.ok(said("cut_out_started", { from = "00:00:10.000" }))
+        t.eq(actions.get_cut_out_display(), "00:00:10.000 -")
+        x_at(20)
         t.eq(state.cut_outs, { { from = 10, to = 20 } })
-        t.eq({ state.mark_in, state.mark_out }, { 0, 100 })
+        t.eq(state.cut_from, nil)
+        t.eq({ state.mark_in, state.mark_out }, { 5, 60 })
         t.ok(said("cut_out_added", { from = "00:00:10.000", to = "00:00:20.000" }))
-        t.eq(actions.get_cut_outs_display(), 1)
+        x_at(40)
+        x_at(30)
+        t.eq(state.cut_outs, { { from = 30, to = 40 }, { from = 10, to = 20 } }, "backwards works, the newest is first")
+        t.eq(actions.get_cut_outs_display(), 2)
     end)
 end)
 
-t.test("x with nothing marked says so", function()
+t.test("x twice in one spot says there's no end yet, x at the end of the video takes its last frame too", function()
     run({}, function()
-        actions.cut_out()
+        x_at(99.9)
+        x_at(99.9)
         t.eq(state.cut_outs, {})
-        t.ok(said("cut_out_no_marks"))
-        state.mark_in, state.mark_out = 30, 20
-        actions.cut_out()
-        t.eq(state.cut_outs, {})
-        t.ok(said("render_invalid_marks", { mark_in = "00:00:30.000", mark_out = "00:00:20.000" }))
+        t.ok(said("cut_out_open", { from = "00:01:39.900" }))
+        stub.props["eof-reached"] = true
+        x_at(99.9)
+        t.eq(state.cut_outs, { { from = 99.9, to = 100 } })
     end)
 end)
 
-t.test("cut-outs that touch become one, ones that are off don't grow it", function()
-    local list = cut_out.add({ { from = 1, to = 5 }, { from = 8, to = 9 }, { from = 20, to = 30 } }, 5, 8.5)
-    t.eq(list, { { from = 1, to = 9 }, { from = 20, to = 30 } })
-    list = cut_out.add({ { from = 1, to = 5, off = true }, { from = 6, to = 7, off = true } }, 4, 8)
-    t.eq(list, { { from = 1, to = 5, off = true }, { from = 4, to = 8 } })
+t.test("a render doesn't start while a cut-out has no end", function()
+    run({}, function()
+        local render = require 'src.render'
+        local start  = render.start
+        local begun  = 0
+        local done   = 0
+        render.start = function() begun = begun + 1 end
+        local ok, err = pcall(function()
+            x_at(10)
+            actions.start_render(function() done = done + 1 end)
+            t.eq({ begun, done }, { 0, 1 })
+            t.ok(said("cut_out_open", { from = "00:00:10.000" }))
+            x_at(20)
+            actions.start_render(function() done = done + 1 end)
+            t.eq({ begun, done }, { 1, 1 })
+        end)
+        render.start = start
+        if not ok then error(err, 0) end
+    end)
 end)
 
-t.test("X opens on the nearest one, Enter brings it back", function()
-    run({ { from = 1, to = 5 }, { from = 40, to = 45 }, { from = 90, to = 95.5 } }, function()
+t.test("X opens on the newest, Enter brings it back", function()
+    run({ { from = 90, to = 95.5 }, { from = 1, to = 5 }, { from = 40, to = 45 } }, function()
         actions.show_cut_outs()
         t.eq(state.ui_owner, "cut_outs")
         local list = rows()
-        t.ok(list[2].cursor and list[2].on, stub.text())
-        t.ok(list[3].text:find("00:01:30.000 - 00:01:35.500", 1, true) and list[3].text:find("5.50s", 1, true), list[3].text)
+        t.ok(list[1].cursor and list[1].on, stub.text())
+        t.ok(list[1].text:find("00:01:30.000 - 00:01:35.500", 1, true) and list[1].text:find("5.50s", 1, true), list[1].text)
         stub.press("ENTER")
-        t.eq(state.cut_outs[2].off, true)
-        t.eq(rows()[2].on, false)
+        t.eq(state.cut_outs[1].off, true)
+        t.eq(rows()[1].on, false)
         t.eq(actions.get_cut_outs_display(), 2)
         stub.press("TAB")
-        t.eq(state.cut_outs[2].off, nil)
-        stub.press("1")
+        t.eq(state.cut_outs[1].off, nil)
+        stub.press("2")
+        t.eq(state.cut_outs[2].off, true)
+    end)
+end)
+
+t.test("a started cut-out is on top of the list, d drops it", function()
+    run({ { from = 1, to = 5 } }, function()
+        x_at(50)
+        actions.show_cut_outs()
+        t.ok(rows()[1].cursor and rows()[1].text:find("00:00:50.000 -", 1, true), stub.text())
+        t.ok(rows()[2].text:find("00:00:01.000 - 00:00:05.000", 1, true), stub.text())
+        stub.press("ENTER")
+        t.ok(said("cut_out_open", { from = "00:00:50.000" }))
+        stub.press("2")
         t.eq(state.cut_outs[1].off, true)
+        stub.press("UP")
+        stub.press("d")
+        t.eq(state.cut_from, nil)
+        t.eq(#state.cut_outs, 1)
+        stub.press("d")
+        t.eq({ #state.cut_outs, state.ui_owner }, { 0, nil })
+        x_at(50)
+        actions.show_cut_outs()
+        t.eq(state.ui_owner, "cut_outs", "opens with only a started one")
+        stub.press("d")
+        t.eq(state.ui_owner, nil)
+    end)
+end)
+
+t.test("deleting the newest leaves the ones it overlapped as they were", function()
+    run({}, function()
+        x_at(10)
+        x_at(20)
+        x_at(15)
+        x_at(30)
+        t.eq(cut_out.normalize(state.cut_outs, 0, 100), { { from = 10, to = 30 } })
+        actions.show_cut_outs()
+        stub.press("d")
+        t.eq(state.cut_outs, { { from = 10, to = 20 } })
     end)
 end)
 
@@ -92,7 +156,7 @@ t.test("d deletes, the last one closes the list and then X says there are none",
         local closed = 0
         actions.show_cut_outs(function() closed = closed + 1 end)
         stub.press("d")
-        t.eq(state.cut_outs, { { from = 1, to = 5 } })
+        t.eq(state.cut_outs, { { from = 40, to = 45 } })
         stub.press("d")
         t.eq(state.cut_outs, {})
         t.eq(state.ui_owner, nil)
@@ -100,6 +164,21 @@ t.test("d deletes, the last one closes the list and then X says there are none",
         actions.show_cut_outs(function() closed = closed + 1 end)
         t.ok(said("cut_out_none"))
         t.eq(closed, 2)
+    end)
+end)
+
+t.test("with Lossless Cut overlapping ones show where they end together", function()
+    run({ { from = 4, to = 8 }, { from = 1, to = 5 } }, function()
+        local asked             = {}
+        state.opts.lossless_cut = true
+        cut_out.real            = function(_, cut)
+            asked[#asked + 1] = { cut.from, cut.to }
+            return { from = 1, to = 7.5 }
+        end
+        actions.show_cut_outs()
+        t.eq(asked, { { 1, 8 } })
+        t.ok(rows()[1].text:find(lang.t("cut_out_ends", { time = "00:00:07.500" }), 1, true), rows()[1].text)
+        t.ok(not rows()[2].text:find("ends", 1, true), rows()[2].text)
     end)
 end)
 

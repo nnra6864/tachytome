@@ -797,7 +797,8 @@ return {
     cut_out_old_ffmpeg = "Для вырезания частей нужен FFmpeg 5.0 или новее",
     cut_out_short      = "слишком коротко, чтобы вырезать без потерь",
     cut_out_ends       = "заканчивается на {time}",
-    cut_out_no_marks   = "Сначала отметьте, что вырезать",
+    cut_out_started    = "Вырезается с {from}",
+    cut_out_open       = "У вырезанной части с {from} ещё нет конца",
     cut_out_added      = "Вырезано {from} - {to}",
     cut_out_none       = "Ничего не вырезано",
 

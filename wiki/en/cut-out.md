@@ -1,9 +1,9 @@
 # Cut Out
 
 Leaves parts out of the render, as many as you want.<br>
-Mark the part with `i` and `o`, then press `x` in the menu. The marks go back to the whole video, so cut out first, then mark what to render.
+Press `x` in the menu where the part starts and `x` again where it ends, the next `x` starts another one. Mark In and Mark Out stay as they are.
 
-`X` opens the list, with the cursor on the cut-out nearest to where you are, so `X`, `Enter` brings that one back.
+`X` opens the list, newest first, so `X`, `d` drops the last one. One you started but didn't end is on top.
 
 | Key                   | Does                                                           |
 |-----------------------|----------------------------------------------------------------|
@@ -13,7 +13,8 @@ Mark the part with `i` and `o`, then press `x` in the menu. The marks go back to
 
 - Playback skips them, seek into one to see what's in there.
 - Each one is a chapter, so mpv's chapter keys jump to them.
-- Cut-outs that touch or overlap become one.
+- A render doesn't start while one has no end, end it or delete it.
+- Cut-outs that touch or overlap are rendered as one.
 - Every track is cut at the same times, chapters and subtitles move along.
 - Effect times go by the video without the cut-outs.
 - They reset with the marks when another file loads, queued renders keep theirs.
