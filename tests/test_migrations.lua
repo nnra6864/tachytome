@@ -471,32 +471,37 @@ local function breaking(at, crash, fn)
     return n < at
 end
 
-t.test("dying anywhere in the middle and starting again ends up the same", function()
-    for _, case in ipairs({ { old_1_0_0() }, { old_2_0_0(), "2.0.0" } }) do
-        local clean = home(case[1], case[2])
-        window(clean).run().pick(1)
-        local want = tree(clean.opts)
-        local at   = 1
-        while true do
-            local h   = home(case[1], case[2])
-            local win = window(h).run()
-            local all = breaking(at, true, function() win.pick(1) end)
-            if all then break end
-            local again = window(h).run()
-            if #again.dialogs > 0 then
-                t.eq(tree(h.opts)["tachytome/user.conf"], case[1]["tachytome/user.conf"], "undone at " .. at)
-                again.pick(1)
-            end
-            local got = tree(h.opts)
-            for name in pairs(got) do
-                if name:find("%.tmp$") then got[name] = nil end
-            end
-            t.eq(got, want, "died at " .. at)
-            at = at + 1
+local parts = 8
+
+local function dies(old, version, part)
+    local clean = home(old, version)
+    window(clean).run().pick(1)
+    local want = tree(clean.opts)
+    local at   = part
+    while true do
+        local h   = home(old, version)
+        local win = window(h).run()
+        local all = breaking(at, true, function() win.pick(1) end)
+        if all then break end
+        local again = window(h).run()
+        if #again.dialogs > 0 then
+            t.eq(tree(h.opts)["tachytome/user.conf"], old["tachytome/user.conf"], "undone at " .. at)
+            again.pick(1)
         end
-        t.ok(at > 10, "covered")
+        local got = tree(h.opts)
+        for name in pairs(got) do
+            if name:find("%.tmp$") then got[name] = nil end
+        end
+        t.eq(got, want, "died at " .. at)
+        at = at + parts
     end
-end)
+    t.ok(at > 10, "covered")
+end
+
+for part = 1, parts do
+    t.test("dying anywhere in the middle of 1.0.0 and starting again ends up the same, part " .. part, function() dies(old_1_0_0(), nil, part) end)
+    t.test("dying anywhere in the middle of 2.0.0 and starting again ends up the same, part " .. part, function() dies(old_2_0_0(), "2.0.0", part) end)
+end
 
 t.test("a failed write undoes everything and asks again next time", function()
     local old = old_2_0_0()
