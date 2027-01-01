@@ -133,6 +133,7 @@ Everything a menu line can bind:
 | `presets`                                          | [Presets](presets.md).                       |
 | `path`, `space_replacement`                        | [Path](path.md).                             |
 | `trash_source`, `trash_source_now`                 | Trashing the source.                         |
+| `join`                                             | [Join](join.md) list.                        |
 | `screenshot`                                       | [Screenshot](screenshot.md).                 |
 | `render`, `render_queue`, `render_pause`           | [Rendering](render-queue.md).                |
 | `stats`                                            | [Stats](stats.md) overlay.                   |

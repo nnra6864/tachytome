@@ -97,7 +97,9 @@ end
 local function file_name(time)
     local replacement = state.opts.space_replacement
     if replacement:find("%s") then replacement = "_" end
-    local name  = mp.get_property("filename/no-ext") or "screenshot"
+    local path  = mp.get_property("path")
+    local from  = paths.origin(path)
+    local name  = from ~= path and select(2, paths.source(from)) or mp.get_property("filename/no-ext") or "screenshot"
     local stamp = fmt.format_time(time):gsub(":", "-")
     name = name:gsub("[\\/:*?\"'`<>|()%[%]{}$&;!#~]", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", (replacement:gsub("%%", "%%%%")))
     if name == "" then name = "screenshot" end

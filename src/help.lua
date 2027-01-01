@@ -24,6 +24,7 @@ local official = remote.parse("https://github.com/" .. repo)
 local inherit  = { list = true, dialog = true }
 local screens  = {
     effects     = "effects.md#effects-list",
+    join        = "join.md",
     keyframes   = "effects.md#keyframes",
     effect_edit = "preset-manager.md#effect-editor",
     presets     = "preset-manager.md",

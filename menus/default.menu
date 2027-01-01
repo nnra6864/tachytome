@@ -24,6 +24,7 @@ tachytome {
     r-p   render_pause
     y     screenshot
     d     trash_source_now
+    J     join
 
     s-s   config_manager
     S     stats

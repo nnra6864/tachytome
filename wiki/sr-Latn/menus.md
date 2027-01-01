@@ -133,6 +133,7 @@ Sve što linija menija može da veže:
 | `presets`                                          | [Preseti](presets.md).                     |
 | `path`, `space_replacement`                        | [Putanja](path.md).                        |
 | `trash_source`, `trash_source_now`                 | Bacanje izvora u smeće.                    |
+| `join`                                             | [Spoji](join.md) lista.                    |
 | `screenshot`                                       | [Snimak ekrana](screenshot.md).            |
 | `render`, `render_queue`, `render_pause`           | [Renderovanje](render-queue.md).           |
 | `stats`                                            | Prikaz [statistika](stats.md).             |

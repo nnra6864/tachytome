@@ -11,6 +11,8 @@ M.containers = { "mkv", "mp4", "webm", "mov", "m4v", "avi", "ts", "flv", "wmv", 
 local known_exts = {}
 for _, ext in ipairs(M.containers) do known_exts[ext] = true end
 
+local origins = {}
+
 local function replace_spaces(name, replacement)
     return (name:gsub(" ", (replacement:gsub("%%", "%%%%"))))
 end
@@ -69,7 +71,16 @@ local function titled(base, file, title)
     return name
 end
 
+function M.set_origin(path, file)
+    origins[M.key(path)] = file
+end
+
+function M.origin(path)
+    return path and origins[M.key(path)] or path
+end
+
 function M.source(input_path, title)
+    input_path = M.origin(input_path)
     if not M.is_url(input_path) then
         local name = input_path:match("([^/\\]+)$") or ""
         return utils.split_path(input_path), titled(name:match("^(.*)%.[^%.]+$") or name, name, title), name:match("^.+(%..+)$"), true

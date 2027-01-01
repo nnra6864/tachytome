@@ -11,6 +11,7 @@ local margin       = 5
 local track_slack  = 0.1
 local same_time    = 0.0005
 local info_cache   = {}
+local pair_cache   = {}
 local info_query   = {"-show_data_hash", "crc32", "-show_entries", "format=duration,start_time:stream=index,codec_type,codec_name,time_base,width,height,pix_fmt,sample_rate,channels,extradata_hash:stream_disposition", "-of", "json"}
 local packet_query = {"-show_data_hash", "crc32", "-show_entries", "packet=stream_index,pts_time,dts_time,size,data_hash", "-of", "csv=p=0"}
 local video_fields = { "codec_name", "time_base", "width", "height", "pix_fmt", "extradata_hash" }
@@ -235,10 +236,79 @@ local function find(a, b)
     return found
 end
 
+local function pair_key(a, b)
+    if b.file < a.file then a, b = b, a end
+    return string.format("%s\n%.0f %.0f\n%s\n%.0f %.0f", a.file, a.mtime, a.size, b.file, b.mtime, b.size)
+end
+
+function M.peek(a, b)
+    if not M.same_format(a, b) then return nil, true end
+    local cached = pair_cache[pair_key(a, b)]
+    return cached or nil, cached ~= nil
+end
+
 function M.overlap(a, b)
-    if not M.same_format(a, b) then return nil end
+    local found, known = M.peek(a, b)
+    if known then return found end
     if b.starts < a.starts then a, b = b, a end
-    return find(a, b) or find(b, a)
+    found                     = find(a, b) or find(b, a)
+    pair_cache[pair_key(a, b)] = found or false
+    return found
+end
+
+function M.connect(clips, lookup)
+    lookup       = lookup or M.overlap
+    local kept   = {}
+    local links  = {}
+    local inside = {}
+    local i      = 1
+    for k, clip in ipairs(clips) do kept[k] = clip end
+    while i < #kept do
+        local found = lookup(kept[i], kept[i + 1])
+        local inner = found and found.inside and found[found.inside].file
+        if inner then
+            inside[inner] = true
+            table.remove(kept, kept[i].file == inner and i or i + 1)
+            i = math.max(1, i - 1)
+        else
+            links[i] = found and found.first.file == kept[i].file and found or nil
+            i        = i + 1
+        end
+    end
+    links[#kept] = nil
+    return kept, links, inside
+end
+
+local function attach(chain, clip)
+    local later = clip.starts >= chain[#chain].starts
+    for _, at in ipairs(later and { #chain, 1 } or { 1, #chain }) do
+        local found = M.overlap(chain[at], clip)
+        if found and found.inside and found[found.inside].file == clip.file then return nil, true end
+        if found and found.first.file == clip.file and at == 1 then return 1 end
+        if found and found.second.file == clip.file and at == #chain then return #chain + 1 end
+    end
+    return nil
+end
+
+function M.chain(current, clips)
+    local chain = { current }
+    local left  = {}
+    for _, clip in ipairs(clips) do
+        if clip.file ~= current.file then left[#left + 1] = clip end
+    end
+    table.sort(left, function(a, b)
+        local near_a, near_b = math.abs(a.starts - current.starts), math.abs(b.starts - current.starts)
+        if near_a ~= near_b then return near_a < near_b end
+        return a.file < b.file
+    end)
+    local i = 1
+    while i <= #left do
+        local at, inside = attach(chain, left[i])
+        if at then table.insert(chain, at, left[i]) end
+        if at or inside then table.remove(left, i) end
+        i = at and 1 or inside and i or i + 1
+    end
+    return chain
 end
 
 return M

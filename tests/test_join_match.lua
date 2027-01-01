@@ -158,3 +158,93 @@ t.test("files that ended too early aren't even asked for their duration", functi
         t.eq(join_match.nearby("/d/gone.mkv", { "/d/now.mkv" }), {})
     end)
 end)
+
+local function pairs_of(known, fn)
+    local overlap = join_match.overlap
+    local asked   = 0
+    join_match.overlap = function(a, b)
+        asked       = asked + 1
+        local found = known[a.file .. b.file] or known[b.file .. a.file]
+        return found
+    end
+    local ok, err      = pcall(fn, function() return asked end)
+    join_match.overlap = overlap
+    if not ok then error(err, 0) end
+end
+
+local function at(file, starts, duration)
+    return { file = file, starts = starts, ends = starts + duration, duration = duration }
+end
+
+local function meets(first, second, shift, inside)
+    return { first = first, second = second, shift = shift, inside = inside, tracks = {} }
+end
+
+t.test("clips inside another one are left out and their neighbors matched", function()
+    local a, b, c = at("a", 0, 100), at("b", 10, 20), at("c", 60, 100)
+    pairs_of({ ab = meets(a, b, 10, "second"), ac = meets(a, c, 60) }, function()
+        local kept, links, inside = join_match.connect({ a, b, c })
+        t.eq(names(kept), { "a", "c" })
+        t.eq(links[1].shift, 60)
+        t.eq(inside, { b = true })
+    end)
+    local small = at("s", 0, 30)
+    pairs_of({ sa = meets(small, a, 0, "first"), ac = meets(a, c, 60) }, function()
+        local kept, links, inside = join_match.connect({ small, a, c })
+        t.eq(names(kept), { "a", "c" })
+        t.eq(links[1].shift, 60)
+        t.eq(inside, { s = true })
+    end)
+end)
+
+t.test("clips in the wrong order or without an overlap have no link", function()
+    local a, b, c = at("a", 0, 100), at("b", 60, 100), at("c", 500, 100)
+    pairs_of({ ab = meets(a, b, 60) }, function()
+        local kept, links = join_match.connect({ b, a, c })
+        t.eq(names(kept), { "b", "a", "c" })
+        t.eq(links, {})
+    end)
+end)
+
+t.test("a chain grows both ways from the current clip", function()
+    local a, b, c, d, e = at("a", 0, 100), at("b", 60, 100), at("c", 120, 100), at("d", 180, 100), at("e", 300, 50)
+    pairs_of({ ab = meets(a, b, 60), bc = meets(b, c, 60), cd = meets(c, d, 60) }, function(asked)
+        t.eq(names(join_match.chain(c, { a, b, c, d, e })), { "a", "b", "c", "d" })
+        t.ok(asked() < 30, "asked " .. asked())
+        t.eq(names(join_match.chain(e, { a, b, c, d, e })), { "e" })
+    end)
+end)
+
+t.test("a chain is right even when the file times aren't", function()
+    local a, b, c = at("a", 0, 100), at("b", 0, 101), at("c", 0, 99)
+    pairs_of({ ab = meets(a, b, 60), bc = meets(b, c, 60) }, function()
+        t.eq(names(join_match.chain(a, { a, b, c })), { "a", "b", "c" })
+        t.eq(names(join_match.chain(c, { a, b, c })), { "a", "b", "c" })
+    end)
+end)
+
+t.test("a chain skips clips that add nothing but not ones around the current", function()
+    local a, b, c = at("a", 0, 100), at("b", 10, 20), at("c", 60, 100)
+    local known   = { ab = meets(a, b, 10, "second"), ac = meets(a, c, 60) }
+    pairs_of(known, function()
+        t.eq(names(join_match.chain(a, { a, b, c })), { "a", "c" })
+        t.eq(names(join_match.chain(b, { a, b, c })), { "a", "b" }, "c only overlaps with a")
+    end)
+end)
+
+t.test("an overlap is only looked for once per pair of files", function()
+    with_files({ ["/p/a.mkv"] = { mtime = 1000, duration = 100 }, ["/p/b.mkv"] = { mtime = 1050, duration = 100 } }, function()
+        local a, b  = join_match.info("/p/a.mkv"), join_match.info("/p/b.mkv")
+        local calls = 0
+        stub.subprocess = function()
+            calls = calls + 1
+            return { status = 0, stdout = "", stderr = "" }
+        end
+        t.eq({ join_match.peek(a, b) }, { nil, false })
+        t.eq(join_match.overlap(a, b), nil)
+        local before = calls
+        t.eq({ join_match.peek(b, a) }, { nil, true })
+        t.eq(join_match.overlap(b, a), nil)
+        t.ok(before > 0 and calls == before, "asked again")
+    end)
+end)

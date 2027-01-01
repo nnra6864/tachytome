@@ -26,6 +26,7 @@ Tražite nešto konkretno? Pretražite. Svaka opcija, taster i sintaksa je negde
 | [Idi na](go-to.md)                  | Skakanje po videu, `1m`, `+30`, `90%`, `[-5`...               |
 | [Video i audio](video-audio.md)     | Enkoderi, kvalitet, preseti, rez bez gubitaka i precizan rez. |
 | [Putanja](path.md)                  | Gde renderi idu i kako se zovu, linkovi.                      |
+| [Spoji](join.md)                    | Jedan video od klipova koji se preklapaju.                    |
 | [Kontejneri](containers.md)         | Šta koji kontejner zadržava, izvoz samo zvuka.                |
 | [Rezolucija](resolution.md)         | Skaliranje, isecanje, crne trake, preseti rezolucije.         |
 | [Trake](tracks.md)                  | Zadržavanje, izbacivanje, miksovanje i preimenovanje traka.   |

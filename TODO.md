@@ -11,9 +11,10 @@ option descriptions in every `wiki/<lang>/options.md`.
 Replay buffers save the last 2 minutes, so clips overlap. Join them into one
 video without the repeated part, then cut that like any other.
 
-`J` in the main menu, agreed with the maintainer, like vim's join. Steps 0.3
-to 0.5 are one item each, stop and report after every one. Finding what
-overlaps, `src/join_match.lua`, and writing the file, `src/join.lua`, are done.
+`J` in the main menu opens the list, it joins and opens the result. Steps 0.4
+and 0.5 are one item each, stop and report after every one. Done are finding
+what overlaps, `src/join_match.lua`, writing the file, `src/join.lua`, and the
+list, `src/ui_join.lua`.
 
 ### Decided
 - The join is a real file, a lossless copy made when you confirm, opened in
@@ -37,40 +38,21 @@ overlaps, `src/join_match.lua`, and writing the file, `src/join.lua`, are done.
 - ffmpeg reads every clip with the first one's time base, so mkv and mp4 mixed
   got broken times without an error. They count as different formats.
 
-### 0.3 The `J` list
-- `J` opens the list with only the current clip ticked. Playlist clips by
-  start time, nearby ones first, then the rest of the playlist.
-- One key finds the clips on its own: it ticks the ones that overlap with the
-  current clip's chain. Untick what you don't want, tick what it missed,
-  reorder as in other lists. `a` for auto, name it when reporting.
-- `o` checks the ticked clips that weren't checked yet for overlaps, joins and
-  opens the result, ready to cut.
-- Every row says how it connects to the ticked one above: "1:38 overlap",
-  "14 s apart", "inside the one above" or "different format". It opens right
-  away, rows fill in as matches come in.
-- Enter and `Tab` toggle, `J`/`K` move, Esc goes back.
-- Ticked clips that don't overlap are connected end to start. Different
-  formats can't be ticked, pressing it says why.
-- Nothing ticked besides the current clip, `o` says so on the OSD.
-- `join_match.nearby` and `overlap` go in `probe.async`. `join.start(clips,
-  links, done)` writes the file, `links[i]` is the overlap of clip `i` and the
-  next, and gives back its path and seams, or a message. Leave clips that are
-  `inside` another one out first, then match their neighbors.
-- Seams are chapters in the joined file, so mpv's chapter keys jump to them.
-  Nothing writes them yet, `join.args` has `-map_chapters -1`.
-- Name, output folder and `creation_time` come from the first clip, not from
-  the file in `joins`. See `paths.title`, `paths.source_dir` and
-  `probe.get_creation_time` in `src/queue.lua`.
-
 ### 0.4 The next file
 - Option `join_next`, where next goes from a join: `after` (default), the file
   after the last joined clip, or `clip`, the next joined clip. With `after`
   and nothing there it's the next joined clip too.
+- `join.open` puts it right after the current one for now.
 - No key overrides, only put the join in the right place in the playlist:
   right after the last joined clip, or right after the current one. Append and
   `playlist-move`, like `queue_edit.start`.
 
 ### 0.5 Trash, stats and cleanup
+- Until this is done joins pile up in `joins`, and only the joined file is
+  trashed, its clips stay.
+- `join.of(path)` and `paths.origin(path)` know a join's clips and its first
+  clip only in the mpv that made it. Jobs need `joined` for the folder, name
+  and `creation_time` too, for retries and editing after a restart.
 - Jobs keep `joined`, the list of clips with their sizes and durations, in
   `setting_keys`, so queue editing, retries, recovery and the daemon have it.
 - Trash, `src/trash.lua`: a render asks for every clip in `joined`.

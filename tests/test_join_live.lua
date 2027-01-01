@@ -152,6 +152,8 @@ for _, ext in ipairs({ "mkv", "mp4" }) do
         local out, seams, all = joined({ a, b, c })
         t.ok(all[1] and all[2], "both overlap")
         t.ok(math.abs(seams[1] - 3) < 0.03 and math.abs(seams[2] - 7) < 0.03, "seams")
+        local res = exec({ "ffprobe", "-v", "error", "-show_entries", "chapter=start_time:chapter_tags=title", "-of", "csv=p=0", out })
+        t.eq(res.stdout:gsub("%.%d+", ""), "0,j1\n3,j2\n7,j3\n")
         for stream = 0, 2 do
             t.eq(frames(out, stream), frames(whole, stream), "track " .. stream)
             same_times(times(out, stream), times(whole, stream), "track " .. stream)

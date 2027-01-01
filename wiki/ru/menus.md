@@ -133,6 +133,7 @@ video {
 | `presets`                                          | [Пресеты](presets.md).                         |
 | `path`, `space_replacement`                        | [Путь](path.md).                               |
 | `trash_source`, `trash_source_now`                 | Исходник в корзину.                            |
+| `join`                                             | Список [Объединить](join.md).                  |
 | `screenshot`                                       | [Скриншот](screenshot.md).                     |
 | `render`, `render_queue`, `render_pause`           | [Рендер](render-queue.md).                     |
 | `stats`                                            | Оверлей [статистики](stats.md).                |

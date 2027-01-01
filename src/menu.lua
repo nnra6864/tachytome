@@ -307,6 +307,13 @@ local items = {
         no_edit   = true
     },
     {
+        name      = "join",
+        label_key = "menu_join",
+        action    = function() actions.join_clips(M.open) end,
+        keep_open = false,
+        no_edit   = true
+    },
+    {
         name      = "stats",
         label_key = "menu_stats",
         get_val   = function() return toggle(actions.stats_visible) end,

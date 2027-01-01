@@ -20,6 +20,7 @@ local ui_goto       = require 'src.ui_goto'
 local ui_effects    = require 'src.ui_effects'
 local ui_resolution = require 'src.ui_resolution'
 local ui_tracks     = require 'src.ui_tracks'
+local ui_join       = require 'src.ui_join'
 local tracks        = require 'src.tracks'
 local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
@@ -381,6 +382,13 @@ function M.trash_source(on_complete)
         end
         if on_complete then on_complete() end
     end, on_complete)
+end
+
+function M.join_clips(on_complete)
+    local path = mp.get_property("path")
+    if path and not paths.is_url(path) then return ui_join.show(path, on_complete) end
+    notify.show(lang.t(path and "join_url" or "no_video"), true, "error")
+    if on_complete then on_complete() end
 end
 
 local toggle_labels = { effects_enabled = "effects", resolution_enabled = "resolution" }

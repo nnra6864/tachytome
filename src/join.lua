@@ -12,6 +12,7 @@ local M = {}
 local same_time   = 0.0005
 local seq         = 0
 local can_drop    = nil
+local joins       = {}
 local count_query = {"-count_packets", "-show_entries", "stream=index,nb_read_packets", "-of", "csv=p=0"}
 
 function M.dir()
@@ -45,6 +46,21 @@ function M.list(clips, links)
     for i, clip in ipairs(clips) do
         lines[#lines + 1] = "file '" .. paths.absolute(clip.file):gsub("'", "'\\''") .. "'"
         if follows(links[i], clip, clips[i + 1]) then lines[#lines + 1] = string.format("duration %.6f", links[i].shift) end
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+local function meta_escape(text)
+    return (text:gsub("[=;#\\\n]", "\\%0"))
+end
+
+function M.chapters(clips, seams)
+    local lines = { ";FFMETADATA1" }
+    for i, clip in ipairs(clips) do
+        local from        = seams[i - 1] or 0
+        local to          = seams[i] or from + clip.duration
+        local _, name     = utils.split_path(clip.file)
+        lines[#lines + 1] = string.format("[CHAPTER]\nTIMEBASE=1/1000\nSTART=%.0f\nEND=%.0f\ntitle=%s", from * 1000, to * 1000, meta_escape(name:match("^(.+)%.[^%.]+$") or name))
     end
     return table.concat(lines, "\n") .. "\n"
 end
@@ -84,12 +100,13 @@ local function flags(stream)
     return #out > 0 and table.concat(out, "+") or "0"
 end
 
-function M.args(clips, links, counts, list, output)
+function M.args(clips, links, counts, list, chapters, output)
     local args = {
         "ffmpeg", "-nostdin", "-y", "-hide_banner", "-v", "error",
         "-f", "concat", "-safe", "0", "-i", list,
         "-i", clips[1].file,
-        "-map", "0", "-c", "copy", "-map_metadata", "1", "-map_chapters", "-1"
+        "-f", "ffmetadata", "-i", chapters,
+        "-map", "0", "-c", "copy", "-map_metadata", "1", "-map_chapters", "2"
     }
     for i, stream in ipairs(clips[1].streams) do
         args[#args + 1] = "-disposition:" .. (i - 1)
@@ -149,24 +166,37 @@ function M.start(clips, links, done)
     seq = seq + 1
     local base      = utils.join_path(M.dir(), string.format("%d-%d-%d", utils.getpid(), process.instance, seq))
     local list      = base .. ".txt"
+    local chapters  = base .. ".chapters"
+    local seams     = M.seams(clips, links)
     local output    = base .. (clips[1].file:match("(%.[^%./\\]+)$") or ".mkv")
     local cancelled = false
     local request   = nil
 
+    local function clean()
+        os.remove(list)
+        os.remove(chapters)
+    end
+
     local function write(counts)
-        if not file_lines.write_text(list, M.list(clips, links)) then
-            os.remove(list)
+        if not file_lines.write_text(list, M.list(clips, links)) or not file_lines.write_text(chapters, M.chapters(clips, seams)) then
+            clean()
             return done(nil, lang.t("write_failed", { file = list }))
         end
         request = mp.command_native_async({
             name           = "subprocess",
-            args           = M.args(clips, links, counts, list, output),
+            args           = M.args(clips, links, counts, list, chapters, output),
             playback_only  = false,
             capture_stderr = true
         }, function(_, res)
-            os.remove(list)
+            clean()
             if cancelled then return os.remove(output) end
-            if res and res.status == 0 then return done(output, M.seams(clips, links)) end
+            if res and res.status == 0 then
+                local files = {}
+                for i, clip in ipairs(clips) do files[i] = clip.file end
+                joins[paths.key(output)] = { clips = files, seams = seams }
+                paths.set_origin(output, files[1])
+                return done(output, seams)
+            end
             os.remove(output)
             local stderr = res and res.stderr or ""
             if stderr ~= "" then mp.msg.error(stderr) end
@@ -187,6 +217,22 @@ function M.start(clips, links, done)
         cancelled = true
         if request then mp.abort_async_command(request) end
     end
+end
+
+function M.of(path)
+    return path and joins[paths.key(path)]
+end
+
+function M.open(path)
+    local _, name = utils.split_path(paths.origin(path))
+    local pos     = mp.get_property_number("playlist-pos", -1)
+    mp.command_native({ name = "loadfile", url = path, flags = "append", options = { ["force-media-title"] = name } })
+    local at = mp.get_property_number("playlist-count", 1) - 1
+    if pos >= 0 and at ~= pos + 1 then
+        mp.commandv("playlist-move", tostring(at), tostring(pos + 1))
+        at = pos + 1
+    end
+    mp.set_property("playlist-pos", tostring(at))
 end
 
 return M

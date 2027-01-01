@@ -32,6 +32,7 @@ Want your own? See [Menus](menus.md).
 | `r-p`   | Pause Render      | Pauses the render and the queue, on Windows only the queue without the [daemon](devices.md). |
 | `y`     | Screenshot        | Copies the frame, the menu stays open, see [Screenshot](screenshot.md).                      |
 | `d`     | Trash Source Now  | Trashes the source and moves on, or once its renders finish.                                 |
+| `J`     | Join              | Joins clips, without what overlaps, see [Join](join.md).                                     |
 | `s-s`   | Settings          | Configs, menus, packs and updates, see [Settings](settings.md).                              |
 | `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md).                                            |
 | `?`     | Help              | Then a key, shows its docs, see [Help](interface.md#help).                                   |

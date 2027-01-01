@@ -32,6 +32,7 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `r-p`   | Pauziraj renderovanje | Pauzira render i red, na Windowsu samo red ako nema [daemona](devices.md).            |
 | `y`     | Snimak ekrana         | Kopira frejm, meni ostaje otvoren, vidi [Snimak ekrana](screenshot.md).               |
 | `d`     | Odmah u smeće         | Baca izvor u smeće i ide dalje, ili kad se njegovi renderi završe.                    |
+| `J`     | Spoji                 | Spaja klipove, bez dela koji se preklapa, vidi [Spoji](join.md).                      |
 | `s-s`   | Podešavanja           | Konfiguracije, meniji, paketi i ažuriranja, vidi [Podešavanja](settings.md).          |
 | `S`     | Statistike            | Uključuje prikaz statistika, vidi [Statistike](stats.md).                             |
 | `?`     | Pomoć                 | Pa taster, prikazuje njegovu dokumentaciju, vidi [Pomoć](interface.md#help).          |

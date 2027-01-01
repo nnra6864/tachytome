@@ -133,6 +133,7 @@ video {
 | `presets`                                          | [Пресети](presets.md).                    |
 | `path`, `space_replacement`                        | [Путања](path.md).                        |
 | `trash_source`, `trash_source_now`                 | Бацање извора у смеће.                    |
+| `join`                                             | [Споји](join.md) листа.                   |
 | `screenshot`                                       | [Снимак екрана](screenshot.md).           |
 | `render`, `render_queue`, `render_pause`           | [Рендеровање](render-queue.md).           |
 | `stats`                                            | Приказ [статистика](stats.md).            |

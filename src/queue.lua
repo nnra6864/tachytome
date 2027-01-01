@@ -210,7 +210,7 @@ function M.build_job(settings)
     settings               = M.copy_settings(settings)
     settings.video_encoder = settings.video_encoder or state.opts.video_encoder
 
-    local creation_time         = probe.get_creation_time(settings.input_file)
+    local creation_time         = probe.get_creation_time(paths.origin(settings.input_file))
     local args, out_fps, losses = builder.build_args(settings, settings.input_file, settings.output_file, creation_time)
     if not args then return nil, out_fps end
 

@@ -54,7 +54,7 @@ end)
 
 t.test("repeated packets are dropped by number over all clips", function()
     local links = { link(a, b, 6, { 40, 200, 199 }), link(b, c, 12, { 80, 400, 400 }) }
-    local args  = join.args({ a, b, c }, links, counts, "list", "out.mkv")
+    local args  = join.args({ a, b, c }, links, counts, "list", "chapters", "out.mkv")
     t.eq(after(args, "-bsf:0"), "noise=amount=0:drop=between(n\\,60\\,99)+between(n\\,220\\,299)")
     t.eq(after(args, "-bsf:2"), "noise=amount=0:drop=between(n\\,301\\,499)+between(n\\,1100\\,1499)")
     t.eq(args[#args], "out.mkv")
@@ -62,28 +62,35 @@ end)
 
 t.test("audio that's a packet off is moved, and so are the clips after it", function()
     local links = { link(a, b, 6, { 40, 201, 200 }, { 6, 5.98, 6 }), link(b, c, 12, { 80, 400, 400 }) }
-    local args  = join.args({ a, b, c }, links, counts, "list", "out.mkv")
+    local args  = join.args({ a, b, c }, links, counts, "list", "chapters", "out.mkv")
     local moved = "between(N\\,299\\,898)*round(-0.020000/TB)+between(N\\,899\\,2398)*round(-0.020000/TB)"
     t.eq(after(args, "-bsf:1"), "noise=amount=0:drop=between(n\\,299\\,499)+between(n\\,1100\\,1499),setts=pts=PTS+" .. moved .. ":dts=DTS+" .. moved)
     t.ok(not after(args, "-bsf:2"):find("setts", 1, true), "only that track")
-    local back = join.args({ a, b, c }, { link(a, b, 6, { 40, 201, 200 }, { 6, 5.98, 6 }), link(b, c, 12, { 80, 399, 400 }, { 12, 12.02, 12 }) }, counts, "list", "out.mkv")
+    local back = join.args({ a, b, c }, { link(a, b, 6, { 40, 201, 200 }, { 6, 5.98, 6 }), link(b, c, 12, { 80, 399, 400 }, { 12, 12.02, 12 }) }, counts, "list", "chapters", "out.mkv")
     t.ok(not after(back, "-bsf:1"):find("N\\,901", 1, true), "moves that cancel out are left alone")
 end)
 
 t.test("a clip with no overlap before it is in sync again", function()
     local links = { link(a, b, 6, { 40, 201, 200 }, { 6, 5.98, 6 }) }
-    local args  = join.args({ a, b, c }, links, counts, "list", "out.mkv")
+    local args  = join.args({ a, b, c }, links, counts, "list", "chapters", "out.mkv")
     local moved = "between(N\\,299\\,1298)*round(-0.020000/TB)"
     t.eq(after(args, "-bsf:1"), "noise=amount=0:drop=between(n\\,299\\,499),setts=pts=PTS+" .. moved .. ":dts=DTS+" .. moved)
 end)
 
 t.test("tags and default tracks come from the first clip", function()
-    local args = join.args({ a, b }, {}, nil, "list", "out.mkv")
+    local args = join.args({ a, b }, {}, nil, "list", "chapters", "out.mkv")
     t.eq(after(args, "-map_metadata"), "1")
+    t.eq(after(args, "-map_chapters"), "2")
     t.eq(after(args, "-disposition:0"), "default")
     t.eq(after(args, "-disposition:1"), "0")
     t.eq(after(args, "-disposition:2"), "0")
     t.eq(after(args, "-bsf:0"), nil)
+end)
+
+t.test("every clip is a chapter named like it", function()
+    local odd  = clip("one=1;#.mkv", 10)
+    local text = join.chapters({ odd, b }, { 6 })
+    t.eq(text, ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=6000\ntitle=one\\=1\\;\\#\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=6000\nEND=26000\ntitle=b\n")
 end)
 
 t.test("the error is the last line that isn't about the dropped packets", function()
@@ -122,6 +129,11 @@ t.test("a join leaves only the joined file, named like the first clip's format",
         t.ok(got[1]:match("%.mkv$") and utils.file_info(got[1]), "written")
         t.eq(got[2], { 6 })
         t.eq(left(module), 1)
+        t.eq(module.of(got[1]).clips, { a.file, b.file })
+        t.eq(module.of(a.file), nil)
+        local paths = require 'src.paths'
+        t.eq(paths.source_dir(got[1]), "/v/", "renders go next to the first clip")
+        t.eq(paths.resolve_absolute_path_for("", { output_dir = "", suffix = " Cut", container = "", space_replacement = "_" }, got[1]), "/v/a_Cut.mkv")
         os.remove(got[1])
     end)
 end)
