@@ -151,6 +151,10 @@ test the render part with real ffmpeg before building the keys.
 - Lossless Cut: the part after a cut-out can only start on a keyframe, so it
   starts on the one before, like mark in does now. Some of the cut-out stays,
   the list shows the real end.
+- If that keyframe is at or before the start of the cut-out, there's nothing
+  to leave out: copy straight through as if it wasn't there, no seam and no
+  repeated frames. The list says it's too short for Lossless Cut, it stays
+  there and works again with Lossless Cut off. Test this one.
 - Jobs keep them in `setting_keys`, so queue editing, retries, recovery and
   devices have them. They reset with the marks when another file loads.
 
