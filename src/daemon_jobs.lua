@@ -201,7 +201,7 @@ function M.users(path)
     local count        = 0
     local list, unsure = all()
     for _, entry in ipairs(list) do
-        if entry.state ~= "done" and paths.same_path((entry.settings or {}).input_file, path) then count = count + 1 end
+        if entry.state ~= "done" and paths.reads(entry.settings or {}, path) then count = count + 1 end
     end
     return count, unsure
 end

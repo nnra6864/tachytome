@@ -1,7 +1,7 @@
 # Spoji
 
 Pravi jedan video od klipova koji se preklapaju, npr. snimaka sačuvanih ubrzo jedan za drugim, bez dela koji se ponavlja.<br>
-`J` u meniju otvara listu, sa fajlovima iz plejliste po vremenu kad su sačuvani i izabranim trenutnim.
+`J` u meniju otvara listu, sa datotekama iz plejliste po vremenu kad su sačuvane i izabranom trenutnom.
 
 | Taster                           | Radi                                             |
 |----------------------------------|--------------------------------------------------|
@@ -22,9 +22,16 @@ Posle ga secite kao svaki drugi video.
 - Renderi se zovu kao prvi klip i idu gde bi i njegovi.
 - `J` na spojenom videu otvara listu sa njegovim klipovima, da ga promenite.
 
+## Posle spajanja <a id="after-joining"></a>
+
+- Spojeni video je privremen, briše se kad ga napustite i kad ga nijedan render više ne koristi, `J` ga pravi ponovo.
+- Izvor u smeće premešta sve njegove klipove, kad se završi poslednji render koji ih koristi i kad ga napustite.
+- `d` u meniju ih premešta odmah.
+- Klip koji se u međuvremenu promenio ostaje.
+
 ## Šta može da se spoji <a id="what-can-be-joined"></a>
 
 - Klipovi moraju imati isti kontejner, format i veličinu videa, i iste zvučne trake.
 - Preklapanja se nalaze kad klipovi imaju iste podatke, npr. snimci iz istog programa, ne i ponovo enkodirani.
 - Klipovi koji se preklapaju traže FFmpeg 5.0 ili noviji.
-- Samo lokalni fajlovi, ne i linkovi.
+- Samo lokalne datoteke, ne i linkovi.

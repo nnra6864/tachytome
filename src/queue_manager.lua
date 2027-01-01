@@ -345,7 +345,6 @@ function M.show(on_close, select)
             end
             local q_job = job_of(job)
             if not q_job then return end
-            local input = q_job.settings.input_file
 
             local function remove()
                 if job.is_daemon then
@@ -359,13 +358,15 @@ function M.show(on_close, select)
                     queue.total_jobs = queue.total_jobs > 0 and (queue.total_jobs - 1) or 0
                     notify.show(lang.t("queue_removed", { name = job.title }), true)
                     queue.save()
-                    trash.settle(input)
+                    trash.settle_sources(q_job.settings)
                     queue.release(q_job.settings)
                 end
             end
 
             local lines = {}
-            if not job.is_failed and trash.pending(input) and trash.users(input) == 1 then lines[1] = lang.t("queue_trashes", { path = paths.display_path(input) }) end
+            for _, input in ipairs(not job.is_failed and paths.sources(q_job.settings) or {}) do
+                if trash.pending(input) and trash.users(input) == 1 then lines[#lines + 1] = lang.t("queue_trashes", { path = paths.display_path(input) }) end
+            end
             if not job.is_active and #lines == 0 then
                 remove()
                 jobs = rebuild_jobs()

@@ -8,6 +8,7 @@ local process     = require 'src.process'
 local builder     = require 'src.ffmpeg'
 local state       = require 'src.state'
 local daemon_jobs = require 'src.daemon_jobs'
+local join        = require 'src.join'
 
 local M = {}
 
@@ -37,7 +38,7 @@ M.setting_keys = {
     "input_file", "input_title", "input_headers", "output_file", "final_name", "mark_in", "mark_out", "input_duration", "input_size",
     "video_encoder", "quality", "preset", "fps_override", "keyframe_interval", "effects", "resolution",
     "lossless_cut", "accurate_cut", "audio_encoder", "audio_bitrate", "tracks", "trash_source", "trash_path",
-    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download", "device"
+    "space_replacement", "show_stats_screen", "show_stats_terminal", "stats_osd_time", "download", "device", "joined"
 }
 
 M.light_keys = {
@@ -139,6 +140,7 @@ end
 function M.read_item(it)
     if type(it) ~= "table" then return nil end
     if type(it.settings) == "table" then
+        join.adopt(it.settings)
         return { status = it.status, settings = it.settings, runtime = type(it.runtime) == "table" and it.runtime or {} }
     end
     return { status = it.status, settings = M.copy_settings(it), runtime = { temp_file = it.temp_file, pid_file = it.pid_file } }
@@ -152,7 +154,7 @@ function M.saved_elsewhere(path)
             if problem and problem ~= "missing" then unsure = true end
             for _, raw in ipairs(parsed and type(parsed.items) == "table" and parsed.items or {}) do
                 local it = M.read_item(raw)
-                if it and paths.same_path(it.settings.input_file, path) then return true end
+                if it and paths.reads(it.settings, path) then return true end
             end
         end
     end
@@ -208,6 +210,7 @@ end
 
 function M.build_job(settings)
     settings               = M.copy_settings(settings)
+    join.adopt(settings)
     settings.video_encoder = settings.video_encoder or state.opts.video_encoder
 
     local creation_time         = probe.get_creation_time(paths.origin(settings.input_file))
@@ -281,8 +284,29 @@ function M.download_of(path)
     return own_download(path) or daemon_jobs.download_of(path)
 end
 
+local function own_reader(path)
+    for _, list in ipairs({ M.active and { M.active } or {}, M.jobs, M.failed }) do
+        for _, job in ipairs(list) do
+            if paths.reads(job.settings, path) then return true end
+        end
+    end
+    return false
+end
+
+function M.release_join(path, quitting)
+    local folder, name = utils.split_path(path)
+    local pid          = tonumber(name:match("^(%d+)%-"))
+    if not pid or not paths.same_path(folder, join.dir()) then return false end
+    if not quitting and paths.same_path(mp.get_property("path"), path) then return false end
+    if pid ~= own_pid and process.mpv_alive(pid) then return false end
+    if own_reader(path) or M.saved_elsewhere(path) or daemon_jobs.in_use(path) then return false end
+    remove_file(path)
+    return true
+end
+
 function M.release(settings)
     local input = settings.input_file
+    if settings.joined then return M.release_join(input) end
     if not settings.download or own_download(input) or M.saved_elsewhere(input) or daemon_jobs.in_use(input) then return end
     remove_file(input)
 end

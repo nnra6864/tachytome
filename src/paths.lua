@@ -227,6 +227,23 @@ function M.same_path(a, b)
     return M.key(a) == M.key(b)
 end
 
+function M.sources(settings)
+    if not settings.joined then return { settings.input_file } end
+    local out = {}
+    for i, clip in ipairs(settings.joined) do out[i] = clip.path end
+    return out
+end
+
+function M.reads(settings, files)
+    for _, file in ipairs(type(files) == "table" and files or { files }) do
+        if M.same_path(settings.input_file, file) then return true end
+        for _, clip in ipairs(settings.joined or {}) do
+            if M.same_path(clip.path, file) then return true end
+        end
+    end
+    return false
+end
+
 function M.share_file(a, b)
     return M.same_path(a.output_file, b.input_file) or M.same_path(a.input_file, b.output_file) or M.same_path(a.output_file, b.output_file)
 end

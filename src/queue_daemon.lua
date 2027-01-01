@@ -3,6 +3,7 @@ local daemon      = require 'src.daemon'
 local daemon_jobs = require 'src.daemon_jobs'
 local paths       = require 'src.paths'
 local queue       = require 'src.queue'
+local join        = require 'src.join'
 local render      = require 'src.render'
 local notify      = require 'src.notify'
 local lang        = require 'src.lang'
@@ -27,6 +28,7 @@ end
 
 local function row_of(entry, waiting)
     local settings = entry.settings
+    join.adopt(settings)
     local title    = settings.final_name or entry.id
     local row      = {
         id        = entry.id,

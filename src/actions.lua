@@ -21,6 +21,7 @@ local ui_effects    = require 'src.ui_effects'
 local ui_resolution = require 'src.ui_resolution'
 local ui_tracks     = require 'src.ui_tracks'
 local ui_join       = require 'src.ui_join'
+local join          = require 'src.join'
 local tracks        = require 'src.tracks'
 local ui_configs    = require 'src.ui_configs'
 local ui_settings   = require 'src.ui_settings'
@@ -372,16 +373,20 @@ function M.trash_source(on_complete)
         return
     end
 
-    local queued, unsure = trash.users(current_file)
-    local title          = queued > 0 and lang.t("trash_confirm_queued", { count = queued }) or lang.t("trash_confirm")
-    ui_confirm.show(title, current_file, function()
-        if queued > 0 or unsure then
+    local joined         = join.of(current_file)
+    local files          = joined and joined.clips or { current_file }
+    local queued, unsure = trash.users(files)
+    local title          = queued > 0 and lang.t("trash_confirm_queued", { count = queued }) or lang.t(joined and "trash_confirm_joined" or "trash_confirm")
+    ui_confirm.show(title, joined and "" or current_file, function()
+        if joined then
+            trash.join_now(current_file, state.trash_path, queued > 0 or unsure)
+        elseif queued > 0 or unsure then
             trash.request(current_file, state.trash_path, "trash_now")
         else
             trash.now(current_file, state.trash_path, "trash_now")
         end
         if on_complete then on_complete() end
-    end, on_complete)
+    end, on_complete, joined and files)
 end
 
 function M.join_clips(on_complete)
@@ -601,6 +606,7 @@ function M.start_render(on_complete)
         show_stats_terminal = state.opts.show_stats_terminal,
         stats_osd_time      = state.opts.stats_osd_time,
         download            = download and download.download or nil,
+        joined              = path and join.of(path) and join.of(path).joined or nil,
         device              = queue_edit.device
     }
     if page then return download_page(settings, res, on_complete) end

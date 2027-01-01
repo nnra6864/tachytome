@@ -191,10 +191,9 @@ function M.start(clips, links, done)
             clean()
             if cancelled then return os.remove(output) end
             if res and res.status == 0 then
-                local files = {}
-                for i, clip in ipairs(clips) do files[i] = clip.file end
-                joins[paths.key(output)] = { clips = files, seams = seams }
-                paths.set_origin(output, files[1])
+                local joined = {}
+                for i, clip in ipairs(clips) do joined[i] = { path = paths.absolute(clip.file), size = clip.size, mtime = clip.mtime, duration = clip.duration } end
+                M.adopt({ input_file = output, joined = joined })
                 return done(output, seams)
             end
             os.remove(output)
@@ -219,8 +218,26 @@ function M.start(clips, links, done)
     end
 end
 
+function M.adopt(settings)
+    local joined = settings.joined
+    if type(joined) ~= "table" or not joined[1] or M.of(settings.input_file) then return end
+    joins[paths.key(settings.input_file)] = { path = settings.input_file, clips = paths.sources(settings), joined = joined }
+    paths.set_origin(settings.input_file, joined[1].path)
+end
+
 function M.of(path)
     return path and joins[paths.key(path)]
+end
+
+function M.all()
+    local out = {}
+    for _, entry in pairs(joins) do out[#out + 1] = entry end
+    return out
+end
+
+function M.forget(path)
+    joins[paths.key(path)] = nil
+    paths.set_origin(path, nil)
 end
 
 function M.open(path)

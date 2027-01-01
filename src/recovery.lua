@@ -18,6 +18,7 @@ local trash       = require 'src.trash'
 local daemon      = require 'src.daemon'
 local daemon_jobs = require 'src.daemon_jobs'
 local render      = require 'src.render'
+local join_sweep  = require 'src.join_sweep'
 
 local editors = {
     eff  = { module = require 'src.ui_effect_edit', label = "menu_effects" },
@@ -365,6 +366,7 @@ prompt_orphan_queues = function(orphans, idx)
 end
 
 process.record_own()
+join_sweep.listen()
 mp.add_timeout(0.5, startup_recovery)
 
 return M

@@ -111,6 +111,24 @@ end
 
 M.on_update = nil
 
+local function shares(r)
+    if not r.joined then return { { path = r.input_file, input_size = r.input_size, input_duration = r.input_duration, output_size = r.output_size, output_duration = r.output_duration, render_time = r.render_time } } end
+    local out  = {}
+    local left = totals(r)
+    local size = left.input_size
+    for i, clip in ipairs(r.joined) do
+        local share = { path = clip.path, input_size = clip.size, input_duration = clip.duration }
+        for _, key in ipairs({ "output_size", "output_duration", "render_time" }) do
+            local part = (tonumber(r[key]) or 0) * (size > 0 and clip.size / size or 1 / #r.joined)
+            if key == "output_size" then part = math.floor(part) end
+            share[key] = i == #r.joined and left[key] or part
+            left[key]  = left[key] - share[key]
+        end
+        out[i] = share
+    end
+    return out
+end
+
 function M.record_render(r)
     local data   = load()
     local is_url = paths.is_url(r.input_file)
@@ -120,10 +138,12 @@ function M.record_render(r)
         if not paths.same_path(key, r.input_file) and not utils.file_info(key) then data.kept[key] = nil end
     end
     if r.input_file and not is_url then
-        local key   = find_kept(data, r.input_file) or r.input_file
-        local entry = data.kept[key] or totals({ input_size = r.input_size, input_duration = r.input_duration })
-        add(entry, totals({ output_size = r.output_size, output_duration = r.output_duration, render_time = r.render_time }))
-        data.kept[key] = entry
+        for _, share in ipairs(shares(r)) do
+            local key   = find_kept(data, share.path) or share.path
+            local entry = data.kept[key] or totals({ input_size = share.input_size, input_duration = share.input_duration })
+            add(entry, totals({ output_size = share.output_size, output_duration = share.output_duration, render_time = share.render_time }))
+            data.kept[key] = entry
+        end
     end
     changed(data)
 end

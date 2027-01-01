@@ -230,10 +230,20 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         local output_info = utils.file_info(settings.output_file)
         local output_size = output_info and output_info.size or 0
 
+        local input_size, input_duration = settings.input_size, settings.input_duration
+        if settings.joined then
+            input_size, input_duration = 0, 0
+            for _, clip in ipairs(settings.joined) do
+                input_size     = input_size + clip.size
+                input_duration = input_duration + clip.duration
+            end
+        end
+
         local rendered = {
             input_file      = settings.download or settings.input_file,
-            input_size      = settings.input_size,
-            input_duration  = settings.input_duration,
+            joined          = settings.joined,
+            input_size      = input_size,
+            input_duration  = input_duration,
             output_size     = output_size,
             output_duration = runtime.duration,
             render_time     = render_wall_time
@@ -259,13 +269,13 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         advance(before_next)
     end
 
-    local over_source = paths.same_path(settings.input_file, settings.output_file)
+    local over_source = paths.reads(settings, settings.output_file)
 
     local function keep_temp(reason)
         notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
         mp.msg.error(reason .. ", rendered file kept at: " .. runtime.temp_file)
         advance()
-        trash.settle(settings.input_file)
+        trash.settle_sources(settings)
     end
 
     local function temp_gone()
@@ -275,7 +285,7 @@ local function complete_render(settings, runtime, render_wall_time, advance)
         else
             notify.show(lang.t("render_move_failed", { path = settings.output_file }), true, "error")
             mp.msg.error("Rendered file is gone: " .. runtime.temp_file)
-            trash.cancel(settings.input_file)
+            trash.cancel_sources(settings)
         end
         advance()
         return true
@@ -287,9 +297,7 @@ local function complete_render(settings, runtime, render_wall_time, advance)
                 local how = trash.take(settings.output_file)
                 if how or over_source then stats.record_trash(settings.output_file, how or "after_render") end
             end
-            if settings.trash_source and not over_source then
-                return trash.request(settings.input_file, settings.trash_path, "after_render", advance)
-            end
+            if settings.trash_source then return trash.request_sources(settings, "after_render", advance) end
             advance()
         end)
     end
@@ -466,7 +474,7 @@ function M.process_queue()
                 queue.delete_temp_file(runtime.temp_file)
                 notify.show(lang.t("render_cancelled", { name = settings.final_name }), true)
                 reset_and_advance()
-                trash.settle(settings.input_file)
+                trash.settle_sources(settings)
                 return
             end
 
@@ -515,6 +523,7 @@ function daemon_hooks.lost(job, unread)
 end
 
 local function release_daemon(settings, id)
+    if settings.joined then return queue.release(settings) end
     if not settings.download then return end
     for _, other in ipairs(daemon_jobs.pending()) do
         local o = other.settings or {}
@@ -641,9 +650,9 @@ end
 
 function M.cancel_daemon(entry)
     local settings = entry.settings or {}
-    if entry.state == "failed" then trash.cancel(settings.input_file) end
+    if entry.state == "failed" then trash.cancel_sources(settings) end
     daemon_jobs.cancel(entry.id, function()
-        trash.settle(settings.input_file)
+        trash.settle_sources(settings)
         release_daemon(settings, entry.id)
     end)
     daemon_jobs.watch(daemon_hooks)
@@ -751,7 +760,7 @@ end
 
 function M.dismiss(rec)
     remove_failed(rec)
-    trash.cancel(rec.settings.input_file)
+    trash.cancel_sources(rec.settings)
     queue.release(rec.settings)
 end
 
@@ -864,7 +873,7 @@ end
 
 function M.show_exists(input_file, output_file, on_rename, on_overwrite, on_cancel)
     local _, name = utils.split_path(output_file)
-    local title   = paths.same_path(input_file, output_file) and lang.t("render_exists_source") or nil
+    local title   = paths.same_path(paths.origin(input_file), output_file) and lang.t("render_exists_source") or nil
     local lines   = state.trash_path and { lang.t("render_overwrite_trash") } or {}
     ui_choice.show_exists(name, on_rename, on_overwrite, on_cancel, title, lines)
 end

@@ -204,6 +204,7 @@ return {
     trash_url            = "Link ne može u smeće",
     trash_confirm        = "Premestiti trenutnu datoteku u smeće?",
     trash_confirm_queued = "Renderi u redu ga još koriste, u smeće kad se završe?",
+    trash_confirm_joined = "Premestiti spojene klipove u smeće?",
     trash_waiting        = "{name} ide u smeće kad se njena renderovanja završe",
     trash_on_leave       = "Ide u smeće kad pređete na drugi fajl",
     trash_done           = "Izvorni video je premešten u smeće",
@@ -782,7 +783,7 @@ return {
     join_all_inside = "{name} već sadrži sve izabrano",
     join_format     = "{name} je drugačijeg formata, ne može da se spoji",
     join_unreadable = "{name} ne može da se pročita",
-    join_url        = "Samo lokalni fajlovi mogu da se spoje",
+    join_url        = "Samo lokalne datoteke mogu da se spoje",
 
     loss_unsupported  = "Nije podržano u {container}:",
     loss_encoder      = "Ne zadržava {encoder}:",

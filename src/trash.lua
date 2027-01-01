@@ -10,6 +10,7 @@ local theme       = require 'src.theme'
 local file_lines  = require 'src.file_lines'
 local process     = require 'src.process'
 local daemon_jobs = require 'src.daemon_jobs'
+local join        = require 'src.join'
 
 local M = {}
 
@@ -63,7 +64,9 @@ local function save()
 end
 
 local function playing(path)
-    return paths.same_path(mp.get_property("path"), path)
+    local current = mp.get_property("path")
+    local joined  = join.of(current)
+    return paths.same_path(current, path) or joined ~= nil and paths.reads({ joined = joined.joined }, path)
 end
 
 local function needed(path)
@@ -95,12 +98,12 @@ end
 
 function M.users(path)
     local count = 0
-    if queue.active and paths.same_path(queue.active.settings.input_file, path) then count = count + 1 end
+    if queue.active and paths.reads(queue.active.settings, path) then count = count + 1 end
     for _, job in ipairs(queue.jobs) do
-        if paths.same_path(job.settings.input_file, path) then count = count + 1 end
+        if paths.reads(job.settings, path) then count = count + 1 end
     end
     for _, rec in ipairs(queue.failed) do
-        if paths.same_path(rec.settings.input_file, path) then count = count + 1 end
+        if paths.reads(rec.settings, path) then count = count + 1 end
     end
     local shared, unsure = daemon_jobs.users(path)
     return count + shared, unsure
@@ -213,6 +216,42 @@ function M.request(path, trash_path, how, on_done)
         return
     end
     M.settle(path, on_done)
+end
+
+local function still_there(settings)
+    local out = {}
+    for _, clip in ipairs(settings.joined or { { path = settings.input_file } }) do
+        if not paths.same_path(clip.path, settings.output_file) and unchanged(clip.path, clip) then out[#out + 1] = clip.path end
+    end
+    return out
+end
+
+function M.request_sources(settings, how, on_done)
+    local files = still_there(settings)
+    local function step(i)
+        if not files[i] then return on_done() end
+        M.request(files[i], settings.trash_path, how, function() step(i + 1) end)
+    end
+    step(1)
+end
+
+function M.settle_sources(settings)
+    for _, path in ipairs(paths.sources(settings)) do M.settle(path) end
+end
+
+function M.cancel_sources(settings)
+    for _, path in ipairs(paths.sources(settings)) do M.cancel(path) end
+end
+
+function M.join_now(path, trash_path, wait)
+    for _, file in ipairs(still_there({ joined = join.of(path).joined })) do
+        if wait then
+            M.request(file, trash_path, "trash_now")
+        else
+            M.now(file, trash_path, "trash_now")
+        end
+    end
+    if not wait then unload(path, function() end) end
 end
 
 local function leave()

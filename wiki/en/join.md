@@ -22,6 +22,13 @@ Then cut it like any other video.
 - Renders are named like the first clip and go where its renders would.
 - `J` on a joined video opens the list with its clips, to change it.
 
+## After joining
+
+- The joined video is temporary, it's deleted once you leave it and no render needs it, `J` makes it again.
+- Trash Source trashes all its clips, once the last render using them finishes and you leave it.
+- `d` in the menu trashes them right away.
+- A clip that changed in the meantime stays.
+
 ## What can be joined
 
 - Clips need the same container, video format and size, and the same audio tracks.

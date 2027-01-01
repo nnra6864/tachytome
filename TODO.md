@@ -11,10 +11,9 @@ option descriptions in every `wiki/<lang>/options.md`.
 Replay buffers save the last 2 minutes, so clips overlap. Join them into one
 video without the repeated part, then cut that like any other.
 
-`J` in the main menu opens the list, it joins and opens the result. Steps 0.4
-and 0.5 are one item each, stop and report after every one. Done are finding
-what overlaps, `src/join_match.lua`, writing the file, `src/join.lua`, and the
-list, `src/ui_join.lua`.
+`J` in the main menu opens the list, it joins and opens the result, its clips
+are trashed and the file cleaned up after the renders. Only step 0.4 is left,
+in `src/join.lua`.
 
 ### Decided
 - The join is a real file, a lossless copy made when you confirm, opened in
@@ -46,28 +45,6 @@ list, `src/ui_join.lua`.
 - No key overrides, only put the join in the right place in the playlist:
   right after the last joined clip, or right after the current one. Append and
   `playlist-move`, like `queue_edit.start`.
-
-### 0.5 Trash, stats and cleanup
-- Until this is done joins pile up in `joins`, and only the joined file is
-  trashed, its clips stay.
-- `join.of(path)` and `paths.origin(path)` know a join's clips and its first
-  clip only in the mpv that made it. Jobs need `joined` for the folder, name
-  and `creation_time` too, for retries and editing after a restart.
-- Jobs keep `joined`, the list of clips with their sizes and durations, in
-  `setting_keys`, so queue editing, retries, recovery and the daemon have it.
-- Trash, `src/trash.lua`: a render asks for every clip in `joined`.
-  `M.users` and the daemon's count must see clips inside other jobs' `joined`,
-  so none goes while a queued render still uses it, by itself or in a join.
-  While the join is playing, its clips count as playing.
-- `d` in the menu on a join trashes all its clips.
-- Stats: input size and time are the sums of the clips, overlap included,
-  that's what was on the disk. `kept` in `src/stats.lua` is per file, so split
-  the output between the clips by size, the parts must add up to the total.
-- A joined file is deleted when it's not playing and no render needs it, also
-  from a crashed mpv, like `M.clean` in `src/ytdl.lua`. Leaving it also takes
-  it out of the playlist, `J` makes it again.
-- Test: two cuts queued from one join, one clip also queued alone, the clips
-  go only after the last one.
 
 ### Every step
 - The [checklist](AGENTS.md), `wiki/en/join.md` from step 0.3 on.

@@ -11,6 +11,7 @@ local theme      = require 'src.theme'
 local notify     = require 'src.notify'
 local lang       = require 'src.lang'
 local deps       = require 'src.deps'
+local join       = require 'src.join'
 
 local M = {}
 
@@ -253,9 +254,8 @@ local function set_aside()
     end
 end
 
-function M.clean()
-    local folder = dir()
-    local files  = utils.readdir(folder, "files")
+local function clean_dir(folder)
+    local files = utils.readdir(folder, "files")
     if not files or #files == 0 then return end
     local alive = {}
     local aside = set_aside()
@@ -267,6 +267,11 @@ function M.clean()
             if not alive[pid] and not aside(pid, name) and not trash.in_use(path) then os.remove(path) end
         end
     end
+end
+
+function M.clean()
+    clean_dir(dir())
+    clean_dir(join.dir())
 end
 
 return M
