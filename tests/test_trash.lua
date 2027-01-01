@@ -697,3 +697,83 @@ t.test("trashing the open file waits while the daemon's queue can't be read", fu
     t.eq(waiting, true)
     t.eq(calls, {})
 end)
+
+local function with_daemon_trash(data, entries, fn)
+    local read, send = daemon.read, daemon.send
+    local sent       = {}
+    daemon.read      = function(name)
+        if name == "trash.json" then return data end
+        return name == "queue.json" and { jobs = entries or {} } or nil
+    end
+    daemon.send = function(type, fields) sent[#sent + 1] = { type, fields.path } end
+    local ok, err = pcall(fn, sent)
+    daemon.read, daemon.send = read, send
+    reset()
+    assert(ok, err)
+end
+
+t.test("a file the daemon is about to trash counts as waiting, and cancelling keeps it", function()
+    local path = touch("by daemon.mp4")
+    with_daemon_trash({ items = { { path = path } } }, nil, function(sent)
+        t.eq({ trash.pending(path), trash.pending(dir .. "/other.mp4") }, { true, false })
+        trash.cancel(dir .. "/other.mp4")
+        t.eq(sent, {})
+        trash.cancel(dir .. "/./by daemon.mp4")
+        t.eq(sent, { { "keep", path } })
+    end)
+end)
+
+t.test("playing a file the daemon is about to trash says so until it's left", function()
+    local path = touch("watched.mp4")
+    local function shown() return select(2, stub.text():gsub("Goes to the trash when you leave it", "")) end
+    trash.refresh_osd()
+    local before = shown()
+    with_daemon_trash({ items = { { path = path } } }, nil, function()
+        stub.props = { path = path }
+        trash.refresh_osd()
+        t.eq(shown(), before + 1)
+        stub.props = { path = dir .. "/next.mp4" }
+        trash.refresh_osd()
+        t.eq(shown(), before)
+    end)
+end)
+
+t.test("what the daemon trashed is said once, by the mpv that rendered it, and leaves every playlist", function()
+    local notify   = require 'src.notify'
+    local show     = notify.show
+    local command  = mp.commandv
+    local said     = {}
+    local removed  = {}
+    notify.show    = function(msg) said[#said + 1] = msg end
+    mp.commandv    = function(...) removed[#removed + 1] = { ... } end
+    local data     = { trashed = { { n = 4, path = dir .. "/before.mp4", ok = true, owner = daemon.client } } }
+    local lang     = require 'src.lang'
+    with_daemon_trash(data, nil, function()
+        stub.props = { path = "/b", ["playlist-pos"] = 1, ["playlist-count"] = 2, ["playlist/0/filename"] = dir .. "/mine.mp4", ["playlist/1/filename"] = "/b" }
+        trash.follow()
+        t.eq(said, {})
+        data.trashed[2] = { n = 5, path = dir .. "/mine.mp4", ok = true, owner = daemon.client }
+        data.trashed[3] = { n = 6, path = dir .. "/stuck.mp4", ok = false, owner = daemon.client }
+        data.trashed[4] = { n = 7, path = dir .. "/theirs.mp4", ok = true, owner = daemon.client + 1 }
+        trash.follow()
+        trash.follow()
+        t.eq(said, { lang.t("trash_done"), lang.t("trash_failed") })
+        t.eq(removed, { { "playlist-remove", "0" } })
+    end)
+    notify.show, mp.commandv = show, command
+end)
+
+t.test("the daemon hears about every file this mpv needs: playing, its own renders, failed ones and starting ones", function()
+    local jobs  = require 'src.daemon_jobs'
+    local first = { settings = { input_file = "/v/starting.mp4" } }
+    with_daemon_trash({}, nil, function()
+        stub.props   = { path = "/v/x/../playing.mp4" }
+        queue.active = { settings = { input_file = "/v/active.mp4" } }
+        queue.jobs   = { { settings = { input_file = "/j/list", joined = { { path = "/v/1.mp4" }, { path = "/v/2.mp4" } } } }, { settings = { input_file = "https://x/v" } } }
+        queue.failed = { { settings = { input_file = "/v/active.mp4" } }, { settings = { input_file = "/v/failed.mp4" } } }
+        jobs.start(first)
+        local uses = daemon.uses()
+        jobs.stop(first)
+        t.eq(uses, { "/v/playing.mp4", "/v/active.mp4", "/j/list", "/v/1.mp4", "/v/2.mp4", "/v/failed.mp4", "/v/starting.mp4" })
+    end)
+end)

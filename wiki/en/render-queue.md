@@ -2,7 +2,8 @@
 
 `r-q` in the menu.<br>
 Every render you start waits here, downloads of [pages](path.md#urls) too, running ones show their progress and time left, also in the top right.
-With the tachytome daemon the queue is shared by every mpv, each shows the progress, and it keeps rendering after mpv closes.
+With the tachytome daemon the queue is shared by every mpv, each shows the progress, and it keeps rendering after mpv closes.<br>
+Finished ones are saved, counted in the [stats](stats.md) and their source trashed even if no mpv is open. A source that's playing in any mpv waits until you leave it.
 
 | Key                              | Does                                                                                                                              |
 |----------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
@@ -44,6 +45,7 @@ A render waits for the ones before it in the queue that use the same file, also 
 - They stay in the queue marked Failed, ffmpeg's error shows below the list.
 - Their source is only trashed once they're retried and finish.
 - Dismissing one keeps the source, even if another render of it wanted it trashed.
+- One that couldn't be moved to its folder keeps its file with the daemon, `r` or a new path only moves it.
 - Logs are saved in `logs` in the [state dir](recovery.md#state-dir), the last 20.
 
 ### Log

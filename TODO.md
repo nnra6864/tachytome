@@ -6,24 +6,26 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 2. The daemon does everything
-- The daemon can do all that Tachytome in mpv can, mpv is only the nice UI for
-  it.
-- First, finishing a render. Now one that's done with no mpv open stays a hidden
-  `.tachytome_tmp_` file until the next mpv renames it, trashes the source
-  or its clips, and counts the stats, so it looks like it crashed. The daemon
-  does all that as soon as it's done, as `src/render.lua` does now.
-- Then the rest: starting renders from files, marks, options, presets and
-  effects, cut-outs, joining, downloads, cutting what's sent to devices, also
-  from the command line.
-- "Finishing" in `doc/DESIGN.md` of `tachytome-cli` says the daemon never
-  trashes, renames or counts stats, that changes first.
-- `[?]` A source that's still playing is trashed when it's left. Does the
-  daemon ask the open mpvs, or do they tell it?
-- `[?]` Without the daemon installed: mpv keeps its own renderer, or the daemon
-  becomes required.
-- `[?]` Where the logic lives: written again in Zig, or the Lua one run
-  without a window.
+## 2. The daemon as an engine
+- The daemon can do all a render needs, so any player can use it, e.g. a VLC
+  port, or your own UI. The player sends the file, the marks and the options
+  when you press Enter, marks stay in the player, it knows the time.
+- Tachytome in mpv keeps working fully without the daemon, with its own
+  renderer, and always comes with everything it needs.
+- The logic isn't written twice, a small Lua inside the daemon runs the files
+  from `src/` that don't need mpv.
+- Each is its own step, "The engine" in `TODO.md` of `tachytome-cli` has the
+  daemon's side:
+  1. Splitting what builds a render from what asks mpv, in `src/queue.lua`,
+     `src/ffmpeg.lua` and what they use, so the daemon can run it.
+  2. A render from a file, marks and options, with the presets, effects and
+     configs of Tachytome.
+  3. Cutting what's sent to devices.
+  4. Cut-outs and joining.
+  5. Downloads.
+  6. The text a UI needs: names, descriptions and values of options, estimates,
+     why something can't be rendered.
+  7. `tachytome render` and a wiki page on making your own UI.
 
 ## 3. Test for real
 - Never tried: `ufw` and `firewalld` through the question in

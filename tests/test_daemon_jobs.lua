@@ -794,3 +794,51 @@ t.test("a job isn't called lost while the daemon's queue can't be read", functio
         t.eq(#queue.failed, 1)
     end)
 end)
+
+t.test("a job says what the daemon does once it's rendered, a download counts as its URL, a join as its clips", function()
+    local args = { "ffmpeg", "-i", "/v/a.mp4", "/out/a.tmp.mkv" }
+    t.eq(jobs.daemon_job(job(args, "/v/a.mp4", { input_size = 1000, input_duration = 9.5, trash_path = "gio trash", trash_source = true })).finish, {
+        output        = "/out/a.mkv",
+        trash         = "gio trash",
+        trash_sources = true,
+        sources       = { { path = "/v/a.mp4", size = 1000, duration = 9.5 } },
+        duration      = 4
+    })
+    local download = jobs.daemon_job(job(args, "/v/a.mp4", { download = "https://x/v", input_size = 7 })).finish
+    t.eq(download.sources, { { path = "https://x/v", size = 7 } })
+    t.eq(download.trash_sources, false)
+    local clips  = { { path = "/v/1.mp4", size = 1, mtime = 5, duration = 2 }, { path = "/v/2.mp4", size = 2, mtime = 6, duration = 3 } }
+    local joined = jobs.daemon_job(job(args, "/v/list", { joined = clips })).finish
+    t.eq(joined.sources, clips)
+end)
+
+t.test("a job the daemon finishes is never claimed, its owner shows it once and acks it", function()
+    local log    = {}
+    local entry  = { id = "fin", owner = daemon.client, state = "done", finish = { output = "/out/a.mkv", sources = {} }, settings = { input_file = "/v/a.mkv", output_file = "/out/a.mkv" } }
+    local h      = hooks(log)
+    h.finished   = function(e) log[#log + 1] = "finished " .. e.id end
+    at_time(function(clock)
+        with_daemon({ entry }, {}, function(sent)
+            t.eq(jobs.tick(h), true)
+            t.eq({ sent, log }, { {}, {} })
+            t.ok(jobs.shares_file({ input_file = "/out/a.mkv", output_file = "/out/b.mkv" }), "not moved yet")
+            entry.finished = { output_size = 10, render_s = 2 }
+            t.ok(not jobs.shares_file({ input_file = "/out/a.mkv", output_file = "/out/b.mkv" }), "moved")
+            t.eq(jobs.overwriter("/out/a.mkv"), nil)
+            t.eq(jobs.unfinished(), false)
+            t.eq(jobs.tick(h), true)
+            jobs.tick(h)
+            t.eq(log, { "finished fin" })
+            t.eq(sent, { { type = "ack", id = "fin" } })
+            clock.time = clock.time + 6
+            jobs.tick(h)
+            t.eq(#sent, 2)
+            t.eq(#log, 1)
+        end)
+        entry.owner = 7
+        with_daemon({ entry }, { [7] = 30 }, function(sent)
+            t.eq(jobs.tick(h), false)
+            t.eq({ #sent, #log }, { 0, 1 })
+        end)
+    end)
+end)

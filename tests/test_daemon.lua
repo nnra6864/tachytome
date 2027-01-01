@@ -238,6 +238,11 @@ t.test("attach creates the client file, sends one hello and removes the file on 
         sh("rm '" .. base .. "/clients/" .. daemon.client .. "'")
         timers[1].cb()
         t.ok(io.open(base .. "/clients/" .. daemon.client), "touched again")
+        local uses  = daemon.uses
+        daemon.uses = function() return { "/v/a.mkv" } end
+        stub.emit("start-file")
+        daemon.uses = uses
+        t.eq(daemon.read("clients/" .. daemon.client), { uses = { "/v/a.mkv" } }, "says what it plays right away")
         local files = list("in")
         t.eq(#files, 1)
         local f = io.open(base .. "/in/" .. files[1])

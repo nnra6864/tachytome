@@ -17,6 +17,7 @@ local poll_ticks  = 20
 local touch_every = 5
 
 M.devices = nil
+M.uses    = nil
 M.client  = (utils.getpid() * 1000 + process.instance) % 2 ^ 32
 
 local waiting  = nil
@@ -128,11 +129,8 @@ function M.client_age(client)
     return os.time() - info.mtime
 end
 
-local function touch()
-    local f = io.open(client_file(M.client), "wb")
-    if not f then return end
-    f:write(tostring(os.time()))
-    f:close()
+function M.touch()
+    if attached then file_lines.write_json(client_file(M.client), { uses = M.uses and M.uses() }) end
 end
 
 local function check_version(info)
@@ -163,12 +161,17 @@ function M.attach()
     if attached then return M.sync() end
     attached = true
     platform.ensure_dir(dir("clients"))
-    touch()
+    M.touch()
     mp.add_periodic_timer(touch_every, function()
-        touch()
+        M.touch()
         M.sync()
     end)
-    mp.register_event("shutdown", function() os.remove(client_file(M.client)) end)
+    mp.register_event("start-file", M.touch)
+    mp.observe_property("idle-active", "bool", M.touch)
+    mp.register_event("shutdown", function()
+        attached = false
+        os.remove(client_file(M.client))
+    end)
     greet(live())
     M.sync()
 end

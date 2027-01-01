@@ -1,28 +1,29 @@
-local mp          = require 'mp'
-local utils       = require 'mp.utils'
-local platform    = require 'src.platform'
-local paths       = require 'src.paths'
-local probe       = require 'src.probe'
-local fmt         = require 'src.fmt'
-local file_lines  = require 'src.file_lines'
-local stats       = require 'src.stats'
-local queue       = require 'src.queue'
-local state       = require 'src.state'
-local notify      = require 'src.notify'
-local theme       = require 'src.theme'
-local process     = require 'src.process'
-local ui_choice   = require 'src.ui_choice'
-local ui_confirm  = require 'src.ui_confirm'
-local tracks      = require 'src.tracks'
-local trash       = require 'src.trash'
-local lang        = require 'src.lang'
-local source      = require 'src.source'
-local options     = require 'src.options'
-local encoders    = require 'src.encoders'
-local capable     = require 'src.capable'
-local daemon      = require 'src.daemon'
-local daemon_jobs = require 'src.daemon_jobs'
-local devices     = require 'src.daemon_devices'
+local mp           = require 'mp'
+local utils        = require 'mp.utils'
+local platform     = require 'src.platform'
+local paths        = require 'src.paths'
+local probe        = require 'src.probe'
+local fmt          = require 'src.fmt'
+local file_lines   = require 'src.file_lines'
+local stats        = require 'src.stats'
+local queue        = require 'src.queue'
+local state        = require 'src.state'
+local notify       = require 'src.notify'
+local theme        = require 'src.theme'
+local process      = require 'src.process'
+local ui_choice    = require 'src.ui_choice'
+local ui_confirm   = require 'src.ui_confirm'
+local tracks       = require 'src.tracks'
+local trash        = require 'src.trash'
+local daemon_trash = require 'src.daemon_trash'
+local lang         = require 'src.lang'
+local source       = require 'src.source'
+local options      = require 'src.options'
+local encoders     = require 'src.encoders'
+local capable      = require 'src.capable'
+local daemon       = require 'src.daemon'
+local daemon_jobs  = require 'src.daemon_jobs'
+local devices      = require 'src.daemon_devices'
 
 local M = {}
 
@@ -226,47 +227,51 @@ function M.toggle_pause()
     notify.show(lang.t("render_paused", { name = queue.active.settings.final_name }), true)
 end
 
+local function rendered_of(settings, output_size, duration, render_time)
+    local input_size, input_duration = settings.input_size, settings.input_duration
+    if settings.joined then
+        input_size, input_duration = 0, 0
+        for _, clip in ipairs(settings.joined) do
+            input_size     = input_size + clip.size
+            input_duration = input_duration + clip.duration
+        end
+    end
+    return {
+        input_file      = settings.download or settings.input_file,
+        joined          = settings.joined,
+        input_size      = input_size,
+        input_duration  = input_duration,
+        output_size     = output_size,
+        output_duration = duration,
+        render_time     = render_time
+    }
+end
+
+local function show_rendered(settings, rendered)
+    local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
+
+    local msg_title = settings.final_name
+    local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
+    local pad       = string.rep("\\h", pad_len)
+    local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
+
+    if settings.show_stats_terminal then
+        notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
+    end
+    if settings.show_stats_screen then
+        stats_ov.data = full_osd
+        stats_ov:update()
+        if stats_timer then stats_timer:kill() end
+        stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
+    end
+end
+
 local function complete_render(settings, runtime, render_wall_time, advance)
     local function finish_job(before_next)
         local output_info = utils.file_info(settings.output_file)
-        local output_size = output_info and output_info.size or 0
-
-        local input_size, input_duration = settings.input_size, settings.input_duration
-        if settings.joined then
-            input_size, input_duration = 0, 0
-            for _, clip in ipairs(settings.joined) do
-                input_size     = input_size + clip.size
-                input_duration = input_duration + clip.duration
-            end
-        end
-
-        local rendered = {
-            input_file      = settings.download or settings.input_file,
-            joined          = settings.joined,
-            input_size      = input_size,
-            input_duration  = input_duration,
-            output_size     = output_size,
-            output_duration = runtime.duration,
-            render_time     = render_wall_time
-        }
+        local rendered    = rendered_of(settings, output_info and output_info.size or 0, runtime.duration, render_wall_time)
         stats.record_render(rendered)
-        local msg_body, msg_osd_body, msg_width = stats.get_formatted_stats(rendered)
-
-        local msg_title = settings.final_name
-        local pad_len   = math.max(0, msg_width - fmt.text_len(msg_title))
-        local pad       = string.rep("\\h", pad_len)
-        local full_osd  = string.format("%s%s%s%s%s%s%s\\N\\N%s", theme.c("text_color"), theme.align(1), theme.f(false), theme.b(true), theme.escape(msg_title), pad, theme.b(false), msg_osd_body)
-
-        if settings.show_stats_terminal then
-            notify.show("\n" .. msg_title .. "\n" .. msg_body .. "\n", false)
-        end
-        if settings.show_stats_screen then
-            stats_ov.data = full_osd
-            stats_ov:update()
-            if stats_timer then stats_timer:kill() end
-            stats_timer = mp.add_timeout(settings.stats_osd_time, function() stats_ov:remove() end)
-        end
-
+        show_rendered(settings, rendered)
         advance(before_next)
     end
 
@@ -545,9 +550,25 @@ function daemon_hooks.finish(entry, ack)
     end)
 end
 
+function daemon_hooks.finished(entry)
+    local settings = entry.settings or {}
+    local done     = entry.finished
+    show_rendered(settings, rendered_of(settings, done.output_size, daemon_jobs.runtime_of(entry).duration, done.render_s))
+    stats.refresh()
+    release_daemon(settings, entry.id)
+    if settings.trash_source then trash.say_waiting(settings) end
+    trash.follow()
+end
+
 local error_keys = { encoder = true, args = true, transfer = true, unreachable = true, headers = true, spawn = true }
 
+local function unmoved_text(entry)
+    if entry.error ~= "move" and entry.error ~= "gone" then return nil end
+    return lang.t("render_move_failed", { path = (entry.settings or {}).output_file or entry.id })
+end
+
 local function error_text(entry)
+    if unmoved_text(entry) then return unmoved_text(entry) end
     if not error_keys[entry.error] then return nil end
     if entry.error == "encoder" then return capable.none_text(entry.needs or {}, entry.device) end
     return lang.t("render_error_" .. entry.error)
@@ -566,7 +587,7 @@ function daemon_hooks.failed(entry, info)
     local lines, last = failure_log(source.hide(entry.args or {}), info.log or info.error or entry.error)
     last              = error_text(entry) or last
     write_log(settings.final_name or entry.id, lines)
-    notify.show(lang.t("render_failed", { name = settings.final_name or entry.id, error = last }), true, "error")
+    notify.show(unmoved_text(entry) or lang.t("render_failed", { name = settings.final_name or entry.id, error = last }), true, "error")
     mp.msg.error(table.concat(lines, "\n"))
 end
 
@@ -646,6 +667,7 @@ local function queue_daemon(job, on_complete)
 end
 
 function M.submit_daemon(job)
+    stats.prepare()
     return daemon_jobs.submit(job, daemon_hooks) or queue_local(job)
 end
 
@@ -669,6 +691,7 @@ local function follow_daemon()
     if not daemon.running() then return end
     daemon.attach()
     daemon_jobs.watch(daemon_hooks)
+    trash.follow()
 end
 
 function M.follow_daemon()
@@ -676,7 +699,7 @@ function M.follow_daemon()
 end
 
 function M.resume_daemon()
-    if not daemon.running() and not devices.remote() and not daemon_jobs.unfinished() then return end
+    if not daemon.running() and not devices.remote() and not daemon_jobs.unfinished() and #daemon_trash.items() == 0 then return end
     daemon.ensure(function(up)
         if not up then return end
         daemon.attach()

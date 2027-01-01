@@ -1,16 +1,18 @@
-local mp          = require 'mp'
-local utils       = require 'mp.utils'
-local platform    = require 'src.platform'
-local paths       = require 'src.paths'
-local queue       = require 'src.queue'
-local notify      = require 'src.notify'
-local lang        = require 'src.lang'
-local stats       = require 'src.stats'
-local theme       = require 'src.theme'
-local file_lines  = require 'src.file_lines'
-local process     = require 'src.process'
-local daemon_jobs = require 'src.daemon_jobs'
-local join        = require 'src.join'
+local mp           = require 'mp'
+local utils        = require 'mp.utils'
+local platform     = require 'src.platform'
+local paths        = require 'src.paths'
+local queue        = require 'src.queue'
+local notify       = require 'src.notify'
+local lang         = require 'src.lang'
+local stats        = require 'src.stats'
+local theme        = require 'src.theme'
+local file_lines   = require 'src.file_lines'
+local process      = require 'src.process'
+local daemon       = require 'src.daemon'
+local daemon_jobs  = require 'src.daemon_jobs'
+local join         = require 'src.join'
+local daemon_trash = require 'src.daemon_trash'
 
 local M = {}
 
@@ -90,8 +92,16 @@ local function sync()
     if next(pending) and not timer then timer = mp.add_periodic_timer(check_every, check) end
 end
 
+local function leaves()
+    if next(deferred) then return true end
+    for _, item in ipairs(daemon_trash.items()) do
+        if playing(item.path) then return true end
+    end
+    return false
+end
+
 function M.refresh_osd()
-    if not next(deferred) then return overlay:remove() end
+    if not leaves() then return overlay:remove() end
     overlay.data = string.format("%s%s%s%s%s", theme.align(9), theme.f(true), theme.a("66"), queue.is_rendering and "\\N" or "", lang.t("trash_on_leave"))
     overlay:update()
 end
@@ -120,19 +130,26 @@ function M.pending(path)
             if paths.same_path(p, path) then return true end
         end
     end
+    for _, item in ipairs(daemon_trash.items()) do
+        if paths.same_path(item.path, path) then return true end
+    end
     return false
 end
 
-local function unload(path, on_done)
+local function unlist(path)
     local pos = mp.get_property_number("playlist-pos", -1)
     for i = mp.get_property_number("playlist-count", 0) - 1, 0, -1 do
         if i ~= pos and paths.same_path(mp.get_property("playlist/" .. i .. "/filename"), path) then
             mp.commandv("playlist-remove", tostring(i))
         end
     end
+end
+
+local function unload(path, on_done)
+    unlist(path)
     if not paths.same_path(mp.get_property("path"), path) then return on_done() end
 
-    pos = mp.get_property_number("playlist-pos", -1)
+    local pos = mp.get_property_number("playlist-pos", -1)
     if pos >= mp.get_property_number("playlist-count", 0) - 1 and mp.get_property("loop-playlist") == "no" then
         mp.set_property("idle", "yes")
         if mp.get_property("current-vo") then mp.set_property("force-window", "yes") end
@@ -176,7 +193,18 @@ function M.cancel(path)
     for p in pairs(deferred) do
         if paths.same_path(p, path) then deferred[p] = nil end
     end
+    daemon_trash.keep(path)
     sync()
+end
+
+function M.follow()
+    local news = daemon_trash.news()
+    for _, entry in ipairs(news) do
+        if entry.ok then unlist(entry.path) end
+        if entry.owner == daemon.client then notify.show(lang.t(entry.ok and "trash_done" or "trash_failed"), true, not entry.ok and "error" or nil) end
+    end
+    if #news > 0 then stats.refresh() end
+    M.refresh_osd()
 end
 
 function M.take(path)
@@ -233,6 +261,12 @@ function M.request_sources(settings, how, on_done)
         M.request(files[i], settings.trash_path, how, function() step(i + 1) end)
     end
     step(1)
+end
+
+function M.say_waiting(settings)
+    for _, path in ipairs(paths.sources(settings)) do
+        if M.users(path) > 0 then notify.show(lang.t("trash_waiting", { name = select(2, utils.split_path(path)) }), true) end
+    end
 end
 
 function M.settle_sources(settings)

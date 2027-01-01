@@ -106,7 +106,7 @@ end
 
 local function changed(data)
     write(data)
-    if M.on_update then M.on_update() end
+    M.refresh()
 end
 
 M.on_update = nil
@@ -146,6 +146,16 @@ function M.record_render(r)
         end
     end
     changed(data)
+end
+
+function M.prepare()
+    local data = file_lines.read_json(stats_path)
+    if data and data.version == 2 and (data.renders or {}).files and data.renders.urls and (data.trashed or {}).after_render and data.kept then return end
+    write(load())
+end
+
+function M.refresh()
+    if M.on_update then M.on_update() end
 end
 
 function M.record_trash(path, how)

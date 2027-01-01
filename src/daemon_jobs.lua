@@ -77,6 +77,24 @@ function M.needs(args)
     return needs
 end
 
+function M.finish(settings, duration)
+    local sources = {}
+    for i, clip in ipairs(settings.joined or {}) do
+        sources[i] = { path = paths.absolute(clip.path), size = clip.size, mtime = clip.mtime, duration = clip.duration }
+    end
+    if not settings.joined then
+        local path = settings.download or settings.input_file
+        sources[1] = { path = paths.absolute(path), size = math.floor(tonumber(settings.input_size) or 0), duration = settings.input_duration }
+    end
+    return {
+        output        = paths.absolute(settings.output_file),
+        trash         = settings.trash_path,
+        trash_sources = settings.trash_source and true or false,
+        sources       = sources,
+        duration      = duration
+    }
+end
+
 function M.daemon_job(job)
     local runtime  = job.runtime
     local settings = job.settings
@@ -115,6 +133,7 @@ function M.daemon_job(job)
         reads    = input.path and paths.key(input.path),
         writes   = settings.output_file and paths.key(settings.output_file),
         can_cut  = kept.extract and true or nil,
+        finish   = settings.output_file and M.finish(settings, runtime.duration),
         settings = kept
     }
 end
@@ -142,7 +161,7 @@ function M.underway(entry)
 end
 
 function M.claimable(entry)
-    return entry.state == "done" and unclaimed(entry) and takes(entry)
+    return entry.state == "done" and not entry.finish and unclaimed(entry) and takes(entry)
 end
 
 function M.mine_claimed(entry)
@@ -191,7 +210,7 @@ local function all()
     local list, _, unsure  = M.pending()
     local out, listed      = {}, {}
     for _, entry in ipairs(list) do
-        out[#out + 1] = entry
+        if not entry.finished then out[#out + 1] = entry end
         if entry.id then listed[entry.id] = true end
     end
     for _, request in ipairs(requests) do
@@ -212,6 +231,13 @@ end
 
 function M.start(job)
     starting[job] = true
+    daemon.touch()
+end
+
+function M.starting()
+    local out = {}
+    for job in pairs(starting) do out[#out + 1] = job.settings end
+    return out
 end
 
 function M.stop(job)
@@ -352,7 +378,7 @@ function M.active(list)
     local total, found = 0, {}
     local running      = daemon.running()
     for _, entry in ipairs(list or {}) do
-        if (running or mine(entry)) and entry.state ~= "failed" then
+        if (running or mine(entry)) and entry.state ~= "failed" and not entry.finished then
             total = total + 1
             if M.underway(entry) then found[#found + 1] = { entry = entry, at = total } end
         end
@@ -409,6 +435,10 @@ function M.tick(hooks)
         elseif M.mine_claimed(entry) and not finished[entry.id] then
             finished[entry.id] = true
             hooks.finish(entry, function() ack(entry.id) end)
+        elseif entry.finished and mine(entry) then
+            local at = acked[entry.id]
+            if not at then hooks.finished(entry) end
+            if not at or mp.get_time() - at >= claim_wait then ack(entry.id) end
         elseif M.mine_claimed(entry) and acked[entry.id] and mp.get_time() - acked[entry.id] >= claim_wait then
             ack(entry.id)
         elseif mine(entry) and entry.state == "failed" and not notified[entry.id] then

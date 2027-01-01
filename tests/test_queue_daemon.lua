@@ -299,6 +299,7 @@ t.test("saving a light edit of a running job keeps it rendering", function()
         qd.replace(old, new, true)
         t.eq({ sent[1].type, sent[2].type }, { "settings", "unhold" })
         t.eq(sent[1].settings.trash_source, true)
+        t.eq({ sent[1].finish.trash_sources, sent[1].finish.output, sent[1].finish.duration }, { true, "/out/a.mkv", 4 })
     end)
 end)
 
@@ -486,5 +487,29 @@ t.test("a daemon job's new path can't be a source later jobs still cut", functio
         queue.jobs = { own }
         t.eq(queue.read_later(own, clip), true, "a local job runs next to the daemon's")
         t.eq(queue.read_later(own_of(b), "/v/l.mkv"), true)
+    end)
+end)
+
+t.test("a render that couldn't be moved says where to, a new path only moves it, other edits render again", function()
+    local paths = require 'src.paths'
+    local qd    = require 'src.queue_daemon'
+    with_shared({ entry("m", "m.mkv", "failed", { error = "move" }) }, function(sent)
+        local _, failed = qd.rows()
+        t.ok(failed[1].rec.error:find("/out/m.mkv", 1, true))
+        local old = qd.job_of(failed[1])
+        local new = { settings = queue.copy_settings(old.settings), runtime = {} }
+        new.settings.output_file = "/elsewhere/m.mkv"
+        qd.replace(old, new)
+        t.eq({ sent[1].type, sent[1].writes, sent[1].finish.output }, { "settings", paths.key("/elsewhere/m.mkv"), "/elsewhere/m.mkv" })
+        t.eq({ sent[2].type, sent[2].id, #sent }, { "retry", "m", 2 })
+
+        local queue_job  = render.queue_job
+        local queued     = nil
+        render.queue_job = function(job) queued = job end
+        new.settings.mark_in = 3
+        qd.replace(old, new)
+        render.queue_job = queue_job
+        t.eq(queued, new)
+        t.eq(sent[3].type, "cancel")
     end)
 end)

@@ -2,7 +2,8 @@
 
 `r-q` u meniju.<br>
 Svaki render koji pokrenete čeka ovde, i preuzimanja [stranica](path.md#urls), trenutni pokazuju napredak i preostalo vreme, i gore desno.
-Sa tachytome daemonom red je zajednički za svaki mpv, svaki prikazuje napredak, i nastavlja da renderuje i kad se mpv zatvori.
+Sa tachytome daemonom red je zajednički za svaki mpv, svaki prikazuje napredak, i nastavlja da renderuje i kad se mpv zatvori.<br>
+Završeni se čuvaju, broje u [statistici](stats.md) i izvor im ide u smeće i kad nijedan mpv nije otvoren. Izvor koji je pušten u nekom mpv-u čeka dok ga ne napustite.
 
 | Taster                           | Radi                                                                                                                                |
 |----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
@@ -44,6 +45,7 @@ Render čeka one pre sebe u redu koji koriste isti fajl, i na drugim [uređajima
 - Ostaju u redu označeni kao Neuspelo, ffmpeg-ova greška se vidi ispod liste.
 - Izvor im ide u smeće tek kad se ponove i završe.
 - Odbacivanje jednog zadržava izvor, čak i ako je drugi render istog izvora hteo da ga baci.
+- Onaj koji nije mogao da se premesti u svoj folder sa daemonom zadržava fajl, `r` ili nova putanja ga samo premešta.
 - Zapisi se čuvaju u `logs` u [folderu stanja](recovery.md#state-dir), poslednjih 20.
 
 ### Zapis <a id="log"></a>
