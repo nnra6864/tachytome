@@ -122,6 +122,10 @@ local function takes(entry)
     return mine(entry) or owner_gone(entry)
 end
 
+function M.underway(entry)
+    return entry.state ~= "waiting" and entry.state ~= "done" and entry.state ~= "failed"
+end
+
 function M.claimable(entry)
     return entry.state == "done" and unclaimed(entry) and takes(entry)
 end
@@ -136,6 +140,7 @@ function M.busy(list)
         if mine(entry) and entry.state ~= "failed" then return true end
         if mine(entry) and entry.state == "failed" and not notified[entry.id] then return true end
         if M.claimable(entry) or cuts.needed(entry, takes) then return true end
+        if M.underway(entry) and daemon.running() then return true end
     end
     return false
 end
@@ -328,14 +333,11 @@ local function note_times(entry)
     end
 end
 
-function M.underway(entry)
-    return entry.state ~= "waiting" and entry.state ~= "done" and entry.state ~= "failed"
-end
-
 function M.active(list)
     local total, found = 0, {}
+    local running      = daemon.running()
     for _, entry in ipairs(list or {}) do
-        if mine(entry) and entry.state ~= "failed" then
+        if (running or mine(entry)) and entry.state ~= "failed" then
             total = total + 1
             if M.underway(entry) then found[#found + 1] = { entry = entry, at = total } end
         end

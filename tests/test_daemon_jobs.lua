@@ -230,6 +230,28 @@ t.test("a rendering own daemon job draws its progress and the overlay goes when 
     assert(ok, err)
 end)
 
+t.test("renders of other players show their progress too, until they end or the daemon is gone", function()
+    local function theirs(id, state) return { id = id, owner = daemon.client + 1, state = state, settings = { final_name = id .. ".mkv", mark_in = 0, mark_out = 10 } } end
+    local list   = { theirs("a", "rendering"), theirs("b", "waiting") }
+    local age    = daemon.client_age
+    local shown  = {}
+    local hooks  = { progress = function(active, total) shown = { #active, total } end }
+    daemon.client_age = function() return 1 end
+    local ok, err = pcall(with_files, { jobs = list }, {}, function()
+        t.eq(jobs.tick(hooks), true, "watches while it renders")
+        t.eq(shown, { 1, 2 })
+        daemon.running = function() return false end
+        t.eq(jobs.tick(hooks), false)
+        t.eq(shown, { 0, 0 })
+        daemon.running = function() return true end
+        list[1].state  = "waiting"
+        t.eq(jobs.tick(hooks), false)
+        t.eq(shown, { 0, 2 })
+    end)
+    daemon.client_age = age
+    assert(ok, err)
+end)
+
 t.test("pause, resume and queue_pause are chosen by the daemon job state", function()
     local mine = function(state) return { id = "p", owner = daemon.client, state = state, settings = { final_name = "a.mkv" } } end
     with_files({ jobs = { mine("rendering") } }, {}, function(sent)
