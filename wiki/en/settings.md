@@ -1,7 +1,7 @@
 # Settings
 
 `s-s` in the menu.<br>
-Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Devices, Version, Update and Translation Mode, each opens with Enter or its key.
+Lists your [configs](config.md#configs) in load order, then Language, Menus, Packs, Devices, Version, Update, Stats and Translation Mode, each opens with Enter or its key.
 
 | Key                              | Does                                                                  |
 |----------------------------------|-----------------------------------------------------------------------|
@@ -20,6 +20,7 @@ Lists your [configs](config.md#configs) in load order, then Language, Menus, Pac
 | `m`                              | [Menu Manager](menus.md#menu-manager).                                |
 | `p`                              | [Pack Manager](packs.md#pack-manager).                                |
 | `D`                              | [Devices](devices.md) that render for you.                            |
+| `s`                              | Shows or hides the [Stats](stats.md) overlay.                         |
 | `t`                              | Turns [Translation Mode](translations.md#translation-mode) on or off. |
 | `Esc`                            | Saves the order and reloads if it changed.                            |
 

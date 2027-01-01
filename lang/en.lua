@@ -148,6 +148,7 @@ return {
     key_pair_code    = "pair by code",
     key_code         = "code",
     key_language     = "language",
+    key_stats        = "stats",
     key_translate    = "translate",
     key_open         = "open",
     key_export       = "export",

@@ -148,6 +148,7 @@ return {
     key_pair_code    = "по коду",
     key_code         = "код",
     key_language     = "язык",
+    key_stats        = "статистика",
     key_translate    = "перевод",
     key_open         = "открыть",
     key_export       = "экспорт",

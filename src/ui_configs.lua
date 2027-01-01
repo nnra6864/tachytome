@@ -69,7 +69,7 @@ local function read_rows(configs)
     return out
 end
 
-function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs, on_language, on_version, on_devices)
+function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_update, on_packs, on_language, on_version, on_devices, stats)
     local rows    = read_rows(configs)
     local changed = false
     local links   = {}
@@ -79,6 +79,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
     if on_devices then links[#links + 1] = { label = "devices_title", open = on_devices } end
     if on_version then links[#links + 1] = { label = "menu_version", open = on_version, value = function() return state.opts.version end } end
     if on_update then links[#links + 1] = { label = "configs_update", open = on_update, value = function() return updater.available or "" end } end
+    if stats then links[#links + 1] = { label = "menu_stats", open = stats.toggle, on = stats.visible } end
     links[#links + 1] = { label = "configs_translate", open = ui_translate.toggle, on = function() return ui_translate.enabled end }
 
     local function taken(name, except)
@@ -206,6 +207,7 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if on_devices then hints[#hints + 1] = { "D", "devices" } end
         if on_version then hints[#hints + 1] = { "v", "version" } end
         if on_update then hints[#hints + 1] = { "u", "update" } end
+        if stats then hints[#hints + 1] = { "s", "stats" } end
         hints[#hints + 1] = { "t", "translate" }
         hints[#hints + 1] = { "/", "search" }
         hints = search.hints(hints)
@@ -485,6 +487,12 @@ function M.show(configs, on_apply, on_close, on_edit, on_reset, on_menus, on_upd
         if on_menus then v:bind("m", "cfg-menus", on_menus) end
         if on_packs then v:bind("p", "cfg-packs", on_packs) end
         if on_devices then v:bind("D", "cfg-devices", on_devices) end
+        if stats then
+            v:bind("s", "cfg-stats", function()
+                stats.toggle()
+                draw()
+            end)
+        end
         v:bind("t", "cfg-translate", function()
             ui_translate.toggle()
             draw()

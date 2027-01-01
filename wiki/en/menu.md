@@ -4,7 +4,7 @@
 `s-i` means `s` then `i`, Esc steps back out of a half typed key or a submenu.
 
 Two menus come with Tachytome:
-- `default`, everything, with Video and Audio as submenus.
+- `default`, everything, with Video and Audio as submenus, rarely used items are hidden.
 - `simple`, only what cutting needs, the hidden keys still work.
 
 Switch with `selected_menu=simple`, in [Settings](settings.md) or with the [installer](installation.md).<br>
@@ -27,7 +27,7 @@ Want your own? See [Menus](menus.md).
 | `e`     | Effects           | Effects applied to the output, see [Effects](effects.md).                                    |
 | `P`     | Presets           | Layers presets' options on top of yours, see [Presets](presets.md).                          |
 | `p`     | Path              | Output path, see [Path](path.md).                                                            |
-| `_`     | Space Replacement | Character spaces in names become.                                                            |
+| `_`     | Space Replacement | Character spaces in names become. Hidden.                                                    |
 | `t`     | Trash Source      | Trashes the source once its last render finishes and you leave it.                           |
 | `Enter` | Render            | Renders, or queues it behind the running one.                                                |
 | `r-q`   | Render Queue      | See [Render Queue](render-queue.md).                                                         |
@@ -36,7 +36,7 @@ Want your own? See [Menus](menus.md).
 | `d`     | Trash Source Now  | Trashes the source and moves on, or once its renders finish.                                 |
 | `J`     | Join              | Joins clips, without what overlaps, see [Join](join.md).                                     |
 | `s-s`   | Settings          | Configs, menus, packs and updates, see [Settings](settings.md).                              |
-| `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md).                                            |
+| `S`     | Stats             | Toggles the stats overlay, see [Stats](stats.md). Hidden.                                    |
 | `?`     | Help              | Then a key, shows its docs, see [Help](interface.md#help).                                   |
 | `Esc`   | Close             | Closes the menu.                                                                             |
 

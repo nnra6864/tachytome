@@ -70,11 +70,12 @@ t.test("simple is default with the marks' shift keys, tracks and presets hidden"
     t.eq(shown, {
         "g goto", "i mark_in", "o mark_out",
         "v video [quality fps resolution]", "a audio [audio_encoder audio_bitrate]", "e effects",
-        "p path", "_ space_replacement", "t trash_source",
+        "p path", "t trash_source",
         "ENTER render", "r-q render_queue", "r-p render_pause", "y screenshot", "d trash_source_now",
-        "s-s config_manager", "S stats"
+        "s-s config_manager"
     })
     t.ok(hidden["T tracks hidden"], "hidden keys stay bound")
+    t.ok(hidden["_ space_replacement hidden"] and hidden["S stats hidden"], "so do the ones default hides")
     t.ok(hidden["ESC close hidden"], "Esc closes without a row")
     t.ok(hidden["BS close hidden"], "Backspace closes too")
     t.eq(warning_keys(), {})

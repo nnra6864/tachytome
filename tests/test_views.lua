@@ -408,6 +408,18 @@ t.test("config manager opens new, edits and closes", function()
     t.eq(no_bindings(), {})
 end)
 
+t.test("s in Settings shows and hides the stats", function()
+    local actions = require 'src.actions'
+    actions.select_configs(function() end, function() end)
+    t.ok(stub.text():find("Stats " .. state.opts.off_text, 1, true), stub.text())
+    stub.press("s")
+    t.eq(actions.stats_visible, true)
+    t.ok(stub.text():find("Stats " .. state.opts.on_text, 1, true), stub.text())
+    stub.press("s")
+    t.eq(actions.stats_visible, false)
+    stub.press("ESC")
+end)
+
 t.test("Language in Settings sits above Menus, picks a language and comes back translated", function()
     local actions = require 'src.actions'
     local conf    = require 'src.conf'

@@ -1,7 +1,7 @@
 # Stats
 
 How much space and time cutting saved you.<br>
-`S` in the menu toggles the lifetime stats overlay.
+`S` in the menu, or `s` in [Settings](settings.md), toggles the lifetime stats overlay.
 Per file stats also show after every render.
 
 | Stat        | Is                     |

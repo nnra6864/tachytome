@@ -1,7 +1,7 @@
 # Statistike
 
 Koliko vam je sečenje uštedelo prostora i vremena.<br>
-`S` u meniju uključuje prikaz statistika za sve vreme.
+`S` u meniju, ili `s` u [Podešavanjima](settings.md), uključuje prikaz statistika za sve vreme.
 Statistike datoteke se prikazuju i posle svakog rendera.
 
 | Statistika         | Je                              |

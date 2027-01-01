@@ -148,6 +148,7 @@ return {
     key_pair_code    = "upari kodom",
     key_code         = "kod",
     key_language     = "jezik",
+    key_stats        = "statistike",
     key_translate    = "prevod",
     key_open         = "otvori",
     key_export       = "izvezi",

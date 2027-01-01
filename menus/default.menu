@@ -18,7 +18,7 @@ tachytome {
     P     presets
 
     p     path
-    _     space_replacement
+    hide _ space_replacement
     t     trash_source
 
     ENTER render
@@ -29,7 +29,7 @@ tachytome {
     J     join
 
     s-s   config_manager
-    S     stats
+    hide S stats
     hide ? help
     hide ESC close
     hide BS  close

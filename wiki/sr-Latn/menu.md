@@ -4,7 +4,7 @@
 `s-i` znači `s` pa `i`, Esc izlazi iz napola otkucanog tastera ili podmenija.
 
 Uz Tachytome dolaze dva menija:
-- `default`, sve, sa Video i Audio kao podmenijima.
+- `default`, sve, sa Video i Audio kao podmenijima, retko korišćene stavke su skrivene.
 - `simple`, samo ono što treba za sečenje, skriveni tasteri i dalje rade.
 
 Menjate ga sa `selected_menu=simple`, u [Podešavanjima](settings.md) ili [instalerom](installation.md).<br>
@@ -27,7 +27,7 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `e`     | Efekti                | Efekti na izlazu, vidi [Efekti](effects.md).                                          |
 | `P`     | Preseti               | Slaže opcije preseta preko vaših, vidi [Preseti](presets.md).                         |
 | `p`     | Putanja               | Putanja izlaza, vidi [Putanja](path.md).                                              |
-| `_`     | Zamena razmaka        | Znak u koji se pretvaraju razmaci u imenima.                                          |
+| `_`     | Zamena razmaka        | Znak u koji se pretvaraju razmaci u imenima. Skriveno.                                |
 | `t`     | Izvor u smeće         | Baca izvor u smeće kad se njegov poslednji render završi i pređete na drugu datoteku. |
 | `Enter` | Renderuj              | Renderuje, ili ga stavlja u red iza trenutnog.                                        |
 | `r-q`   | Red renderovanja      | Vidi [Red renderovanja](render-queue.md).                                             |
@@ -36,7 +36,7 @@ Hoćete svoj? Vidi [Meniji](menus.md).
 | `d`     | Odmah u smeće         | Baca izvor u smeće i ide dalje, ili kad se njegovi renderi završe.                    |
 | `J`     | Spoji                 | Spaja klipove, bez dela koji se preklapa, vidi [Spoji](join.md).                      |
 | `s-s`   | Podešavanja           | Konfiguracije, meniji, paketi i ažuriranja, vidi [Podešavanja](settings.md).          |
-| `S`     | Statistike            | Uključuje prikaz statistika, vidi [Statistike](stats.md).                             |
+| `S`     | Statistike            | Uključuje prikaz statistika, vidi [Statistike](stats.md). Skriveno.                   |
 | `?`     | Pomoć                 | Pa taster, prikazuje njegovu dokumentaciju, vidi [Pomoć](interface.md#help).          |
 | `Esc`   | Zatvori               | Zatvara meni.                                                                         |
 
