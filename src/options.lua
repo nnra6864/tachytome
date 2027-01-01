@@ -2,6 +2,7 @@ local paths      = require 'src.paths'
 local conf       = require 'src.conf'
 local easing     = require 'src.easing'
 local encoders   = require 'src.encoders'
+local capable    = require 'src.capable'
 local ffmpeg     = require 'src.ffmpeg'
 local resolution = require 'src.resolution'
 local text_edit  = require 'src.text_edit'
@@ -164,6 +165,8 @@ function M.describe(key, encoder)
     local e = M.encoder(encoder)
     if key == "video_encoder" then
         for _, family in ipairs(families) do out[#out + 1] = string.format("  %-5s %s", family, lang.t("encoder_" .. family)) end
+        local note = capable.note(e.name)
+        if note ~= "" then out[#out + 1] = note end
     elseif key == "quality" then
         out[#out + 1] = lang.t("value_set", { label = e.name, value = lang.t("hint_quality", { label = M.quality_label(e), min = e.min, max = e.max, range = M.range_hint(e), recommended = e.quality }) })
     elseif key == "preset" then

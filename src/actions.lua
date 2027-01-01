@@ -10,6 +10,8 @@ local ui_list       = require 'src.ui_list'
 local ui_confirm    = require 'src.ui_confirm'
 local queue_manager = require 'src.queue_manager'
 local queue_edit    = require 'src.queue_edit'
+local capable       = require 'src.capable'
+local dev           = require 'src.dev'
 local render        = require 'src.render'
 local trash         = require 'src.trash'
 local stats         = require 'src.stats'
@@ -279,7 +281,18 @@ function M.set_keyframes(on_complete, tips)
 end
 
 function M.select_encoder(on_complete, tips)
-    ui_list.show(lang.t("menu_encoder"), options.encoder_names(), state.opts.video_encoder, function(new_enc)
+    capable.learn()
+    local can, items
+    local function load()
+        can   = capable.encoders(capable.snapshot(), queue_edit.device)
+        items = {}
+        for _, name in ipairs(options.encoder_names()) do
+            if can[name].shown or dev.enabled or name == state.opts.video_encoder then items[#items + 1] = name end
+        end
+        return items, state.opts.video_encoder
+    end
+    load()
+    ui_list.show(lang.t("menu_encoder"), items, state.opts.video_encoder, function(new_enc)
         if new_enc ~= state.opts.video_encoder then
             options.use_encoder(new_enc)
         else
@@ -287,7 +300,13 @@ function M.select_encoder(on_complete, tips)
         end
         if on_complete then on_complete() end
     end, on_complete, {
-        detail = function(i) return options.encoder_detail(options.encoders[i]) end,
+        detail = function(i)
+            local name  = items[i]
+            local where = capable.where(name, can[name], queue_edit.device)
+            if where == "" then return options.encoder_detail(options.encoder(name)) end
+            return string.format("%s\\h\\h%s%s", options.encoder_detail(options.encoder(name)), theme.c(can[name].state == "ready" and "value_color" or "warning_color"), theme.escape(where))
+        end,
+        reload = load,
         tips   = tips
     })
 end

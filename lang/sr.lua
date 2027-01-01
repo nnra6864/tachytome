@@ -73,6 +73,9 @@ return {
     encoder_gpu         = "{family} на графичкој, много бржи, веће датотеке",
     encoder_aom_av1     = "AV1 који чува HDR10+, много спорији",
 
+    dev_on  = "Дев режим укључен, све се види",
+    dev_off = "Дев режим искључен",
+
     no_video    = "Ниједан видео није учитан",
     search_none = "Нема поклапања",
 
@@ -735,6 +738,8 @@ return {
     queue_sending          = "шаље се {percent}%",
     queue_fetching         = "преузима се {percent}%",
     queue_on_device        = "{device}: {progress}",
+    queue_waits            = "чека {device}, има {encoder}",
+    queue_waits_off        = "укључи {device}, има {encoder}",
     queue_cancel_download  = "Отказати преузимање?",
 
     edit_finish_first   = "Прво сачувај или откажи измене",
@@ -752,6 +757,7 @@ return {
     render_failed             = "Рендеровање није успело: {name}, {error}",
     render_no_error           = "ffmpeg није дао поруку о грешци",
     render_error_encoder      = "ниједан уређај нема {encoder}",
+    render_error_device       = "{device} нема {encoder}",
     render_error_args         = "користи датотеке које има само овај рачунар, мора овде да се рендерује",
     render_error_transfer     = "датотека није могла да се пошаље или преузме, погледајте запис",
     render_error_unreachable  = "његови уређаји су недоступни",

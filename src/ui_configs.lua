@@ -4,6 +4,7 @@ local paths        = require 'src.paths'
 local conf         = require 'src.conf'
 local file_lines   = require 'src.file_lines'
 local options      = require 'src.options'
+local capable      = require 'src.capable'
 local list_search  = require 'src.list_search'
 local state        = require 'src.state'
 local theme        = require 'src.theme'
@@ -41,7 +42,11 @@ local function sets_of(row)
     local out  = {}
     for _, key in ipairs(conf.keys()) do
         local val = vals[key]
-        if val then out[#out + 1] = { name = options.name(key), value = options.value_text(key, val) } end
+        if val then
+            local note    = key == "video_encoder" and capable.note(val) or ""
+            local value   = options.value_text(key, val)
+            out[#out + 1] = { name = options.name(key), value = note == "" and value or string.format("%s %s%s", value, theme.c("warning_color"), theme.escape(note)) }
+        end
     end
     if #out == 0 then return { { name = lang.t("configs_sets_none") } } end
     if #out > SET_LINES then

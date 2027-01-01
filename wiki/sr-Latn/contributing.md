@@ -24,6 +24,15 @@ Opisi opcija žive u `wiki/<kod>/options.md`, Uređivač konfiguracije čita kol
 Ostatak wikija je u `wiki/<kod>/`, naslovi zadržavaju engleska sidra, npr. `## Lista Trake <a id="tracks-list"></a>`, da bi linkovi i `?` radili.<br>
 Srpski se piše latinicom, `lang/sr-Latn.lua` i `wiki/sr-Latn/`, pa `tools/transliterate.sh` piše ćirilični `sr`, test pada dok ga ne pokrenete.
 
+## Dev režim <a id="dev-mode"></a>
+
+`Ctrl+h` na bilo kom ekranu prikazuje sve što je skriveno, dok ga ne pritisnete opet ili zatvorite mpv:
+
+- Enkodere koje nijedan uređaj nema.
+- Redove menija skrivene sa [`hide`](menus.md).
+
+Za nešto novo što se krije proverite `enabled` iz [`src/dev.lua`](../../src/dev.lua).
+
 ## Izdanja <a id="releases"></a>
 
 - Podignite verziju u [`src/version.lua`](../../src/version.lua).

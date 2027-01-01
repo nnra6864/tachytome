@@ -16,7 +16,9 @@ Podmeniji Video i Audio, `v` i `a` u meniju.
 | `amd_av1`, `amd_h265`, `amd_h264`       | AMD     | `25`, `20`, `20` | `quality`  | Isto, na AMD-u.                                                     |
 | `intel_av1`, `intel_h265`, `intel_h264` | Intel   | `25`, `20`, `20` | `veryslow` | Isto, na Intelu.                                                    |
 
-Kvalitet i Preset u tabeli su preporučeni, izbor enkodera ih postavlja.
+Kvalitet i Preset u tabeli su preporučeni, izbor enkodera ih postavlja.<br>
+Lista ima samo ono što mogu ovaj računar i vaši uključeni [uređaji](devices.md), pored onog što može samo drugi uređaj piše njegovo ime.<br>
+Bez tachytome demona ima sve.
 
 | Opcija           | Radi                                                                                                                                                                                                                   |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

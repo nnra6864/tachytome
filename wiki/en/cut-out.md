@@ -18,7 +18,7 @@ Press `x` in the menu where the part starts and `x` again where it ends, the nex
 - Every track is cut at the same times, chapters and subtitles move along.
 - Effect times go by the video without the cut-outs.
 - They reset with the marks when another file loads, queued renders keep theirs.
-- Needs FFmpeg 5.0 or newer.
+- Needs FFmpeg 5.0 or newer, also on the [device](devices.md) that renders it.
 
 ## Lossless Cut
 

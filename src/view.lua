@@ -2,6 +2,7 @@ local mp         = require 'mp'
 local state      = require 'src.state'
 local ui         = require 'src.ui'
 local lang       = require 'src.lang'
+local dev        = require 'src.dev'
 local key_repeat = require 'src.key_repeat'
 
 local M = {}
@@ -62,6 +63,7 @@ function View:open()
     local target   = M.help and M.help.screen(stack)
     self.help_hint = target ~= nil
     if target then self:bind("?", "view-help", function() M.help.open(target) end) end
+    if not self.typing then self:bind(dev.key, "view-dev", function() dev.toggle(function() self:reopen() end) end) end
     for _, fn in ipairs(self.opens) do
         if not self.active then return end
         fn()
@@ -113,6 +115,10 @@ function View:hide()
     self.names = {}
     key_repeat.sync()
     return true
+end
+
+function View:reopen()
+    if self:hide() then self:open() end
 end
 
 function View:close(fn)

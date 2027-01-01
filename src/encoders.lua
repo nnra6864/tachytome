@@ -83,6 +83,17 @@ function M.names()
     return names
 end
 
+function M.codec_of(e)
+    return e.args("0", e.preset)[2]
+end
+
+local by_codec = {}
+for _, e in ipairs(M.list) do by_codec[M.codec_of(e)] = e end
+
+function M.of_codec(codec)
+    return by_codec[codec]
+end
+
 function M.clamp(e, quality)
     return math.min(e.max, math.max(e.min, tonumber(quality) or 30))
 end

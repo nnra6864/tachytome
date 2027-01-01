@@ -16,7 +16,9 @@ The Video and Audio submenus, `v` and `a` in the menu.
 | `amd_av1`, `amd_h265`, `amd_h264`       | AMD     | `25`, `20`, `20` | `quality`  | Same, on AMD.                                            |
 | `intel_av1`, `intel_h265`, `intel_h264` | Intel   | `25`, `20`, `20` | `veryslow` | Same, on Intel.                                          |
 
-Quality and Preset in the table are the recommended ones, picking an encoder sets them.
+Quality and Preset in the table are the recommended ones, picking an encoder sets them.<br>
+The list only has what this machine and your turned on [devices](devices.md) can do, next to what only another device can do is its name.<br>
+Without the tachytome daemon it has all of them.
 
 | Option    | Does                                                                                                                                                                                                                    |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

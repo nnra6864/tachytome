@@ -73,6 +73,9 @@ return {
     encoder_gpu         = "{family} на видеокарте, намного быстрее, файлы больше",
     encoder_aom_av1     = "AV1, сохраняющий HDR10+, намного медленнее",
 
+    dev_on  = "Режим разработчика включён, видно всё",
+    dev_off = "Режим разработчика выключен",
+
     no_video    = "Видео не загружено",
     search_none = "Ничего не найдено",
 
@@ -735,6 +738,8 @@ return {
     queue_sending          = "отправка {percent}%",
     queue_fetching         = "получение {percent}%",
     queue_on_device        = "{device}: {progress}",
+    queue_waits            = "ждёт {device}, там есть {encoder}",
+    queue_waits_off        = "включите {device}, там есть {encoder}",
     queue_cancel_download  = "Отменить загрузку?",
 
     edit_finish_first   = "Сначала сохраните или отмените правку",
@@ -752,6 +757,7 @@ return {
     render_failed             = "Рендер не удался: {name}, {error}",
     render_no_error           = "ffmpeg не выдал сообщения об ошибке",
     render_error_encoder      = "ни у одного устройства нет {encoder}",
+    render_error_device       = "у {device} нет {encoder}",
     render_error_args         = "он использует файлы, которые есть только здесь, рендерить нужно на этой машине",
     render_error_transfer     = "не удалось отправить или получить файл, смотрите лог",
     render_error_unreachable  = "его устройства недоступны",

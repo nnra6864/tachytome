@@ -11,6 +11,7 @@ local tracks     = require 'src.tracks'
 local theme      = require 'src.theme'
 local easing     = require 'src.easing'
 local lang       = require 'src.lang'
+local dev        = require 'src.dev'
 local ui         = require 'src.ui'
 local view       = require 'src.view'
 local screenshot = require 'src.screenshot'
@@ -613,6 +614,10 @@ local function trail(rows)
     return parts
 end
 
+local function is_shown(row)
+    return not row.separator and #row.keys > 0 and (dev.enabled or not row.hidden)
+end
+
 local function enter(rows)
     local from = {}
     for i, row in ipairs(rows) do from[i] = row end
@@ -627,7 +632,7 @@ local function draw(cached)
     local max_label_len = 0
 
     for _, row in ipairs(active_rows) do
-        if not row.separator and not row.hidden and #row.keys > 0 then
+        if is_shown(row) then
             local key_str = table.concat(row.keys, ",")
             local label   = row_label(row)
             if #key_str > max_key_len then max_key_len = #key_str end
@@ -638,7 +643,7 @@ local function draw(cached)
     for _, row in ipairs(active_rows) do
         if row.separator then
             text = text .. "\\N"
-        elseif #row.keys > 0 and not row.hidden then
+        elseif is_shown(row) then
             local label   = row_label(row)
             local key_str = table.concat(row.keys, ",")
             local key_pad = string.rep("\\h", max_key_len - #key_str)
@@ -726,7 +731,7 @@ local function start_cascade()
     local stagger = math.max(0, state.opts.start_stagger)
     local i = 0
     for _, row in ipairs(active_rows) do
-        if not row.separator and not row.hidden and #row.keys > 0 then
+        if is_shown(row) then
             start_flash(row, i * stagger, start_spec)
             i = i + 1
         end
@@ -856,6 +861,7 @@ end
 bind_level = function()
     unbind_all()
     local continuations = level_keys(active_prefix)
+    bind_key(dev.key, "menu-dev", function() dev.toggle(draw) end)
     for key in pairs(continuations) do
         bind_key(key, "menu-" .. key, function() handle_key(key) end)
     end

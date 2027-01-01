@@ -18,7 +18,7 @@ Pritisnite `x` u meniju tamo gde deo počinje i opet `x` gde se završava, slede
 - Sve trake se seku na istim mestima, poglavlja i titlovi se pomeraju s njima.
 - Vremena efekata se računaju bez isečenih delova.
 - Resetuju se s oznakama kad se učita druga datoteka, renderi u redu zadržavaju svoje.
-- Treba FFmpeg 5.0 ili noviji.
+- Treba FFmpeg 5.0 ili noviji, i na [uređaju](devices.md) koji renderuje.
 
 ## Rez bez gubitaka <a id="lossless-cut"></a>
 

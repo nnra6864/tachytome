@@ -51,11 +51,30 @@ local function encoder_of(args)
     end
 end
 
-local function uses_setts(args)
+local function uses(args, filter)
     for _, v in ipairs(args) do
-        if type(v) == "string" and v:find("setts=", 1, true) then return true end
+        if type(v) == "string" and v:find(filter, 1, true) then return true end
     end
     return false
+end
+
+local function daemon_knows_drop()
+    for _, entry in ipairs((daemon.read("devices.json") or {}).devices or {}) do
+        if entry.name == devices.here and entry.ffmpeg then
+            for _, feature in ipairs(entry.features or {}) do
+                if feature == "drop" then return true end
+            end
+            return false
+        end
+    end
+    return true
+end
+
+function M.needs(args)
+    local needs = { encoder = encoder_of(args), features = {} }
+    if uses(args, "setts=") then needs.features[1] = "setts" end
+    if uses(args, "noise=amount=0:drop=") and daemon_knows_drop() then needs.features[#needs.features + 1] = "drop" end
+    return needs
 end
 
 function M.daemon_job(job)
@@ -85,17 +104,13 @@ function M.daemon_job(job)
     kept.length       = settings.cut_outs and runtime.duration or nil
     kept.extract      = input.path and cuts.report(settings.input_file, runtime.losses, tonumber(settings.input_duration)) or nil
 
-    local needs = { features = {} }
-    needs.encoder = encoder_of(args)
-    if uses_setts(args) then needs.features[1] = "setts" end
-
     return {
         id       = random_id(),
         owner    = daemon.client,
         args     = args,
         input    = input,
         temp     = runtime.temp_file,
-        needs    = needs,
+        needs    = M.needs(args),
         device   = settings.device,
         reads    = input.path and paths.key(input.path),
         writes   = settings.output_file and paths.key(settings.output_file),

@@ -1,4 +1,5 @@
 local utils       = require 'mp.utils'
+local capable     = require 'src.capable'
 local daemon      = require 'src.daemon'
 local daemon_jobs = require 'src.daemon_jobs'
 local paths       = require 'src.paths'
@@ -26,7 +27,7 @@ local function error_of(entry)
     return errors[entry.id]
 end
 
-local function row_of(entry, waiting)
+local function row_of(entry, waiting, snapshot)
     local settings = entry.settings
     join.adopt(settings)
     local title    = settings.final_name or entry.id
@@ -45,6 +46,7 @@ local function row_of(entry, waiting)
     elseif entry.state == "waiting" then
         row.can_move = waiting > 1
         row.device   = entry.device
+        row.waits    = capable.waits(entry, snapshot)
     else
         row.is_active = true
         row.progress  = progress(entry)
@@ -62,9 +64,10 @@ function M.rows()
         if entry.state == "waiting" then waiting = waiting + 1 end
     end
     local live, failed = {}, {}
+    local snapshot     = waiting > 0 and capable.snapshot() or nil
     for _, entry in ipairs(list) do
         if type(entry.settings) == "table" and entry.state ~= "done" then
-            local row = row_of(entry, waiting)
+            local row = row_of(entry, waiting, snapshot)
             table.insert(row.is_failed and failed or live, row)
         end
     end

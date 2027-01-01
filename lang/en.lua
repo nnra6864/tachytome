@@ -73,6 +73,9 @@ return {
     encoder_gpu         = "{family} on the GPU, much faster, larger files",
     encoder_aom_av1     = "AV1 that keeps HDR10+, much slower",
 
+    dev_on  = "Dev mode on, everything is shown",
+    dev_off = "Dev mode off",
+
     no_video    = "No video loaded",
     search_none = "No matches",
 
@@ -735,6 +738,8 @@ return {
     queue_sending          = "sending {percent}%",
     queue_fetching         = "fetching {percent}%",
     queue_on_device        = "{device}: {progress}",
+    queue_waits            = "waiting for {device}, it has {encoder}",
+    queue_waits_off        = "turn on {device}, it has {encoder}",
     queue_cancel_download  = "Cancel the download?",
 
     edit_finish_first   = "Save or cancel the edit first",
@@ -752,6 +757,7 @@ return {
     render_failed             = "Render failed: {name}, {error}",
     render_no_error           = "ffmpeg gave no error message",
     render_error_encoder      = "no device has {encoder}",
+    render_error_device       = "{device} doesn't have {encoder}",
     render_error_args         = "it uses files only this machine has, it has to render here",
     render_error_transfer     = "the file couldn't be sent or fetched, see its log",
     render_error_unreachable  = "its devices are out of reach",

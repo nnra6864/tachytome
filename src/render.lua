@@ -19,6 +19,7 @@ local lang        = require 'src.lang'
 local source      = require 'src.source'
 local options     = require 'src.options'
 local encoders    = require 'src.encoders'
+local capable     = require 'src.capable'
 local daemon      = require 'src.daemon'
 local daemon_jobs = require 'src.daemon_jobs'
 local devices     = require 'src.daemon_devices'
@@ -548,8 +549,8 @@ local error_keys = { encoder = true, args = true, transfer = true, unreachable =
 
 local function error_text(entry)
     if not error_keys[entry.error] then return nil end
-    local needs = entry.needs or {}
-    return lang.t("render_error_" .. entry.error, { encoder = needs.encoder or (needs.features or {})[1] or "ffmpeg" })
+    if entry.error == "encoder" then return capable.none_text(entry.needs or {}, entry.device) end
+    return lang.t("render_error_" .. entry.error)
 end
 
 function M.daemon_error(entry)
@@ -925,6 +926,11 @@ function M.start(settings, opts)
     end, function(job, err, level)
         if not job then
             notify.show(err, true, level or "error")
+            return done()
+        end
+        local missing = capable.missing(daemon_jobs.needs(job.runtime.args), job.settings.device)
+        if missing then
+            notify.show(missing, true, "error")
             return done()
         end
         local function queue_it(queued)

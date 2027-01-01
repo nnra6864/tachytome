@@ -42,27 +42,23 @@ function M.commit(list, force)
     return ok
 end
 
-function M.entries()
-    local data = daemon.running() and daemon.read("devices.json") or {}
+function M.saved()
+    local data = daemon.read("devices.json") or {}
     local out  = {}
     for _, entry in ipairs(data.devices or {}) do out[entry.name] = entry end
     return out
 end
 
-local names = nil
+function M.entries()
+    return daemon.running() and M.saved() or {}
+end
 
 function M.encoder_names(entry)
-    if not names then
-        names = {}
-        for _, enc in ipairs(encoders.list) do names[enc.args("0", enc.preset)[2]] = enc.name end
-    end
     local has = {}
-    for _, codec in ipairs(entry.encoders or {}) do
-        if names[codec] then has[names[codec]] = true end
-    end
+    for _, codec in ipairs(entry.encoders or {}) do has[codec] = true end
     local out = {}
     for _, enc in ipairs(encoders.list) do
-        if has[enc.name] then out[#out + 1] = enc.name end
+        if has[encoders.codec_of(enc)] then out[#out + 1] = enc.name end
     end
     return out
 end

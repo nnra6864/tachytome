@@ -113,7 +113,8 @@ Renders of other machines are only shown, pause or cancel them where they came f
 - The whole file is sent instead if it can't be cut exactly, e.g. some phone videos and anything but mkv, mp4 and mov, or if no mpv is open.
 - URLs are sent as they are, the device downloads them itself.
 - [Edit](render-queue.md#editing) a queued render to pick its device.
-- A render no device in the list can do fails right away, it's in the queue with the reason.
+- A cut no device in the list can do isn't queued, it says what's missing.
+- One only an offline or turned off device can do waits in the queue, which says for which.
 
 ## Render farm
 

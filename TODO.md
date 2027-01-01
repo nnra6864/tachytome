@@ -6,19 +6,7 @@ question that needs an answer before that item starts.
 New strings go in every language file, `lang/en.lua`, `lang/sr-Latn.lua` and `lang/ru.lua`, then `tools/transliterate.sh`,
 option descriptions in every `wiki/<lang>/options.md`.
 
-## 2. Only what the devices can do
-- Talk about it with the maintainer before building.
-- With only the PC on it offers its Nvidia encoders, with only the laptop on
-  none of them, a farm has those of all its machines.
-- Says when a render waits for a device that can do it, and for which.
-- The daemon knows all of it already, what is there and the open questions are
-  in the TODO of `tachytome-cli` under "What devices can do".
-- Cut-outs need FFmpeg 5.0 for the `drop` of `noise` wherever packets are
-  copied. The daemon only asks for `setts`, so a device with FFmpeg 4.4,
-  e.g. Ubuntu 22.04, gets such renders and would fail, never tried. It needs a
-  feature of its own in the daemon and in `needs` in `src/daemon_jobs.lua`.
-
-## 3. The daemon does everything
+## 2. The daemon does everything
 - The daemon can do all that Tachytome in mpv can, mpv is only the nice UI for
   it.
 - First, finishing a render. Now one that's done with no mpv open stays a hidden
@@ -37,7 +25,7 @@ option descriptions in every `wiki/<lang>/options.md`.
 - `[?]` Where the logic lives: written again in Zig, or the Lua one run
   without a window.
 
-## 4. Test for real
+## 3. Test for real
 - Never tried: `ufw` and `firewalld` through the question in
   `tachytome remote on` and `pair`, Windows and macOS, the daemon started at
   login, GitLab.
@@ -49,7 +37,7 @@ option descriptions in every `wiki/<lang>/options.md`.
   [containers](wiki/en/devices.md#containers).
 - An Nvidia card in a container.
 
-## 5. Rewrite AGENTS.md
+## 4. Rewrite AGENTS.md
 - Right before 3.0.0, once people tested it and the icon is made. The
   maintainer starts it.
 - "No comments in code" becomes: sparingly, for what's hard to follow,
@@ -58,10 +46,10 @@ option descriptions in every `wiki/<lang>/options.md`.
   `SHARD=1/4` runs a quarter of the tests.
 - Lua must run on 5.1, 5.2 and LuaJIT, mpv builds use any of them.
 
-## 6. Animations in the wiki
+## 5. Animations in the wiki
 - Right before 3.0.0, one for each confusing feature, like joining.
 
-## 7. Release 3.0.0
+## 6. Release 3.0.0
 - Release notes are written last, things may still change until then, the
   update dialog points to them.
 - `tachytome-cli` 3.0.0 first, it's 0.0.x until then, so the installers have

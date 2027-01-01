@@ -24,6 +24,15 @@ Option descriptions live in `wiki/<code>/options.md`, the Config Editor reads th
 The rest of the wiki is in `wiki/<code>/`, headings keep the English anchor, e.g. `## Lista Trake <a id="tracks-list"></a>`, so links and `?` work.<br>
 Serbian is written in Latin, `lang/sr-Latn.lua` and `wiki/sr-Latn/`, then `tools/transliterate.sh` writes the Cyrillic `sr`, a test fails until you run it.
 
+## Dev Mode
+
+`Ctrl+h` on any screen shows everything that's hidden, until you press it again or close mpv:
+
+- Encoders no device has.
+- Menu rows hidden with [`hide`](menus.md).
+
+For something new that hides, check `enabled` of [`src/dev.lua`](../../src/dev.lua).
+
 ## Releases
 
 - Bump the version in [`src/version.lua`](../../src/version.lua).
